@@ -21,7 +21,7 @@ async def main():
             await x.goto(f'https://ficha.test/index.html#u={u}&login=1'); await x.wait_for_timeout(1300); return x
         gm = await pg('gm')
         await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(500)
-        await gm.click('text=＋ Nova sessão'); await gm.fill('label:has-text("Nome da campanha") input', 'Noites de Cromo')
+        await gm.click('button:has-text("Nova sessão")'); await gm.fill('label:has-text("Nome da campanha") input', 'Noites de Cromo')
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
         code = await gm.evaluate("document.querySelector('.cm-codigo.grande span').textContent")
         p1 = await pg('p1')

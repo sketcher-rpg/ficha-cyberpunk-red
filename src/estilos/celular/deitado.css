@@ -58,5 +58,5 @@ body.land #menu #fold-paginas.closed{display:grid!important}
 body.land #menu .m-item{width:auto;margin:0;padding:7px 8px;font-size:12px;letter-spacing:.3px;line-height:1.15;border-width:2px}
 body.land #menu .m-status{display:none}
 body.land .zoomfab{width:46px;height:46px;right:10px;bottom:10px;border-width:2px}
-body.land .zoomfab svg{width:22px;height:22px}
+body.land .zoomfab .ic{width:26px;height:26px}
 body.land .zoompop{right:10px;bottom:64px;min-width:180px;padding:8px;gap:6px}

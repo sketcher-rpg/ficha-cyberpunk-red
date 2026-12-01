@@ -30,7 +30,7 @@
     const resolveram = [...new Set(S.d.desc.filter((d) => d.pista === p.id && d.tipo === 'resolveu').map((d) => d.autor))];
     if (p.cifra) {
       const aberto = decifradas[p.id];
-      if (aberto != null) card.append(h('div', { class: 'cm-ok', text: '✔ Decifrada' }), h('div', { class: 'cm-txt', text: aberto }));
+      if (aberto != null) card.append(h('div', { class: 'cm-ok' }, icone('concluido'), ' Decifrada'), h('div', { class: 'cm-txt', text: aberto }));
       else {
         if (p.pergunta) card.append(h('div', { class: 'cm-txt', style: 'font-weight:700', text: p.pergunta }));
         card.append(h('div', { class: 'cm-cifra', 'aria-label': 'Conteúdo cifrado', text: p.cifra.slice(0, 220).replace(/(.{4})/g, '$1 ') }));

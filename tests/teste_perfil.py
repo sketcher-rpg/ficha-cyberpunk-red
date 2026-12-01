@@ -37,7 +37,7 @@ async def main():
         # o mestre cria a sessão (entrada direta) e abre a sala: começa em Perfis
         gm = await aba('gm')
         await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(500)
-        await gm.click('text=＋ Nova sessão'); await gm.fill('label:has-text("Nome da campanha") input', 'Mesa do Perfil')
+        await gm.click('button:has-text("Nova sessão")'); await gm.fill('label:has-text("Nome da campanha") input', 'Mesa do Perfil')
         await gm.select_option('label:has-text("Entrada") select', 'automatica')
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
         codigo = await gm.evaluate("__comuEstado.lob.minhas[0].codigo")

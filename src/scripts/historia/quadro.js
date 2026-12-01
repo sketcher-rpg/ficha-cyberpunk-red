@@ -234,7 +234,7 @@ function setupBoard() {
   function addImage(src, pos) {
     const w = el('div', 'bimg');
     const im = el('img'); im.src = src; im.alt = 'Imagem do quadro'; im.draggable = false;
-    const del = el('button', 'bdel', '×'); del.type = 'button'; del.title = 'Remover imagem';
+    const del = el('button', 'bdel', '<i class="ic ic-remover" aria-hidden="true"></i>'); del.type = 'button'; del.title = 'Remover imagem';
     const rsz = el('span', 'brsz');
     w.append(im, del, rsz);
     const nI = board.querySelectorAll('.bimg').length;
@@ -305,14 +305,14 @@ function setupBoard() {
     const w = el('div', 'bimg btxt');
     const ehNota = !!((pos && pos.nota) || (opts && opts.nota));
     if (ehNota) w.classList.add('nota');
-    const grip = el('span', 'bgrip', '⠿');
+    const grip = el('span', 'bgrip', '<i class="ic ic-arrastar" aria-hidden="true"></i>');
     const edit = el('div', 'bedit');
     edit.contentEditable = 'true';
     edit.setAttribute('aria-label', 'Bloco de texto do quadro');
     edit.innerText = pos ? (pos.text || '') : (ehNota ? 'Pista…' : 'Escreve aqui…');
     if (pos && pos.color) edit.style.color = pos.color;
     else if (!pos) edit.style.color = ehNota ? '#111111' : color;
-    const del = el('button', 'bdel', '×'); del.type = 'button'; del.title = 'Remover texto';
+    const del = el('button', 'bdel', '<i class="ic ic-remover" aria-hidden="true"></i>'); del.type = 'button'; del.title = 'Remover texto';
     const rsz = el('span', 'brsz');
     w.append(grip, edit, del, rsz);
     const nT = board.querySelectorAll('.bimg').length;

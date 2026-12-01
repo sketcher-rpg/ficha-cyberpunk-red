@@ -27,7 +27,7 @@
 .zoomfab{position:fixed;right:18px;bottom:18px;width:62px;height:62px;border-radius:50%;background:#111;
   border:3px solid var(--red);color:#fff;display:flex;align-items:center;justify-content:center;
   z-index:95;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:transform .15s,opacity .2s}
-.zoomfab svg{width:28px;height:28px}
+.zoomfab .ic{width:34px;height:34px}
 .zoomfab:hover{transform:scale(1.08)}
 .zoomfab.hide{opacity:0;pointer-events:none}
 .zoompop{position:fixed;right:18px;bottom:90px;background:#111;border:3px solid var(--red);padding:12px;

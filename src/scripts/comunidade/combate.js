@@ -64,7 +64,7 @@
         cb.addEventListener('change', () => { if (cb.checked) marcados.add(k); else marcados.delete(k); conta(); });
         return h('label', { class: 'cm-add-item' + (oculta(x.tipo, x.id) ? ' cm-add-oculta' : '') }, cb,
           h('span', { class: `cm-ml-tag cm-ml-${x.tipo}`, text: SIGLA[x.tipo] }),
-          favorita(x.tipo, x.id) ? h('span', { class: 'cm-add-fav', text: '★' }) : null,
+          favorita(x.tipo, x.id) ? h('span', { class: 'cm-add-fav', title: 'Sempre na frente' }, icone('estrela')) : null,
           morta(x.tipo, x.id) ? caveira('cm-caveira cm-add-cav') : null,
           h('span', { class: 'cm-add-txt' }, h('b', { text: tituloFicha(x.tipo, x.id) + (morta(x.tipo, x.id) ? ' (morta)' : '') }),
             h('small', { text: [d.PAPEL, d.NIVEL ? `nível ${d.NIVEL}` : null, d[PV] ? `PV ${d[PV]}` : null, reg ? `alterada ${quando(reg.ts)}` : 'ficha ainda não chegou'].filter(Boolean).join(' · ') })));

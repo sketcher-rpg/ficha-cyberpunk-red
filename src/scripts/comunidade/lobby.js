@@ -92,7 +92,7 @@
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
       ? h('button', { type: 'button', class: 'cm-continuar', onclick: () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null) },
         h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
-          u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : ''), h('span', { class: 'sk-esc-ir', text: 'Entrar ›' }))
+          u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : ''), h('span', { class: 'sk-esc-ir' }, 'Entrar ', icone('proximo')))
       : null;
     return [h('div', { class: 'cm-esc-topo' }, h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome })),
       btn('Trocar de RPG', () => abrirEscolhaRpg(), 'cm-mini')), cont,

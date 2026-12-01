@@ -17,7 +17,20 @@
   }
   // troca o conteúdo ignorando vazios (null/false)
   function rc(el, ...k) { el.replaceChildren(...k.flat(3).filter((x) => x != null && x !== false)); }
-  const btn = (txt, on, cls = '', desligado = false) => h('button', { type: 'button', class: `cm-btn ${cls}`, text: txt, onclick: on, disabled: !!desligado });
+  // rótulo de botão: o sinal no começo (＋ ← ‹ × ✕) ou a › no fim viram o ícone do artista
+  const SINAIS = { '＋': 'mais', '←': 'voltar', '‹': 'anterior', '×': 'remover', '✕': 'fechar' };
+  const NOMES = { mais: 'Adicionar', voltar: 'Voltar', anterior: 'Anterior', remover: 'Remover', fechar: 'Fechar', proximo: 'Próximo' };
+  function rotulo(b, txt) {
+    txt = String(txt ?? '');
+    const ini = /^([＋←‹×✕])\s*/u.exec(txt), fim = /\s*›$/.exec(txt);
+    if (!ini && !fim) { b.textContent = txt; return b; }
+    const meio = txt.slice(ini ? ini[0].length : 0, fim ? txt.length - fim[0].length : txt.length);
+    const nome = ini ? SINAIS[ini[1]] : 'proximo';
+    b.replaceChildren(...[ini ? icone(nome) : null, meio ? h('span', { text: meio }) : null, fim ? icone('proximo') : null].filter(Boolean));
+    if (!meio) { b.classList.add('cm-so-ic'); if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', NOMES[nome]); }
+    return b;
+  }
+  const btn = (txt, on, cls = '', desligado = false) => rotulo(h('button', { type: 'button', class: `cm-btn ${cls}`, onclick: on, disabled: !!desligado }), txt);
   const agora = () => Date.now();
   function quando(ts) {
     if (!ts) return '';

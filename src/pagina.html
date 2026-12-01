@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch.png">
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
 <script>(function(){var d=document.documentElement;function on(v){d.classList.toggle("cpr-escuro",!!v);try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=v?"#0b0b0b":"#0d0d0d";try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=on;try{if(localStorage.getItem("cpr-escuro")==="1")d.classList.add("cpr-escuro")}catch(e){}try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
 <script>{{> scripts/cabeca/sistema.js}}</script>
@@ -21,16 +21,18 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 <meta name="cpr-build" content="__CPR_BUILD__">
 <script>{{> scripts/nucleo/aviso-versao.js}}</script>
 
-<link rel="icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
 <style>{{> estilos/nucleo/fonte.css}}{{> estilos/nucleo/base.css}}{{> estilos/nucleo/barra.css}}{{> estilos/nucleo/menu.css}}{{> estilos/nucleo/palco.css}}{{> estilos/nucleo/escolha.css}}{{> estilos/nucleo/escolha-rpg.css}}{{> sistemas/cpr/ficha.css}}{{> estilos/nucleo/retrato.css}}{{> sistemas/livre/ficha.css}}{{> estilos/anotacoes/anotacoes.css}}{{> estilos/historia/quadro.css}}{{> estilos/livros/livros.css}}{{> estilos/nucleo/impressao.css}}{{> estilos/celular/em-pe.css}}{{> estilos/celular/deitado.css}}{{> estilos/livros/leitura.css}}{{> estilos/livros/leitor-aba.css}}{{> estilos/livros/pdf-local.css}}{{> estilos/nucleo/aviso-versao.css}}</style>
-<style>{{> estilos/nucleo/confirmar.css}}{{> estilos/anotacoes/dossie-mural.css}}{{> estilos/nucleo/neon.css}}{{> estilos/livros/texto-selecionavel.css}}{{> estilos/comunidade/base.css}}{{> estilos/comunidade/barra.css}}{{> estilos/comunidade/folha.css}}{{> estilos/comunidade/sessoes.css}}{{> estilos/comunidade/sala.css}}{{> estilos/comunidade/sino.css}}{{> estilos/comunidade/npc-foto.css}}{{> estilos/comunidade/mestre.css}}{{> estilos/comunidade/ferramentas.css}}{{> estilos/comunidade/painel-mestre.css}}{{> estilos/comunidade/combate.css}}{{> estilos/comunidade/estilo-livro.css}}{{> estilos/comunidade/conta-sino.css}}{{> estilos/comunidade/marca-canto.css}}{{> estilos/celular/zoom.css}}{{> estilos/comunidade/historia.css}}{{> estilos/comunidade/modo-ajuda.css}}{{> estilos/nucleo/destaque.css}}{{> estilos/nucleo/seta.css}}{{> estilos/nucleo/menu-principal.css}}{{> sistemas/cpr/texto-real.css}}</style>
+<style>{{> estilos/nucleo/confirmar.css}}{{> estilos/anotacoes/dossie-mural.css}}{{> estilos/nucleo/neon.css}}{{> estilos/livros/texto-selecionavel.css}}{{> estilos/comunidade/base.css}}{{> estilos/comunidade/barra.css}}{{> estilos/comunidade/folha.css}}{{> estilos/comunidade/sessoes.css}}{{> estilos/comunidade/sala.css}}{{> estilos/comunidade/sino.css}}{{> estilos/comunidade/npc-foto.css}}{{> estilos/comunidade/mestre.css}}{{> estilos/comunidade/ferramentas.css}}{{> estilos/comunidade/painel-mestre.css}}{{> estilos/comunidade/combate.css}}{{> estilos/comunidade/estilo-livro.css}}{{> estilos/comunidade/conta-sino.css}}{{> estilos/comunidade/marca-canto.css}}{{> estilos/celular/zoom.css}}{{> estilos/comunidade/historia.css}}{{> estilos/comunidade/modo-ajuda.css}}{{> estilos/nucleo/destaque.css}}{{> estilos/nucleo/seta.css}}{{> estilos/nucleo/icones.css}}{{> estilos/nucleo/menu-principal.css}}{{> sistemas/cpr/texto-real.css}}</style>
 <script>{{> scripts/nucleo/confirmar.js}}</script>
 {{escuro estilos/escuro-ajustes.css}}</head>
 <body>
 
 <header class="toolbar">
-  <button class="hamb" id="btn-menu" type="button" aria-label="Abrir menu">☰</button>
+  <button class="hamb" id="btn-menu" type="button" aria-label="Abrir menu"><i class="ic ic-menu so" aria-hidden="true"></i></button>
   <span class="brand">Sketcher <em id="marca-rpg">Cyberpunk RED</em></span>
   <span class="spacer"></span>
   <span class="savestatus" id="savestatus" role="status">Ficha nova — o preenchimento salva sozinho</span>
@@ -39,12 +41,12 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 
 <div id="backdrop"></div>
 <aside id="menu" aria-label="Menu da ficha">
-  <div class="m-head"><span>Menu</span><button id="btn-menu-close" type="button" aria-label="Fechar menu">✕</button></div>
+  <div class="m-head"><span>Menu</span><button id="btn-menu-close" type="button" aria-label="Fechar menu"><i class="ic ic-fechar" aria-hidden="true"></i></button></div>
   <div class="m-body">
 
   <button class="m-sec fold" type="button" data-fold="fold-rpg" aria-expanded="true">RPG <span class="chev">▾</span></button>
   <div class="fold-body" id="fold-rpg">
-    <button class="m-item m-rpg" id="btn-rpg" type="button"><span id="btn-rpg-nome">Cyberpunk RED</span><small>Trocar ›</small></button>
+    <button class="m-item m-rpg" id="btn-rpg" type="button"><span id="btn-rpg-nome">Cyberpunk RED</span><small>Trocar <i class="ic ic-proximo" aria-hidden="true"></i></small></button>
   </div>
 
   <button class="m-sec fold" type="button" data-fold="fold-paginas" aria-expanded="true">Páginas <span class="chev">▾</span></button>
@@ -68,19 +70,12 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
   <div class="m-status">Tudo fica salvo neste navegador. Pra levar a ficha pra outro aparelho, use o backup.</div>
 </aside>
 
-<button class="zoomfab hide" id="zoom-fab" type="button" aria-label="Abrir controles de zoom" title="Zoom">
-  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-    <circle cx="10.5" cy="10.5" r="6.5"></circle>
-    <line x1="15.3" y1="15.3" x2="21" y2="21"></line>
-    <line x1="8" y1="10.5" x2="13" y2="10.5"></line>
-    <line x1="10.5" y1="8" x2="10.5" y2="13"></line>
-  </svg>
-</button>
+<button class="zoomfab hide" id="zoom-fab" type="button" aria-label="Abrir controles de zoom" title="Zoom"><i class="ic ic-zoom" aria-hidden="true"></i></button>
 <div class="zoompop" id="zoom-pop" role="group" aria-label="Controles de zoom">
   <div class="zpct" id="zoom-pct">100%</div>
   <div class="zrow">
-    <button id="z-out" type="button" aria-label="Diminuir zoom">−</button>
-    <button id="z-in" type="button" aria-label="Aumentar zoom">+</button>
+    <button id="z-out" type="button" aria-label="Diminuir zoom"><i class="ic ic-menos so" aria-hidden="true"></i></button>
+    <button id="z-in" type="button" aria-label="Aumentar zoom"><i class="ic ic-mais so" aria-hidden="true"></i></button>
   </div>
   <button id="z-fit" class="zfit" type="button">Ajustar à tela</button>
 </div>
@@ -102,29 +97,29 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
         <button class="btool fmt" data-cmd="italic" type="button" title="Itálico"><i>I</i></button>
         <button class="btool fmt" data-cmd="underline" type="button" title="Sublinhado"><u>U</u></button>
         <button class="btool fmt" data-cmd="strikeThrough" type="button" title="Riscado"><s>S</s></button>
-        <button class="btool fmt" data-cmd="insertUnorderedList" type="button" title="Lista">•<span class="lg"> Lista</span></button>
+        <button class="btool fmt" data-cmd="insertUnorderedList" type="button" title="Lista"><i class="ic ic-lista" aria-hidden="true"></i><span class="lg">Lista</span></button>
         <button class="btool" id="nt-big" type="button" title="Texto grande">A+</button>
         <button class="btool" id="nt-small" type="button" title="Texto pequeno">A−</button>
         <button class="btool swatch" id="nt-c1" type="button" title="Texto preto"><i style="background:#111"></i></button>
         <button class="btool swatch" id="nt-c2" type="button" title="Texto na cor da ficha"><i style="background:var(--red)"></i></button>
-        <button class="btool" id="nt-clearfmt" type="button" title="Limpar formatação"><span class="lg">Limpar formato</span><span class="sh">⌫</span></button>
+        <button class="btool" id="nt-clearfmt" type="button" title="Limpar formatação"><span class="lg">Limpar formato</span><span class="sh"><i class="ic ic-limpar-formato" aria-hidden="true"></i></span></button>
       </div>
       <div class="board-tools notes-tools nt-acoes" role="toolbar" aria-label="Ferramentas do dossiê">
-        <button class="btool" id="nt-data" type="button" title="Escrever a data de hoje">📅 Data</button>
-        <button class="btool" id="nt-modelo" type="button" title="Inserir um modelo: sessão, gig, contato, lugar">＋ Modelo</button>
-        <button class="btool" id="nt-busca" type="button" title="Buscar em todas as páginas">🔍 Buscar</button>
-        <button class="btool" id="nt-img" type="button" title="Enviar imagem">🖼<span class="lg"> Imagem</span></button>
+        <button class="btool" id="nt-data" type="button" title="Escrever a data de hoje"><i class="ic ic-calendario" aria-hidden="true"></i><span>Data</span></button>
+        <button class="btool" id="nt-modelo" type="button" title="Inserir um modelo: sessão, gig, contato, lugar"><i class="ic ic-mais" aria-hidden="true"></i><span>Modelo</span></button>
+        <button class="btool" id="nt-busca" type="button" title="Buscar em todas as páginas"><i class="ic ic-busca" aria-hidden="true"></i><span>Buscar</span></button>
+        <button class="btool" id="nt-img" type="button" title="Enviar imagem"><i class="ic ic-imagem" aria-hidden="true"></i><span class="lg">Imagem</span></button>
         <span class="board-hint">Seleciona o texto e aplica o formato · imagens: arraste pra mover · canto inferior direito pra redimensionar</span>
       </div>
       </div>
       <input class="nt-titulo" id="np-title" type="text" maxlength="60" placeholder="Título da página" aria-label="Título da página das anotações">
       <div class="notepad" id="notepad"><div class="npedit" id="npedit" contenteditable="true" aria-label="Anotações gerais" data-ph="Escreve aqui tudo que precisar lembrar…"></div></div>
       <div class="pgbar nt-pgbar">
-        <button class="btool" id="np-prev" type="button" title="Página anterior" aria-label="Página anterior">‹</button>
+        <button class="btool" id="np-prev" type="button" title="Página anterior" aria-label="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
         <span class="pglabel" id="np-label" hidden>Página 1 de 1</span><select class="pgsel" id="np-sel" aria-label="Índice das páginas das anotações"></select>
-        <button class="btool" id="np-next" type="button" title="Próxima página" aria-label="Próxima página">›</button>
-        <button class="btool" id="np-add" type="button" title="Nova página">＋<span class="lg"> Página</span></button>
-        <button class="btool danger" id="np-del" type="button" title="Apagar página" aria-label="Apagar página">🗑<span class="lg"> Apagar</span></button>
+        <button class="btool" id="np-next" type="button" title="Próxima página" aria-label="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
+        <button class="btool" id="np-add" type="button" title="Nova página"><i class="ic ic-mais" aria-hidden="true"></i><span class="lg">Página</span></button>
+        <button class="btool danger" id="np-del" type="button" title="Apagar página" aria-label="Apagar página"><i class="ic ic-lixeira" aria-hidden="true"></i><span class="lg">Apagar</span></button>
       </div>
     </section>
   </div>
@@ -140,18 +135,18 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
         <button class="btool swatch" id="bt-c2" type="button"><i style="background:var(--red)"></i>Cor da ficha</button>
         <label class="btool swatch" id="bt-cor-lbl" title="Escolher outra cor"><i></i>Outra cor<input type="color" id="bt-cor" value="#1e9bd7" aria-label="Outra cor da caneta"></label>
         <button class="btool" id="bt-traco" type="button" title="Espessura do traço">Traço: médio</button>
-        <button class="btool" id="bt-undo" type="button" title="Desfazer o último traço ou limpeza" disabled>↶ Desfazer</button>
-        <button class="btool" id="bt-nota" type="button" title="Nota adesiva com alfinete, pra montar o mural de pistas">📌 Nota</button>
+        <button class="btool" id="bt-undo" type="button" title="Desfazer o último traço ou limpeza" disabled><i class="ic ic-desfazer" aria-hidden="true"></i><span>Desfazer</span></button>
+        <button class="btool" id="bt-nota" type="button" title="Nota adesiva com alfinete, pra montar o mural de pistas"><i class="ic ic-alfinete" aria-hidden="true"></i><span>Nota</span></button>
         <button class="btool" id="bt-text" type="button">Texto</button>
         <button class="btool" id="bt-img" type="button">Enviar imagem</button>
         <button class="btool danger" id="bt-clear" type="button">Limpar quadro</button>
-        <span class="board-hint">Arraste imagens pra mover · textos pelo ⠿ · canto inferior direito pra redimensionar</span>
+        <span class="board-hint">Arraste imagens pra mover · textos pelo <i class="ic ic-arrastar" aria-hidden="true"></i> · canto inferior direito pra redimensionar</span>
       </div>
       <div class="pgbar">
-        <button class="btool" id="bp-prev" type="button" title="Página anterior">‹</button>
+        <button class="btool" id="bp-prev" type="button" title="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
         <span class="pglabel" id="bp-label" hidden>Página 1 de 1</span><select class="pgsel" id="bp-sel" aria-label="Índice das páginas do quadro"></select><input class="pgtitle" id="bp-title" type="text" maxlength="60" placeholder="Título da página" aria-label="Título da página do quadro">
-        <button class="btool" id="bp-next" type="button" title="Próxima página">›</button>
-        <button class="btool" id="bp-add" type="button">＋ Página</button>
+        <button class="btool" id="bp-next" type="button" title="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
+        <button class="btool" id="bp-add" type="button"><i class="ic ic-mais" aria-hidden="true"></i><span>Página</span></button>
         <button class="btool danger" id="bp-del" type="button">Apagar página</button>
         <span class="board-hint">Cada página guarda seus desenhos, textos e imagens</span>
       </div>
@@ -167,16 +162,16 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
       <div class="phead">Livros</div>
       <div class="lv-tools">
         <select id="lv-book" aria-label="Escolher livro"></select>
-        <div class="lv-addrow" id="lv-addrow"><button class="btool" id="lv-add" type="button">＋ Adicionar PDF</button><button class="btool" id="lv-rem" type="button" title="Tirar este livro do aparelho">Tirar</button></div>
+        <div class="lv-addrow" id="lv-addrow"><button class="btool" id="lv-add" type="button"><i class="ic ic-mais" aria-hidden="true"></i><span>Adicionar PDF</span></button><button class="btool" id="lv-rem" type="button" title="Tirar este livro do aparelho">Tirar</button></div>
         <button class="btool" id="lv-mesa" type="button" hidden>Enviar pra mesa</button>
-        <button class="btool" id="lv-prev" type="button" title="Página anterior">‹</button>
+        <button class="btool" id="lv-prev" type="button" title="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
         <input class="lvpage" id="lv-page" type="number" min="1" value="1" aria-label="Página atual">
         <span class="lv-total" id="lv-total">/ 71</span>
-        <button class="btool" id="lv-next" type="button" title="Próxima página">›</button>
+        <button class="btool" id="lv-next" type="button" title="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
         <button class="btool" id="lv-go" type="button">Ir</button>
-        <button class="btool active" id="lv-save" type="button">★ Salvar página</button>
+        <button class="btool active" id="lv-save" type="button"><i class="ic ic-estrela" aria-hidden="true"></i><span>Salvar página</span></button>
         <button class="btool" id="lv-mode" type="button" title="Alternar entre página única e rolagem contínua">Modo rolagem</button>
-        <button class="btool" id="lv-read" type="button" title="Ler em tela cheia">⛶ Ler</button>
+        <button class="btool" id="lv-read" type="button" title="Ler em tela cheia"><i class="ic ic-tela-cheia" aria-hidden="true"></i><span>Ler</span></button>
         <span class="board-hint">Marcações salvas podem ser vinculadas a campos da ficha — 1 clique no selo abre a página, 2 cliques editam</span>
       </div>
       <div class="lv-main">
@@ -205,21 +200,21 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </main>
 
 <div class="qedit" id="qedit" role="group" aria-label="Editar campo da ficha">
-  <button class="qe-nav" id="qe-prev" type="button" aria-label="Campo anterior">‹</button>
+  <button class="qe-nav" id="qe-prev" type="button" aria-label="Campo anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
   <div class="qe-main"><span class="qe-lbl" id="qe-lbl"></span><span class="qe-box" id="qe-box"></span></div>
-  <button class="qe-nav" id="qe-next" type="button" aria-label="Próximo campo">›</button>
+  <button class="qe-nav" id="qe-next" type="button" aria-label="Próximo campo"><i class="ic ic-proximo" aria-hidden="true"></i></button>
   <button class="qe-ok" id="qe-ok" type="button">OK</button>
 </div>
 <div class="p6 lvreader" id="lvreader">
 <div class="lvbar" id="lvbar" role="toolbar" aria-label="Leitura do livro">
-  <button type="button" id="lvb-app" aria-label="Menu principal da ficha" title="Menu principal">☰</button>
-  <button type="button" id="lvb-prev" aria-label="Página anterior">‹</button>
+  <button type="button" id="lvb-app" aria-label="Menu principal da ficha" title="Menu principal"><i class="ic ic-menu so" aria-hidden="true"></i></button>
+  <button type="button" id="lvb-prev" aria-label="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
   <span class="lvb-pgbox"><input class="lvb-pg" id="lvb-pg" type="number" inputmode="numeric" min="1" aria-label="Ir para a página"><span class="lvb-tot" id="lvb-tot"></span></span>
-  <button type="button" id="lvb-next" aria-label="Próxima página">›</button>
+  <button type="button" id="lvb-next" aria-label="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
   <button type="button" id="lvb-menos" aria-label="Diminuir letra">A−</button>
   <button type="button" id="lvb-mais" aria-label="Aumentar letra">A+</button>
-  <button type="button" id="lvb-menu" aria-label="Livros, páginas salvas e busca" title="Livros, páginas salvas e busca">📖</button>
-  <button type="button" class="lvb-x" id="lvb-sair" aria-label="Sair da leitura">✕</button>
+  <button type="button" id="lvb-menu" aria-label="Livros, páginas salvas e busca" title="Livros, páginas salvas e busca"><i class="ic ic-livro so" aria-hidden="true"></i></button>
+  <button type="button" class="lvb-x" id="lvb-sair" aria-label="Sair da leitura"><i class="ic ic-fechar" aria-hidden="true"></i></button>
 </div>
 <div class="lvdrawer" id="lvdrawer" aria-label="Livros, páginas salvas e busca"></div>
 </div>

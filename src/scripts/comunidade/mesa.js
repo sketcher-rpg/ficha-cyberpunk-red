@@ -37,7 +37,7 @@
   }
 
   // ----- painel da direita (mestre com uma ficha aberta) -----
-  const abaLado = h('button', { type: 'button', id: 'cm-aba-lado', hidden: true, title: 'Abrir o painel de fichas', onclick: () => { S.ladoFechado = false; pintarRemota(); } }, h('span', { text: '‹' }), h('b', { text: 'Fichas' }));
+  const abaLado = h('button', { type: 'button', id: 'cm-aba-lado', hidden: true, title: 'Abrir o painel de fichas', onclick: () => { S.ladoFechado = false; pintarRemota(); } }, icone('anterior'), h('b', { text: 'Fichas' }));
   S.ladoFechado = window.innerWidth < 1000;
   function ajustarLado() {
     const aberto = !!R.id && !S.ladoFechado;
@@ -57,7 +57,7 @@
     return h('button', { type: 'button', class: 'cm-ml-item' + (atual ? ' on' : '') + (naVez(x.tipo, x.id) ? ' cm-vez' : '') + (oculta(x.tipo, x.id) ? ' cm-ml-oculta' : ''), disabled: !reg && !atual,
       onclick: () => { if (fechaAntes) fechaAntes(); if (window.innerWidth < 1000) S.ladoFechado = true; abrirFicha(x.tipo, x.id); } },
       h('span', { class: `cm-ml-tag cm-ml-${x.tipo}`, text: SIGLA[x.tipo] }),
-      favorita(x.tipo, x.id) ? h('span', { class: 'cm-ml-fav', text: '★' }) : null,
+      favorita(x.tipo, x.id) ? h('span', { class: 'cm-ml-fav', title: 'Sempre na frente' }, icone('estrela')) : null,
       h('span', { class: 'cm-ml-nome', text: tituloFicha(x.tipo, x.id) }),
       morta(x.tipo, x.id) ? caveira('cm-caveira cm-ml-cav') : null,
       d[PV] ? h('span', { class: 'cm-ml-pv', text: d[PV] }) : null);
@@ -87,7 +87,7 @@
     rc(barraR,
       h('div', { class: 'cm-ml-topo' },
         h('div', { class: 'cm-ml-tit' }, h('small', { text: TIPOS_FICHA[R.tipo] + (morta(R.tipo, R.id) ? ' · morta' : '') }), h('b', null, morta(R.tipo, R.id) ? caveira('cm-caveira cm-ml-cav') : null, tituloFicha(R.tipo, R.id))),
-        h('button', { type: 'button', class: 'cm-ml-recolher', title: 'Recolher o painel', 'aria-label': 'Recolher o painel', text: '›', onclick: () => { S.ladoFechado = true; pintarRemota(); } })),
+        h('button', { type: 'button', class: 'cm-ml-recolher', title: 'Recolher o painel', 'aria-label': 'Recolher o painel', onclick: () => { S.ladoFechado = true; pintarRemota(); } }, icone('proximo'))),
       h('div', { class: 'cm-ml-corpo' },
         h('div', { class: 'cm-ml-acoes' },
           SISTEMA.recursos.ataque ? btn(inimigo ? 'Atacar' : 'Aplicar dano', () => abrirAtaque(inimigo ? null : R.id), 'cm-mini cm-pri') : null,

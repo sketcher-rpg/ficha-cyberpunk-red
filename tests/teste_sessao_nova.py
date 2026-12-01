@@ -15,7 +15,7 @@ async def main():
         await gm.goto('https://ficha.test/index.html#u=gm&login=1'); await gm.wait_for_timeout(1500)
         await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(1500)
         print('brilho por baixo da comunidade?', await gm.evaluate("!!document.querySelector('.sheet.brilha')"))
-        await gm.click('text=＋ Nova sessão'); await gm.fill('label:has-text("Nome da campanha") input', 'Noites de Cromo'); await gm.check('label:has-text("cidade de exemplo") input')
+        await gm.click('button:has-text("Nova sessão")'); await gm.fill('label:has-text("Nome da campanha") input', 'Noites de Cromo'); await gm.check('label:has-text("cidade de exemplo") input')
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
         await gm.locator("#comu button").filter(has_text="sala").first.click(); await gm.wait_for_timeout(1500)
         await gm.evaluate("(async()=>{const db=await claude.use('db');const s=__comuEstado.sess;await db.collection('sessoes/'+s.id+'/mural').add({autor:'gm',mestre:true,npc:'ex-kira',texto:'Alguém sabe quem está comprando chips de memória no cais?',ts:Date.now(),reacoes:{}})})()"); await gm.wait_for_timeout(800)

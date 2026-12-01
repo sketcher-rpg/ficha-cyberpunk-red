@@ -153,3 +153,6 @@
 .m-sec .cm-n{margin-left:6px}
 #btn-menu,#lvb-app{position:relative}
 
+.cm-reac .ic{width:20px;height:20px;vertical-align:-5px}
+.cm-btn .ic+span,.cm-btn span+.ic{margin-left:.35em}
+.cm-btn.cm-so-ic{padding-left:8px;padding-right:8px}

@@ -15,7 +15,7 @@ async def main():
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(u+str(e))); pg.on('console', lambda m: logs.append(u+':'+m.text) if 'ficha' in m.text or 'comunidade' in m.text else None)
             await pg.goto(f'https://ficha.test/index.html#u={u}&login=1'); await pg.wait_for_timeout(1300); return pg
         gm = await nova('gm'); await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(300)
-        await gm.click('text=＋ Nova sessão'); await gm.fill('label:has-text("Nome da campanha") input', 'Manual')
+        await gm.click('button:has-text("Nova sessão")'); await gm.fill('label:has-text("Nome da campanha") input', 'Manual')
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2000)
         code = await txt(gm, '.cm-codigo.grande span')
         p1 = await nova('p1'); await p1.click('.sk-escolha.player'); await buscar(p1, code)

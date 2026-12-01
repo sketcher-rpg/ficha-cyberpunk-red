@@ -41,7 +41,7 @@ const escolhaRpg = (() => {
     const wrap = el('div', { class: 'sk-rpg-wrap' },
       el('div', { class: 'sk-rpg-topo' },
         el('h1', { class: 'sk-esc-logo', id: 'sk-rpg-tit' }, el('span', { text: 'Sketcher' }), el('b', { text: prim ? 'Escolha o RPG' : 'Trocar de RPG' })),
-        prim ? null : el('button', { type: 'button', class: 'sk-rpg-x', 'aria-label': 'Fechar', title: 'Fechar (Esc)', text: '✕', onclick: () => fechar() })),
+        prim ? null : el('button', { type: 'button', class: 'sk-rpg-x', 'aria-label': 'Fechar', title: 'Fechar (Esc)', onclick: () => fechar() }, icone('fechar'))),
       el('p', { class: 'sk-rpg-sub', text: prim
         ? 'Qual RPG você vai jogar? Dá pra trocar depois pelo menu.'
         : 'Cada RPG guarda a própria ficha, anotações e história neste navegador: trocar não apaga nada.' }),

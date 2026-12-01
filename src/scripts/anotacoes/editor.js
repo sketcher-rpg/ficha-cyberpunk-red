@@ -206,7 +206,7 @@ ${tmp.innerText || tmp.textContent || ''}`; });
   function addImg(src, pos) {
     const w = el('div', 'bimg nimg');
     const im = el('img'); im.src = src; im.alt = 'Imagem das anotações'; im.draggable = false;
-    const del = el('button', 'bdel', '×'); del.type = 'button'; del.title = 'Remover imagem';
+    const del = el('button', 'bdel', '<i class="ic ic-remover" aria-hidden="true"></i>'); del.type = 'button'; del.title = 'Remover imagem';
     const rsz = el('span', 'brsz');
     w.append(im, del, rsz);
     const n = pad.querySelectorAll('.nimg').length;

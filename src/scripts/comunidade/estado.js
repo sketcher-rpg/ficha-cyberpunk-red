@@ -10,6 +10,10 @@
   const TIPOS_LOCAL = { distrito: 'Distrito', local: 'Ponto de interesse', evento: 'Evento' };
   const TIPOS_MISSAO = { individual: 'Individual', comunidade: 'Comunitária', evento: 'Evento temporário' };
   const REACOES = ['⚡', '🔥', '💀', '😂', '👍'];
+  // no banco a reação continua sendo o emoji; na tela vira o ícone do artista
+  const REACAO_IC = { '⚡': ['reacao-choque', 'Choque'], '🔥': ['reacao-fogo', 'Fogo'], '💀': ['reacao-caveira', 'Caveira'], '😂': ['reacao-risada', 'Risada'], '👍': ['reacao-curtir', 'Curtir'] };
+  const icReacao = (e) => REACAO_IC[e] ? icone(REACAO_IC[e][0]) : e;
+  const nomeReacao = (e) => REACAO_IC[e] ? REACAO_IC[e][1] : e;
   const CORES = ['#ff2a6d', '#05d9e8', '#f2a900', '#3fae5a', '#9b59cf', '#e06c1f', '#ffffff'];
   const REL = [[-3, 'Hostil'], [-2, 'Hostil'], [-1, 'Desconfiado'], [0, 'Neutro'], [1, 'Amigável'], [2, 'Aliado'], [3, 'Aliado fiel']];
   const NIVEIS = [[0, 'Ninguém'], [10, 'Conhecido nas ruas'], [25, 'Respeitado'], [50, 'Nome de peso'], [100, 'Lenda de rua']];

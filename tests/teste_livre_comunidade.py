@@ -34,7 +34,7 @@ async def main():
         # 1) o mestre, no Sistema livre, cria a sessão
         gm = await aba('gm', 'livre')
         await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(600)
-        await gm.click('text=＋ Nova sessão'); await gm.wait_for_timeout(200)
+        await gm.click('button:has-text("Nova sessão")'); await gm.wait_for_timeout(200)
         checar(await gm.locator('#comu label:has-text("Incluir cidade de exemplo")').count() == 0, 'no Sistema livre não tem a cidade de exemplo (é do CPR)')
         await gm.fill('label:has-text("Nome da campanha") input', 'Mesa Livre')
         await gm.select_option('label:has-text("Entrada") select', 'automatica')

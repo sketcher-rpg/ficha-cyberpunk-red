@@ -30,7 +30,7 @@ async def main():
         await gm.click('#comu button:has-text("Entrar com Google")'); await gm.wait_for_timeout(1500)
         print('depois:', await txt(gm, '.cm-cidade'), 'me=', await gm.evaluate("__comuEstado && __comuEstado.me"))
         if await gm.locator('.sk-escolha.mestre').count(): await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(300)
-        await gm.click('text=＋ Nova sessão')
+        await gm.click('button:has-text("Nova sessão")')
         await gm.fill('label:has-text("Nome da campanha") input', 'Noites de Cromo'); await gm.fill('label:has-text("Descrição") textarea', 'Campanha de teste.')
         await gm.fill('label:has-text("Limite de jogadores") input', '1')
         await gm.check('label:has-text("cidade de exemplo") input')
@@ -78,7 +78,7 @@ async def main():
         # sessão com entrada direta
         await gm.click('#comu button:has-text("Suas sessões")')
         await gm.wait_for_timeout(300); print('gm tela:', (await gm.evaluate("document.querySelector('#comu').innerText"))[:300].replace(chr(10),' | '))
-        await gm.click('text=＋ Nova sessão')
+        await gm.click('button:has-text("Nova sessão")')
         await gm.fill('label:has-text("Nome da campanha") input', 'Entrada direta')
         await gm.select_option('label:has-text("Entrada") select', 'automatica')
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2000)

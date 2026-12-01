@@ -38,8 +38,8 @@
     const usadas = REACOES.map((e) => [e, Object.values(reac).filter((x) => x === e).length]).filter(([, n]) => n);
     const pode = S.me && S.escreve;
     const reacoes = h('div', { class: 'cm-reacoes' },
-      usadas.map(([e, n]) => { const on = S.me && reac[S.me] === e; return h('button', { type: 'button', class: 'cm-reac' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${e} ${n}`, disabled: !pode, onclick: () => reagir(e) }, `${e} ${n}`); }),
-      pode && S.ui.reagindo === p.id ? REACOES.filter((e) => !usadas.some(([u]) => u === e)).map((e) => h('button', { type: 'button', class: 'cm-reac', 'aria-label': `Reagir com ${e}`, onclick: () => reagir(e) }, e)) : null);
+      usadas.map(([e, n]) => { const on = S.me && reac[S.me] === e; return h('button', { type: 'button', class: 'cm-reac' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${nomeReacao(e)}: ${n}`, title: nomeReacao(e), disabled: !pode, onclick: () => reagir(e) }, icReacao(e), ` ${n}`); }),
+      pode && S.ui.reagindo === p.id ? REACOES.filter((e) => !usadas.some(([u]) => u === e)).map((e) => h('button', { type: 'button', class: 'cm-reac', 'aria-label': `Reagir com ${nomeReacao(e)}`, title: nomeReacao(e), onclick: () => reagir(e) }, icReacao(e))) : null);
     const coms = S.d.coment.filter((c) => c.post === p.id).sort((a, b) => a.ts - b.ts);
     const aberto = S.abertosCom.has(p.id);
     const acoes = h('div', { class: 'cm-acoes' },

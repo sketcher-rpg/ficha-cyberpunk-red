@@ -17,7 +17,7 @@ async def main():
             await pg.goto(f'https://ficha.test/index.html#u={u}&login=1'); await pg.wait_for_timeout(1300); return pg
         gm = await nova('gm')
         await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(400)
-        await gm.click('text=＋ Nova sessão')
+        await gm.click('button:has-text("Nova sessão")')
         await gm.fill('label:has-text("Nome da campanha") input', 'Combate'); await gm.select_option('label:has-text("Entrada") select', 'automatica')
         await gm.fill('label:has-text("Limite") input', '4') if await gm.locator('label:has-text("Limite") input').count() else None
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2000)

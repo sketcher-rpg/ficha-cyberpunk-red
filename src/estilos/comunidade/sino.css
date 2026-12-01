@@ -1,6 +1,6 @@
 /* ---------- sino de novidades ---------- */
 .cm-sino{position:relative;width:40px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:var(--ln) solid var(--red);color:#fff;flex:0 0 auto}
-.cm-sino svg{width:22px;height:22px}
+.cm-sino .ic{width:26px;height:26px}
 .cm-sino:hover,.cm-sino.on{background:var(--red)}
 .cm-sino .cm-n{position:absolute;top:-8px;right:-8px;border:2px solid #0d0d0d}
 .cm-top{position:relative}

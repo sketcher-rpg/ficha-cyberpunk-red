@@ -14,7 +14,7 @@ async def main():
         gm = await ctx.new_page(); gm.on('pageerror', lambda e: errs.append(str(e)))
         await gm.goto('https://ficha.test/index.html#u=gm&login=1'); await gm.wait_for_timeout(1300)
         await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(400)
-        await gm.click('text=＋ Nova sessão'); await gm.fill('label:has-text("Nome da campanha") input', 'Caveira')
+        await gm.click('button:has-text("Nova sessão")'); await gm.fill('label:has-text("Nome da campanha") input', 'Caveira')
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
         await gm.locator("#comu button").filter(has_text="sala").first.click(); await gm.wait_for_timeout(1500)
         await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)

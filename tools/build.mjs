@@ -9,6 +9,7 @@
 // Diretivas usadas em src/pagina.html (e dentro dos arquivos incluídos):
 //   {{> caminho}}          conteúdo do arquivo src/caminho, como está
 //   {{base64 caminho}}     o arquivo em base64 (fonte e imagens embutidas no CSS)
+//   {{svg caminho}}        o SVG enxuto como data: URL (ícones do artista, ver tools/svg.mjs)
 //   {{escuro caminho}}     o bloco <style> do modo escuro, gerado de todo o CSS da página + ajustes à mão
 //   __CPR_BUILD__          vira a impressão digital desta versão (avisa quem está com a página velha aberta)
 
@@ -19,6 +20,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { blocoEscuro } from './escuro.mjs';
+import { svgEnxuto, urlSvg } from './svg.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(RAIZ, 'src');
@@ -41,7 +43,10 @@ function expandir(texto, pilha = []) {
     if (pilha.includes(caminho)) throw new Error(`inclusão circular: ${[...pilha, caminho].join(' → ')}`);
     return expandir(ler(caminho), [...pilha, caminho]);
   });
-  return comInclusoes.replace(/\{\{base64 ([^}]+)\}\}/g, (_, caminho) => ler(caminho, true).toString('base64'));
+  return comInclusoes.replace(/\{\{base64 ([^}]+)\}\}/g, (_, caminho) => ler(caminho, true).toString('base64'))
+    .replace(/\{\{svg ([^}]+)\}\}/g, (_, caminho) => {
+      try { return urlSvg(svgEnxuto(ler(caminho))); } catch (e) { throw new Error(`src/${caminho}: ${e.message}`); }
+    });
 }
 
 // ---------- monta a página ----------
@@ -54,7 +59,7 @@ const impressao = createHash('sha1').update(html, 'utf8').digest('hex').slice(0,
 html = html.replaceAll('__CPR_BUILD__', impressao);
 
 // ---------- conferências ----------
-const sobras = html.match(/\{\{(?:>|base64|escuro) [^}]+\}\}/);
+const sobras = html.match(/\{\{(?:>|base64|svg|escuro) [^}]+\}\}/);
 if (sobras) throw new Error(`diretiva não resolvida: ${sobras[0]}`);
 for (const [, attrs, codigo] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
   if (/\bsrc=/.test(attrs) || /type="module"/.test(attrs) || !codigo.trim()) continue;

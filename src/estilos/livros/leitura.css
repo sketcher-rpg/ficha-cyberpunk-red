@@ -91,7 +91,7 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 .p6.lvreader .lvdrawer .lv-searchbar>*{width:auto!important}
 .p6.lvreader .lvdrawer #lv-q{flex:1 1 auto!important;border-width:2px!important;padding:0 8px!important;height:36px!important}
 .p6.lvreader .lvdrawer #lv-qgo{flex:0 0 38px!important;width:38px!important;height:36px!important;padding:0!important;font-size:0!important;border-width:2px!important;background:var(--red)!important;color:#fff!important}
-.p6.lvreader .lvdrawer #lv-qgo::before{content:"🔍";font-size:15px}
+.p6.lvreader .lvdrawer #lv-qgo::before{content:"";display:inline-block;width:22px;height:22px;background:var(--ic-busca) center/contain no-repeat}
 .p6.lvreader .lvdrawer .lv-allbooks{padding:2px 8px 6px!important;font-size:11px!important;color:#666!important;letter-spacing:.2px}
 .p6.lvreader .lvdrawer .lv-allbooks input{width:14px;height:14px}
 .p6.lvreader .lvdrawer .lv-results{gap:6px!important;padding:6px 6px 10px!important;border-top:2px solid #e6e6e6}

@@ -75,7 +75,7 @@
     return mk('label', base, r, entrada(c.tipo, c.id, nome));
   }
 
-  const botao = (txt, titulo, fn, extra) => mk('button', { type: 'button', class: 'sl-ed-b', title: titulo, 'aria-label': titulo, text: txt, onclick: fn, ...extra });
+  const botao = (txt, titulo, fn, extra) => mk('button', { type: 'button', class: 'sl-ed-b', title: titulo, 'aria-label': titulo, text: typeof txt === 'string' ? txt : null, onclick: fn, ...extra }, typeof txt === 'string' ? null : txt);
   // botões de subir e descer: o foco volta no mesmo item depois de mover
   const setas = (lista, i, id, nome) => [
     botao('↑', `Subir ${nome}`, () => mover(lista, i, -1, id), { disabled: i === 0, 'data-foco': `sobe:${id}` }),
@@ -90,7 +90,7 @@
         onchange: (e) => { c.tipo = e.target.value; mudou(`[data-foco="tipo:${c.id}"]`); } },
       TIPOS.map(([t, n]) => mk('option', { value: t, selected: t === c.tipo, text: n }))),
       setas(s.campos, i, c.id, 'campo'),
-      botao('✕', 'Apagar campo', () => apagarCampo(s, c), { class: 'sl-ed-b perigo' }));
+      botao(icone('remover'), 'Apagar campo', () => apagarCampo(s, c), { class: 'sl-ed-b perigo' }));
   }
 
   function secao(s, i) {
@@ -101,11 +101,11 @@
         mk('input', { class: 'sl-ed-titulo', value: s.titulo, maxlength: LIMITE.texto, placeholder: 'Nome da seção', 'aria-label': 'Nome da seção', 'data-foco': `tit:${s.id}`,
           oninput: (e) => { s.titulo = e.target.value; mudou(); } }),
         setas(layout.secoes, i, s.id, 'seção'),
-        botao('✕', 'Apagar seção', () => apagarSecao(s), { class: 'sl-ed-b perigo' })),
+        botao(icone('remover'), 'Apagar seção', () => apagarSecao(s), { class: 'sl-ed-b perigo' })),
       mk('div', { class: 'sl-campos' }, s.campos.map(campoJogo)),
       mk('div', { class: 'sl-campos-ed' }, s.campos.map((c, k) => campoEdicao(s, c, k)),
-        mk('button', { type: 'button', class: 'btool sl-ed-mais', text: '＋ Campo', onclick: () => novoCampo(s) })),
-      !s.campos.length ? mk('p', { class: 'sl-vazia', text: 'Seção sem campos. Em “Editar ficha”, use “＋ Campo”.' }) : null);
+        mk('button', { type: 'button', class: 'btool sl-ed-mais', onclick: () => novoCampo(s) }, icone('mais'), mk('span', { text: 'Campo' }))),
+      !s.campos.length ? mk('p', { class: 'sl-vazia', text: 'Seção sem campos. Em “Editar ficha”, use “Campo”.' }) : null);
   }
 
   // redesenha as seções sem perder o que já foi digitado; foco = seletor pra devolver o foco
@@ -119,7 +119,7 @@
       if (f.type === 'checkbox') f.checked = !!v; else f.value = v;
     });
     folha.classList.toggle('editando', editando);
-    botaoEditar.textContent = editando ? '✓ Pronto' : '✎ Editar ficha';
+    botaoEditar.replaceChildren(...(editando ? [icone('concluido'), mk('span', { text: 'Pronto' })] : ['✎ Editar ficha']));
     botaoEditar.setAttribute('aria-pressed', String(editando));
     lerCampos();
     if (window.__renderBadges) window.__renderBadges();

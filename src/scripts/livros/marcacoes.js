@@ -400,7 +400,7 @@ function setupLivros() {
       vinc.addEventListener('click', () => startLinkMode(m.id));
       const editar = el('button', '', 'Editar'); editar.type = 'button';
       editar.addEventListener('click', () => openModal(m.id));
-      const del = el('button', 'danger bm-del', '×'); del.type = 'button'; del.title = 'Excluir marcação'; del.setAttribute('aria-label', 'Excluir marcação');
+      const del = el('button', 'danger bm-del', '<i class="ic ic-remover" aria-hidden="true"></i>'); del.type = 'button'; del.title = 'Excluir marcação'; del.setAttribute('aria-label', 'Excluir marcação');
       del.addEventListener('click', async () => {
         if (!(await confirmar(`Excluir a marcação “${m.title}”?`))) return;
         marks = marks.filter(x => x.id !== m.id);

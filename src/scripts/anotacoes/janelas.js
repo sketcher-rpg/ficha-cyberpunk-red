@@ -3,7 +3,7 @@ function janela(titulo, corpo) {
   const bg = el('div', 'jn-bg');
   const box = el('div', 'jn'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
   const hd = el('div', 'jn-hd'); hd.append(el('span', '', titulo));
-  const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar');
+  const x = el('button', '', '<i class="ic ic-fechar" aria-hidden="true"></i>'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar');
   hd.append(x);
   const bd = el('div', 'jn-bd'); bd.append(corpo);
   box.append(hd, bd); bg.append(box);

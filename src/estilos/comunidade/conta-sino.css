@@ -79,7 +79,7 @@ body.land .toolbar .cm-conta{padding:0 3px;height:34px}
 body.land .toolbar .cm-conta-txt,body.land .toolbar .cm-conta-seta{display:none}
 body.land .toolbar .cm-av{width:24px;height:24px;font-size:12px}
 body.land .toolbar .cm-sino{width:34px;height:32px}
-body.land .toolbar .cm-sino svg{width:18px;height:18px}
+body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 /* cores do site no menu da conta */
 .cm-cores{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .cm-cores-tit{font:700 13px var(--font);color:var(--ink)}

@@ -30,7 +30,7 @@
       const pct = Math.min(100, Math.round(ac.length / m.meta * 100));
       card.append(h('div', { class: 'cm-meta' }, `Participantes ${ac.length}/${m.meta}`), h('div', { class: 'cm-prog', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${pct}%` })));
     }
-    if (ac.length) card.append(h('div', { class: 'cm-meta' }, 'Na missão', ac.map((a) => h('span', null, spanNome(a.autor), a.estado === 'entregue' ? ' ✔' : ''))));
+    if (ac.length) card.append(h('div', { class: 'cm-meta' }, 'Na missão', ac.map((a) => h('span', null, spanNome(a.autor), a.estado === 'entregue' ? [' ', icone('concluido')] : ''))));
     const row = h('div', { class: 'cm-row' });
     if (!S.mestre && S.me && S.escreve && m.status !== 'concluida' && !venceu) {
       if (!meu) row.append(btn('Aceitar missão', () => salvar(() => dok('aceites', `${m.id}_${S.me}`).set({ missao: m.id, autor: S.me, estado: 'aceita', ts: agora() })), 'cm-pri'));

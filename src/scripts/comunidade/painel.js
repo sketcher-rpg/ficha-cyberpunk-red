@@ -1,6 +1,6 @@
   // ---------- painel e menu ----------
   const painel = h('section', { id: 'comu', hidden: true, 'aria-label': 'Comunidade' });
-  const appBtn = h('button', { type: 'button', class: 'cm-app', 'aria-label': 'Menu principal', title: 'Menu principal', onclick: () => openMenu(true) }, '☰', h('b', { class: 'cm-dot', 'data-total': '' }));
+  const appBtn = h('button', { type: 'button', class: 'cm-app', 'aria-label': 'Menu principal', title: 'Menu principal', onclick: () => openMenu(true) }, icone('menu', 'so'), h('b', { class: 'cm-dot', 'data-total': '' }));
   const papel = h('span', { class: 'cm-papel' });
   const fichaBtn = h('button', { type: 'button', class: 'cm-btn cm-mini', title: 'Abrir a ficha do personagem', onclick: () => fechar() }, 'Ficha');
   const salaBtn = h('button', { type: 'button', class: 'cm-btn cm-mini cm-salabtn', title: 'Sessões', onclick: () => irLobby() }, 'Sessões', h('b', { class: 'cm-n', 'data-lob': '' }));
@@ -9,11 +9,10 @@
     SECS.map(([k, n]) => h('button', { type: 'button', class: 'cm-tab', role: 'tab', 'data-sec': k, onclick: (e) => { if (k === 'ferramentas' && S.mestre) { e.stopPropagation(); alternarFerr(); } else abrir(k); } }, n, h('b', { class: 'cm-n', 'data-n': k }))));
   // novidades: sino na barra, com painel suspenso
   // novidades: sino na barra da Comunidade e na barra da ficha (vai junto pra todo lado), com painel suspenso
-  const SINO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   const sinos = [];
   function novoSino() {
     const b = h('button', { type: 'button', class: 'cm-sino', 'aria-label': 'Novidades', title: 'Novidades', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); alternarSino(undefined, b); } });
-    b.innerHTML = SINO_SVG; b.append(h('b', { class: 'cm-n', 'data-total': '' }));
+    b.append(icone('sino'), h('b', { class: 'cm-n', 'data-total': '' }));
     sinos.push(b); return b;
   }
   // conta: avatar + papel; abre o menu com sessões, papel, modo escuro e troca de conta
