@@ -156,3 +156,14 @@
 .cm-reac .ic{width:20px;height:20px;vertical-align:-5px}
 .cm-btn .ic+span,.cm-btn span+.ic{margin-left:.35em}
 .cm-btn.cm-so-ic{padding-left:8px;padding-right:8px}
+
+/* portão (Mestre / Player): fica no meio da tela, mais largo e com cartões maiores */
+.cm-body:has(.sk-esc-grid){display:flex;flex-direction:column;justify-content:center}
+.cm-body:has(.sk-esc-grid)>.cm-folha{flex:0 0 auto;width:100%;max-width:1500px}
+[data-vivo]>.sk-esc-grid{gap:20px}
+@media (min-width:700px) and (min-height:600px){[data-vivo]>.sk-esc-grid{grid-auto-rows:minmax(300px,auto)}}
+[data-vivo]>.sk-esc-grid .sk-escolha{gap:22px;padding-bottom:26px}
+[data-vivo]>.sk-esc-grid .sk-esc-tit{font-size:clamp(30px,3.6vw,50px);padding:8px 40px 8px 18px}
+[data-vivo]>.sk-esc-grid .sk-esc-txt{font-size:clamp(17px,1.4vw,21px);padding:0 22px;max-width:30em}
+[data-vivo]>.sk-esc-grid .sk-esc-ir{margin:auto 22px 0;font-size:16px;padding:8px 20px}
+[data-vivo]>.cm-continuar{max-width:none}

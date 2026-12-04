@@ -31,11 +31,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="79e4bb7f0b9c">
+<meta name="cpr-build" content="815e83963a0d">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = '79e4bb7f0b9c', avisou = false;
+  var atual = '815e83963a0d', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -1056,6 +1056,17 @@ body.comu-on #backdrop{z-index:275}
 .cm-reac .ic{width:20px;height:20px;vertical-align:-5px}
 .cm-btn .ic+span,.cm-btn span+.ic{margin-left:.35em}
 .cm-btn.cm-so-ic{padding-left:8px;padding-right:8px}
+
+/* portão (Mestre / Player): fica no meio da tela, mais largo e com cartões maiores */
+.cm-body:has(.sk-esc-grid){display:flex;flex-direction:column;justify-content:center}
+.cm-body:has(.sk-esc-grid)>.cm-folha{flex:0 0 auto;width:100%;max-width:1500px}
+[data-vivo]>.sk-esc-grid{gap:20px}
+@media (min-width:700px) and (min-height:600px){[data-vivo]>.sk-esc-grid{grid-auto-rows:minmax(300px,auto)}}
+[data-vivo]>.sk-esc-grid .sk-escolha{gap:22px;padding-bottom:26px}
+[data-vivo]>.sk-esc-grid .sk-esc-tit{font-size:clamp(30px,3.6vw,50px);padding:8px 40px 8px 18px}
+[data-vivo]>.sk-esc-grid .sk-esc-txt{font-size:clamp(17px,1.4vw,21px);padding:0 22px;max-width:30em}
+[data-vivo]>.sk-esc-grid .sk-esc-ir{margin:auto 22px 0;font-size:16px;padding:8px 20px}
+[data-vivo]>.cm-continuar{max-width:none}
 /* ---------- sessões ---------- */
 .cm-sessao{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 12px;background:#fff}
 .cm-sessao-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
