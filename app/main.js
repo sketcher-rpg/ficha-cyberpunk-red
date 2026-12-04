@@ -4,10 +4,10 @@ const { app, BrowserWindow, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-const SITE = 'https://matheusbarraso.github.io/sketcher/';
-// o endereço de antes do nome Sketcher: os dois são do site, e se um não existir (404) o app abre o outro
-const SITE_ANTIGO = 'https://matheusbarraso.github.io/ficha-cyberpunk-red/';
-const PASTAS = ['/sketcher/', '/ficha-cyberpunk-red/'];
+const SITE = 'https://sketcher-rpg.github.io/ficha-cyberpunk-red/';
+// o endereço pra quando o repositório virar "sketcher": os dois são do site, e se um não existir (404) o app abre o outro
+const SITE_ANTIGO = 'https://sketcher-rpg.github.io/sketcher/';
+const PASTAS = ['/ficha-cyberpunk-red/', '/sketcher/'];
 // os dados (fichas, anotações) ficam na pasta do app: continua a mesma de quando ele se chamava Ficha Cyberpunk RED
 app.setPath('userData', path.join(app.getPath('appData'), 'Ficha Cyberpunk RED'));
 // login com o Google (Firebase): precisa abrir dentro do app pra voltar logado
@@ -81,7 +81,7 @@ function criarJanela() {
   win.webContents.on('did-navigate', (e, url, codigo) => {
     if (codigo !== 404 || tentouOutro || !doSite(url)) return;
     tentouOutro = true;
-    win.loadURL(url.includes('/sketcher') ? SITE_ANTIGO : SITE);
+    win.loadURL(url.includes('/sketcher') ? SITE : SITE_ANTIGO);
   });
 
   // sem internet: mostra uma tela com "tentar de novo"

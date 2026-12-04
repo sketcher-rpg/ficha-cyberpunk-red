@@ -2,7 +2,7 @@
 
 Projeto do Matheus: **Sketcher**, plataforma de RPG no navegador (começou como Ficha Cyberpunk RED).
 Sistemas hoje: **Cyberpunk RED** (ficha igual ao PDF oficial) e **Sistema livre** (ficha que a pessoa monta).
-Site: https://matheusbarraso.github.io/ficha-cyberpunk-red/ — GitHub Pages servindo a raiz do `main`.
+Site: https://sketcher-rpg.github.io/ficha-cyberpunk-red/ — GitHub Pages servindo a raiz do `main`.
 Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr`).
 
 ## Regras de trabalho
@@ -29,8 +29,9 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
   (Trusted Web Activity, ação App Android; a chave de assinar está em `app-android/chave/`, por escolha do Matheus).
 
 ## Pendências
-- Renomear o repositório pra `sketcher` (endereço `/sketcher/`) e criar o repositório `matheusbarraso.github.io`
-  com o redirecionamento e o `assetlinks.json` do app Android — passo a passo em `docs/endereco-antigo/LEIA-ME.md`.
+- Repositório agora é `sketcher-rpg/ficha-cyberpunk-red` (site `sketcher-rpg.github.io/ficha-cyberpunk-red/`).
+  App Android em tela cheia: criar o repositório `sketcher-rpg.github.io` com `docs/dominio-sketcher-rpg/`
+  (passo a passo no LEIA-ME de lá). Renomear pra `sketcher` depois é opcional (os apps já aceitam `/sketcher/`).
 - Tirar `src/scripts/comunidade/limpeza-v67.js` no fim de dezembro de 2026.
 - CSS: diminuir os `!important` e fazer o modo escuro por variáveis (etapa própria, com a comparação visual).
 - Leituras do Firestore: guardar cópia local do banco (cache persistente no `fb.js`) e carregar só o recente

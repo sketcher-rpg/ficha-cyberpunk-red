@@ -9,9 +9,8 @@ pedir, permita instalar apps dessa fonte (o app não está na Play Store).
 
 ## Barra de endereço no topo
 O Chrome só esconde a barra quando o domínio confirma que o app é dele, pelo arquivo
-`https://matheusbarraso.github.io/.well-known/assetlinks.json`. Esse arquivo vai no repositório do site de
-usuário `matheusbarraso.github.io` — o mesmo do redirecionamento do endereço antigo
-(ver `docs/endereco-antigo/`). Sem ele, o app funciona, só que com uma barrinha de endereço em cima.
+`https://sketcher-rpg.github.io/.well-known/assetlinks.json`. Esse arquivo vai no repositório
+`sketcher-rpg.github.io` da conta `sketcher-rpg` (ver `docs/dominio-sketcher-rpg/`). Sem ele, o app funciona, só que com uma barrinha de endereço em cima.
 
 ## Chave de assinar
 Toda versão sai assinada com a mesma chave (senão o Android não instala por cima). Ela está em `chave/`

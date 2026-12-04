@@ -31,8 +31,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="matheusbarraso.github.io" android:pathPrefix="/sketcher" />
-                <data android:scheme="https" android:host="matheusbarraso.github.io" android:pathPrefix="/ficha-cyberpunk-red" />
+                <data android:scheme="https" android:host="sketcher-rpg.github.io" android:pathPrefix="/sketcher" />
+                <data android:scheme="https" android:host="sketcher-rpg.github.io" android:pathPrefix="/ficha-cyberpunk-red" />
             </intent-filter>
         </activity>
 
