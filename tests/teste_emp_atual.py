@@ -1,4 +1,4 @@
-"""Perícias de EMP usam o EMP atual (o quadrado pequeno "DE"); vazio, usam o EMP grande."""
+"""Perícias de EMP usam só o EMP atual (o quadrado pequeno "DE"), nunca o EMP grande."""
 import asyncio
 import os
 import sys
@@ -35,8 +35,8 @@ async def main():
         n = await pg.evaluate("document.querySelector('input[data-nvl][data-atr=\"EMP\"]').dataset.f")
         await digitar(pg, n, '2')
         atr = await pg.evaluate(ATR)
-        assert atr and all(v == '8' for v in atr), f'sem DE, ATR de EMP devia ser 8: {atr}'
-        assert await pg.evaluate(BASE_ORATORIA) == '10', 'BASE devia ser 2 + 8'
+        assert atr and all(v == '' for v in atr), f'sem DE, ATR de EMP fica vazio (não usa o grande): {atr}'
+        assert await pg.evaluate(BASE_ORATORIA) == '2', 'BASE devia ser só o NVL 2'
 
         await digitar(pg, 'EMP TOTAL', '5')
         atr = await pg.evaluate(ATR)
@@ -45,10 +45,10 @@ async def main():
 
         await digitar(pg, 'EMP TOTAL', '')
         atr = await pg.evaluate(ATR)
-        assert all(v == '8' for v in atr), f'DE apagado, ATR volta pro EMP grande: {atr}'
+        assert all(v == '' for v in atr), f'DE apagado, ATR de EMP fica vazio: {atr}'
 
         assert not erros, erros
-        print('ok: perícias de EMP usam o EMP atual (DE)')
+        print('ok: perícias de EMP usam só o EMP atual (DE)')
         await b.close()
 
 asyncio.run(main())
