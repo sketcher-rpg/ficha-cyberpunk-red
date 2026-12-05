@@ -51,6 +51,9 @@ let baseCells = null;
 function recalcCpr() {
   const stats = {};
   for (const s of document.querySelectorAll('input[data-stat]')) stats[s.dataset.stat] = parseInt(s.value, 10) || 0;
+  // EMP: as perícias usam o valor atual (o quadrado pequeno, "DE"), que cai com a Humanidade; vazio, vale o grande
+  const empAtual = document.querySelector('input[data-f="EMP TOTAL"]');
+  if (empAtual && empAtual.value.trim() !== '') stats.EMP = parseInt(empAtual.value, 10) || 0;
   for (const c of document.querySelectorAll('.calc.atr')) c.textContent = stats[c.dataset.stat] || '';
   if (!baseCells) baseCells = Array.from(document.querySelectorAll('.calc.base'))
     .map(c => [c, document.querySelector(`input[data-f="${CSS.escape(c.dataset.nvlf)}"]`)]);
@@ -64,5 +67,5 @@ function recalcCpr() {
 registrarFicha('cpr', {
   montar: buildPdfPages,
   recalcular: recalcCpr,
-  gatilhoCalculo: 'input[data-stat], input[data-nvl]', // campos que mudam os valores calculados
+  gatilhoCalculo: 'input[data-stat], input[data-nvl], input[data-f="EMP TOTAL"]', // campos que mudam os valores calculados
 });
