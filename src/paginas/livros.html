@@ -1,0 +1,40 @@
+  <!-- PÁGINA 6 — LIVROS -->
+  <div class="scaler fl" data-sheet="5">
+    <section class="sheet p6" aria-label="Página 6 — Livros">
+      <div class="phead">Livros</div>
+      <div class="lv-tools">
+        <select id="lv-book" aria-label="Escolher livro"></select>
+        <div class="lv-addrow" id="lv-addrow"><button class="btool" id="lv-add" type="button"><i class="ic ic-mais" aria-hidden="true"></i><span>Adicionar PDF</span></button><button class="btool" id="lv-rem" type="button" title="Tirar este livro do aparelho">Tirar</button></div>
+        <button class="btool" id="lv-mesa" type="button" hidden>Enviar pra mesa</button>
+        <button class="btool" id="lv-prev" type="button" title="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
+        <input class="lvpage" id="lv-page" type="number" min="1" value="1" aria-label="Página atual">
+        <span class="lv-total" id="lv-total">/ 71</span>
+        <button class="btool" id="lv-next" type="button" title="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
+        <button class="btool" id="lv-go" type="button">Ir</button>
+        <button class="btool active" id="lv-save" type="button"><i class="ic ic-estrela" aria-hidden="true"></i><span>Salvar página</span></button>
+        <button class="btool" id="lv-mode" type="button" title="Alternar entre página única e rolagem contínua">Modo rolagem</button>
+        <button class="btool" id="lv-read" type="button" title="Ler em tela cheia"><i class="ic ic-tela-cheia" aria-hidden="true"></i><span>Ler</span></button>
+        <span class="board-hint">Marcações salvas podem ser vinculadas a campos da ficha — 1 clique no selo abre a página, 2 cliques editam</span>
+      </div>
+      <div class="lv-main">
+        <div class="lv-view" id="lv-view"><img id="lv-frame" alt="Página do livro"></div>
+        <aside class="lv-side">
+          <div class="lv-tabs">
+            <button class="lv-tab active" id="lv-tab-saved" type="button">Páginas salvas</button>
+            <button class="lv-tab" id="lv-tab-search" type="button">Buscar no livro</button>
+          </div>
+          <div class="lv-pane" id="lv-pane-saved">
+            <div class="lv-marks" id="lv-marks"></div>
+          </div>
+          <div class="lv-pane hide" id="lv-pane-search">
+            <div class="lv-searchbar">
+              <input type="text" id="lv-q" placeholder="Ex.: fuzil de assalto, trauma team…" aria-label="Texto da busca">
+              <button class="btool" id="lv-qgo" type="button">Buscar</button>
+            </div>
+            <label class="lv-allbooks"><input type="checkbox" id="lv-qall"> buscar em todos os livros</label>
+            <div class="lv-results" id="lv-results"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>

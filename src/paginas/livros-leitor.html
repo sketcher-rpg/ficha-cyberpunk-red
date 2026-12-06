@@ -1,0 +1,33 @@
+<div class="p6 lvreader" id="lvreader">
+<div class="lvbar" id="lvbar" role="toolbar" aria-label="Leitura do livro">
+  <button type="button" id="lvb-app" aria-label="Menu principal da ficha" title="Menu principal"><i class="ic ic-menu so" aria-hidden="true"></i></button>
+  <button type="button" id="lvb-prev" aria-label="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
+  <span class="lvb-pgbox"><input class="lvb-pg" id="lvb-pg" type="number" inputmode="numeric" min="1" aria-label="Ir para a página"><span class="lvb-tot" id="lvb-tot"></span></span>
+  <button type="button" id="lvb-next" aria-label="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
+  <button type="button" id="lvb-menos" aria-label="Diminuir letra">A−</button>
+  <button type="button" id="lvb-mais" aria-label="Aumentar letra">A+</button>
+  <button type="button" id="lvb-menu" aria-label="Livros, páginas salvas e busca" title="Livros, páginas salvas e busca"><i class="ic ic-livro so" aria-hidden="true"></i></button>
+  <button type="button" class="lvb-x" id="lvb-sair" aria-label="Sair da leitura"><i class="ic ic-fechar" aria-hidden="true"></i></button>
+</div>
+<div class="lvdrawer" id="lvdrawer" aria-label="Livros, páginas salvas e busca"></div>
+</div>
+<div class="linkbar" id="linkbar">Modo vincular — clique no campo da ficha que vai apontar pra essa página (Esc cancela)</div>
+
+<div class="bkmodal" id="bkmodal" role="dialog" aria-label="Editar página salva">
+  <div class="bkbox">
+    <h3>Página salva</h3>
+    <label>Título<input type="text" id="bk-title"></label>
+    <div class="bkrow">
+      <label>Livro<select id="bk-book"></select></label>
+      <label>Página<input type="number" id="bk-page" min="1"></label>
+    </div>
+    <label>Nota<textarea id="bk-note" placeholder="Lembretes, resumo da página…"></textarea></label>
+    <div class="bklinkinfo" id="bk-linkinfo"></div>
+    <div class="bkbtns">
+      <button id="bk-save" type="button">Salvar</button>
+      <button id="bk-unlink" type="button">Desvincular</button>
+      <button id="bk-del" class="danger" type="button">Excluir</button>
+      <button id="bk-close" type="button">Fechar</button>
+    </div>
+  </div>
+</div>

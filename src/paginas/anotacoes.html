@@ -1,0 +1,36 @@
+  <!-- PÁGINA 4 — ANOTAÇÕES -->
+  <div class="scaler fl" data-sheet="3">
+    <section class="sheet p4" aria-label="Página 4 — Anotações">
+      <div class="phead">Anotações</div>
+      <div class="nt-barras">
+      <div class="board-tools notes-tools nt-fmt" role="toolbar" aria-label="Formatação">
+        <button class="btool fmt" data-cmd="bold" type="button" title="Negrito"><b>B</b></button>
+        <button class="btool fmt" data-cmd="italic" type="button" title="Itálico"><i>I</i></button>
+        <button class="btool fmt" data-cmd="underline" type="button" title="Sublinhado"><u>U</u></button>
+        <button class="btool fmt" data-cmd="strikeThrough" type="button" title="Riscado"><s>S</s></button>
+        <button class="btool fmt" data-cmd="insertUnorderedList" type="button" title="Lista"><i class="ic ic-lista" aria-hidden="true"></i><span class="lg">Lista</span></button>
+        <button class="btool" id="nt-big" type="button" title="Texto grande">A+</button>
+        <button class="btool" id="nt-small" type="button" title="Texto pequeno">A−</button>
+        <button class="btool swatch" id="nt-c1" type="button" title="Texto preto"><i style="background:#111"></i></button>
+        <button class="btool swatch" id="nt-c2" type="button" title="Texto na cor da ficha"><i style="background:var(--red)"></i></button>
+        <button class="btool" id="nt-clearfmt" type="button" title="Limpar formatação"><span class="lg">Limpar formato</span><span class="sh"><i class="ic ic-limpar-formato" aria-hidden="true"></i></span></button>
+      </div>
+      <div class="board-tools notes-tools nt-acoes" role="toolbar" aria-label="Ferramentas do dossiê">
+        <button class="btool" id="nt-data" type="button" title="Escrever a data de hoje"><i class="ic ic-calendario" aria-hidden="true"></i><span>Data</span></button>
+        <button class="btool" id="nt-modelo" type="button" title="Inserir um modelo: sessão, gig, contato, lugar"><i class="ic ic-mais" aria-hidden="true"></i><span>Modelo</span></button>
+        <button class="btool" id="nt-busca" type="button" title="Buscar em todas as páginas"><i class="ic ic-busca" aria-hidden="true"></i><span>Buscar</span></button>
+        <button class="btool" id="nt-img" type="button" title="Enviar imagem"><i class="ic ic-imagem" aria-hidden="true"></i><span class="lg">Imagem</span></button>
+        <span class="board-hint">Seleciona o texto e aplica o formato · imagens: arraste pra mover · canto inferior direito pra redimensionar</span>
+      </div>
+      </div>
+      <input class="nt-titulo" id="np-title" type="text" maxlength="60" placeholder="Título da página" aria-label="Título da página das anotações">
+      <div class="notepad" id="notepad"><div class="npedit" id="npedit" contenteditable="true" aria-label="Anotações gerais" data-ph="Escreve aqui tudo que precisar lembrar…"></div></div>
+      <div class="pgbar nt-pgbar">
+        <button class="btool" id="np-prev" type="button" title="Página anterior" aria-label="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
+        <span class="pglabel" id="np-label" hidden>Página 1 de 1</span><select class="pgsel" id="np-sel" aria-label="Índice das páginas das anotações"></select>
+        <button class="btool" id="np-next" type="button" title="Próxima página" aria-label="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
+        <button class="btool" id="np-add" type="button" title="Nova página"><i class="ic ic-mais" aria-hidden="true"></i><span class="lg">Página</span></button>
+        <button class="btool danger" id="np-del" type="button" title="Apagar página" aria-label="Apagar página"><i class="ic ic-lixeira" aria-hidden="true"></i><span class="lg">Apagar</span></button>
+      </div>
+    </section>
+  </div>

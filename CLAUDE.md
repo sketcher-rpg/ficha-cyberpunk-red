@@ -24,6 +24,7 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 - `docs/ARQUITETURA.md` — pastas, build, como as partes conversam, sistemas de RPG, dados. **Leia antes de mexer.**
 - `docs/PLANO.md` — histórico da refatoração e o que falta.
 - `docs/FIREBASE.md` — configuração do Firebase, acesso de mestre (e como entra a compra no futuro).
+- `src/paginas/` — o HTML de cada página (barra, menu, anotações, história, livros…); o build junta num `index.html` só.
 - `src/sistemas/<id>/` — o que é de cada RPG; `src/scripts/nucleo/` — plataforma; `src/scripts/comunidade/` — sessões.
 - `app/` — app do Windows (Electron, montado pela ação App Windows); `app-android/` — app do Android
   (Trusted Web Activity, ação App Android; a chave de assinar está em `app-android/chave/`, por escolha do Matheus).

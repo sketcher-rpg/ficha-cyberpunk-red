@@ -8,6 +8,7 @@ O `index.html` da raiz é **gerado**: o código de verdade fica em `src/` e o bu
 | Pasta | O que tem |
 |---|---|
 | `src/pagina.html` | Esqueleto da página. A ordem das inclusões aqui é a ordem em que o CSS e o JS entram na página. |
+| `src/paginas/` | O HTML de cada parte da tela, um arquivo por página: `barra`, `menu`, `anotacoes`, `historia`, `livros`, `livros-leitor`, `ficha-edicao`. A ficha (páginas 1–3) fica em `src/sistemas/<id>/ficha/paginas.html`; a Comunidade é montada pelo JS. O build junta tudo num `index.html` só (o site continua uma página única, pra Comunidade, a ficha e o modo offline seguirem juntos). |
 | `src/estilos/<área>/` | CSS por área: `nucleo`, `celular`, `anotacoes`, `historia`, `livros`, `comunidade`. |
 | `src/estilos/escuro-ajustes.css` | Ajustes à mão do modo escuro (o resto do escuro é gerado — ver abaixo). |
 | `src/scripts/<área>/` | JavaScript por área (mesmas áreas do CSS). |

@@ -1,0 +1,31 @@
+  <!-- PÁGINA 5 — HISTÓRIA (QUADRO LIVRE) -->
+  <div class="scaler" data-sheet="4">
+    <section class="sheet p5" aria-label="Página 5 — História, quadro livre">
+      <div class="phead">História — Quadro Livre</div>
+      <div class="board-tools">
+        <button class="btool active" id="bt-pen" type="button">Caneta</button>
+        <button class="btool" id="bt-eraser" type="button">Borracha</button>
+        <button class="btool swatch" id="bt-c1" type="button"><i style="background:#111"></i>Preto</button>
+        <button class="btool swatch" id="bt-c2" type="button"><i style="background:var(--red)"></i>Cor da ficha</button>
+        <label class="btool swatch" id="bt-cor-lbl" title="Escolher outra cor"><i></i>Outra cor<input type="color" id="bt-cor" value="#1e9bd7" aria-label="Outra cor da caneta"></label>
+        <button class="btool" id="bt-traco" type="button" title="Espessura do traço">Traço: médio</button>
+        <button class="btool" id="bt-undo" type="button" title="Desfazer o último traço ou limpeza" disabled><i class="ic ic-desfazer" aria-hidden="true"></i><span>Desfazer</span></button>
+        <button class="btool" id="bt-nota" type="button" title="Nota adesiva com alfinete, pra montar o mural de pistas"><i class="ic ic-alfinete" aria-hidden="true"></i><span>Nota</span></button>
+        <button class="btool" id="bt-text" type="button">Texto</button>
+        <button class="btool" id="bt-img" type="button">Enviar imagem</button>
+        <button class="btool danger" id="bt-clear" type="button">Limpar quadro</button>
+        <span class="board-hint">Arraste imagens pra mover · textos pelo <i class="ic ic-arrastar" aria-hidden="true"></i> · canto inferior direito pra redimensionar</span>
+      </div>
+      <div class="pgbar">
+        <button class="btool" id="bp-prev" type="button" title="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
+        <span class="pglabel" id="bp-label" hidden>Página 1 de 1</span><select class="pgsel" id="bp-sel" aria-label="Índice das páginas do quadro"></select><input class="pgtitle" id="bp-title" type="text" maxlength="60" placeholder="Título da página" aria-label="Título da página do quadro">
+        <button class="btool" id="bp-next" type="button" title="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
+        <button class="btool" id="bp-add" type="button"><i class="ic ic-mais" aria-hidden="true"></i><span>Página</span></button>
+        <button class="btool danger" id="bp-del" type="button">Apagar página</button>
+        <span class="board-hint">Cada página guarda seus desenhos, textos e imagens</span>
+      </div>
+      <div class="board" id="board">
+        <canvas id="board-canvas" width="1920" height="906"></canvas>
+      </div>
+    </section>
+  </div>
