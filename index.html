@@ -31,11 +31,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="a6d8889dee84">
+<meta name="cpr-build" content="79140983c67b">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'a6d8889dee84', avisou = false;
+  var atual = '79140983c67b', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -1151,6 +1151,7 @@ html.cm-gate .cm-tabs{display:none}
 .cm-sino-lista .cm-linha-txt{font-size:14px}
 .cm-sino-lista .cm-vazio{border:0}
 
+.cm-sino[hidden],.cm-conta[hidden]{display:none}
 /* ---------- foto do NPC (mestre) ---------- */
 .cm-foto-box{flex:0 0 auto}
 .cm-foto{position:relative;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;background:none;cursor:pointer}
@@ -4838,7 +4839,9 @@ window.addEventListener('afterprint', () => { $('#print-root')?.remove(); docume
   }
   const sinoBtn = novoSino(), contaBtn = novaConta();
   const sinoBtnT = novoSino(), contaBtnT = novaConta();
-  const barraT = h('span', { class: 'cm-tb', hidden: true }, sinoBtnT, contaBtnT);
+  // na barra da ficha a conta aparece sempre (antes só depois de escolher Mestre/Player ou entrar numa sessão)
+  sinoBtnT.hidden = true;
+  const barraT = h('span', { class: 'cm-tb' }, sinoBtnT, contaBtnT);
   const sinoPainel = h('div', { class: 'cm-sino-painel cm-pop', hidden: true, role: 'dialog', 'aria-label': 'Novidades', onclick: (e) => e.stopPropagation() });
   const contaPainel = h('div', { class: 'cm-sino-painel cm-pop cm-conta-painel', hidden: true, role: 'dialog', 'aria-label': 'Conta e sessões', onclick: (e) => e.stopPropagation() });
   const corpo = h('div', { class: 'cm-body' });
@@ -6246,7 +6249,7 @@ window.addEventListener('afterprint', () => { $('#print-root')?.remove(); docume
     tabs.hidden = noLobby();
     const passou = !!(S.lob.papel || S.sess);
     sinoBtn.hidden = !passou;
-    barraT.hidden = !passou;
+    sinoBtnT.hidden = !passou;
     fichaBtn.hidden = !passou || papelAtual() === 'mestre';
     pintarConta(); pintarSino();
     document.querySelectorAll('[data-sec="ferramentas"]').forEach((b) => { b.hidden = !S.mestre; });
@@ -6727,6 +6730,7 @@ window.addEventListener('afterprint', () => { $('#print-root')?.remove(); docume
     { const tb = document.querySelector('.toolbar'); if (tb) { tb.append(barraT); const br = tb.querySelector('.brand'); if (br) br.after(tituloT); } }
     addEventListener('cpr-escuro', () => pintarConta()); // o modo escuro também muda por fora do menu da conta
     caixasSemFicha();
+    pintarConta();
     try { S.lob.ultimo = localStorage.getItem(PAPEL_KEY) || null; } catch { S.lob.ultimo = null; }
     S.lob.papel = null;
     abrir();

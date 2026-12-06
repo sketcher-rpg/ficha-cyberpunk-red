@@ -24,7 +24,9 @@
   }
   const sinoBtn = novoSino(), contaBtn = novaConta();
   const sinoBtnT = novoSino(), contaBtnT = novaConta();
-  const barraT = h('span', { class: 'cm-tb', hidden: true }, sinoBtnT, contaBtnT);
+  // na barra da ficha a conta aparece sempre (antes só depois de escolher Mestre/Player ou entrar numa sessão)
+  sinoBtnT.hidden = true;
+  const barraT = h('span', { class: 'cm-tb' }, sinoBtnT, contaBtnT);
   const sinoPainel = h('div', { class: 'cm-sino-painel cm-pop', hidden: true, role: 'dialog', 'aria-label': 'Novidades', onclick: (e) => e.stopPropagation() });
   const contaPainel = h('div', { class: 'cm-sino-painel cm-pop cm-conta-painel', hidden: true, role: 'dialog', 'aria-label': 'Conta e sessões', onclick: (e) => e.stopPropagation() });
   const corpo = h('div', { class: 'cm-body' });

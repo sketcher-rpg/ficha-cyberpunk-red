@@ -15,3 +15,4 @@
 .cm-sino-lista .cm-linha-txt{font-size:14px}
 .cm-sino-lista .cm-vazio{border:0}
 
+.cm-sino[hidden],.cm-conta[hidden]{display:none}

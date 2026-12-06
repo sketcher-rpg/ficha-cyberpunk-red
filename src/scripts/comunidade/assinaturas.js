@@ -43,7 +43,7 @@
     tabs.hidden = noLobby();
     const passou = !!(S.lob.papel || S.sess);
     sinoBtn.hidden = !passou;
-    barraT.hidden = !passou;
+    sinoBtnT.hidden = !passou;
     fichaBtn.hidden = !passou || papelAtual() === 'mestre';
     pintarConta(); pintarSino();
     document.querySelectorAll('[data-sec="ferramentas"]').forEach((b) => { b.hidden = !S.mestre; });

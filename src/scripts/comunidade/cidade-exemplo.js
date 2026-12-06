@@ -22,6 +22,7 @@
     { const tb = document.querySelector('.toolbar'); if (tb) { tb.append(barraT); const br = tb.querySelector('.brand'); if (br) br.after(tituloT); } }
     addEventListener('cpr-escuro', () => pintarConta()); // o modo escuro também muda por fora do menu da conta
     caixasSemFicha();
+    pintarConta();
     try { S.lob.ultimo = localStorage.getItem(PAPEL_KEY) || null; } catch { S.lob.ultimo = null; }
     S.lob.papel = null;
     abrir();
