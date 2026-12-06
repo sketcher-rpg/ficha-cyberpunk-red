@@ -66,6 +66,9 @@
     if (S.me && window.__cmLogout) out.push(sec(null, h('div', { class: 'cm-row' },
       btn('Trocar de conta', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'),
       btn('Sair da conta', () => window.__cmLogout(), 'cm-mini cm-perigo'))));
+    if (S.me && window.__cmExcluirConta) out.push(sec(null, btn('Excluir minha conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo')));
+    out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
+      h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));
     rc(contaPainel, out);
   }
 

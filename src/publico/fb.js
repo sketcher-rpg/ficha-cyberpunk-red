@@ -14,8 +14,25 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
       import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
     ]);
     const app = initializeApp(cfg);
+    // App Check: com a chave do reCAPTCHA v3 no firebase-config.js, o Firebase só atende pedidos que vêm do
+    // site (bots e scripts de fora ficam de fora quando a proteção estiver ligada no console). Sem chave, não faz nada.
+    if (cfg.appCheckSiteKey) {
+      try {
+        const C = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app-check.js`);
+        C.initializeAppCheck(app, { provider: new C.ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+      } catch (e) { console.warn('App Check não carregou', e); }
+    }
     const auth = A.getAuth(app);
-    const fs = F.initializeFirestore(app, { ignoreUndefinedProperties: true });
+    // cópia local do banco (IndexedDB, várias abas): recarregar a página não relê tudo do servidor, e a cota
+    // grátis de leituras rende muito mais. Ao sair da conta a cópia é apagada (computador compartilhado).
+    let fs;
+    try {
+      fs = F.initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+    } catch (e) {
+      console.warn('Sem cópia local do banco neste navegador', e);
+      fs = F.initializeFirestore(app, { ignoreUndefinedProperties: true });
+    }
+    const limparCopiaLocal = async () => { try { await F.terminate(fs); await F.clearIndexedDbPersistence(fs); } catch { /* outra aba aberta: fica pra próxima */ } };
 
     // ---------- erros no formato que a Comunidade entende ----------
     const MAPA = { 'permission-denied': 'invalid_argument', 'invalid-argument': 'invalid_argument', 'resource-exhausted': 'resource_exhausted', unauthenticated: 'invalid_argument' };
@@ -70,9 +87,9 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
           : 'Não deu pra entrar com o Google agora. Tente de novo.');
       }
     };
-    window.__cmLogout = async () => { try { await A.signOut(auth); } finally { location.reload(); } };
+    window.__cmLogout = async () => { try { await A.signOut(auth); await limparCopiaLocal(); } finally { location.reload(); } };
     // trocar de conta: sai e já abre a escolha de conta do Google
-    window.__cmTrocarConta = async () => { try { await A.signOut(auth); } catch { /* ok */ } await window.__cmLogin(); location.reload(); };
+    window.__cmTrocarConta = async () => { try { await A.signOut(auth); } catch { /* ok */ } await limparCopiaLocal(); await window.__cmLogin(); location.reload(); };
     try { await A.getRedirectResult(auth); } catch { /* sem login pendente */ }
     const eu = await new Promise((res) => { const un = A.onAuthStateChanged(auth, (u) => { un(); res(u); }); });
     // voltou do login por redirecionamento sem entrar (Safari/Firefox bloqueiam esse caminho): avisa
@@ -81,7 +98,11 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     window.__cmConta = eu ? { nome: eu.displayName || '', email: eu.email || '', foto: eu.photoURL || '' } : null;
     if (eu) {
       // nome que os outros veem nos avisos e listas
-      F.setDoc(F.doc(fs, 'usuarios/' + eu.uid), { nome: eu.displayName || (eu.email || '').split('@')[0] || 'Jogador', ts: Date.now() }, { merge: true }).catch(() => {});
+      // nome pra mesa e, se a pessoa já aceitou os Termos neste navegador, o comprovante do aceite (versão e quando)
+      let aceite = null; try { aceite = JSON.parse(localStorage.getItem('sk-termos') || 'null'); } catch { /* ok */ }
+      const reg = { nome: eu.displayName || (eu.email || '').split('@')[0] || 'Jogador', ts: Date.now() };
+      if (aceite && typeof aceite.v === 'string') { reg.termos = aceite.v.slice(0, 40); reg.termosTs = Number(aceite.ts) || Date.now(); }
+      F.setDoc(F.doc(fs, 'usuarios/' + eu.uid), reg, { merge: true }).catch(() => {});
     }
     const nomes = {};
     const user = {
@@ -150,6 +171,13 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
       }
       return espera(id);
     };
+    // aceite dos Termos com a página aberta (versão nova): grava o comprovante na hora
+    window.__cmRegistrarTermos = (t) => { if (eu && t && t.v) F.setDoc(F.doc(fs, 'usuarios/' + eu.uid), { termos: String(t.v).slice(0, 40), termosTs: Number(t.ts) || Date.now() }, { merge: true }).catch(() => {}); };
+    // excluir a conta (o resto dos dados a Comunidade apaga antes): o Google pede pra confirmar a conta
+    if (eu) {
+      window.__cmReautenticar = () => A.reauthenticateWithPopup(auth.currentUser, provedor);
+      window.__cmExcluirConta = async () => { await A.deleteUser(auth.currentUser); await limparCopiaLocal(); };
+    }
     window.__cmFbApi = { db, user, assets: eu ? assets : null };
     pronto(window.__cmFbApi);
   } catch (e) {

@@ -1,7 +1,13 @@
 # Arquitetura
 
 O site é uma página só (`index.html`), servida pelo GitHub Pages a partir da raiz deste repositório.
-O `index.html` da raiz é **gerado**: o código de verdade fica em `src/` e o build monta tudo.
+O `index.html` da raiz e a pasta `site/` são **gerados**: o código de verdade fica em `src/` e o build monta tudo.
+O CSS e o JavaScript grandes saem em arquivos próprios em `site/` (`01-estilos-<impressão>.css`,
+`06-comunidade-<impressão>.js`…): o nome muda quando o conteúdo muda, então o navegador e o service worker
+guardam cada um até a versão seguinte. Os scripts pequenos do `<head>` (modo escuro, RPG escolhido) ficam
+no `index.html` pra rodar antes de a página aparecer. Termos de Uso e Privacidade são páginas próprias
+(`termos.html`, `privacidade.html`, em `src/publico/`). Separar a ficha, a Comunidade e os livros em páginas
+HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o Firebase e releria o banco.
 
 ## Pastas
 
@@ -25,7 +31,7 @@ O `index.html` da raiz é **gerado**: o código de verdade fica em `src/` e o bu
 ## Build
 
 ```
-npm run build       # gera o site na raiz (index.html + arquivos de src/publico/)
+npm run build       # gera o site na raiz (index.html + site/ + arquivos de src/publico/)
 npm run conferir    # falha se a raiz não bater com src/ (o GitHub roda isso a cada envio)
 ```
 

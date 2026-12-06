@@ -8,3 +8,9 @@ app/dist/
 # sistema
 .DS_Store
 Thumbs.db
+
+# segredos nunca vão pro repositório
+*.jks
+*.keystore
+*.p12
+segredos/

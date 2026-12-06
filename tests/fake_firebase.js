@@ -13,12 +13,14 @@ if (!W.__FAKE) {
   const KEY = 'fakefs';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
   const F = W.__FAKE = { store: load(), subs: new Set(), negados: [], user: null, logado: sessionStorage.getItem('fake-login') === '1' || /login=1/.test(location.hash) };
+  // conta excluída não entra de novo pelo #login=1 do endereço (no site de verdade ela deixa de existir)
+  try { if (JSON.parse(localStorage.getItem('fake-excluidas') || '[]').includes(u)) F.logado = false; } catch { /* ok */ }
   F.user = u && F.logado ? { uid: u, displayName: NAMES[u] || u, email: u + '@x' } : null;
   F.save = () => { localStorage.setItem(KEY, JSON.stringify(F.store)); F.subs.forEach((f) => f()); };
   addEventListener('storage', (e) => { if (e.key === KEY) { F.store = load(); F.subs.forEach((f) => f()); } });
   F.u0 = u;
-  // o mestre dos testes antigos já digitou a senha (u=m2 testa a tela de senha)
-  if (!/semchave/.test(location.hash) && !F.store['chaves/gm']) { F.store['chaves/gm'] = { senha: '999', ts: 1 }; localStorage.setItem(KEY, JSON.stringify(F.store)); }
+  // o mestre dos testes já foi liberado no console (u=m2 com #semchave testa a tela de quem não tem acesso)
+  if (!/semchave/.test(location.hash) && !F.store['chaves/gm']) { F.store['chaves/gm'] = { ts: 1 }; localStorage.setItem(KEY, JSON.stringify(F.store)); }
 }
 const F = W.__FAKE;
 const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -43,7 +45,6 @@ function liberado(gm, sid) {
 const gmDe = (sid) => (D()['sessoes/' + sid] || {}).gm;
 const membroSala = (sid) => !!uidAtual() && !!D()['sessoes/' + sid] && liberado(gmDe(sid), sid);
 const mestreOk = () => !!uidAtual() && !!D()['chaves/' + uidAtual()];
-const SENHA = '999'; // no servidor de verdade só existe o hash
 const gmSala = (sid) => !!uidAtual() && !!D()['sessoes/' + sid] && gmDe(sid) === uidAtual() && mestreOk();
 function pode(op, path, novo) {
   // op: get | list | create | update | delete
@@ -53,12 +54,14 @@ function pode(op, path, novo) {
   const autorNovo = () => novo && novo.autor === me;
   const autorAtual = () => old && old.autor === me;
   const [c0, a, c1, b, c2, c, c3] = s;
-  if (c0 === 'usuarios' && s.length === 2) return op === 'get' || (!leitura && op !== 'delete' && a === me);
-  if (c0 === 'perfis' && s.length === 2) return leitura || a === me;
+  const so = (o, ks) => !!o && Object.keys(o).every((k) => ks.includes(k));
+  const txt = (o, k, max) => !(k in o) || o[k] == null || (typeof o[k] === 'string' && o[k].length <= max);
+  if (c0 === 'usuarios' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['nome', 'ts', 'termos', 'termosTs']) && typeof novo.nome === 'string' && novo.nome.length <= 80 && txt(novo, 'termos', 40));
+  if (c0 === 'perfis' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['apelido', 'personagem', 'papelPj', 'bio', 'foto', 'ts']) && txt(novo, 'apelido', 60) && txt(novo, 'personagem', 80) && txt(novo, 'papelPj', 60) && txt(novo, 'bio', 2000) && txt(novo, 'foto', 200));
   if (c0 === 'pedidos' && s.length === 2) return a === me;
-  if (c0 === 'assets' && s.length === 2) return op === 'get' || (op === 'create' && novo.dono === me && novo.url.length < 1000000) || (op === 'delete' && old && old.dono === me);
-  if (c0 === 'data' && a === 'users') return c1 === me;
-  if (c0 === 'chaves' && s.length === 2) return a === me && (op === 'get' || ((op === 'create' || op === 'update') && Object.keys(novo).every((k) => k === 'senha' || k === 'ts') && novo.senha === SENHA));
+  if (c0 === 'assets' && s.length === 2) return op === 'get' || (op === 'create' && so(novo, ['dono', 'url', 'ts']) && novo.dono === me && typeof novo.url === 'string' && novo.url.length < 1000000 && /^data:image\/(jpeg|png|webp|gif|avif);base64,/.test(novo.url)) || (op === 'delete' && old && old.dono === me);
+  if (c0 === 'data' && a === 'users') return c1 === me && (s.length <= 4 || leitura || op === 'delete' || mestreOk());
+  if (c0 === 'chaves' && s.length === 2) return a === me && op === 'get'; // só o console cria (firestore.rules)
   if (c0 === 'convites' && s.length === 2) return op === 'get' || (op === 'create' && mestreOk() && novo.gm === me && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(a)) || ((op === 'update' || op === 'delete') && old && old.gm === me);
   if (c0 === 'mestres' && c1 === 'sessoes') {
     const gm = a, sid = b;
@@ -107,7 +110,7 @@ function pode(op, path, novo) {
     if (col === 'fichas' && s.length === 4) {
       if (op === 'get') return (id === me && membroSala(sid)) || gmSala(sid);
       if (op === 'list') return gmSala(sid);
-      if (op === 'delete') return false;
+      if (op === 'delete') return !!me && (id === me || gmSala(sid));
       return novo.por === me && ((id === me && membroSala(sid)) || gmSala(sid));
     }
     if (col === 'alertas' && s.length === 4) {
@@ -150,9 +153,15 @@ export const onAuthStateChanged = (auth, cb) => { setTimeout(() => cb(F.user), 5
 export const signInWithPopup = async () => { sessionStorage.setItem('fake-login', '1'); F.user = { uid: F.u0, displayName: F.u0 }; };
 export const signInWithRedirect = signInWithPopup;
 export const signOut = async () => { sessionStorage.removeItem('fake-login'); F.user = null; };
+export const reauthenticateWithPopup = async () => { F.reautenticou = (F.reautenticou || 0) + 1; };
+export const deleteUser = async () => { F.contasExcluidas = [...(F.contasExcluidas || []), F.u0]; localStorage.setItem('fake-excluidas', JSON.stringify(F.contasExcluidas)); sessionStorage.removeItem('fake-login'); F.user = null; };
 
 // ---------- firestore ----------
 export const initializeFirestore = () => ({});
+export const persistentLocalCache = (o) => ({ tipo: "persistente", ...o });
+export const persistentMultipleTabManager = () => ({ tipo: "abas" });
+export const terminate = async () => {};
+export const clearIndexedDbPersistence = async () => { F.limpouCopia = (F.limpouCopia || 0) + 1; };
 export function doc(base, path) {
   if (base && base.type === 'col' && path === undefined) return { type: 'doc', path: base.path + '/' + nid(), get id() { return segs(this.path).pop(); } };
   const p = base && base.type === 'col' ? base.path + '/' + path : path;

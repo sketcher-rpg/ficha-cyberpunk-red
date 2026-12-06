@@ -1,0 +1,3531 @@
+
+/* ================= COMUNIDADE =================
+   Dados compartilhados (db do Claude) entre o mestre (Editor/Dono) e os jogadores (Colaboradores).
+   O mestre cria o conteúdo (mapa, locais, NPCs, pistas, missões); jogadores postam, comentam,
+   conversam com NPCs (o mestre responde), resolvem pistas e aceitam missões. */
+(function () {
+  'use strict';
+  const SECS = [['historia', 'História'], ['npcs', 'NPCs'], ['pistas', 'Pistas'], ['missoes', 'Missões'], ['perfil', 'Perfis'], ['ferramentas', 'Ferramentas']];
+  const NOME_SEC = Object.fromEntries(SECS.map((s) => [s[0], s[1]]));
+  const TIPOS_PISTA = { documento: 'Documento', cifrada: 'Mensagem cifrada', enigma: 'Enigma', arquivo: 'Arquivo', transmissao: 'Transmissão' };
+  const TIPOS_LOCAL = { distrito: 'Distrito', local: 'Ponto de interesse', evento: 'Evento' };
+  const TIPOS_MISSAO = { individual: 'Individual', comunidade: 'Comunitária', evento: 'Evento temporário' };
+  const REACOES = ['⚡', '🔥', '💀', '😂', '👍'];
+  // no banco a reação continua sendo o emoji; na tela vira o ícone do artista
+  const REACAO_IC = { '⚡': ['reacao-choque', 'Choque'], '🔥': ['reacao-fogo', 'Fogo'], '💀': ['reacao-caveira', 'Caveira'], '😂': ['reacao-risada', 'Risada'], '👍': ['reacao-curtir', 'Curtir'] };
+  const icReacao = (e) => REACAO_IC[e] ? icone(REACAO_IC[e][0]) : e;
+  const nomeReacao = (e) => REACAO_IC[e] ? REACAO_IC[e][1] : e;
+  const CORES = ['#ff2a6d', '#05d9e8', '#f2a900', '#3fae5a', '#9b59cf', '#e06c1f', '#ffffff'];
+  const REL = [[-3, 'Hostil'], [-2, 'Hostil'], [-1, 'Desconfiado'], [0, 'Neutro'], [1, 'Amigável'], [2, 'Aliado'], [3, 'Aliado fiel']];
+  const NIVEIS = [[0, 'Ninguém'], [10, 'Conhecido nas ruas'], [25, 'Respeitado'], [50, 'Nome de peso'], [100, 'Lenda de rua']];
+
+  const S = {
+    db: null, user: null, assets: null, me: null, mestre: false, escreve: true, erro: null, lento: false,
+    d: { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], pistas: [], rasc: [], missoes: [], aceites: [], rep: {}, perfis: {}, mural: [], coment: [], desc: [], conversas: [], minhaConv: null, msgs: [], den: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null },
+    visto: null, nomes: {}, sec: 'historia', aberto: false, carregou: new Set(), conhecidos: null,
+    ui: {}, abertosCom: new Set(), abertosDesc: new Set(), rascCom: {}, rascDesc: {}, npcAberto: null, chatNpc: null, threadDe: null, subThread: null,
+    sess: null, subsSala: [], lob: { pedFB: {}, papel: null, minhas: [], membrosDe: {}, pedidosTodos: {}, meusPedidos: {}, sessDe: {}, meuMembro: {}, ger: null, busca: null, criando: false, conhecidosLob: null }, subsLob: {}, 
+    pistasVer: 'pub', missoesVer: 'abertas', filtroLocal: '', perfilAberto: null, verDen: false,
+  };
+
+  // ---------- utilidades ----------
+  function h(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    if (props) for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else if (k === 'style') e.style.cssText = v;
+      else if (k === 'value') e.value = v;
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    // em linhas de detalhes, cada texto vira um item (senão os pedaços grudam)
+    const solto = !!(props && props.class && /\bcm-meta\b/.test(props.class));
+    for (const c of kids.flat(3)) if (c != null && c !== false) e.append(c.nodeType ? c : solto ? Object.assign(document.createElement('span'), { textContent: String(c) }) : String(c));
+    return e;
+  }
+  // troca o conteúdo ignorando vazios (null/false)
+  function rc(el, ...k) { el.replaceChildren(...k.flat(3).filter((x) => x != null && x !== false)); }
+  // rótulo de botão: o sinal no começo (＋ ← ‹ × ✕) ou a › no fim viram o ícone do artista
+  const SINAIS = { '＋': 'mais', '←': 'voltar', '‹': 'anterior', '×': 'remover', '✕': 'fechar' };
+  const NOMES = { mais: 'Adicionar', voltar: 'Voltar', anterior: 'Anterior', remover: 'Remover', fechar: 'Fechar', proximo: 'Próximo' };
+  function rotulo(b, txt) {
+    txt = String(txt ?? '');
+    const ini = /^([＋←‹×✕])\s*/u.exec(txt), fim = /\s*›$/.exec(txt);
+    if (!ini && !fim) { b.textContent = txt; return b; }
+    const meio = txt.slice(ini ? ini[0].length : 0, fim ? txt.length - fim[0].length : txt.length);
+    const nome = ini ? SINAIS[ini[1]] : 'proximo';
+    b.replaceChildren(...[ini ? icone(nome) : null, meio ? h('span', { text: meio }) : null, fim ? icone('proximo') : null].filter(Boolean));
+    if (!meio) { b.classList.add('cm-so-ic'); if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', NOMES[nome]); }
+    return b;
+  }
+  const btn = (txt, on, cls = '', desligado = false) => rotulo(h('button', { type: 'button', class: `cm-btn ${cls}`, onclick: on, disabled: !!desligado }), txt);
+  const agora = () => Date.now();
+  function quando(ts) {
+    if (!ts) return '';
+    const s = Math.round((agora() - ts) / 1000);
+    if (s < 60) return 'agora';
+    if (s < 3600) return `há ${Math.round(s / 60)} min`;
+    if (s < 86400) return `há ${Math.round(s / 3600)} h`;
+    if (s < 86400 * 7) return `há ${Math.round(s / 86400)} d`;
+    return new Date(ts).toLocaleDateString('pt-BR');
+  }
+  const iniciais = (t) => (t || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || '?';
+  const FB = !!window.__cmFirebase; // hospedado no GitHub + Firebase (sem o Claude)
+  const imgSrc = (id) => (window.__cmBlob && window.__cmBlob[id]) || (window.__cmCarregarImg ? window.__cmCarregarImg(id) : '/_blob/' + encodeURIComponent(id));
+  function avatar(txt, img, cls = 'cm-av') {
+    const a = h('div', { class: cls });
+    if (img) a.append(h('img', { src: imgSrc(img), alt: '' })); else a.textContent = iniciais(txt);
+    return a;
+  }
+  const norm = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const corte = (t, n) => { t = (t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+  const byId = (lista, id) => lista.find((x) => x.id === id);
+  const npcDe = (id) => byId(S.d.npcs, id);
+  const npcNome = (id) => (npcDe(id) && npcDe(id).nome) || 'NPC';
+  const localDe = (id) => byId(S.d.locais, id);
+
+  function nome(uid) {
+    if (!uid) return 'Alguém';
+    const p = S.d.perfis[uid];
+    return (p && p.apelido) || S.nomes[uid] || 'Alguém';
+  }
+  const spanNome = (uid) => h('span', { class: 'cm-nome', 'data-uid': uid || '', text: nome(uid) });
+  let resolvendo = false;
+  async function resolverNomes() {
+    if (resolvendo || !S.user || !S.user.profiles) return;
+    const ids = [...new Set([...document.querySelectorAll('#comu [data-uid], .cm-toasts [data-uid]')].map((e) => e.dataset.uid))].filter((id) => id && !(id in S.nomes));
+    if (!ids.length) return;
+    resolvendo = true;
+    try { const ps = await S.user.profiles(ids); for (const id of ids) S.nomes[id] = (ps && ps[id] && ps[id].name) || ''; } catch { for (const id of ids) S.nomes[id] = ''; }
+    resolvendo = false;
+    document.querySelectorAll('#comu [data-uid], .cm-toasts [data-uid]').forEach((e) => { e.textContent = nome(e.dataset.uid); });
+  }
+
+  // ---------- avisos (toasts) e erros ----------
+  const toasts = h('div', { class: 'cm-toasts', 'aria-live': 'polite' });
+  function toast(titulo, txt, onclick) {
+    const t = h('div', { class: 'cm-toast', role: 'status' }, h('div', null, h('b', { text: titulo }), typeof txt === 'string' ? h('span', { text: txt }) : txt));
+    t.addEventListener('click', () => { t.remove(); if (onclick) onclick(); });
+    toasts.append(t);
+    while (toasts.children.length > 4) toasts.firstChild.remove();
+    setTimeout(() => t.remove(), 7000);
+  }
+  function falhou(e) {
+    const c = e && e.code;
+    const msg = c === 'quota_exceeded' ? 'O espaço da comunidade encheu. Peça pro mestre apagar coisas antigas.'
+      : c === 'invalid_argument' ? (FB ? 'O servidor recusou: você não tem permissão pra isso.' : 'Sem permissão pra isso. Peça ao mestre acesso de Colaborador na ficha.')
+      : c === 'resource_exhausted' ? 'Muitas ações seguidas. Espere uns segundos e tente de novo.'
+      : 'Não deu pra salvar agora. Confira a conexão e tente de novo.';
+    toast('Erro', msg);
+  }
+  async function salvar(fn) { try { await fn(); return true; } catch (e) { falhou(e); return false; } }
+
+  // ---------- imagens (mestre) ----------
+  async function reduzir(file, max) {
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) return file;
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+  }
+  async function enviarImagem(file, max = 1600) {
+    if (!S.assets && S.me) { try { S.assets = await claude.use('assets'); } catch { /* sem servidor */ } } // fora da sala (foto do perfil)
+    if (!S.assets) throw { code: 'invalid_argument' };
+    const r = await S.assets.upload(await reduzir(file, max));
+    return r.id;
+  }
+  function campoImagem(atual, rotulo = 'Imagem') {
+    let id = atual || null;
+    const prev = h('div', { class: 'cm-row' });
+    const pinta = () => { rc(prev, id ? h('img', { src: imgSrc(id), alt: '', style: 'max-width:120px;max-height:90px;border:2px solid var(--red)' }) : h('span', { class: 'cm-sub', text: 'sem imagem' }), id ? btn('Tirar', () => { id = null; pinta(); }, 'cm-mini cm-perigo') : null); };
+    const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+    const st = h('span', { class: 'cm-sub' });
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      st.textContent = 'Enviando…';
+      try { id = await enviarImagem(f); st.textContent = ''; pinta(); } catch (e) { st.textContent = ''; falhou(e); }
+      inp.value = '';
+    });
+    pinta();
+    const el = h('div', { class: 'cm-lbl' }, rotulo, prev, h('div', { class: 'cm-row' }, btn('Escolher imagem', () => inp.click(), 'cm-mini'), st, inp));
+    return { el, valor: () => id };
+  }
+
+  // ---------- cifra das pistas (AES-GCM com chave tirada da resposta) ----------
+  const b64 = (u8) => btoa(String.fromCharCode(...u8));
+  const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function chaveDe(resp, sal) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(resp)), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function cifrar(txt, resp) {
+    const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveDe(resp, sal), new TextEncoder().encode(txt));
+    return { cifra: b64(new Uint8Array(ct)), iv: b64(iv), sal: b64(sal) };
+  }
+  async function decifrar(p, resp) {
+    const ct = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(p.iv) }, await chaveDe(resp, deB64(p.sal)), deB64(p.cifra));
+    return new TextDecoder().decode(ct);
+  }
+  const RESP_KEY = 'cpr-com-respostas';
+  const respSalvas = () => { try { return JSON.parse(localStorage.getItem(RESP_KEY) || '{}'); } catch { return {}; } };
+  const decifradas = {};
+
+  // ---------- painel e menu ----------
+  const painel = h('section', { id: 'comu', hidden: true, 'aria-label': 'Comunidade' });
+  const appBtn = h('button', { type: 'button', class: 'cm-app', 'aria-label': 'Menu principal', title: 'Menu principal', onclick: () => openMenu(true) }, icone('menu', 'so'), h('b', { class: 'cm-dot', 'data-total': '' }));
+  const papel = h('span', { class: 'cm-papel' });
+  const fichaBtn = h('button', { type: 'button', class: 'cm-btn cm-mini', title: 'Abrir a ficha do personagem', onclick: () => fechar() }, 'Ficha');
+  const salaBtn = h('button', { type: 'button', class: 'cm-btn cm-mini cm-salabtn', title: 'Sessões', onclick: () => irLobby() }, 'Sessões', h('b', { class: 'cm-n', 'data-lob': '' }));
+  const titulo = h('div', { class: 'cm-tit' }, h('small', { text: 'Comunidade' }), h('span', { class: 'cm-cidade', text: 'Cidade' }));
+  const tabs = h('nav', { class: 'cm-tabs', role: 'tablist', 'aria-label': 'Seções da comunidade' },
+    SECS.map(([k, n]) => h('button', { type: 'button', class: 'cm-tab', role: 'tab', 'data-sec': k, onclick: (e) => { if (k === 'ferramentas' && S.mestre) { e.stopPropagation(); alternarFerr(); } else abrir(k); } }, n, h('b', { class: 'cm-n', 'data-n': k }))));
+  // novidades: sino na barra, com painel suspenso
+  // novidades: sino na barra da Comunidade e na barra da ficha (vai junto pra todo lado), com painel suspenso
+  const sinos = [];
+  function novoSino() {
+    const b = h('button', { type: 'button', class: 'cm-sino', 'aria-label': 'Novidades', title: 'Novidades', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); alternarSino(undefined, b); } });
+    b.append(icone('sino'), h('b', { class: 'cm-n', 'data-total': '' }));
+    sinos.push(b); return b;
+  }
+  // conta: avatar + papel; abre o menu com sessões, papel, modo escuro e troca de conta
+  const contas = [];
+  function novaConta() {
+    const b = h('button', { type: 'button', class: 'cm-conta', 'aria-label': 'Conta e sessões', title: 'Conta e sessões', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); alternarConta(undefined, b); } },
+      h('span', { class: 'cm-av' }), h('span', { class: 'cm-conta-txt' }, h('b', { class: 'cm-conta-nome' }), h('small', { class: 'cm-conta-papel' })), h('i', { class: 'cm-conta-seta', 'aria-hidden': 'true', text: '▾' }));
+    contas.push(b); return b;
+  }
+  const sinoBtn = novoSino(), contaBtn = novaConta();
+  const sinoBtnT = novoSino(), contaBtnT = novaConta();
+  // na barra da ficha a conta aparece sempre (antes só depois de escolher Mestre/Player ou entrar numa sessão)
+  sinoBtnT.hidden = true;
+  const barraT = h('span', { class: 'cm-tb' }, sinoBtnT, contaBtnT);
+  const sinoPainel = h('div', { class: 'cm-sino-painel cm-pop', hidden: true, role: 'dialog', 'aria-label': 'Novidades', onclick: (e) => e.stopPropagation() });
+  const contaPainel = h('div', { class: 'cm-sino-painel cm-pop cm-conta-painel', hidden: true, role: 'dialog', 'aria-label': 'Conta e sessões', onclick: (e) => e.stopPropagation() });
+  const corpo = h('div', { class: 'cm-body' });
+  const avisoLento = h('div', { class: 'cm-aviso cm-lento', hidden: true, text: 'Sem resposta do servidor ainda. Confira a internet.' });
+  painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), fichaBtn, sinoBtn, contaBtn), tabs), avisoLento, corpo);
+  queueMicrotask(() => painel.querySelector('.cm-top').append(ferrPainel));
+  const fecharPops = () => { if (!sinoPainel.hidden) alternarSino(false); if (!contaPainel.hidden) alternarConta(false); };
+  document.addEventListener('click', fecharPops);
+  aoEsc(60, () => { if (sinoPainel.hidden && contaPainel.hidden) return false; fecharPops(); return true; });
+  addEventListener('resize', fecharPops);
+
+  function abrir(sec) {
+    if (sec && sec !== S.sec) { S.npcAberto = null; S.chatNpc = null; fecharThread(); S.perfilAberto = null; S.verDen = false; }
+    if (sec === 'mural' || sec === 'mapa') sec = 'historia';
+    S.sec = (sec && SECOES[sec] && NOME_SEC[sec]) ? sec : (SECOES[S.sec] && NOME_SEC[S.sec] ? S.sec : 'historia');
+    if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
+    S.aberto = true; S.verLobby = false;
+    painel.hidden = false; marca.hidden = !(S.sess && !S.mestre && !marca.hidden);
+    document.body.classList.add('comu-on');
+    if (typeof openMenu === 'function') openMenu(false);
+    tabs.querySelectorAll('.cm-tab').forEach((t) => { const on = t.dataset.sec === S.sec; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); if (on) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    montar();
+    marcarMenu();
+  }
+  // menu principal: com a Comunidade aberta, quem fica marcado é ela (e não a página da ficha que está por baixo)
+  function marcarMenu() {
+    const pags = [...document.querySelectorAll('#menu .tab')];
+    const itensC = [...document.querySelectorAll('#menu .cm-go')];
+    if (S.aberto) {
+      pags.forEach((t) => t.classList.remove('active'));
+      itensC.forEach((b) => b.classList.toggle('active', !noLobby() ? b.dataset.sec === S.sec : !b.dataset.sec));
+    } else {
+      itensC.forEach((b) => b.classList.remove('active'));
+      const i = [...document.querySelectorAll('.sheet')].findIndex((x) => x.classList.contains('active'));
+      pags.forEach((t, k) => t.classList.toggle('active', k === i));
+    }
+  }
+  // a ficha fica escondida (html.cm-gate) até a pessoa escolher Mestre ou Player
+  function liberarFicha() {
+    if (!document.documentElement.classList.contains('cm-gate')) return;
+    document.documentElement.classList.remove('cm-gate');
+    window.dispatchEvent(new Event('cm-gate-fim'));
+  }
+  function fechar() {
+    liberarFicha();
+    if (!S.aberto) return;
+    S.aberto = false; painel.hidden = true; document.body.classList.remove('comu-on'); fecharThread();
+    alternarSino(false);
+    marcarMenu();
+    pintarMarca();
+    window.dispatchEvent(new Event('cm-fechou')); // a página da ficha ficou visível agora
+  }
+  window.__comuAbrir = abrir;
+  window.__comuEstado = S;
+
+  // ---------- montagem das seções ----------
+  const moldura = criarMoldura(); // a folha do painel
+  let wrap = null;
+  function montar() {
+    rc(corpo, );
+    wrap = h('div', { class: 'cm-wrap' });
+    corpo.append(h('div', { class: 'cm-folha' }, moldura.svg, wrap));
+    moldura.seguir(wrap.parentNode);
+    corpo.scrollTop = 0;
+    S.ui = {};
+    pintarTopo();
+    if (!S.sess && !S.lob.papel) { montarLobby(wrap); return; } // a escolha não depende da conexão
+    if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
+    if (!S.db) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
+    if (!S.escreve && !FB) wrap.append(h('div', { class: 'cm-aviso', text: 'Você está só como leitor desta ficha. Pra criar ou entrar em sessões, peça a quem compartilhou a ficha acesso de Colaborador.' }));
+    pintarTopo();
+    if (noLobby()) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; }
+    // sala: conteúdo da seção + coluna de resumo ao lado (no PC)
+    const principal = h('div', { class: 'cm-principal' });
+    S.ui.lado = h('aside', { class: 'cm-lado', 'aria-label': 'Resumo da sessão' });
+    wrap.classList.add('cm-com-lado');
+    wrap.append(principal, S.ui.lado);
+    SECOES[S.sec].montar(principal);
+    wrap.append(rodape(String(SECS.findIndex(([k]) => k === S.sec) + 1).padStart(2, '0'), S.sess.nome || 'Sessão'));
+    atualizar();
+  }
+  const rodape = (n, txt) => h('footer', { class: 'cm-rodape', 'aria-hidden': 'true' }, h('b', { text: n }), h('span', { class: 'cm-estatica' }), h('small', { text: txt }));
+  // coluna lateral: o que está rolando nas outras seções, pra não precisar ficar trocando de aba
+  function pintarLado() {
+    const L = S.ui.lado; if (!L) return;
+    const bloco = (tit, sec, itensB, vazio) => h('div', { class: 'cm-bloco' },
+      h('button', { type: 'button', class: 'cm-faixa cm-faixa-link', onclick: () => abrir(sec) }, tit, h('b', { class: 'cm-n', 'data-n': sec })),
+      h('div', { class: 'cm-lista cm-mini-lista' }, itensB.length ? itensB : h('div', { class: 'cm-vazio', text: vazio })));
+    const lin = (txt, sub, fn) => h('button', { type: 'button', class: 'cm-linha', onclick: fn }, h('span', { class: 'cm-linha-txt' }, h('b', { text: txt }), sub ? h('small', { text: sub }) : null));
+    const out = [];
+    if (S.sec !== 'missoes') out.push(bloco('Missões abertas', 'missoes', S.d.missoes.filter((m) => m.status !== 'concluida').slice(0, 4).map((m) => lin(m.titulo, TIPOS_MISSAO[m.tipo], () => abrir('missoes'))), 'Nenhuma aberta.'));
+    if (S.sec !== 'pistas') out.push(bloco('Pistas', 'pistas', S.d.pistas.slice(0, 4).map((p) => lin(p.titulo, TIPOS_PISTA[p.tipo], () => abrir('pistas'))), 'Nenhuma ainda.'));
+    if (S.sec !== 'npcs') {
+      const vis = S.d.npcs.filter((n) => S.mestre || !n.oculto).slice(0, 6);
+      out.push(h('div', { class: 'cm-bloco' }, h('button', { type: 'button', class: 'cm-faixa cm-faixa-link', onclick: () => abrir('npcs') }, 'NPCs', h('b', { class: 'cm-n', 'data-n': 'npcs' })),
+        vis.length ? h('div', { class: 'cm-mini-npcs' }, vis.map((n) => h('button', { type: 'button', class: 'cm-mini-npc', title: n.nome, onclick: () => { abrir('npcs'); S.npcAberto = n.id; atualizar(); } }, avatar(n.nome, n.img), h('span', { text: n.nome })))) : h('div', { class: 'cm-vazio', text: 'Nenhum ainda.' })));
+    }
+    const mesa = [S.sess.gm, ...membrosSala()];
+    out.push(h('div', { class: 'cm-bloco' }, h('div', { class: 'cm-faixa' }, `Na mesa (${mesa.length})`),
+      h('div', { class: 'cm-lista cm-mini-lista' }, mesa.map((u) => h('div', { class: 'cm-linha cm-linha-fixa' }, h('span', { class: 'cm-linha-txt' }, h('b', null, spanNome(u)), u === S.sess.gm ? h('small', { text: 'mestre' }) : (S.d.perfis[u] && S.d.perfis[u].personagem ? h('small', { text: S.d.perfis[u].personagem }) : null)))))));
+    rc(L, ...out);
+    badges();
+  }
+  let agendado = false, pendente = false;
+  function atualizar() {
+    if (!S.aberto || !wrap) return;
+    const a = document.activeElement;
+    if (a && wrap.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('[data-vivo]')) { pendente = true; return; }
+    if (noLobby()) { atualizarLobby(); return; }
+    SECOES[S.sec].atualizar();
+    pintarLado();
+    marcarVisto(S.sec);
+    resolverNomes();
+  }
+  painel.addEventListener('focusout', () => { if (pendente) setTimeout(() => { if (pendente && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-vivo]'))) { pendente = false; atualizar(); } }, 50); });
+  function semAcesso() {
+    if (window.__cmSemConfig) return h('div', { class: 'cm-vazio', text: 'A Comunidade ainda não foi configurada neste site (falta o firebase-config.js).' });
+    const txt = S.erro === 'fora'
+      ? 'A Comunidade só funciona com a ficha aberta pelo site, não como arquivo.'
+      : FB ? 'Sem conexão com o servidor. Confira a internet e recarregue a página.' : 'A Comunidade não conectou. Entre na sua conta do Claude e abra a ficha pelo link do mestre.';
+    return h('div', { class: 'cm-vazio', text: txt });
+  }
+
+  // ---------- NOVIDADES / notificações ----------
+  function itens() {
+    const me = S.me, it = [];
+    if (!S.sess) return it;
+    const add = (sec, id, ts, txt, autor, abrirFn) => { if (!ts || (autor && autor === me)) return; it.push({ sec, id, ts, txt, abrirFn }); };
+    (S.d.quadro || []).filter((q) => q.tipo !== 'traco').forEach((q) => add('historia', 'q' + q.id, q.ts, `${q.autor === S.sess.gm ? 'O mestre' : nome(q.autor)} pôs ${q.tipo === 'imagem' ? 'uma imagem' : 'um texto'} na história`, q.autor));
+    S.d.mural.forEach((p) => add('historia', 'p' + p.id, p.ts, p.npc ? `${npcNome(p.npc)} postou no mural` : `${nome(p.autor)} postou no mural`, p.autor));
+    S.d.coment.forEach((c) => add('historia', 'c' + c.id, c.ts, `${nome(c.autor)} comentou: “${corte(c.texto, 50)}”`, c.autor, () => { S.abertosCom.add(c.post); }));
+    if (S.d.mapa && S.d.mapa.ts) add('historia', 'mapa', S.d.mapa.ts, 'O mapa da cidade foi atualizado', S.d.mapa.autor);
+    S.d.locais.forEach((l) => add('historia', 'l' + l.id, l.ts, `${TIPOS_LOCAL[l.tipo] || 'Local'}: ${l.nome}`, l.autor));
+    S.d.npcs.filter((n) => S.mestre || !n.oculto).forEach((n) => add('npcs', 'n' + n.id, n.ts, `NPC: ${n.nome}`, n.autor, () => { S.npcAberto = n.id; }));
+    if (S.mestre) S.d.conversas.forEach((c) => { if (c.ultimoDe === 'jogador') add('npcs', 'cv' + c.id + c.ultimoTs, c.ultimoTs, `${nome(c.id)} → ${npcNome(c.ultimoNpc)}: “${corte(c.ultimoTexto, 50)}”`, null, () => { abrirThread(c.id); }); });
+    else S.d.msgs.forEach((m) => { if (m.de === 'npc') add('npcs', 'm' + m.id, m.ts, `${npcNome(m.npc)} respondeu: “${corte(m.texto, 50)}”`, null, () => { S.chatNpc = m.npc; S.npcAberto = m.npc; }); });
+    S.d.pistas.forEach((p) => add('pistas', 'p' + p.id, p.ts, `Pista nova: ${p.titulo}`, p.autor));
+    S.d.desc.forEach((d) => add('pistas', 'd' + d.id, d.ts, d.tipo === 'resolveu' ? `${nome(d.autor)} decifrou uma pista` : `${nome(d.autor)} compartilhou uma descoberta`, d.autor, () => { S.abertosDesc.add(d.pista); }));
+    S.d.missoes.forEach((m) => add('missoes', 'ms' + m.id, m.ts, `Missão${m.status === 'concluida' ? ' concluída' : ''}: ${m.titulo}`, m.autor));
+    if (S.mestre) S.d.aceites.forEach((a) => add('missoes', 'a' + a.id + a.ts, a.ts, `${nome(a.autor)} ${a.estado === 'entregue' ? 'entregou' : 'aceitou'} uma missão`, a.autor));
+    const r = S.me && S.d.rep[S.me];
+    if (r && r.ts) add('perfil', 'rep' + r.ts, r.ts, 'O mestre mexeu na sua reputação', r.autor === me ? null : r.autor);
+    if (S.mestre) S.d.den.forEach((d) => (d.itens || []).forEach((x, i) => add('historia', 'den' + d.id + x.ts, x.ts, 'Denúncia nova no mural', null, () => { S.verDen = true; })));
+    return it.sort((a, b) => b.ts - a.ts);
+  }
+  function irPara(x) { abrir(x.sec); if (x.abrirFn) { x.abrirFn(); atualizar(); } }
+  // a História juntou o Mural e o Mapa: o que já tinha sido visto lá continua visto
+  const vistoEm = (sec) => (S.visto[sec] || (sec === 'historia' ? Math.max(S.visto.mural || 0, S.visto.mapa || 0) : 0));
+  const naoVistos = () => (S.visto ? itens().filter((x) => x.ts > vistoEm(x.sec)) : []);
+  function badges() {
+    const nv = naoVistos();
+    const por = {};
+    nv.forEach((x) => { por[x.sec] = (por[x.sec] || 0) + 1; });
+    por.novidades = nv.length;
+    const lob = contaLobby();
+    const fmt = (n) => (n ? (n > 99 ? '99+' : String(n)) : '');
+    document.querySelectorAll('[data-n]').forEach((b) => { b.textContent = fmt(por[b.dataset.n] || 0); });
+    document.querySelectorAll('[data-lob]').forEach((b) => { b.textContent = fmt(lob); });
+    document.querySelectorAll('[data-total]').forEach((b) => { b.textContent = fmt(nv.length + lob); });
+    pintarSino(); pintarConta();
+    // avisos de coisas que chegaram agora (só depois da primeira carga)
+    if (buscandoNomes) return;
+    if (!S.conhecidos) { if (S.visto && [...S.carregou].filter((k) => !k.startsWith('lob:')).length >= 6) { S.conhecidos = new Set(itens().map((x) => x.sec + x.id + x.ts)); } return; }
+    const novos = nv.filter((x) => !S.conhecidos.has(x.sec + x.id + x.ts));
+    itens().forEach((x) => S.conhecidos.add(x.sec + x.id + x.ts));
+    const mostrar = novos.filter((x) => !(S.aberto && S.sec === x.sec));
+    mostrar.slice(0, 3).forEach((x) => toast(NOME_SEC[x.sec], x.txt, () => irPara(x)));
+    if (mostrar.length > 3) toast('Novidades', `Mais ${mostrar.length - 3} coisas novas`, () => { abrir(); alternarSino(true); });
+  }
+  let tVisto = null;
+  function marcarVisto(sec) {
+    if (!S.visto || !S.me || sec === 'novidades') return;
+    const max = Math.max(0, ...itens().filter((x) => x.sec === sec).map((x) => x.ts));
+    if (!max || vistoEm(sec) >= max) return;
+    S.visto = { ...S.visto, [sec]: max };
+    badges();
+    clearTimeout(tVisto);
+    tVisto = setTimeout(() => salvarVisto(), 1200);
+  }
+  let gravandoVisto = false;
+  async function salvarVisto() {
+    if (gravandoVisto) { tVisto = setTimeout(salvarVisto, 800); return; }
+    gravandoVisto = true;
+    try { await S.db.doc(`data/users/${S.me}/visto-${S.sess.id}`).set({ ...S.visto }); } catch { /* sem permissão de escrita: os avisos ficam só nesta visita */ }
+    gravandoVisto = false;
+  }
+  function marcarTudo() {
+    if (!S.visto) return;
+    const v = { ...S.visto };
+    for (const x of itens()) v[x.sec] = Math.max(v[x.sec] || 0, x.ts);
+    S.visto = v; badges(); salvarVisto(); atualizar();
+  }
+
+  const SECOES = {};
+  // painel suspenso preso no botão que abriu (barra de cima; na ficha deitada, a barra fica na lateral)
+  function ancorar(p, b) {
+    const r = b.getBoundingClientRect();
+    p.style.left = p.style.right = p.style.top = '';
+    if (document.body.classList.contains('land') && b.closest('.toolbar')) { p.style.left = Math.round(r.right + 8) + 'px'; p.style.top = Math.round(Math.max(8, Math.min(r.top, innerHeight - 320))) + 'px'; }
+    else { const w = p.offsetWidth || 340; p.style.left = Math.round(Math.max(6, Math.min(r.right - w, innerWidth - w - 6))) + 'px'; p.style.top = Math.round(r.bottom + 8) + 'px'; }
+  }
+  const visivel = (b) => !!b && !b.hidden && b.getClientRects().length > 0;
+  const botaoPadrao = (lista) => lista.find(visivel) || lista[0];
+  let ancS = null, ancC = null;
+  function alternarSino(abre, b) {
+    const quer = abre === undefined ? sinoPainel.hidden : !!abre;
+    if (quer) { if (!contaPainel.hidden) alternarConta(false); ancS = visivel(b) ? b : botaoPadrao(sinos); }
+    sinoPainel.hidden = !quer;
+    sinos.forEach((x) => { const on = quer && x === ancS; x.setAttribute('aria-expanded', String(on)); x.classList.toggle('on', on); });
+    if (quer) { ancorar(sinoPainel, ancS); pintarSino(); }
+  }
+  function alternarConta(abre, b) {
+    const quer = abre === undefined ? contaPainel.hidden : !!abre;
+    if (quer) { if (!sinoPainel.hidden) alternarSino(false); ancC = visivel(b) ? b : botaoPadrao(contas); }
+    contaPainel.hidden = !quer;
+    contas.forEach((x) => { const on = quer && x === ancC; x.setAttribute('aria-expanded', String(on)); x.classList.toggle('on', on); });
+    if (quer) { ancorar(contaPainel, ancC); pintarConta(); }
+  }
+  function pintarSino() {
+    if (sinoPainel.hidden) return;
+    const nv = S.sess ? naoVistos() : [];
+    const kNv = new Set(nv.map((x) => x.sec + '|' + x.id + '|' + x.ts));
+    const recentes = S.sess ? itens().filter((x) => !kNv.has(x.sec + '|' + x.id + '|' + x.ts)).slice(0, 12) : [];
+    const linha = (x, velho) => h('button', { type: 'button', class: 'cm-linha' + (velho ? ' cm-velho' : ''), onclick: () => { alternarSino(false); irPara(x); } },
+      h('span', { class: 'cm-rot', text: NOME_SEC[x.sec] || '' }), h('span', { class: 'cm-linha-txt', text: x.txt }), h('span', { class: 'cm-quando', text: quando(x.ts) }));
+    // pedidos de entrada nas sessões do mestre aparecem em qualquer tela
+    const pedidos = [];
+    S.lob.minhas.filter((ss) => !ss.encerrada).forEach((ss) => pendentesDe(ss).filter((x) => x.estado === 'pendente').forEach((x) => pedidos.push(
+      h('button', { type: 'button', class: 'cm-linha', onclick: () => { alternarSino(false); irGerenciar(ss.id); } },
+        h('span', { class: 'cm-rot', text: 'Pedido' }), h('span', { class: 'cm-linha-txt' }, spanNome(x.uid), ` quer entrar em “${ss.nome}”`), h('span', { class: 'cm-quando', text: x.it && x.it.ts ? quando(x.it.ts) : '' })))));
+    rc(sinoPainel,
+      h('div', { class: 'cm-sino-hd' }, h('span', { text: S.sess ? 'Novidades · ' + (S.sess.nome || 'Sessão') : 'Novidades' }), nv.length ? btn('Marcar como visto', () => { marcarTudo(); pintarSino(); }, 'cm-mini') : null),
+      h('div', { class: 'cm-sino-lista' },
+        pedidos.length ? [h('div', { class: 'cm-divisa', text: 'Pedidos de entrada' }), ...pedidos] : null,
+        nv.length ? [pedidos.length ? h('div', { class: 'cm-divisa', text: 'Na sessão' }) : null, ...nv.slice(0, 60).map((x) => linha(x))]
+          : !pedidos.length ? h('div', { class: 'cm-vazio', text: S.sess ? 'Nada novo.' : 'Nada novo. Quando você estiver numa sessão, as novidades da mesa aparecem aqui.' }) : null,
+        recentes.length ? [h('div', { class: 'cm-divisa', text: 'Já visto' }), ...recentes.map((x) => linha(x, true))] : null));
+  }
+  function irGerenciar(sid) { fecharPops(); if (S.sess && !S.mestre) sairSala(); if (S.lob.papel !== 'mestre') trocarPapel('mestre'); S.lob.ger = sid; irLobby(); }
+
+  // ----- menu da conta: quem está logado, papel, trocar de sessão, modo escuro, trocar de conta -----
+  const escuroOn = () => document.documentElement.classList.contains('cpr-escuro');
+  const noLobby = () => !S.sess || !!S.verLobby;
+  const papelAtual = () => (S.sess ? (S.mestre ? 'mestre' : 'player') : S.lob.papel);
+  function dadosConta() {
+    const c = window.__cmConta || {};
+    const nome = c.nome || S.meuNome || (S.me && S.d.perfis && S.d.perfis[S.me] && S.d.perfis[S.me].nome) || '';
+    return { nome, email: c.email || '', foto: c.foto || '' };
+  }
+  function avatarConta(grande) {
+    const { nome, foto } = dadosConta();
+    const el = h('span', { class: 'cm-av' + (grande ? ' cm-av-g' : '') });
+    const ini = () => { el.textContent = S.me ? ((nome.trim()[0] || '?').toUpperCase()) : '?'; };
+    const minha = S.me && S.d.perfis[S.me] && S.d.perfis[S.me].foto; // a foto que a pessoa escolheu vale mais que a do Google
+    if (minha) el.append(h('img', { src: imgSrc(minha), alt: '' }));
+    else if (foto && S.me) { const im = h('img', { src: foto, alt: '', referrerpolicy: 'no-referrer' }); im.onerror = () => { im.remove(); ini(); }; el.append(im); } else ini();
+    return el;
+  }
+  function pintarChips() {
+    const { nome } = dadosConta(), p = papelAtual();
+    contas.forEach((b) => {
+      b.querySelector('.cm-av').replaceWith(avatarConta());
+      b.querySelector('.cm-conta-nome').textContent = S.me ? (nome.split(/\s+/)[0] || 'Conta') : 'Entrar';
+      b.querySelector('.cm-conta-papel').textContent = S.sess ? (S.mestre ? 'Mestre' : 'Player') + ' · ' + (S.sess.nome || 'Sessão') : p === 'mestre' ? 'Mestre' : p === 'player' ? 'Player' : 'Conta';
+      b.classList.toggle('cm-conta-mestre', p === 'mestre');
+    });
+  }
+  function mudarPapel(p) { fecharPops(); if (S.sess) sairSala(); trocarPapel(p); abrir(); }
+  function entrarComo(p, gm, sid, dados) {
+    fecharPops();
+    if (S.sess && S.sess.id === sid) { abrir(); return; }
+    if (S.sess) sairSala();
+    if (S.lob.papel !== p) trocarPapel(p); else liberarFicha();
+    if (p === 'mestre' && S.lob.acessoMestre !== true) { abrir(); return; }
+    entrarSala(gm, sid, dados);
+  }
+  function minhasSessoes() {
+    const ms = (S.lob.acessoMestre === true || S.lob.papel === 'mestre') ? S.lob.minhas.filter((x) => !x.encerrada).map((x) => ({ p: 'mestre', gm: x.gm, sid: x.id, nome: x.nome, dados: x })) : [];
+    const ps = Object.entries(S.lob.meusPedidos || {}).filter(([, it]) => it && !it.cancelado).map(([sid, it]) => {
+      const ss = S.lob.sessDe[sid];
+      return { p: 'player', gm: it.gm, sid, nome: (ss && ss.nome) || it.nome || 'Sessão', dados: ss, st: ss === undefined ? 'carregando' : acesso(ss, S.lob.meuMembro[sid], it) };
+    }).filter((x) => x.st === 'ok');
+    return [...ms, ...ps];
+  }
+  function chaveEscuro() {
+    const on = escuroOn();
+    return h('button', { type: 'button', role: 'switch', 'aria-checked': String(on), class: 'cm-switch' + (on ? ' on' : ''), onclick: () => { if (window.__cprEscuro) window.__cprEscuro(!escuroOn()); pintarConta(); } },
+      h('span', { text: 'Modo escuro' }), h('i', { 'aria-hidden': 'true' }));
+  }
+  // ----- cor de destaque (secundária): rara, só no que precisa chamar o olho -----
+  const DESTAQUE_KEY = 'cpr-destaque', DESTAQUE_PADRAO = '#fcee0a';
+  const DESTAQUES = [['#fcee0a', 'Amarelo (padrão)'], ['#00f0ff', 'Ciano'], ['#ff2a6d', 'Rosa neon'], ['#39ff14', 'Verde'], ['#ff8a00', 'Laranja'], ['#f2f2f2', 'Branco']];
+  const tintaDe = (hex) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#0d0d0d' : '#ffffff'; };
+  function destaqueAtual() { try { const v = localStorage.getItem(DESTAQUE_KEY); if (/^#[0-9a-f]{6}$/i.test(v || '')) return v.toLowerCase(); } catch { /* ok */ } return DESTAQUE_PADRAO; }
+  function aplicarDestaque(cor) {
+    const c = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor.toLowerCase() : DESTAQUE_PADRAO;
+    const st = document.documentElement.style; st.setProperty('--acc2', c); st.setProperty('--acc2-ink', tintaDe(c));
+    try { if (c === DESTAQUE_PADRAO) localStorage.removeItem(DESTAQUE_KEY); else localStorage.setItem(DESTAQUE_KEY, c); } catch { /* ok */ }
+  }
+  aplicarDestaque(destaqueAtual());
+  window.__cprDestaque = aplicarDestaque;
+  function destaqueConta() {
+    const atual = destaqueAtual();
+    const outra = h('input', { type: 'color', class: 'cm-cor-outra', 'aria-label': 'Outra cor de destaque', title: 'Outra cor', value: atual });
+    outra.addEventListener('input', () => aplicarDestaque(outra.value));
+    outra.addEventListener('change', () => setTimeout(pintarConta, 0));
+    const escolher = (c) => { aplicarDestaque(c); setTimeout(pintarConta, 0); };
+    return h('div', { class: 'cm-cores' }, h('div', { class: 'cm-cores-tit' }, 'Cor de destaque', h('small', { text: 'Aparece só no que pede atenção: sua vez, novidades, modo ajuda, onde você está.' })),
+      h('div', { class: 'cm-cores-grade' },
+        DESTAQUES.map(([c, nome]) => h('button', { type: 'button', class: 'cm-cor' + (c === atual ? ' on' : ''), style: '--c:' + c, title: nome, 'aria-label': nome, 'aria-pressed': String(c === atual), onclick: () => escolher(c) })),
+        h('label', { class: 'cm-cor cm-cor-mais', title: 'Outra cor' }, outra)),
+      atual !== DESTAQUE_PADRAO ? btn('Voltar ao amarelo', () => escolher(DESTAQUE_PADRAO), 'cm-mini') : null);
+  }
+  // cor do site (nucleo/cores.js)
+  function coresConta() {
+    const atual = corDaFicha().toLowerCase();
+    const escolher = (c) => { applyTheme(c); setTimeout(pintarConta, 0); };
+    const outra = h('input', { type: 'color', class: 'cm-cor-outra', 'aria-label': 'Outra cor', title: 'Outra cor', value: /^#[0-9a-f]{6}$/.test(atual) ? atual : COR_PADRAO });
+    outra.addEventListener('input', () => applyTheme(outra.value));
+    outra.addEventListener('change', () => setTimeout(pintarConta, 0));
+    return h('div', { class: 'cm-cores' }, h('div', { class: 'cm-cores-tit', text: 'Cor do site' }),
+      h('div', { class: 'cm-cores-grade' },
+        CORES_SITE.map(([c, nome]) => h('button', { type: 'button', class: 'cm-cor' + (c === atual ? ' on' : ''), style: '--c:' + c, title: nome, 'aria-label': nome, 'aria-pressed': String(c === atual), onclick: () => escolher(c) })),
+        h('label', { class: 'cm-cor cm-cor-mais', title: 'Outra cor' }, outra)),
+      btn('Voltar ao padrão', () => escolher(COR_PADRAO), 'cm-mini'));
+  }
+  function pintarConta() {
+    pintarChips();
+    if (contaPainel.hidden) return;
+    const { nome, email } = dadosConta();
+    const sec = (tit, ...filhos) => h('div', { class: 'cm-conta-sec' }, tit ? h('div', { class: 'cm-conta-rot', text: tit }) : null, ...filhos);
+    const out = [h('div', { class: 'cm-conta-hd' }, avatarConta(true), h('div', { class: 'cm-conta-id' },
+      h('b', { text: S.me ? (nome || 'Sua conta') : 'Sem conta' }), h('small', { text: S.me ? (email || (window.__cmLogout ? '' : 'Conta do Claude')) : 'Entre com o Google pra criar ou entrar em sessões.' })))];
+    if (S.me && S.escreve) out.push(sec(null, btn('Meu perfil e foto', abrirMeuPerfil, 'cm-mini cm-largo')));
+    if (!S.me) {
+      if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri cm-largo')));
+    } else {
+      const pa = papelAtual();
+      out.push(sec('Entrar como', h('div', { class: 'cm-seg' }, [['mestre', 'Mestre'], ['player', 'Player']].map(([p, n]) =>
+        h('button', { type: 'button', class: 'cm-seg-b' + (pa === p ? ' on' : ''), 'aria-pressed': String(pa === p), onclick: () => { if (pa === p && !S.sess) { fecharPops(); abrir(); return; } mudarPapel(p); } }, n)))));
+      if (S.sess) out.push(sec('Sessão atual', h('div', { class: 'cm-conta-atual' }, h('b', { text: S.sess.nome || 'Sessão' }), h('small', { text: S.mestre ? 'Você é o mestre' : 'Você é player' })),
+        h('div', { class: 'cm-row' },
+          S.aberto && !S.verLobby ? (!S.mestre ? btn('Ir pra ficha', () => { fecharPops(); fechar(); }, 'cm-mini') : null) : btn('Ir pra sala', () => { fecharPops(); abrir(); }, 'cm-mini cm-pri'),
+          btn('Sair da sala', () => { fecharPops(); sairDaSala(); }, 'cm-mini'))));
+      const lista = minhasSessoes().filter((x) => !(S.sess && x.sid === S.sess.id));
+      out.push(sec(S.sess ? 'Trocar de sessão' : 'Suas sessões',
+        lista.length ? h('div', { class: 'cm-conta-lista' }, lista.slice(0, 8).map((x) => h('button', { type: 'button', class: 'cm-conta-item', onclick: () => entrarComo(x.p, x.gm, x.sid, x.dados) },
+          h('span', { class: 'cm-ml-tag cm-ml-' + (x.p === 'mestre' ? 'npc' : 'player'), text: x.p === 'mestre' ? 'GM' : 'PJ' }), h('b', { text: x.nome }), h('i', { 'aria-hidden': 'true', text: '›' }))))
+          : h('div', { class: 'cm-sub', text: !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus') ? 'Carregando…' : S.sess ? 'Você só está nesta sessão por enquanto.' : 'Nenhuma sessão ainda.' }),
+        btn('Todas as sessões e códigos', () => { fecharPops(); irLobby(); }, 'cm-mini cm-largo')));
+    }
+    out.push(sec('RPG', h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
+      btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini cm-largo')));
+    out.push(sec('Aparência', chaveEscuro(), coresConta(), destaqueConta()));
+    if (S.me && window.__cmLogout) out.push(sec(null, h('div', { class: 'cm-row' },
+      btn('Trocar de conta', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'),
+      btn('Sair da conta', () => window.__cmLogout(), 'cm-mini cm-perigo'))));
+    if (S.me && window.__cmExcluirConta) out.push(sec(null, btn('Excluir minha conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo')));
+    out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
+      h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));
+    rc(contaPainel, out);
+  }
+
+
+  // ---------- MURAL ----------
+  SECOES.mural = {
+    montar(w) {
+      const top = h('div', { class: 'cm-h' }, h('h2', { text: 'Mural' }));
+      if (S.mestre) top.append(S.ui.denBtn = btn('Denúncias', () => { S.verDen = !S.verDen; atualizar(); }, 'cm-mini'));
+      w.append(top);
+      if (S.me && S.escreve) {
+        const ta = h('textarea', { class: 'cm-ta', placeholder: 'Escreva no mural…', maxlength: 2000, 'aria-label': 'Nova publicação' });
+        const como = h('select', { class: 'cm-sel', 'aria-label': 'Postar como', style: 'width:auto' }, h('option', { value: '', text: S.mestre ? 'Como mestre' : 'Como eu' }), S.mestre ? S.d.npcs.map((n) => h('option', { value: n.id, text: `Como ${n.nome}` })) : []);
+        const onde = h('select', { class: 'cm-sel', 'aria-label': 'Local', style: 'width:auto' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome })));
+        const postar = btn('Postar', async () => {
+          const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+          postar.disabled = true;
+          const ok = await salvar(() => col('mural').add({ autor: S.me, mestre: S.mestre || null, npc: como.value || null, local: onde.value || null, texto: t, ts: agora(), reacoes: {} }));
+          postar.disabled = false;
+          if (ok) ta.value = '';
+        }, 'cm-pri');
+        w.append(h('div', { class: 'cm-caixa cm-postar', 'data-vivo': '' }, ta, h('div', { class: 'cm-row' }, como.options.length > 1 ? como : null, S.d.locais.length ? onde : null, h('span', { style: 'flex:1' }), postar)));
+      }
+      S.ui.lista = h('div', { class: 'cm-lista cm-feed', 'data-vivo': '' });
+      w.append(S.ui.lista);
+    },
+    atualizar() {
+      if (S.ui.denBtn) { const n = S.d.den.reduce((a, d) => a + (d.itens || []).length, 0); S.ui.denBtn.textContent = n ? `Denúncias (${n})` : 'Denúncias'; }
+      if (S.verDen && S.mestre) { rc(S.ui.lista, ...listaDenuncias()); return; }
+      if (!S.d.mural.length) { rc(S.ui.lista, h('div', { class: 'cm-vazio', text: 'Nada no mural ainda.' })); return; }
+      rc(S.ui.lista, ...S.d.mural.map(cartaoPost));
+    },
+  };
+  function cartaoPost(p) {
+    const npc = p.npc && npcDe(p.npc);
+    const quem = npc ? h('span', { class: 'cm-nome', text: npc.nome }) : spanNome(p.autor);
+    const head = h('div', { class: 'cm-npc cm-ph' }, npc ? avatar(npc.nome, npc.img) : avatarDe(p.autor),
+      h('div', { style: 'display:flex;flex-direction:column;gap:3px;min-width:0' }, h('div', { class: 'cm-row', style: 'gap:6px' }, quem, npc ? h('span', { class: 'cm-tag cm-red', text: 'NPC' }) : null, !npc && p.mestre ? h('span', { class: 'cm-tag cm-red', text: 'Mestre' }) : null),
+        h('div', { class: 'cm-meta' }, quando(p.ts), p.local && localDe(p.local) ? h('span', { text: localDe(p.local).nome }) : null)));
+    const reac = p.reacoes || {};
+    const reagir = (e) => { const on = S.me && reac[S.me] === e; S.ui.reagindo = null; salvar(() => dok('mural', p.id).update({ reacoes: { [S.me]: on ? null : e } })); };
+    const usadas = REACOES.map((e) => [e, Object.values(reac).filter((x) => x === e).length]).filter(([, n]) => n);
+    const pode = S.me && S.escreve;
+    const reacoes = h('div', { class: 'cm-reacoes' },
+      usadas.map(([e, n]) => { const on = S.me && reac[S.me] === e; return h('button', { type: 'button', class: 'cm-reac' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${nomeReacao(e)}: ${n}`, title: nomeReacao(e), disabled: !pode, onclick: () => reagir(e) }, icReacao(e), ` ${n}`); }),
+      pode && S.ui.reagindo === p.id ? REACOES.filter((e) => !usadas.some(([u]) => u === e)).map((e) => h('button', { type: 'button', class: 'cm-reac', 'aria-label': `Reagir com ${nomeReacao(e)}`, title: nomeReacao(e), onclick: () => reagir(e) }, icReacao(e))) : null);
+    const coms = S.d.coment.filter((c) => c.post === p.id).sort((a, b) => a.ts - b.ts);
+    const aberto = S.abertosCom.has(p.id);
+    const acoes = h('div', { class: 'cm-acoes' },
+      pode ? h('button', { type: 'button', class: 'cm-link', text: S.ui.reagindo === p.id ? 'Fechar' : 'Reagir', onclick: () => { S.ui.reagindo = S.ui.reagindo === p.id ? null : p.id; atualizar(); } }) : null,
+      h('button', { type: 'button', class: 'cm-link', text: coms.length ? `${coms.length} comentário${coms.length === 1 ? '' : 's'}` : 'Comentar', onclick: () => { aberto ? S.abertosCom.delete(p.id) : S.abertosCom.add(p.id); atualizar(); } }),
+      (p.autor === S.me || S.mestre) ? h('button', { type: 'button', class: 'cm-link', text: 'Apagar', onclick: () => apagar(dok('mural', p.id), 'Apagar esta publicação?') }) : null,
+      p.autor !== S.me && S.me ? h('button', { type: 'button', class: 'cm-link', text: 'Denunciar', onclick: () => denunciar('post', p.id, p.texto) }) : null);
+    const card = h('article', { class: 'cm-post' }, head, h('div', { class: 'cm-txt', text: p.texto || '' }), usadas.length || S.ui.reagindo === p.id ? reacoes : null, acoes);
+    if (aberto) {
+      const box = h('div', { class: 'cm-coms' }, coms.map((c) => h('div', { class: 'cm-com' }, h('div', { class: 'cm-meta' }, spanNome(c.autor), quando(c.ts),
+        (c.autor === S.me || S.mestre) ? h('button', { type: 'button', class: 'cm-link', text: 'Apagar', onclick: () => apagar(dok('comentarios', c.id), 'Apagar este comentário?') }) : null,
+        c.autor !== S.me && S.me ? h('button', { type: 'button', class: 'cm-link', text: 'Denunciar', onclick: () => denunciar('comentario', c.id, c.texto) }) : null),
+      h('div', { class: 'cm-txt', text: c.texto }))));
+      if (S.me && S.escreve) {
+        const inp = h('input', { class: 'cm-in', placeholder: 'Comentar…', maxlength: 800, value: S.rascCom[p.id] || '', 'aria-label': 'Comentário', oninput: () => { S.rascCom[p.id] = inp.value; } });
+        const env = async () => { const t = inp.value.trim(); if (!t) return; inp.disabled = true; const ok = await salvar(() => col('comentarios').add({ post: p.id, autor: S.me, texto: t, ts: agora() })); inp.disabled = false; if (ok) { inp.value = ''; S.rascCom[p.id] = ''; } };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') env(); });
+        box.append(h('div', { class: 'cm-row', style: 'flex-wrap:nowrap' }, inp, btn('Enviar', env, 'cm-mini')));
+      }
+      card.append(box);
+    }
+    return card;
+  }
+  async function apagar(ref, pergunta) {
+    if (!(await confirmar(pergunta, 'Apagar'))) return;
+    await salvar(() => ref.delete());
+  }
+  function denunciar(tipo, id, texto) {
+    const motivo = h('select', { class: 'cm-sel' }, ['Ofensivo ou assédio', 'Dados pessoais de alguém', 'Spam', 'Fora do jogo / inadequado', 'Outro'].map((m) => h('option', { value: m, text: m })));
+    const obs = h('textarea', { class: 'cm-ta', placeholder: 'Detalhes (opcional)', maxlength: 400 });
+    const corpoJ = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, h('div', { text: 'Só o mestre vê as denúncias.' }), motivo, obs);
+    const j = janela('Denunciar', corpoJ);
+    corpoJ.append(btn('Enviar denúncia', async () => {
+      const ref = dok('denuncias', S.me);
+      const ok = await salvar(async () => {
+        const at = await ref.get();
+        const itens = (at.exists && at.data().itens) || [];
+        await ref.set({ itens: [...itens.slice(-29), { tipo, alvo: id, resumo: corte(texto, 120), motivo: motivo.value, obs: obs.value.trim(), ts: agora() }], ts: agora() });
+      });
+      if (ok) { j.fechar(); toast('Denúncia', 'Enviada ao mestre.'); }
+    }, 'cm-pri'));
+  }
+  function listaDenuncias() {
+    const todas = [];
+    S.d.den.forEach((d) => (d.itens || []).forEach((x, i) => todas.push({ ...x, quem: d.id, i })));
+    todas.sort((a, b) => b.ts - a.ts);
+    const out = [h('div', { class: 'cm-row' }, btn('← Voltar pro quadro', () => { S.verDen = false; atualizar(); }, 'cm-mini'))];
+    if (!todas.length) { out.push(h('div', { class: 'cm-vazio', text: 'Nenhuma denúncia.' })); return out; }
+    todas.forEach((x) => out.push(h('div', { class: 'cm-post' },
+      h('div', { class: 'cm-meta' }, h('span', { class: 'cm-tag cm-red', text: x.tipo === 'post' ? 'Publicação' : 'Comentário' }), 'por ', spanNome(x.quem), quando(x.ts)),
+      h('div', { class: 'cm-txt', text: `Motivo: ${x.motivo}${x.obs ? ' — ' + x.obs : ''}` }), h('div', { class: 'cm-sub', text: `“${x.resumo || ''}”` }),
+      h('div', { class: 'cm-acoes' },
+        btn('Apagar o conteúdo', async () => { if (await confirmar('Apagar o conteúdo denunciado?', 'Apagar')) { await salvar(() => dok(x.tipo === 'post' ? 'mural' : 'comentarios', x.alvo).delete()); await dispensar(x); } }, 'cm-mini'),
+        btn('Dispensar', () => dispensar(x), 'cm-mini cm-perigo')))));
+    return out;
+  }
+  async function dispensar(x) {
+    const d = S.d.den.find((y) => y.id === x.quem); if (!d) return;
+    await salvar(() => dok('denuncias', x.quem).set({ itens: (d.itens || []).filter((y) => y.ts !== x.ts), ts: agora() }));
+  }
+
+  // (o MAPA virou parte da HISTÓRIA: os lugares aparecem embaixo do quadro)
+  // ---------- HISTÓRIA: mural + mapa num quadro só (texto, imagem e desenho em cima de uma grade) ----------
+  // Cada coisa no quadro é um documento em sessoes/{sid}/quadro: texto, imagem ou traço. Todo mundo da mesa escreve;
+  // cada um mexe no que é seu e o mestre mexe em tudo. As imagens ficam ATRÁS da grade; o mestre escolhe a cor da grade e do fundo.
+  const QW = 3200, QH = 2000;                    // tamanho do quadro (unidades do quadro)
+  const Q_CORES = ['auto', '#111111', '#ffffff', '#cf2b21', '#f2a900', '#05d9e8', '#3fae5a', '#9b59cf', '#ff2a6d'];
+  const Q_ESP = [['Fino', 4], ['Médio', 9], ['Grosso', 18]];
+  const Q_TAM = [['P', 28], ['M', 42], ['G', 68]];
+  const Q_FUNDOS = [['Rede (padrão)', '#0d1016', 'tema'], ['Claro', '#f4f1ea', '#c9c3b6'], ['Escuro', '#15161a', '#3a3d46'], ['Papel vermelho', '#fbe9e4', '#e3a597'], ['Azul planta', '#0f2238', '#2d5a86']];
+  const qPode = (it) => !!S.me && S.escreve && (S.mestre || it.autor === S.me);
+  const qConf = () => ({ fundo: '#0d1016', grade: 'tema', ...((S.d.quadroConf) || {}) });
+  const qGrade = (g) => (!g || g === 'tema' ? 'color-mix(in srgb,var(--red) 45%,transparent)' : g);
+  // cor "auto": preto em fundo claro, branco em fundo escuro (continua legível se o mestre trocar o fundo)
+  const qTinta = () => { const f = (qConf().fundo || '#ffffff').replace('#', ''); const n = parseInt(f.length === 3 ? f.replace(/./g, '$&$&') : f, 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l < 0.5 ? '#f2f2f2' : '#111111'; };
+  const qCorReal = (c) => (!c || c === 'auto' ? qTinta() : c);
+  const qPts = (pts) => { let d = ''; for (let i = 0; i < pts.length; i += 2) d += (i ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1]; return d; };
+  function qCoord(e) {
+    const t = S.ui.qTabua.getBoundingClientRect(), z = S.qz || 0.4;
+    return { x: Math.round((e.clientX - t.left) / z), y: Math.round((e.clientY - t.top) / z) };
+  }
+  function qAjustar() {
+    const v = S.ui.qVista; if (!v) return;
+    S.qz = Math.max(0.1, Math.min(2, Math.max(v.clientWidth / QW, v.clientHeight / QH)));
+    pintarQuadro(); v.scrollLeft = 0; v.scrollTop = 0;
+  }
+  function qZoom(f, cx, cy) {
+    const v = S.ui.qVista; if (!v) return;
+    const r = v.getBoundingClientRect(), z0 = S.qz || 0.4;
+    if (cx == null) { cx = r.left + v.clientWidth / 2; cy = r.top + v.clientHeight / 2; }
+    const bx = (v.scrollLeft + cx - r.left) / z0, by = (v.scrollTop + cy - r.top) / z0;
+    S.qz = Math.max(0.1, Math.min(2, z0 * f));
+    pintarQuadro();
+    v.scrollLeft = bx * S.qz - (cx - r.left); v.scrollTop = by * S.qz - (cy - r.top);
+  }
+  SECOES.historia = {
+    montar(w) {
+      const top = h('div', { class: 'cm-h' }, h('h2', { text: 'História' }));
+      if (S.mestre) top.append(S.ui.denBtn = btn('Denúncias', () => { S.verDen = !S.verDen; atualizar(); }, 'cm-mini'));
+      w.append(top);
+      S.ui.qDen = h('div', { class: 'cm-lista', hidden: true });
+      w.append(S.ui.qDen);
+      if (!S.qFerr) { S.qFerr = 'mover'; S.qCor = 'auto'; S.qEsp = 9; S.qTam = 42; }
+      // barra de ferramentas
+      const ferr = (k, t, ic) => h('button', { type: 'button', class: 'cm-qf' + (S.qFerr === k ? ' on' : ''), 'data-f': k, 'aria-pressed': String(S.qFerr === k), title: t, onclick: () => { S.qFerr = k; S.qSel = null; pintarBarraQ(); pintarQuadro(); } }, h('span', { 'aria-hidden': 'true', text: ic }), t);
+      const arq = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+      arq.addEventListener('change', async () => {
+        const f = arq.files && arq.files[0]; arq.value = ''; if (!f) return;
+        toast('História', 'Enviando a imagem…');
+        await salvar(async () => {
+          let iw = 800, ih = 600; try { const b = await createImageBitmap(f); iw = b.width; ih = b.height; } catch { /* ok */ }
+          const id = await enviarImagem(f, 1800);
+          const v = S.ui.qVista, z = S.qz || 0.4;
+          const w0 = Math.min(1000, iw), h0 = Math.round(w0 * ih / iw);
+          const cx = v ? (v.scrollLeft + v.clientWidth / 2) / z : QW / 2, cy = v ? (v.scrollTop + v.clientHeight / 2) / z : QH / 2;
+          await col('quadro').add({ tipo: 'imagem', img: id, x: Math.round(cx - w0 / 2), y: Math.round(cy - h0 / 2), w: w0, h: h0, autor: S.me, ts: agora() });
+        });
+        S.qFerr = 'mover'; pintarBarraQ();
+      });
+      const ICO = {
+        mover: '<path d="M12 2l3 3h-2v4h4V7l3 3-3 3v-2h-4v4h2l-3 3-3-3h2v-4H7v2l-3-3 3-3v2h4V5H9z"/>',
+        texto: '<path d="M5 4h14v4h-2V6h-4v12h2v2H9v-2h2V6H7v2H5z"/>',
+        lapis: '<path d="M16.5 3.5l4 4L8 20H4v-4zM14.8 5.2l4 4"/>',
+        borracha: '<path d="M15 3l6 6-9.5 9.5H6L3 15.5zM9 9l6 6M12 20h9"/>',
+        imagem: '<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-.01"/>',
+      };
+      const icone = (k) => { const sp = h('span', { class: 'cm-qico', 'aria-hidden': 'true' }); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`; return sp; };
+      const ferrB = (k, t, fn) => h('button', { type: 'button', class: 'cm-qdb' + (S.qFerr === k ? ' on' : ''), 'data-f': k, 'aria-pressed': String(S.qFerr === k), title: t, 'aria-label': t,
+        onclick: fn || (() => { S.qFerr = k; S.qSel = null; pintarBarraQ(); pintarQuadro(); }) }, icone(k), h('span', { class: 'cm-qdl', text: t }));
+      S.ui.qDoca = h('div', { class: 'cm-qdoca', role: 'toolbar', 'aria-label': 'Ferramentas do quadro' });
+      S.ui.qOpc = h('div', { class: 'cm-qopc' });
+      S.ui.qSelB = h('div', { class: 'cm-qselb' });
+      S.ui.qZoomB = h('div', { class: 'cm-qzoomb' });
+      const pintarBarraQ = () => {
+        const pode = !!S.me && S.escreve;
+        const sel = S.qSel && (S.d.quadro || []).find((x) => x.id === S.qSel);
+        rc(S.ui.qDoca, ferrB('mover', 'Mover'), pode ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null, arq);
+        const mostraOpc = pode && ['texto', 'lapis'].includes(S.qFerr);
+        S.ui.qOpc.hidden = !mostraOpc;
+        if (mostraOpc) rc(S.ui.qOpc,
+          h('div', { class: 'cm-qcores' }, Q_CORES.map((c) => h('button', { type: 'button', class: 'cm-qcor' + (S.qCor === c ? ' on' : '') + (c === 'auto' ? ' cm-qauto' : ''), style: `--c:${c === 'auto' ? qTinta() : c}`, 'aria-label': c === 'auto' ? 'Cor automática (contrasta com o fundo)' : `Cor ${c}`, title: c === 'auto' ? 'Automática: contrasta com o fundo' : c, onclick: () => { S.qCor = c; pintarBarraQ(); } }))),
+          h('div', { class: 'cm-qtams' }, (S.qFerr === 'lapis' ? Q_ESP : Q_TAM).map(([n, v]) => {
+            const on = S.qFerr === 'lapis' ? S.qEsp === v : S.qTam === v;
+            return h('button', { type: 'button', class: 'cm-qtam' + (on ? ' on' : ''), title: n, 'aria-label': n, onclick: () => { if (S.qFerr === 'lapis') S.qEsp = v; else S.qTam = v; pintarBarraQ(); } },
+              S.qFerr === 'lapis' ? h('i', { style: `height:${Math.max(2, v / 3)}px` }) : h('b', { text: 'Aa', style: `font-size:${10 + v / 6}px` }));
+          })));
+        S.ui.qSelB.hidden = !(sel && qPode(sel));
+        if (sel && qPode(sel)) rc(S.ui.qSelB, sel.tipo === 'texto' ? h('button', { type: 'button', class: 'cm-qsb', text: 'Editar', onclick: () => qEditarTexto(sel) }) : null,
+          h('button', { type: 'button', class: 'cm-qsb cm-qsb-x', text: 'Apagar', onclick: () => qApagar(sel.id) }));
+        rc(S.ui.qZoomB, h('button', { type: 'button', class: 'cm-qzb', 'aria-label': 'Afastar', text: '−', onclick: () => qZoom(1 / 1.25) }),
+          h('button', { type: 'button', class: 'cm-qzb cm-qzpct', title: 'Ajustar o quadro na tela', text: Math.round((S.qz || 0.4) * 100) + '%', onclick: qAjustar }),
+          h('button', { type: 'button', class: 'cm-qzb', 'aria-label': 'Aproximar', text: '+', onclick: () => qZoom(1.25) }),
+          S.mestre ? h('button', { type: 'button', class: 'cm-qzb cm-qzfundo', text: 'Fundo', title: 'Cor do fundo e da grade', onclick: qFundo }) : null);
+      };
+      S.ui.qPintarBarra = pintarBarraQ;
+      S.ui.qVista = h('div', { class: 'cm-qvista', tabindex: '0', 'aria-label': 'Quadro da história' });
+      S.ui.qTabua = h('div', { class: 'cm-qtabua', style: `width:${QW}px;height:${QH}px` });
+      S.ui.qVista.append(S.ui.qTabua);
+      S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), S.ui.qDoca, S.ui.qOpc, S.ui.qSelB, S.ui.qZoomB);
+      w.append(S.ui.qCena);
+      qEventos(S.ui.qVista);
+      // lugares (o que era o mapa): NPCs, pistas e missões continuam ligados a eles
+      S.ui.lugares = h('div', { class: 'cm-lista' });
+      const lugCab = h('div', { class: 'cm-row cm-qlug' }, h('span', { class: 'cm-faixa', text: 'Lugares' }), h('span', { style: 'flex:1' }),
+        S.mestre ? [btn('Editar cidade', editarCidade, 'cm-mini'), btn('＋ Lugar', () => formLocal(null, { x: null, y: null }), 'cm-mini'),
+          S.d.mapa && S.d.mapa.img ? btn('Pôr o mapa antigo no quadro', async () => { await salvar(() => col('quadro').add({ tipo: 'imagem', img: S.d.mapa.img, x: 0, y: 0, w: 1600, h: 1000, autor: S.me, ts: agora() })); toast('História', 'Mapa colocado no quadro. Use “Mover” pra ajustar o tamanho.'); }, 'cm-mini') : null] : null);
+      S.ui.recados = h('div', { class: 'cm-lista cm-feed' });
+      S.ui.recCab = h('div', { class: 'cm-row cm-qlug' }, h('span', { class: 'cm-faixa', text: 'Recados do mural antigo' }));
+      w.append(lugCab, S.ui.lugares, S.ui.recCab, S.ui.recados);
+      pintarBarraQ();
+      requestAnimationFrame(() => { if (!S.qz) qAjustar(); else pintarQuadro(); });
+    },
+    atualizar() {
+      if (S.ui.denBtn) { const n = S.d.den.reduce((a, d) => a + (d.itens || []).length, 0); S.ui.denBtn.textContent = n ? `Denúncias (${n})` : 'Denúncias'; S.ui.denBtn.hidden = !n && !S.verDen; }
+      S.ui.qDen.hidden = !(S.verDen && S.mestre);
+      if (S.verDen && S.mestre) rc(S.ui.qDen, ...listaDenuncias());
+      if (!S.qArrasto) { pintarQuadro(); if (S.ui.qPintarBarra) S.ui.qPintarBarra(); }
+      const ord = [...S.d.locais].sort((a, b) => (a.tipo === 'distrito' ? 0 : 1) - (b.tipo === 'distrito' ? 0 : 1) || (a.nome || '').localeCompare(b.nome || ''));
+      const conta = (n, um, varios) => (n ? `${n} ${n === 1 ? um : varios}` : null);
+      rc(S.ui.lugares, ...(ord.length ? ord.map((l) => h('button', { type: 'button', class: 'cm-linha cm-lugar', style: `--pc:${l.cor || 'var(--red)'}`, onclick: () => verLocal(l.id) },
+        h('span', { class: 'cm-rot', text: TIPOS_LOCAL[l.tipo] || 'Local' }),
+        h('span', { class: 'cm-linha-txt' }, h('b', { text: l.nome }), l.descricao ? h('small', { text: corte(l.descricao, 140) }) : null),
+        h('span', { class: 'cm-quando', text: [conta(npcsEm(l.id).length, 'NPC', 'NPCs'), conta(pistasEm(l.id).length, 'pista', 'pistas')].filter(Boolean).join(' · ') })))
+        : [h('div', { class: 'cm-vazio', text: S.mestre ? 'Nenhum lugar ainda. Use “＋ Lugar”.' : 'Nenhum lugar marcado.' })]));
+      S.ui.recCab.hidden = S.ui.recados.hidden = !S.d.mural.length;
+      if (S.d.mural.length) rc(S.ui.recados, ...S.d.mural.map(cartaoPost));
+    },
+  };
+  // desenha o quadro inteiro (é rápido: poucas dezenas de coisas)
+  function pintarQuadro() {
+    const t = S.ui.qTabua; if (!t || !t.isConnected) return;
+    if (t.querySelector('.cm-qeditor')) return; // texto sendo escrito: o quadro espera terminar pra redesenhar
+    const c = qConf(), z = S.qz || 0.4;
+    t.style.zoom = z;
+    t.style.setProperty('--q-fundo', c.fundo); t.style.setProperty('--q-grade', qGrade(c.grade));
+    if (S.ui.qCena) { S.ui.qCena.style.setProperty('--q-fundo', c.fundo); S.ui.qCena.style.setProperty('--q-grade', qGrade(c.grade)); }
+    t.dataset.ferr = S.qFerr;
+    const its = [...(S.d.quadro || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto');
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'cm-qtracos'); svg.setAttribute('viewBox', `0 0 ${QW} ${QH}`);
+    for (const tr of tracos) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', qPts(tr.pts || [])); p.setAttribute('stroke', qCorReal(tr.cor)); p.setAttribute('stroke-width', tr.esp || 6);
+      p.dataset.id = tr.id; if (qPode(tr)) p.classList.add('cm-qmeu'); if (S.qSel === tr.id) p.classList.add('cm-qsel');
+      svg.append(p);
+    }
+    S.ui.qSvg = svg;
+    const el = (it, filho) => {
+      const d = h('div', { class: `cm-qit cm-q-${it.tipo}` + (qPode(it) ? ' cm-qmeu' : '') + (S.qSel === it.id ? ' cm-qsel' : ''), 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;width:${it.w || 360}px;${it.h && it.tipo === 'imagem' ? `height:${it.h}px;` : ''}` }, filho);
+      if (S.qSel === it.id && qPode(it) && it.tipo !== 'traco') d.append(h('span', { class: 'cm-qalca', 'data-alca': it.id, title: 'Arraste pra mudar o tamanho' }));
+      return d;
+    };
+    rc(t,
+      h('div', { class: 'cm-qbase' }),
+      imgs.map((it) => el(it, h('img', { src: imgSrc(it.img), alt: '', draggable: 'false' }))),
+      h('div', { class: 'cm-qgrade', 'aria-hidden': 'true' }, Array.from({ length: QW / 200 }, (_, i) => h('span', { class: 'cm-qcx', style: `left:${i * 200 + 10}px`, text: String.fromCharCode(65 + i) })), Array.from({ length: QH / 200 }, (_, i) => h('span', { class: 'cm-qcy', style: `top:${i * 200 + 8}px`, text: String(i + 1) }))),
+      svg,
+      textos.map((it) => el(it, h('div', { class: 'cm-qtexto', style: `color:${qCorReal(it.cor)};font-size:${it.tam || 42}px`, text: it.texto || '' }),
+        h('small', { class: 'cm-qautor', text: it.autor === S.sess.gm ? 'mestre' : nome(it.autor) }))),
+      !its.length ? h('div', { class: 'cm-qvazio' }, h('b', { text: 'A história começa aqui' }), h('span', { text: S.escreve ? 'Escreva, desenhe ou solte uma imagem — use as ferramentas do lado esquerdo.' : 'Quando a mesa escrever, aparece aqui.' })) : null);
+  }
+  async function qApagar(id) {
+    S.qSel = null;
+    await salvar(() => dok('quadro', id).delete());
+  }
+  function qEditarTexto(it, novo) {
+    const t = S.ui.qTabua; if (!t) return;
+    const ta = h('textarea', { class: 'cm-qeditor', maxlength: 1500, style: `left:${it.x}px;top:${it.y}px;width:${Math.max(300, it.w || 360)}px;color:${novo ? '#111' : '#111'};font-size:${it.tam || S.qTam}px` });
+    ta.value = it.texto || '';
+    t.append(ta); S.qArrasto = 'editando';
+    setTimeout(() => ta.focus(), 0);
+    let feito = false;
+    const fim = async (salvarTxt) => {
+      if (feito) return; feito = true; S.qArrasto = null;
+      const txt = ta.value.trim(); ta.remove();
+      if (salvarTxt && txt) {
+        if (novo) await salvar(() => col('quadro').add({ tipo: 'texto', texto: txt, x: it.x, y: it.y, w: Math.max(300, it.w || 360), cor: S.qCor, tam: S.qTam, autor: S.me, ts: agora() }));
+        else if (txt !== it.texto) await salvar(() => dok('quadro', it.id).update({ texto: txt }));
+      } else if (salvarTxt && !txt && !novo) await qApagar(it.id);
+      pintarQuadro();
+    };
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); fim(false); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fim(true); } e.stopPropagation(); });
+    ta.addEventListener('blur', () => fim(true));
+  }
+  function qFundo() {
+    const c = qConf();
+    let fundo = c.fundo, grade = c.grade || 'tema';
+    const corTema = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--red').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#cf2b21'; };
+    const prev = h('div', { class: 'cm-qprev' });
+    const pinta = () => { prev.style.setProperty('--q-fundo', fundo); prev.style.setProperty('--q-grade', qGrade(grade)); rc(opcs, ...Q_FUNDOS.map(([n, f, g]) => h('button', { type: 'button', class: 'cm-qfp' + (f === fundo && g === grade ? ' on' : ''), style: `--f:${f};--g:${qGrade(g)}`, onclick: () => { fundo = f; grade = g; fI.value = f; gI.value = g === 'tema' ? corTema() : g; pinta(); } }, h('i'), h('span', { text: n })))); };
+    const opcs = h('div', { class: 'cm-qfps' });
+    const fI = h('input', { type: 'color', value: fundo, oninput: () => { fundo = fI.value; pinta(); } });
+    const gI = h('input', { type: 'color', value: grade === 'tema' ? corTema() : grade, oninput: () => { grade = gI.value; pinta(); } });
+    const corpoF = h('div', { style: 'display:flex;flex-direction:column;gap:12px;color:var(--ink)' },
+      h('div', { class: 'cm-sub', text: 'As imagens ficam atrás da grade. Imagem clara pede grade escura; imagem escura, grade clara.' }),
+      opcs, h('div', { class: 'cm-row' }, h('label', { class: 'cm-lbl' }, 'Cor do fundo', fI), h('label', { class: 'cm-lbl' }, 'Cor da grade', gI),
+        btn('Grade na cor do site', () => { grade = 'tema'; gI.value = corTema(); pinta(); }, 'cm-mini')), prev);
+    pinta();
+    const j = janela('Fundo e grade', corpoF);
+    corpoF.append(btn('Salvar', async () => { if (await salvar(() => dok('conteudo', 'quadro').set({ fundo, grade, autor: S.me, ts: agora() }))) j.fechar(); }, 'cm-pri'));
+  }
+  // mouse, dedo e caneta no quadro
+  function qEventos(v) {
+    let ar = null; // arrasto em andamento
+    const itemEm = (e) => e.target.closest && e.target.closest('[data-id]');
+    v.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.cm-qeditor')) return;
+      const f = S.qFerr, p = qCoord(e);
+      const alca = e.target.closest('[data-alca]');
+      if (alca) {
+        const it = (S.d.quadro || []).find((x) => x.id === alca.dataset.alca); if (!it) return;
+        e.preventDefault(); v.setPointerCapture(e.pointerId);
+        ar = { modo: 'tam', it, el: alca.parentElement, p0: p, w0: it.w || 360, h0: it.h || 0 }; S.qArrasto = 'tam'; return;
+      }
+      if (f === 'lapis' && S.escreve) {
+        e.preventDefault(); v.setPointerCapture(e.pointerId);
+        const ns = 'http://www.w3.org/2000/svg', path = document.createElementNS(ns, 'path');
+        path.setAttribute('stroke', qCorReal(S.qCor)); path.setAttribute('stroke-width', S.qEsp); S.ui.qSvg.append(path);
+        ar = { modo: 'lapis', pts: [p.x, p.y], path }; path.setAttribute('d', qPts(ar.pts)); S.qArrasto = 'lapis'; return;
+      }
+      if (f === 'borracha') { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'borracha', ids: new Set() }; S.qArrasto = 'borracha'; qApagarEm(e, ar); return; }
+      if (f === 'texto' && S.escreve) {
+        const it = itemEm(e) && (S.d.quadro || []).find((x) => x.id === itemEm(e).dataset.id);
+        if (it && it.tipo === 'texto' && qPode(it)) { qEditarTexto(it); return; }
+        e.preventDefault(); qEditarTexto({ x: p.x, y: p.y - 10, w: 420 }, true); return;
+      }
+      // mover: pega a coisa (se for sua) ou arrasta a vista
+      const alvo = itemEm(e), it = alvo && (S.d.quadro || []).find((x) => x.id === alvo.dataset.id);
+      if (it && qPode(it) && it.tipo !== 'traco') {
+        e.preventDefault(); v.setPointerCapture(e.pointerId);
+        if (S.qSel !== it.id) { S.qSel = it.id; pintarQuadro(); S.ui.qPintarBarra(); }
+        const el = S.ui.qTabua.querySelector(`.cm-qit[data-id="${CSS.escape(it.id)}"]`);
+        ar = { modo: 'mover', it, el, p0: p, x0: it.x, y0: it.y, mexeu: false }; S.qArrasto = 'mover'; return;
+      }
+      if (it && qPode(it) && it.tipo === 'traco') { S.qSel = it.id; pintarQuadro(); S.ui.qPintarBarra(); return; }
+      if (S.qSel) { S.qSel = null; pintarQuadro(); S.ui.qPintarBarra(); }
+      if (e.pointerType === 'mouse') { e.preventDefault(); ar = { modo: 'vista', cx: e.clientX, cy: e.clientY, sl: v.scrollLeft, st: v.scrollTop }; v.setPointerCapture(e.pointerId); v.classList.add('cm-qpuxando'); }
+    });
+    v.addEventListener('pointermove', (e) => {
+      if (!ar) return;
+      if (ar.modo === 'vista') { v.scrollLeft = ar.sl - (e.clientX - ar.cx); v.scrollTop = ar.st - (e.clientY - ar.cy); return; }
+      const p = qCoord(e);
+      if (ar.modo === 'lapis') { const n = ar.pts.length; if (Math.hypot(p.x - ar.pts[n - 2], p.y - ar.pts[n - 1]) >= 3) { ar.pts.push(p.x, p.y); ar.path.setAttribute('d', qPts(ar.pts)); } return; }
+      if (ar.modo === 'borracha') { qApagarEm(e, ar); return; }
+      if (ar.modo === 'mover') { const dx = p.x - ar.p0.x, dy = p.y - ar.p0.y; if (Math.abs(dx) + Math.abs(dy) > 2) ar.mexeu = true; ar.nx = Math.round(Math.max(-200, Math.min(QW - 40, ar.x0 + dx))); ar.ny = Math.round(Math.max(-200, Math.min(QH - 40, ar.y0 + dy))); if (ar.el) { ar.el.style.left = ar.nx + 'px'; ar.el.style.top = ar.ny + 'px'; } return; }
+      if (ar.modo === 'tam') {
+        const nw = Math.round(Math.max(80, ar.w0 + (p.x - ar.p0.x))); ar.nw = nw;
+        if (ar.it.tipo === 'imagem' && ar.h0) { ar.nh = Math.round(nw * ar.h0 / ar.w0); ar.el.style.height = ar.nh + 'px'; }
+        ar.el.style.width = nw + 'px';
+      }
+    });
+    const solta = async () => {
+      const a = ar; ar = null; if (S.qArrasto !== 'editando') S.qArrasto = null; v.classList.remove('cm-qpuxando');
+      if (!a) return;
+      if (a.modo === 'lapis') { if (a.pts.length >= 4) await salvar(() => col('quadro').add({ tipo: 'traco', pts: a.pts.slice(0, 4000), cor: S.qCor, esp: S.qEsp, autor: S.me, ts: agora() })); else a.path.remove(); }
+      else if (a.modo === 'borracha') { for (const id of a.ids) await salvar(() => dok('quadro', id).delete()); }
+      else if (a.modo === 'mover' && a.mexeu) await salvar(() => dok('quadro', a.it.id).update({ x: a.nx, y: a.ny }));
+      else if (a.modo === 'tam' && a.nw) await salvar(() => dok('quadro', a.it.id).update(a.nh ? { w: a.nw, h: a.nh } : { w: a.nw }));
+      pintarQuadro();
+    };
+    v.addEventListener('pointerup', solta); v.addEventListener('pointercancel', solta);
+    v.addEventListener('dblclick', (e) => { const alvo = itemEm(e), it = alvo && (S.d.quadro || []).find((x) => x.id === alvo.dataset.id); if (it && it.tipo === 'texto' && qPode(it)) qEditarTexto(it); });
+    v.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); qZoom(Math.pow(1.15, Math.max(-1, Math.min(1, -e.deltaY / 100))), e.clientX, e.clientY); }, { passive: false });
+    v.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && S.qSel && !e.target.closest('textarea')) { const it = (S.d.quadro || []).find((x) => x.id === S.qSel); if (it && qPode(it)) { e.preventDefault(); qApagar(it.id); } } });
+  }
+  function qApagarEm(e, ar) {
+    const alvo = document.elementFromPoint(e.clientX, e.clientY);
+    const p = alvo && alvo.closest && alvo.closest('path[data-id]');
+    if (!p || ar.ids.has(p.dataset.id)) return;
+    const it = (S.d.quadro || []).find((x) => x.id === p.dataset.id);
+    if (it && qPode(it)) { ar.ids.add(it.id); p.style.opacity = '.15'; }
+  }
+
+  // ---------- LUGARES da cidade (distritos, pontos, eventos): usados pela História ----------
+  const npcsEm = (lid) => S.d.npcs.filter((n) => n.local === lid && (S.mestre || !n.oculto));
+  const pistasEm = (lid) => S.d.pistas.filter((p) => p.local === lid);
+  const missoesEm = (lid) => S.d.missoes.filter((m) => m.local === lid && m.status !== 'concluida');
+  function editarCidade() {
+    const m = S.d.mapa || {};
+    const nomeI = h('input', { class: 'cm-in', value: m.cidade || '', maxlength: 60, placeholder: 'Nome da cidade' });
+    const desc = h('textarea', { class: 'cm-ta', maxlength: 1500, placeholder: 'Uma apresentação curta da cidade' }); desc.value = m.descricao || '';
+    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, h('label', { class: 'cm-lbl' }, 'Cidade', nomeI), h('label', { class: 'cm-lbl' }, 'Descrição', desc));
+    const j = janela('Cidade', c);
+    c.append(btn('Salvar', async () => { if (await salvar(() => dok('conteudo', 'mapa').set({ ...m, cidade: nomeI.value.trim(), descricao: desc.value.trim(), autor: S.me, ts: agora() }))) j.fechar(); }, 'cm-pri'));
+  }
+  function formLocal(l, pos) {
+    l = l || {};
+    const nomeI = h('input', { class: 'cm-in', value: l.nome || '', maxlength: 60 });
+    const tipo = h('select', { class: 'cm-sel' }, Object.entries(TIPOS_LOCAL).map(([k, v]) => h('option', { value: k, text: v })));
+    tipo.value = l.tipo || 'local';
+    let cor = l.cor || CORES[0];
+    const cores = h('div', { class: 'cm-row' });
+    const pintaCores = () => rc(cores, ...CORES.map((c) => h('button', { type: 'button', 'aria-label': `Cor ${c}`, style: `width:30px;height:30px;background:${c};border:${c === cor ? '3px solid #000' : '1px solid #999'};cursor:pointer`, onclick: () => { cor = c; pintaCores(); } })));
+    pintaCores();
+    const desc = h('textarea', { class: 'cm-ta', maxlength: 2000 }); desc.value = l.descricao || '';
+    const img = campoImagem(l.img);
+    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' },
+      h('label', { class: 'cm-lbl' }, 'Nome', nomeI), h('label', { class: 'cm-lbl' }, 'Tipo', tipo),
+      h('div', { class: 'cm-lbl' }, 'Cor (identidade do lugar)', cores), h('label', { class: 'cm-lbl' }, 'Descrição, pontos de interesse, eventos', desc), img.el);
+    
+    const j = janela(l.id ? 'Editar lugar' : 'Novo lugar', c);
+    c.append(btn('Salvar', async () => {
+      const n = nomeI.value.trim(); if (!n) { nomeI.focus(); return; }
+      const dados = { nome: n, tipo: tipo.value, cor, descricao: desc.value.trim(), img: img.valor(), x: pos ? pos.x : (l.x ?? null), y: pos ? pos.y : (l.y ?? null), autor: S.me, ts: agora() };
+      if (await salvar(() => (l.id ? dok('locais', l.id).set(dados) : col('locais').add(dados)))) j.fechar();
+    }, 'cm-pri'));
+    nomeI.focus();
+  }
+  function verLocal(id) {
+    const l = localDe(id); if (!l) return;
+    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' },
+      h('div', { class: 'cm-meta' }, h('span', { class: 'cm-tag', style: `border-color:${l.cor}`, text: TIPOS_LOCAL[l.tipo] || 'Local' })),
+      l.img ? h('img', { src: imgSrc(l.img), alt: '', style: 'max-width:100%;max-height:260px;object-fit:contain' }) : null,
+      l.descricao ? h('div', { style: 'white-space:pre-wrap;line-height:1.45', text: l.descricao }) : null);
+    const lista = (tit, arr, rot, fn) => { if (arr.length) c.append(h('b', { text: tit }), h('div', { class: 'cm-row' }, arr.map((x) => h('button', { type: 'button', class: 'cm-btn cm-mini', text: rot(x), onclick: () => { j.fechar(); fn(x); } })))); };
+    const j = janela(l.nome, c);
+    lista('Quem está aqui', npcsEm(l.id), (n) => n.nome, (n) => { abrir('npcs'); S.npcAberto = n.id; atualizar(); });
+    lista('Pistas daqui', pistasEm(l.id), (p) => p.titulo, () => { S.filtroLocal = l.id; abrir('pistas'); });
+    lista('Missões daqui', missoesEm(l.id), (m) => m.titulo, () => abrir('missoes'));
+    if (S.mestre) c.append(h('div', { class: 'cm-row' },
+      btn('Editar', () => { j.fechar(); formLocal(l); }, 'cm-mini'),
+      btn('Apagar', async () => { j.fechar(); await apagar(dok('locais', l.id), `Apagar “${l.nome}”?`); }, 'cm-mini cm-perigo')));
+  }
+
+  // ---------- NPCs e conversas ----------
+  function relDe(uid, npc) { const r = S.d.rep[uid]; return (r && r.npcs && r.npcs[npc]) || 0; }
+  function barraRel(v) {
+    const nomeR = (REL.find((x) => x[0] === v) || [0, 'Neutro'])[1];
+    return h('div', { class: 'cm-rel' }, 'Relação:', h('span', { class: 'cm-relbar', 'aria-hidden': 'true' }, [-3, -2, -1, 0, 1, 2, 3].map((k) => h('i', { class: (v >= 0 ? (k >= 0 && k <= v) : (k <= 0 && k >= v)) ? 'on' : '' }))), h('span', { text: nomeR }));
+  }
+  SECOES.npcs = {
+    montar(w) {
+      const top = h('div', { class: 'cm-h' }, h('h2', { text: 'NPCs' }));
+      if (S.mestre) top.append(btn('＋ Novo NPC', () => formNpc(), 'cm-mini'), S.ui.caixa = btn('Conversas', () => { S.npcAberto = null; S.chatNpc = null; S.ui.modoCaixa = !S.ui.modoCaixa; if (!S.ui.modoCaixa) fecharThread(); atualizar(); }, 'cm-mini'));
+      w.append(top);
+      S.ui.area = h('div', { style: 'display:flex;flex-direction:column;gap:10px', 'data-vivo': '' });
+      w.append(S.ui.area);
+    },
+    atualizar() {
+      const a = S.ui.area;
+      if (S.ui.caixa) { const n = S.d.conversas.filter((c) => c.ultimoDe === 'jogador').length; S.ui.caixa.textContent = `Conversas${n ? ` (${n})` : ''}`; }
+      if (S.mestre && (S.ui.modoCaixa || S.threadDe)) { rc(a, ...(S.threadDe ? viewThread() : caixaEntrada())); rolarChat(); return; }
+      if (S.chatNpc && npcDe(S.chatNpc)) { rc(a, ...viewChat(npcDe(S.chatNpc))); rolarChat(); return; }
+      if (S.npcAberto && npcDe(S.npcAberto)) { rc(a, viewNpc(npcDe(S.npcAberto))); return; }
+      const vis = S.d.npcs.filter((n) => S.mestre || !n.oculto);
+      if (!vis.length) { rc(a, h('div', { class: 'cm-vazio', text: S.mestre ? 'Nenhum NPC. Os jogadores conversam com eles e você responde.' : 'Nenhum NPC ainda.' })); return; }
+      rc(a, h('div', { class: 'cm-fichas' }, vis.map((n) => {
+        const naoLidas = S.mestre ? 0 : S.d.msgs.filter((m) => m.npc === n.id && m.de === 'npc' && m.ts > ((S.visto && S.visto.npcs) || 0)).length;
+        return h('button', { type: 'button', class: 'cm-ficha' + (n.oculto ? ' cm-oculto' : ''), onclick: () => { S.npcAberto = n.id; atualizar(); corpo.scrollTop = 0; } },
+          avatar(n.nome, n.img, 'cm-retrato'), naoLidas ? h('span', { class: 'cm-n cm-n-canto', text: naoLidas }) : null,
+          h('span', { class: 'cm-ficha-nome', text: n.nome }),
+          h('span', { class: 'cm-ficha-sub', text: [n.papel, n.local && localDe(n.local) ? localDe(n.local).nome : null, n.oculto ? 'oculto' : null].filter(Boolean).join(' · ') }));
+      })));
+    },
+  };
+  function viewNpc(n) {
+    const box = h('div', { class: 'cm-card' },
+      btn('← NPCs', () => { S.npcAberto = null; atualizar(); }, 'cm-mini cm-voltar'),
+      h('div', { class: 'cm-row', style: 'align-items:flex-start;gap:14px' }, S.mestre ? fotoNpc(n) : avatar(n.nome, n.img, 'cm-npc-big'),
+        h('div', { style: 'display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0' },
+          h('div', { class: 'cm-nome', style: 'font-size:24px;letter-spacing:1px', text: n.nome }),
+          n.papel ? h('span', { class: 'cm-tag cm-red', style: 'align-self:flex-start', text: n.papel }) : null,
+          n.local && localDe(n.local) ? h('div', { class: 'cm-sub', text: localDe(n.local).nome }) : null,
+          !S.mestre && S.me ? barraRel(relDe(S.me, n.id)) : null,
+          n.personalidade ? h('div', null, h('b', { text: 'Personalidade: ' }), h('span', { class: 'cm-txt', text: n.personalidade })) : null)),
+      n.bio ? h('div', { class: 'cm-txt', text: n.bio }) : null);
+    const ac = h('div', { class: 'cm-row' });
+    if (!S.mestre && S.me) ac.append(btn('Conversar', () => { S.chatNpc = n.id; atualizar(); }, 'cm-pri'));
+    if (S.mestre) ac.append(btn('Editar', () => formNpc(n), 'cm-mini'), btn(n.oculto ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores', () => salvar(() => dok('npcs', n.id).update({ oculto: !n.oculto, ts: agora() })), 'cm-mini'),
+      btn('Apagar', async () => { if (await confirmar(`Apagar ${n.nome}?`, 'Apagar')) { S.npcAberto = null; await salvar(() => dok('npcs', n.id).delete()); } }, 'cm-mini cm-perigo'));
+    box.append(ac);
+    return box;
+  }
+  // mestre: toca no retrato pra enviar ou trocar a foto do NPC
+  function fotoNpc(n) {
+    const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    const st = h('span', { class: 'cm-foto-txt', text: n.img ? 'Trocar foto' : 'Enviar foto' });
+    const b = h('button', { type: 'button', class: 'cm-foto', title: 'Enviar ou trocar a foto', onclick: () => inp.click() }, avatar(n.nome, n.img, 'cm-npc-big'), st);
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+      st.textContent = 'Enviando…'; b.disabled = true;
+      const ok = await salvar(async () => { const id = await enviarImagem(f, 900); await dok('npcs', n.id).update({ img: id, ts: agora() }); });
+      b.disabled = false; st.textContent = ok ? 'Trocar foto' : (n.img ? 'Trocar foto' : 'Enviar foto');
+    });
+    return h('div', { class: 'cm-foto-box' }, b, inp);
+  }
+  function formNpc(n) {
+    n = n || {};
+    const campos = {
+      nome: h('input', { class: 'cm-in', value: n.nome || '', maxlength: 60 }),
+      papel: h('input', { class: 'cm-in', value: n.papel || '', maxlength: 60, placeholder: 'Comerciante, informante, jornalista…' }),
+      personalidade: h('input', { class: 'cm-in', value: n.personalidade || '', maxlength: 200, placeholder: 'Desconfiado, fala rápido, adora gírias…' }),
+    };
+    const bio = h('textarea', { class: 'cm-ta', maxlength: 3000, placeholder: 'Biografia, o que sabe da cidade, segredos…' }); bio.value = n.bio || '';
+    const local = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome })));
+    local.value = n.local || '';
+    const oculto = h('input', { type: 'checkbox' }); oculto.checked = !!n.oculto;
+    const img = campoImagem(n.img, 'Foto do NPC');
+    const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
+    
+    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, lbl('Nome', campos.nome), lbl('Papel', campos.papel), lbl('Personalidade', campos.personalidade), lbl('Biografia', bio), lbl('Onde encontrar', local), img.el,
+      h('label', { class: 'cm-row', style: 'font-weight:700' }, oculto, 'Ocultar dos jogadores por enquanto'));
+    const j = janela(n.id ? 'Editar NPC' : 'Novo NPC', c);
+    c.append(btn('Salvar', async () => {
+      const nm = campos.nome.value.trim(); if (!nm) { campos.nome.focus(); return; }
+      const dados = { nome: nm, papel: campos.papel.value.trim(), personalidade: campos.personalidade.value.trim(), bio: bio.value.trim(), local: local.value || null, img: img.valor(), oculto: oculto.checked, autor: S.me, ts: agora() };
+      if (await salvar(() => (n.id ? dok('npcs', n.id).set(dados) : col('npcs').add(dados)))) j.fechar();
+    }, 'cm-pri'));
+    campos.nome.focus();
+  }
+  function bolha(m, eu, rotulo) {
+    return h('div', { class: 'cm-msg' + (eu ? ' eu' : '') }, h('div', { class: 'cm-meta' }, rotulo, quando(m.ts)), h('div', { class: 'cm-txt', text: m.texto }));
+  }
+  function rolarChat() { const c = wrap && wrap.querySelector('.cm-chat'); if (c) c.scrollTop = c.scrollHeight; }
+  function viewChat(n) {
+    const msgs = S.d.msgs.filter((m) => m.npc === n.id).sort((a, b) => a.ts - b.ts);
+    const chat = h('div', { class: 'cm-chat', 'aria-live': 'polite' }, msgs.length ? msgs.map((m) => bolha(m, m.de === 'jogador', m.de === 'jogador' ? 'Você' : h('b', { text: n.nome })))
+      : h('div', { class: 'cm-vazio', text: 'Nenhuma mensagem ainda.' }));
+    const out = [h('div', { class: 'cm-card' }, h('div', { class: 'cm-row' }, btn('← Voltar', () => { S.chatNpc = null; atualizar(); }, 'cm-mini'), avatar(n.nome, n.img), h('div', { class: 'cm-nome', text: n.nome }), h('span', { style: 'flex:1' }), barraRel(relDe(S.me, n.id))), chat)];
+    if (S.escreve) {
+      const ta = h('textarea', { class: 'cm-ta', style: 'min-height:60px', placeholder: `Mensagem para ${n.nome}…`, maxlength: 1500, 'aria-label': 'Mensagem' });
+      ta.value = S.rascCom['npc' + n.id] || '';
+      ta.addEventListener('input', () => { S.rascCom['npc' + n.id] = ta.value; });
+      const env = btn('Enviar', async () => {
+        const t = ta.value.trim(); if (!t) return;
+        env.disabled = true;
+        const ok = await salvar(async () => {
+          const ts = agora();
+          await dok('conversas', S.me).collection('msgs').add({ npc: n.id, de: 'jogador', autor: S.me, texto: t, ts });
+          await dok('conversas', S.me).set({ ultimoTs: ts, ultimoTexto: corte(t, 140), ultimoNpc: n.id, ultimoDe: 'jogador' });
+        });
+        env.disabled = false;
+        if (ok) { ta.value = ''; S.rascCom['npc' + n.id] = ''; }
+      }, 'cm-pri');
+      ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) env.click(); });
+      out[0].append(ta, h('div', { class: 'cm-row', style: 'justify-content:flex-end' }, env));
+    }
+    return out;
+  }
+  function caixaEntrada() {
+    const lst = [...S.d.conversas].sort((a, b) => (b.ultimoTs || 0) - (a.ultimoTs || 0));
+    const out = [h('div', { class: 'cm-row' }, btn('← NPCs', () => { S.ui.modoCaixa = false; atualizar(); }, 'cm-mini'))];
+    if (!lst.length) { out.push(h('div', { class: 'cm-vazio', text: 'Nenhuma conversa ainda.' })); return out; }
+    out.push(h('div', { class: 'cm-lista' }, lst.map((c) => h('button', { type: 'button', class: 'cm-linha' + (c.ultimoDe === 'jogador' ? '' : ' cm-velho'), onclick: () => abrirThread(c.id) },
+      h('span', { class: 'cm-rot', text: c.ultimoDe === 'jogador' ? 'Responder' : 'Respondida' }),
+      h('span', { class: 'cm-linha-txt' }, h('b', null, spanNome(c.id), ` → ${npcNome(c.ultimoNpc)}`), h('small', { text: c.ultimoTexto || '' })),
+      h('span', { class: 'cm-quando', text: quando(c.ultimoTs) })))));
+    return out;
+  }
+  function abrirThread(uid) {
+    fecharThread();
+    S.threadDe = uid; S.d.thread = [];
+    S.subThread = dok('conversas', uid).collection('msgs').orderBy('ts').onSnapshot((s) => { S.d.thread = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (S.sec === 'npcs') atualizar(); }, () => {});
+  }
+  function fecharThread() { if (S.subThread) { S.subThread(); S.subThread = null; } S.threadDe = null; S.d.thread = []; }
+  function viewThread() {
+    const uid = S.threadDe, conv = S.d.conversas.find((c) => c.id === uid) || {};
+    const chat = h('div', { class: 'cm-chat' }, S.d.thread.map((m) => bolha(m, m.de === 'npc', m.de === 'npc' ? h('b', { text: `${npcNome(m.npc)} (você)` }) : h('span', null, spanNome(uid), ` → ${npcNome(m.npc)}`))));
+    const npcSel = h('select', { class: 'cm-sel', style: 'width:auto', 'aria-label': 'Responder como' }, S.d.npcs.map((n) => h('option', { value: n.id, text: `Responder como ${n.nome}` })));
+    npcSel.value = conv.ultimoNpc || (S.d.npcs[0] && S.d.npcs[0].id) || '';
+    const relBox = h('div', { class: 'cm-row' });
+    const pintaRel = () => { const v = relDe(uid, npcSel.value); rc(relBox, barraRel(v), btn('−', () => mudaRel(uid, npcSel.value, v - 1), 'cm-mini'), btn('+', () => mudaRel(uid, npcSel.value, v + 1), 'cm-mini')); };
+    npcSel.addEventListener('change', pintaRel); pintaRel();
+    const ta = h('textarea', { class: 'cm-ta', style: 'min-height:60px', placeholder: 'Resposta do NPC…', maxlength: 1500 });
+    ta.value = S.rascCom['th' + uid] || ''; ta.addEventListener('input', () => { S.rascCom['th' + uid] = ta.value; });
+    const env = btn('Responder', async () => {
+      const t = ta.value.trim(); if (!t || !npcSel.value) return;
+      env.disabled = true;
+      const ok = await salvar(async () => {
+        const ts = agora();
+        await dok('conversas', uid).collection('msgs').add({ npc: npcSel.value, de: 'npc', autor: S.me, texto: t, ts });
+        const { id: _i, ...convSemId } = conv;
+        await dok('conversas', uid).set({ ...convSemId, ultimoTs: ts, ultimoTexto: corte(t, 140), ultimoNpc: npcSel.value, ultimoDe: 'npc' });
+      });
+      env.disabled = false;
+      if (ok) { ta.value = ''; S.rascCom['th' + uid] = ''; }
+    }, 'cm-pri');
+    return [h('div', { class: 'cm-card' }, h('div', { class: 'cm-row' }, btn('← Conversas', () => { fecharThread(); S.ui.modoCaixa = true; atualizar(); }, 'cm-mini'), h('span', null, 'Conversa com ', spanNome(uid))), chat, npcSel, relBox, ta, h('div', { class: 'cm-row', style: 'justify-content:flex-end' }, env))];
+  }
+  async function mudaRel(uid, npc, v) {
+    v = Math.max(-3, Math.min(3, v));
+    const r = S.d.rep[uid] || {};
+    await salvar(() => dok('reputacao', uid).set({ ...r, npcs: { ...(r.npcs || {}), [npc]: v }, hist: [{ txt: `Relação com ${npcNome(npc)}: ${(REL.find((x) => x[0] === v) || [0, ''])[1]}`, pts: 0, ts: agora() }, ...(r.hist || [])].slice(0, 40), autor: S.me, ts: agora() }));
+  }
+
+  // ---------- PISTAS ----------
+  SECOES.pistas = {
+    montar(w) {
+      const top = h('div', { class: 'cm-h' }, h('h2', { text: 'Pistas' }));
+      if (S.mestre) top.append(btn('＋ Nova pista', () => formPista(), 'cm-mini'), S.ui.verBtn = btn('', () => { S.pistasVer = S.pistasVer === 'pub' ? 'rasc' : 'pub'; atualizar(); }, 'cm-mini'));
+      w.append(top);
+      S.ui.filtro = h('select', { class: 'cm-sel', style: 'width:auto', 'aria-label': 'Filtrar por lugar', onchange: (e) => { S.filtroLocal = e.target.value; atualizar(); } });
+      w.append(h('div', { class: 'cm-row' }, S.ui.filtro));
+      S.ui.area = h('div', { class: 'cm-docs', 'data-vivo': '' });
+      w.append(S.ui.area);
+    },
+    atualizar() {
+      rc(S.ui.filtro, h('option', { value: '', text: 'Todos os lugares' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome })));
+      S.ui.filtro.hidden = !S.d.locais.length;
+      S.ui.filtro.value = S.filtroLocal;
+      if (S.ui.verBtn) S.ui.verBtn.textContent = S.pistasVer === 'pub' ? 'Rascunhos' : 'Publicadas';
+      if (S.mestre && S.pistasVer === 'rasc') { rc(S.ui.area, ...listaRascunhos()); return; }
+      const lst = S.d.pistas.filter((p) => !S.filtroLocal || p.local === S.filtroLocal);
+      if (!lst.length) { rc(S.ui.area, h('div', { class: 'cm-vazio', text: S.mestre ? 'Nenhuma pista publicada. As novas ficam em rascunho até você publicar.' : 'Nenhuma pista ainda.' })); return; }
+      rc(S.ui.area, ...lst.map(cartaoPista));
+    },
+  };
+  function cartaoPista(p) {
+    const tn = TIPOS_PISTA[p.tipo] || 'Pista';
+    const card = h('article', { class: 'cm-doc' },
+      h('div', { class: 'cm-doc-hd' }, h('span', { text: tn }), h('span', { text: quando(p.ts) })),
+      h('div', { class: 'cm-doc-tit', text: p.titulo }),
+      (p.local && localDe(p.local)) || (p.npc && npcDe(p.npc) && !npcDe(p.npc).oculto) ? h('div', { class: 'cm-meta' }, p.local && localDe(p.local) ? localDe(p.local).nome : null, p.npc && npcDe(p.npc) && !npcDe(p.npc).oculto ? `NPC: ${npcNome(p.npc)}` : null) : null);
+    if (p.img) card.append(h('img', { class: 'cm-img', src: imgSrc(p.img), alt: '' }));
+    const resolveram = [...new Set(S.d.desc.filter((d) => d.pista === p.id && d.tipo === 'resolveu').map((d) => d.autor))];
+    if (p.cifra) {
+      const aberto = decifradas[p.id];
+      if (aberto != null) card.append(h('div', { class: 'cm-ok' }, icone('concluido'), ' Decifrada'), h('div', { class: 'cm-txt', text: aberto }));
+      else {
+        if (p.pergunta) card.append(h('div', { class: 'cm-txt', style: 'font-weight:700', text: p.pergunta }));
+        card.append(h('div', { class: 'cm-cifra', 'aria-label': 'Conteúdo cifrado', text: p.cifra.slice(0, 220).replace(/(.{4})/g, '$1 ') }));
+        const inp = h('input', { class: 'cm-in', placeholder: 'Sua resposta', 'aria-label': 'Resposta', maxlength: 200, value: S.rascDesc['r' + p.id] || '', oninput: () => { S.rascDesc['r' + p.id] = inp.value; } });
+        const st = h('span', { class: S.rascDesc['e' + p.id] ? 'cm-err' : 'cm-sub', text: S.rascDesc['e' + p.id] ? 'Resposta errada.' : '' });
+        const tentar = async () => {
+          const r = inp.value; if (!r.trim()) return;
+          st.textContent = 'Testando…'; st.className = 'cm-sub';
+          try {
+            decifradas[p.id] = await decifrar(p, r); S.rascDesc['e' + p.id] = 0;
+            const rs = respSalvas(); rs[p.id] = r; try { localStorage.setItem(RESP_KEY, JSON.stringify(rs)); } catch { /* ok */ }
+            if (S.me && S.escreve && !resolveram.includes(S.me)) salvar(() => col('descobertas').add({ pista: p.id, autor: S.me, tipo: 'resolveu', ts: agora() }));
+            atualizar();
+          } catch { st.textContent = 'Resposta errada.'; st.className = 'cm-err'; S.rascDesc['e' + p.id] = 1; }
+        };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') tentar(); });
+        card.append(h('div', { class: 'cm-row', style: 'flex-wrap:nowrap' }, inp, btn('Decifrar', tentar, 'cm-mini')), st);
+      }
+    } else if (p.texto) card.append(h('div', { class: 'cm-txt', text: p.texto }));
+    if (resolveram.length) card.append(h('div', { class: 'cm-meta' }, 'Decifrada por', resolveram.map((u) => spanNome(u))));
+    const ligadas = (p.liga || []).map((id) => byId(S.d.pistas, id)).filter(Boolean);
+    if (ligadas.length) card.append(h('div', { class: 'cm-meta' }, 'Ligada a', ligadas.map((x) => h('button', { type: 'button', class: 'cm-link', text: x.titulo, onclick: () => { S.filtroLocal = ''; atualizar(); setTimeout(() => { const alvo = [...wrap.querySelectorAll('article')].find((a) => a.querySelector('.cm-doc-tit') && a.querySelector('.cm-doc-tit').textContent === x.titulo); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); } }))));
+    // descobertas coletivas
+    const notas = S.d.desc.filter((d) => d.pista === p.id && d.tipo === 'nota').sort((a, b) => a.ts - b.ts);
+    const aberto = S.abertosDesc.has(p.id);
+    card.append(h('div', { class: 'cm-acoes' }, h('button', { type: 'button', class: 'cm-link', text: notas.length ? `Teorias da mesa (${notas.length})` : 'Teorias da mesa', onclick: () => { aberto ? S.abertosDesc.delete(p.id) : S.abertosDesc.add(p.id); atualizar(); } }),
+      S.mestre ? h('button', { type: 'button', class: 'cm-link', text: 'Editar', onclick: () => { const r = byId(S.d.rasc, p.id); if (r) formPista(r); } }) : null));
+    if (aberto) {
+      const box = h('div', { class: 'cm-coms' }, notas.map((d) => h('div', { class: 'cm-com' }, h('div', { class: 'cm-meta' }, spanNome(d.autor), quando(d.ts), (d.autor === S.me || S.mestre) ? h('button', { type: 'button', class: 'cm-link', text: 'Apagar', onclick: () => apagar(dok('descobertas', d.id), 'Apagar esta descoberta?') }) : null), h('div', { class: 'cm-txt', text: d.texto }))));
+      if (S.me && S.escreve) {
+        const inp = h('input', { class: 'cm-in', placeholder: 'Sua teoria…', maxlength: 800, value: S.rascDesc[p.id] || '', oninput: () => { S.rascDesc[p.id] = inp.value; } });
+        const env = async () => { const t = inp.value.trim(); if (!t) return; if (await salvar(() => col('descobertas').add({ pista: p.id, autor: S.me, tipo: 'nota', texto: t, ts: agora() }))) { inp.value = ''; S.rascDesc[p.id] = ''; } };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') env(); });
+        box.append(h('div', { class: 'cm-row', style: 'flex-wrap:nowrap' }, inp, btn('Enviar', env, 'cm-mini')));
+      }
+      card.append(box);
+    }
+    return card;
+  }
+  function listaRascunhos() {
+    const lst = [...S.d.rasc].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (!lst.length) return [h('div', { class: 'cm-vazio', text: 'Nenhuma pista criada.' })];
+    return lst.map((r) => {
+      const tn = TIPOS_PISTA[r.tipo] || 'Pista';
+      const pub = !!byId(S.d.pistas, r.id);
+      return h('div', { class: 'cm-doc' + (pub ? '' : ' cm-rascunho') },
+        h('div', { class: 'cm-doc-hd' }, h('span', { text: `${tn} · ${pub ? 'publicada' : 'rascunho'}` }), h('span', { text: quando(r.ts) })),
+        h('div', { class: 'cm-doc-tit', text: r.titulo }),
+        r.resposta ? h('div', { class: 'cm-sub', text: `Resposta: ${r.resposta}` }) : null,
+        h('div', { class: 'cm-sub', text: corte(r.texto, 200) }),
+        h('div', { class: 'cm-row' }, btn('Editar', () => formPista(r), 'cm-mini'), btn(pub ? 'Atualizar publicação' : 'Publicar', () => publicar(r), 'cm-mini cm-pri'),
+          pub ? btn('Esconder', () => salvar(() => dok('pistas', r.id).delete()), 'cm-mini') : null,
+          btn('Apagar', async () => { if (await confirmar(`Apagar a pista “${r.titulo}”?`, 'Apagar')) { await salvar(async () => { await dok('pistas', r.id).delete(); await dok('rascunhos', r.id).delete(); }); } }, 'cm-mini cm-perigo')));
+    });
+  }
+  async function publicar(r) {
+    await salvar(async () => {
+      const base = { titulo: r.titulo, tipo: r.tipo, local: r.local || null, npc: r.npc || null, img: r.img || null, liga: r.liga || [], pergunta: r.pergunta || '', autor: S.me, ts: agora() };
+      const precisa = (r.tipo === 'cifrada' || r.tipo === 'enigma') && r.resposta;
+      const dados = precisa ? { ...base, ...(await cifrar(r.texto || '', r.resposta)) } : { ...base, texto: r.texto || '' };
+      await dok('pistas', r.id).set(dados);
+      toast('Pistas', `“${r.titulo}” publicada.`);
+    });
+  }
+  function formPista(r) {
+    r = r || {};
+    const tit = h('input', { class: 'cm-in', value: r.titulo || '', maxlength: 80 });
+    const tipo = h('select', { class: 'cm-sel' }, Object.entries(TIPOS_PISTA).map(([k, n]) => h('option', { value: k, text: n })));
+    tipo.value = r.tipo || 'documento';
+    const texto = h('textarea', { class: 'cm-ta', style: 'min-height:120px', maxlength: 8000, placeholder: 'O conteúdo da pista (documento, transcrição, mensagem…)' }); texto.value = r.texto || '';
+    const perg = h('input', { class: 'cm-in', value: r.pergunta || '', maxlength: 300, placeholder: 'Enigma ou dica que os jogadores veem' });
+    const resp = h('input', { class: 'cm-in', value: r.resposta || '', maxlength: 120, placeholder: 'A resposta destrava o conteúdo (sem diferença de acento/maiúscula)' });
+    const local = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome }))); local.value = r.local || '';
+    const npc = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem NPC' }), S.d.npcs.map((n) => h('option', { value: n.id, text: n.nome }))); npc.value = r.npc || '';
+    const outras = S.d.rasc.filter((x) => x.id !== r.id);
+    const liga = new Set(r.liga || []);
+    const ligaBox = h('div', { style: 'display:flex;flex-direction:column;gap:4px;max-height:140px;overflow:auto' }, outras.map((x) => { const c = h('input', { type: 'checkbox' }); c.checked = liga.has(x.id); c.addEventListener('change', () => { c.checked ? liga.add(x.id) : liga.delete(x.id); }); return h('label', { class: 'cm-row', style: 'font-weight:600;gap:6px' }, c, x.titulo); }));
+    const img = campoImagem(r.img); 
+    const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
+    const cif = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, lbl('Pergunta / dica', perg), lbl('Resposta (os jogadores precisam acertar)', resp));
+    const mostraCif = () => { cif.hidden = !(tipo.value === 'cifrada' || tipo.value === 'enigma'); };
+    tipo.addEventListener('change', mostraCif); mostraCif();
+    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, lbl('Título', tit), lbl('Tipo', tipo), lbl('Conteúdo', texto), cif, lbl('Lugar', local), lbl('NPC ligado', npc), img.el, outras.length ? h('div', { class: 'cm-lbl' }, 'Conectada a outras pistas', ligaBox) : null,
+      h('div', { class: 'cm-sub', text: 'Cifrada e enigma: o conteúdo só abre com a resposta certa.' }));
+    const j = janela(r.id ? 'Editar pista' : 'Nova pista', c);
+    const juntar = () => ({ titulo: tit.value.trim(), tipo: tipo.value, texto: texto.value, pergunta: perg.value.trim(), resposta: resp.value.trim(), local: local.value || null, npc: npc.value || null, img: img.valor(), liga: [...liga], autor: S.me, ts: agora() });
+    const valida = (d) => { if (!d.titulo) { tit.focus(); return false; } if ((d.tipo === 'cifrada' || d.tipo === 'enigma') && !d.resposta) { resp.focus(); toast('Pistas', 'Coloque a resposta que destrava a pista.'); return false; } return true; };
+    const gravar = async (pub) => {
+      const d = juntar(); if (!valida(d)) return;
+      let id = r.id;
+      const ok = await salvar(async () => { if (id) await dok('rascunhos', id).set(d); else id = (await col('rascunhos').add(d)).id; });
+      if (!ok) return;
+      if (pub || byId(S.d.pistas, id)) await publicar({ ...d, id });
+      j.fechar();
+    };
+    c.append(h('div', { class: 'cm-row' }, btn('Salvar rascunho', () => gravar(false)), btn(byId(S.d.pistas, r.id) ? 'Salvar e atualizar' : 'Salvar e publicar', () => gravar(true), 'cm-pri')));
+    tit.focus();
+  }
+
+  // ---------- MISSÕES ----------
+  SECOES.missoes = {
+    montar(w) {
+      const top = h('div', { class: 'cm-h' }, h('h2', { text: 'Missões' }));
+      if (S.mestre) top.append(btn('＋ Nova missão', () => formMissao(), 'cm-mini'));
+      w.append(top);
+      S.ui.filtro = h('div', { class: 'cm-row' });
+      S.ui.area = h('div', { class: 'cm-docs' });
+      w.append(S.ui.filtro, S.ui.area);
+    },
+    atualizar() {
+      rc(S.ui.filtro, ...[['abertas', 'Abertas'], ['concluidas', 'Concluídas']].map(([k, t]) => btn(t, () => { S.missoesVer = k; atualizar(); }, 'cm-mini cm-aba' + (S.missoesVer === k ? ' on' : ''))));
+      const lst = S.d.missoes.filter((m) => (S.missoesVer === 'abertas') === (m.status !== 'concluida'));
+      if (!lst.length) { rc(S.ui.area, h('div', { class: 'cm-vazio', text: S.missoesVer === 'abertas' ? 'Nenhuma missão aberta.' : 'Nenhuma missão concluída.' })); return; }
+      rc(S.ui.area, ...lst.map(cartaoMissao));
+    },
+  };
+  function cartaoMissao(m) {
+    const ac = S.d.aceites.filter((a) => a.missao === m.id);
+    const meu = ac.find((a) => a.autor === S.me);
+    const venceu = m.prazo && Date.parse(m.prazo + 'T23:59:59') < agora();
+    const prazo = m.prazo ? `${venceu ? 'encerrou' : 'até'} ${new Date(m.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}` : '';
+    const card = h('article', { class: 'cm-doc' + (m.status === 'concluida' ? ' cm-feita' : '') },
+      h('div', { class: 'cm-doc-hd' }, h('span', { text: `${TIPOS_MISSAO[m.tipo] || 'Missão'}${m.status === 'concluida' ? ' · concluída' : ''}` }), h('span', { class: venceu ? 'cm-venceu' : '', text: prazo })),
+      h('div', { class: 'cm-doc-tit', text: m.titulo }),
+      (m.local && localDe(m.local)) || (m.npc && npcDe(m.npc) && !npcDe(m.npc).oculto) ? h('div', { class: 'cm-meta' }, m.local && localDe(m.local) ? localDe(m.local).nome : null, m.npc && npcDe(m.npc) && !npcDe(m.npc).oculto ? `NPC: ${npcNome(m.npc)}` : null) : null,
+      m.desc ? h('div', { class: 'cm-txt', text: m.desc }) : null,
+      h('div', { class: 'cm-campos' }, h('div', { class: 'cm-campo' }, h('small', { text: 'Reputação' }), h('b', { text: `+${m.pontos || 0}` })), m.premio ? h('div', { class: 'cm-campo cm-largo' }, h('small', { text: 'Prêmio' }), h('b', { text: m.premio })) : null));
+    if (m.tipo === 'comunidade' && m.meta) {
+      const pct = Math.min(100, Math.round(ac.length / m.meta * 100));
+      card.append(h('div', { class: 'cm-meta' }, `Participantes ${ac.length}/${m.meta}`), h('div', { class: 'cm-prog', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${pct}%` })));
+    }
+    if (ac.length) card.append(h('div', { class: 'cm-meta' }, 'Na missão', ac.map((a) => h('span', null, spanNome(a.autor), a.estado === 'entregue' ? [' ', icone('concluido')] : ''))));
+    const row = h('div', { class: 'cm-row' });
+    if (!S.mestre && S.me && S.escreve && m.status !== 'concluida' && !venceu) {
+      if (!meu) row.append(btn('Aceitar missão', () => salvar(() => dok('aceites', `${m.id}_${S.me}`).set({ missao: m.id, autor: S.me, estado: 'aceita', ts: agora() })), 'cm-pri'));
+      else {
+        if (meu.estado !== 'entregue') row.append(btn('Marcar como feita', () => salvar(() => dok('aceites', `${m.id}_${S.me}`).set({ missao: m.id, autor: S.me, estado: 'entregue', ts: agora() })), 'cm-pri'));
+        row.append(btn('Desistir', async () => { if (await confirmar('Desistir desta missão?', 'Desistir')) salvar(() => dok('aceites', `${m.id}_${S.me}`).delete()); }, 'cm-mini cm-perigo'));
+      }
+    }
+    if (S.mestre) {
+      row.append(btn('Editar', () => formMissao(m), 'cm-mini'));
+      if (m.status !== 'concluida') row.append(btn('Concluir e recompensar', () => concluir(m, ac), 'cm-mini cm-pri'));
+      else row.append(btn('Reabrir', () => salvar(() => dok('missoes', m.id).update({ status: 'aberta', ts: agora() })), 'cm-mini'));
+      row.append(btn('Apagar', () => apagar(dok('missoes', m.id), `Apagar a missão “${m.titulo}”?`), 'cm-mini cm-perigo'));
+    }
+    card.append(row);
+    return card;
+  }
+  function formMissao(m) {
+    m = m || {};
+    const tit = h('input', { class: 'cm-in', value: m.titulo || '', maxlength: 80 });
+    const tipo = h('select', { class: 'cm-sel' }, Object.entries(TIPOS_MISSAO).map(([k, v]) => h('option', { value: k, text: v }))); tipo.value = m.tipo || 'individual';
+    const desc = h('textarea', { class: 'cm-ta', maxlength: 3000 }); desc.value = m.desc || '';
+    const pts = h('input', { class: 'cm-in', type: 'number', min: 0, max: 100, value: m.pontos != null ? m.pontos : 5 });
+    const premio = h('input', { class: 'cm-in', value: m.premio || '', maxlength: 120, placeholder: 'Eddies, item, contato… (opcional)' });
+    const meta = h('input', { class: 'cm-in', type: 'number', min: 0, max: 50, value: m.meta || '', placeholder: 'Quantas pessoas pra completar (comunitária)' });
+    const prazo = h('input', { class: 'cm-in', type: 'date', value: m.prazo || '' });
+    const local = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome }))); local.value = m.local || '';
+    const npc = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem NPC' }), S.d.npcs.map((n) => h('option', { value: n.id, text: n.nome }))); npc.value = m.npc || '';
+    const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
+    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, lbl('Título', tit), lbl('Tipo', tipo), lbl('Descrição', desc), lbl('Reputação ao concluir', pts), lbl('Prêmio extra', premio), lbl('Meta de participantes', meta), lbl('Prazo (eventos)', prazo), lbl('Lugar', local), lbl('NPC que deu a missão', npc));
+    const j = janela(m.id ? 'Editar missão' : 'Nova missão', c);
+    c.append(btn('Salvar', async () => {
+      const t = tit.value.trim(); if (!t) { tit.focus(); return; }
+      const d = { titulo: t, tipo: tipo.value, desc: desc.value.trim(), pontos: Math.max(0, Math.min(100, +pts.value || 0)), premio: premio.value.trim(), meta: +meta.value || null, prazo: prazo.value || null, local: local.value || null, npc: npc.value || null, status: m.status || 'aberta', autor: S.me, ts: agora() };
+      if (await salvar(() => (m.id ? dok('missoes', m.id).set(d) : col('missoes').add(d)))) j.fechar();
+    }, 'cm-pri'));
+    tit.focus();
+  }
+  function concluir(m, ac) {
+    const marcados = new Set(ac.map((a) => a.autor));
+    const pessoas = [...new Set([...ac.map((a) => a.autor), ...membrosSala()])];
+    const pts = h('input', { class: 'cm-in', type: 'number', min: 0, max: 100, value: m.pontos || 0 });
+    const lista = h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, pessoas.length ? pessoas.map((u) => { const c = h('input', { type: 'checkbox' }); c.checked = marcados.has(u); c.addEventListener('change', () => { c.checked ? marcados.add(u) : marcados.delete(u); }); return h('label', { class: 'cm-row', style: 'gap:6px;font-weight:700' }, c, spanNome(u)); }) : h('div', { class: 'cm-sub', text: 'Ninguém aceitou ou tem perfil ainda.' }));
+    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, h('div', { text: 'Quem recebe a recompensa?' }), lista, h('label', { class: 'cm-lbl' }, 'Reputação pra cada um', pts));
+    const j = janela('Concluir missão', c);
+    resolverNomesEm(c);
+    c.append(btn('Concluir', async () => {
+      const p = Math.max(0, Math.min(100, +pts.value || 0));
+      for (const u of marcados) await darRep(u, p, `Missão: ${m.titulo}`);
+      if (await salvar(() => dok('missoes', m.id).update({ status: 'concluida', ts: agora() }))) j.fechar();
+    }, 'cm-pri'));
+  }
+  async function resolverNomesEm(raiz) {
+    if (!S.user || !S.user.profiles) return;
+    const ids = [...raiz.querySelectorAll('[data-uid]')].map((e) => e.dataset.uid).filter((id) => id && !(id in S.nomes));
+    if (ids.length) { try { const ps = await S.user.profiles(ids); ids.forEach((id) => { S.nomes[id] = (ps && ps[id] && ps[id].name) || ''; }); } catch { /* ok */ } }
+    raiz.querySelectorAll('[data-uid]').forEach((e) => { e.textContent = nome(e.dataset.uid); });
+  }
+  async function darRep(uid, pts, motivo, conquista) {
+    const r = S.d.rep[uid] || {};
+    const novo = { ...r, pontos: Math.max(0, (r.pontos || 0) + pts), hist: [{ txt: motivo, pts, ts: agora() }, ...(r.hist || [])].slice(0, 40), autor: S.me, ts: agora() };
+    if (conquista) novo.conquistas = [...(r.conquistas || []), conquista];
+    return salvar(() => dok('reputacao', uid).set(novo));
+  }
+
+  // ---------- PERFIS ----------
+  const nivel = (p) => NIVEIS.filter((n) => p >= n[0]).pop()[1];
+  SECOES.perfil = {
+    montar(w) {
+      w.append(h('div', { class: 'cm-h' }, h('h2', { text: 'Perfis' })));
+      S.ui.meu = h('div', { 'data-vivo': '' });
+      S.ui.area = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+      w.append(S.ui.meu, S.ui.area);
+      if (S.me && S.escreve) S.ui.meu.append(formPerfil());
+    },
+    atualizar() {
+      if (S.perfilAberto) { rc(S.ui.area, btn('← Todos', () => { S.perfilAberto = null; atualizar(); }, 'cm-mini cm-voltar'), viewPerfil(S.perfilAberto)); return; }
+      const ids = [...new Set([...membrosSala(), ...Object.keys(S.d.rep)])];
+      ids.sort((a, b) => ((S.d.rep[b] || {}).pontos || 0) - ((S.d.rep[a] || {}).pontos || 0));
+      rc(S.ui.area, h('div', { class: 'cm-faixa', text: 'Jogadores' }),
+        ids.length ? h('div', { class: 'cm-lista' }, ids.map((u) => { const r = S.d.rep[u] || {}; const p = S.d.perfis[u] || {};
+          return h('button', { type: 'button', class: 'cm-linha', onclick: () => { S.perfilAberto = u; atualizar(); } }, h('span', { class: 'cm-rot', text: `${r.pontos || 0} rep` }),
+            h('span', { class: 'cm-linha-txt' }, h('b', null, spanNome(u)), p.personagem ? h('small', { text: `${p.personagem}${p.papelPj ? ' · ' + p.papelPj : ''}` }) : null), h('span', { class: 'cm-quando', text: nivel(r.pontos || 0) })); }))
+          : h('div', { class: 'cm-vazio', text: 'Ninguém na mesa ainda.' }));
+    },
+  };
+  // ----- meu perfil: apelido, foto, personagem. É a primeira aba ao entrar na sala, e fora dela abre pelo menu
+  // da conta. A foto é escolhida pela pessoa (imagem no banco, em assets); sem ela vale a do Google, e sem as
+  // duas, as iniciais.
+  function avatarDe(uid, cls = 'cm-av', foto) {
+    const p = (uid && S.d.perfis[uid]) || {};
+    const f = foto === undefined ? p.foto : foto;
+    if (f) return avatar(nome(uid), f, cls);
+    const a = avatar(nome(uid), null, cls);
+    const g = uid && uid === S.me && window.__cmConta && window.__cmConta.foto;
+    if (g) { const im = h('img', { src: g, alt: '', referrerpolicy: 'no-referrer' }); im.onerror = () => { im.remove(); a.textContent = iniciais(nome(uid)); }; a.textContent = ''; a.append(im); }
+    return a;
+  }
+  // op.inicio: a tela "Seu perfil" fora da sala (salva e volta)
+  function formPerfil(op = {}) {
+    const p = (S.me && S.d.perfis[S.me]) || {};
+    const ap = h('input', { class: 'cm-in', value: p.apelido || '', maxlength: 40, placeholder: 'Seu apelido na comunidade' });
+    const pj = h('input', { class: 'cm-in', value: p.personagem || '', maxlength: 60, placeholder: 'Nome do personagem' });
+    const pp = h('input', { class: 'cm-in', value: p.papelPj || '', maxlength: 40, placeholder: SISTEMA.id === 'cpr' ? 'Papel (Solo, Netrunner…)' : 'Papel / classe' });
+    const bio = h('textarea', { class: 'cm-ta', maxlength: 1000, placeholder: 'Quem é o seu personagem' }); bio.value = p.bio || '';
+    // foto
+    let foto = p.foto || null;
+    const arq = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    const stFoto = h('span', { class: 'cm-sub' });
+    const caixaFoto = h('div', { class: 'cm-perfil-foto' });
+    const pintaFoto = () => rc(caixaFoto, avatarDe(S.me, 'cm-npc-big', foto),
+      h('div', { class: 'cm-perfil-foto-bts' },
+        btn(foto ? 'Trocar foto' : 'Escolher foto', () => arq.click(), 'cm-mini'),
+        foto ? btn((window.__cmConta && window.__cmConta.foto) ? 'Usar a do Google' : 'Remover foto', () => { foto = null; pintaFoto(); }, 'cm-mini') : null,
+        stFoto, arq));
+    arq.addEventListener('change', async () => {
+      const f = arq.files && arq.files[0]; arq.value = ''; if (!f) return;
+      stFoto.textContent = 'Enviando…';
+      try { foto = await enviarImagem(f, 400); stFoto.textContent = ''; pintaFoto(); } catch (e) { stFoto.textContent = ''; falhou(e); }
+    });
+    pintaFoto();
+    const puxar = btn('Puxar da ficha', () => {
+      const v = (sel) => { const e = document.querySelector(sel); return e ? (e.value || '').trim() : ''; };
+      const n = v('[data-f="NOME"]'), r = v('[data-f="PAPEL"]');
+      if (n) pj.value = n; if (r) pp.value = r;
+      if (!n && !r) toast('Perfil', 'O nome do personagem na ficha está vazio.');
+    }, 'cm-mini');
+    const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
+    const gravar = () => salvar(() => dok('perfis', S.me).set({ apelido: ap.value.trim(), personagem: pj.value.trim(), papelPj: pp.value.trim(), bio: bio.value.trim(), foto: foto || null, ts: agora() }));
+    const sair = () => { S.lob.editarPerfil = false; S.lob.perfilForm = null; atualizarLobby(); corpo.scrollTop = 0; };
+    const acoes = op.inicio
+      ? [btn('Voltar', sair, 'cm-mini'), h('span', { style: 'flex:1' }),
+        btn('Salvar perfil', async () => { if (await gravar()) { toast('Perfil', 'Perfil salvo.'); sair(); } }, 'cm-pri')]
+      : [puxar, h('span', { style: 'flex:1' }), btn('Salvar perfil', () => gravar().then((ok) => ok && toast('Perfil', 'Perfil salvo.')), 'cm-pri')];
+    return h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Meu perfil' }),
+      lbl('Foto', caixaFoto),
+      h('div', { class: 'cm-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(200px,1fr))' }, lbl('Apelido', ap), lbl('Personagem', pj), lbl('Papel', pp)), lbl('Bio', bio),
+      h('div', { class: 'cm-sub', text: 'Todo mundo das suas mesas vê o seu perfil.' }),
+      h('div', { class: 'cm-row' }, acoes));
+  }
+  // fora da sala: a tela "Seu perfil" (o formulário fica guardado pra não perder o que já foi digitado quando a tela se refaz)
+  function telaPerfil() {
+    if (!S.lob.perfilForm) S.lob.perfilForm = formPerfil({ inicio: true });
+    return [h('div', { class: 'cm-h' }, h('h2', { text: 'Seu perfil' })), h('div', { class: 'cm-txt', text: 'É assim que a mesa te vê.' }), S.lob.perfilForm];
+  }
+  function abrirMeuPerfil() {
+    fecharPops();
+    if (S.sess) { abrir('perfil'); return; }
+    S.lob.editarPerfil = true; S.lob.perfilForm = null; irLobby();
+  }
+  function viewPerfil(u) {
+    const p = S.d.perfis[u] || {}, r = S.d.rep[u] || {};
+    const minhas = S.d.aceites.filter((a) => a.autor === u).map((a) => byId(S.d.missoes, a.missao)).filter(Boolean);
+    const card = h('div', { class: 'cm-caixa' },
+      h('div', { class: 'cm-npc' }, avatarDe(u, 'cm-npc-big'), h('div', { style: 'display:flex;flex-direction:column;gap:6px;min-width:0' },
+        h('div', { class: 'cm-nome', style: 'font-size:22px' }, spanNome(u)), p.personagem ? h('div', { class: 'cm-sub', text: `${p.personagem}${p.papelPj ? ' · ' + p.papelPj : ''}` }) : null,
+        h('div', null, h('span', { class: 'cm-num', text: r.pontos || 0 }), h('span', { class: 'cm-sub', text: ` reputação · ${nivel(r.pontos || 0)}` })))),
+      p.bio ? h('div', { class: 'cm-txt', text: p.bio }) : null);
+    if ((r.conquistas || []).length) card.append(h('b', { text: 'Conquistas' }), h('div', { class: 'cm-row' }, r.conquistas.map((c, i) => h('span', { class: 'cm-conq', title: c.desc || '' }, c.nome, S.mestre ? h('button', { type: 'button', class: 'cm-link', 'aria-label': 'Remover conquista', text: '✕', onclick: () => salvar(() => dok('reputacao', u).set({ ...r, conquistas: r.conquistas.filter((_, k) => k !== i), ts: agora(), autor: S.me })) }) : null))));
+    const rels = Object.entries(r.npcs || {}).filter(([id]) => npcDe(id) && (S.mestre || !npcDe(id).oculto));
+    if (rels.length) card.append(h('b', { text: 'Relações' }), ...rels.map(([id, v]) => h('div', { class: 'cm-row' }, h('span', { class: 'cm-nome', text: npcNome(id) }), barraRel(v))));
+    if (minhas.length) card.append(h('b', { text: 'Missões' }), h('div', { class: 'cm-row' }, minhas.map((m) => h('span', { class: 'cm-tag', text: `${m.status === 'concluida' ? '✔ ' : ''}${m.titulo}` }))));
+    if ((r.hist || []).length) card.append(h('b', { text: 'Histórico' }), ...r.hist.slice(0, 15).map((x) => h('div', { class: 'cm-meta' }, quando(x.ts), h('span', { class: 'cm-txt', text: x.txt }), x.pts ? h('b', { text: `${x.pts > 0 ? '+' : ''}${x.pts}` }) : null)));
+    if (S.mestre) {
+      const q = h('input', { class: 'cm-in', type: 'number', value: 1, style: 'width:90px' });
+      const mot = h('input', { class: 'cm-in', placeholder: 'Motivo', maxlength: 100, style: 'flex:1 1 160px;width:auto' });
+      const cn = h('input', { class: 'cm-in', placeholder: 'Nome da conquista', maxlength: 50, style: 'flex:1 1 160px;width:auto' });
+      card.append(h('div', { class: 'cm-coms', 'data-vivo': '' }, h('b', { text: 'Mestre' }),
+        h('div', { class: 'cm-row' }, q, mot, btn('Dar/tirar reputação', () => { const v = +q.value || 0; if (v) darRep(u, v, mot.value.trim() || 'Ajuste do mestre'); }, 'cm-mini')),
+        h('div', { class: 'cm-row' }, cn, btn('Dar conquista', () => { const n = cn.value.trim(); if (n) darRep(u, 0, `Conquista: ${n}`, { nome: n, ts: agora() }); }, 'cm-mini'))));
+    }
+    return card;
+  }
+
+  // ---------- caminhos dos dados (cada sessão tem os seus) ----------
+  // conteúdo do mestre: só o mestre da sessão escreve (regra mestres/{self})
+  const DO_MESTRE = new Set(['conteudo', 'locais', 'npcs', 'pistas', 'missoes', 'reputacao', 'membros', 'livros', 'livrosPartes']);
+  function baseDe(nomeCol) {
+    if (nomeCol === 'perfis') return '';
+    if (DO_MESTRE.has(nomeCol)) return `mestres/${S.sess.gm}/sessoes/${S.sess.id}/`;
+    if (nomeCol === 'rascunhos' || nomeCol === 'fichasMestre' || nomeCol === 'mestreEstado') return `data/users/${S.me}/s-${S.sess.id}/`; // privado do mestre
+    return `sessoes/${S.sess.id}/`; // o que os jogadores escrevem (mural, conversas, aceites…)
+  }
+  const col = (n) => S.db.collection(baseDe(n) + n);
+  const dok = (n, id) => col(n).doc(id);
+  const sessRef = (gm, sid) => S.db.doc(`mestres/${gm}/sessoes/${sid}`);
+  const membroRef = (gm, sid, uid) => sessRef(gm, sid).collection('membros').doc(uid);
+  function membrosSala() {
+    if (!S.sess) return [];
+    const ids = new Set();
+    for (const [u, m] of Object.entries(S.lob.membrosSala || {})) if (m.estado === 'aprovado') ids.add(u);
+    for (const [u, p] of Object.entries(S.lob.pedidosTodos)) { const it = p.itens && p.itens[S.sess.id]; if (it && !it.cancelado && acesso(S.sess, (S.lob.membrosSala || {})[u], it) === 'ok') ids.add(u); }
+    ids.delete(S.sess.gm);
+    return [...ids];
+  }
+
+  // ---------- regras de acesso ----------
+  function acesso(sess, membro, pedido) {
+    if (!sess) return 'inexistente';
+    if (sess.encerrada) return 'encerrada';
+    const m = membro && membro.estado;
+    if (m === 'removido') return 'removido';
+    if (m === 'recusado') return 'recusado';
+    if (m === 'aprovado') return 'ok';
+    if (pedido && !pedido.cancelado) {
+      if (sess.aprovacao === 'automatica' && (sess.codigosAceitos || []).includes(pedido.codigo)) return 'ok';
+      return 'pendente';
+    }
+    return 'nenhum';
+  }
+  const ESTADO_TXT = { ok: 'Liberado', pendente: 'Aguardando o mestre', recusado: 'Pedido recusado', removido: 'Você foi removido', encerrada: 'Sessão encerrada', inexistente: 'Sessão não existe mais', nenhum: '' };
+  function ocupadas(sess, membros, pedidosTodos) {
+    const ids = new Set();
+    for (const [u, m] of Object.entries(membros || {})) if (m.estado === 'aprovado') ids.add(u);
+    for (const [u, p] of Object.entries(pedidosTodos || {})) { const it = p.itens && p.itens[sess.id]; if (it && acesso(sess, (membros || {})[u], it) === 'ok') ids.add(u); }
+    ids.delete(sess.gm);
+    return ids.size;
+  }
+
+  // ---------- códigos de convite ----------
+  const ALFA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I/L
+  function sortearCodigo() {
+    const out = [];
+    while (out.length < 8) { const b = crypto.getRandomValues(new Uint8Array(16)); for (const x of b) { if (x < 248 && out.length < 8) out.push(ALFA[x % 31]); } }
+    return out.slice(0, 4).join('') + '-' + out.slice(4).join('');
+  }
+  const limparCodigo = (t) => { const c = (t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[01ILO]/g, (x) => ({ 0: 'O', 1: 'I', I: 'I', L: 'L', O: 'O' })[x]); return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c; };
+  const codigoValido = (c) => /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/.test(c);
+  async function novoCodigo() {
+    for (let i = 0; i < 6; i++) { const c = sortearCodigo(); const s = await S.db.doc('convites/' + c).get(); if (!s.exists) return c; }
+    throw { code: 'unavailable' };
+  }
+  const expiraEm = (dias) => (dias ? agora() + dias * 86400000 : null);
+  async function copiar(t, rot = 'Copiado!') {
+    try { await navigator.clipboard.writeText(t); toast('Copiado', rot); return; } catch { /* tenta o jeito antigo */ }
+    const i = h('textarea', { style: 'position:fixed;left:-9999px;opacity:0' }); i.value = t; document.body.append(i); i.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; }
+    i.remove();
+    toast('Copiar', ok ? rot : `Copie à mão: ${t}`);
+  }
+  async function compartilhar(sess) {
+    const sis = sistemaDe(sess);
+    const txt = `Sessão “${sess.nome}” de ${SISTEMAS[sis].nome} no Sketcher. Abra o Sketcher, escolha Player e use o código ${sess.codigo}${FB ? ` — ${location.origin}${location.pathname}#rpg=${sis}` : ''}`;
+    if (navigator.share) { try { await navigator.share({ title: sess.nome, text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    copiar(txt, 'Convite copiado.');
+  }
+
+  // ---------- assinaturas ----------
+  const lista = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  function sub(q, fn, chave, guarda = S.subsSala) {
+    const t = setTimeout(() => { S.lento = true; mudou(); }, 10000);
+    const un = q.onSnapshot((snap) => {
+      // qualquer resposta (do servidor ou da memória do aparelho) já conta como carregado
+      clearTimeout(t); S.carregou.add(chave); S.lento = false;
+      fn(snap); mudou();
+    }, (e) => { clearTimeout(t); S.carregou.add(chave); S.lento = false; console.warn('comunidade', chave, e && e.code); mudou(); });
+    const fim = () => { clearTimeout(t); un(); };
+    if (guarda) guarda.push(fim);
+    return fim;
+  }
+  // busca os nomes (perfil do Claude) de quem aparece nos dados, pra avisos e listas
+  let buscandoNomes = false;
+  async function preNomes() {
+    if (buscandoNomes || !S.user || !S.user.profiles) return;
+    const ids = new Set();
+    S.d.mural.forEach((x) => ids.add(x.autor)); S.d.coment.forEach((x) => ids.add(x.autor)); S.d.desc.forEach((x) => ids.add(x.autor));
+    S.d.aceites.forEach((x) => ids.add(x.autor)); S.d.conversas.forEach((x) => ids.add(x.id)); S.d.den.forEach((x) => ids.add(x.id));
+    Object.keys(S.d.rep).forEach((x) => ids.add(x)); Object.keys(S.lob.pedidosTodos).forEach((x) => ids.add(x));
+    S.lob.minhas.forEach((x) => ids.add(x.gm)); Object.values(S.lob.sessDe).forEach((x) => x && ids.add(x.gm));
+    const falta = [...ids].filter((id) => id && !(id in S.nomes)).slice(0, 100);
+    if (!falta.length) return;
+    buscandoNomes = true;
+    try { const ps = await S.user.profiles(falta); falta.forEach((id) => { S.nomes[id] = (ps && ps[id] && ps[id].name) || ''; }); } catch { falta.forEach((id) => { S.nomes[id] = ''; }); }
+    buscandoNomes = false;
+    mudou();
+  }
+  // perfis (apelido, foto, bio): só de quem aparece pra você — você, a mesa da sessão aberta, quem escreveu
+  // no quadro/mural e os players das suas sessões. Um por vez (a regra não deixa listar o perfil de todo mundo).
+  const perfisAssinados = new Set();
+  function garantirPerfis() {
+    if (!FB || !S.db || !S.me) return;
+    const ids = new Set([S.me]);
+    if (S.sess) { ids.add(S.sess.gm); Object.keys(S.lob.membrosSala || {}).forEach((u) => ids.add(u)); }
+    Object.values(S.lob.membrosDe || {}).forEach((m) => Object.keys(m || {}).forEach((u) => ids.add(u)));
+    Object.keys(S.lob.pedidosTodos || {}).forEach((u) => ids.add(u)); Object.keys(S.d.rep || {}).forEach((u) => ids.add(u));
+    for (const l of [S.d.quadro, S.d.mural, S.d.coment, S.d.desc, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
+    (S.d.conversas || []).forEach((x) => ids.add(x.id));
+    for (const u of ids) {
+      if (!u || typeof u !== 'string' || perfisAssinados.has(u) || perfisAssinados.size > 400) continue;
+      perfisAssinados.add(u);
+      sub(S.db.doc('perfis/' + u), (s) => { if (s.exists) S.d.perfis[u] = s.data(); else delete S.d.perfis[u]; pintarChips(); }, 'perfil', null);
+    }
+  }
+  let tMudou = 0;
+  let tSinc = 0;
+  function mudou() {
+    // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
+    clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
+    if (tMudou) return;
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); if (S.mestre) pintarFerr(); });
+  }
+  function pintarTopo() {
+    avisoLento.hidden = !(S.lento && S.aberto);
+    const c = painel.querySelector('.cm-cidade'), sm = painel.querySelector('.cm-tit small');
+    painel.classList.toggle('cm-l-mestre', noLobby() && S.lob.papel === 'mestre');
+    painel.classList.toggle('cm-l-player', noLobby() && S.lob.papel === 'player');
+    tabs.hidden = noLobby();
+    const passou = !!(S.lob.papel || S.sess);
+    sinoBtn.hidden = !passou;
+    sinoBtnT.hidden = !passou;
+    fichaBtn.hidden = !passou || papelAtual() === 'mestre';
+    pintarConta(); pintarSino();
+    document.querySelectorAll('[data-sec="ferramentas"]').forEach((b) => { b.hidden = !S.mestre; });
+    appBtn.hidden = !S.lob.papel && !S.sess;
+    if (!noLobby()) {
+      sm.textContent = (S.d.mapa && S.d.mapa.cidade) || 'Comunidade';
+      c.textContent = S.sess.nome || 'Sessão';
+      papel.textContent = S.mestre ? 'Mestre' : (S.escreve ? 'Player' : 'Leitor');
+    } else {
+      sm.textContent = 'Comunidade';
+      c.textContent = S.lob.papel ? 'Sessões' : 'Entrar';
+      papel.textContent = S.lob.papel === 'mestre' ? 'Mestre' : S.lob.papel === 'player' ? 'Player' : '';
+    }
+    papel.hidden = !papel.textContent;
+    papel.classList.toggle('mestre', papel.textContent === 'Mestre');
+  }
+
+  function limparSala() {
+    S.subsSala.splice(0).forEach((f) => f());
+    fecharThread();
+    S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], pistas: [], rasc: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, mural: [], coment: [], desc: [], conversas: [], minhaConv: null, msgs: [], den: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
+    S.visto = null; S.conhecidos = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
+    S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.verDen = false; S.filtroLocal = ''; S.ui = {};
+    for (const k in decifradas) delete decifradas[k];
+  }
+  function assinarSala() {
+    const g = S.sess;
+    sub(sessRef(g.gm, g.id), (s) => {
+      if (!s.exists) { expulsar('Essa sessão não existe mais.'); return; }
+      S.sess = { ...s.data(), id: g.id, gm: g.gm };
+      try { const u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); if (u && u.sid === g.id && (u.nome !== S.sess.nome || u.sistema !== sistemaDe(S.sess))) localStorage.setItem(ULTIMA_KEY, JSON.stringify({ ...u, nome: S.sess.nome || '', sistema: sistemaDe(S.sess) })); } catch { /* ok */ }
+      // entrou sem saber o sistema (pelo "Continuar", por exemplo) e a sessão é de outro: troca e volta pra ela
+      if (deOutroSistema(S.sess)) { const sess = S.sess; sairSala(); trocarPraSessao(sess.gm, sess.id, sess); return; }
+      pintarChips();
+      if (S.sess.encerrada && !S.mestre) expulsar('O mestre encerrou essa sessão.');
+    }, 'sessao');
+    sub(sessRef(g.gm, g.id).collection('membros'), (s) => {
+      S.lob.membrosSala = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+      if (!S.mestre) { const st = acesso(S.sess, S.lob.membrosSala[S.me], (S.lob.meusPedidos || {})[g.id]); if (st === 'removido' || st === 'recusado') expulsar(null); }
+    }, 'membros');
+    sub(dok('conteudo', 'mapa'), (s) => { S.d.mapa = s.exists ? s.data() : null; }, 'mapa');
+    sub(dok('conteudo', 'quadro'), (s) => { S.d.quadroConf = s.exists ? s.data() : null; }, 'quadroConf');
+    sub(col('quadro').orderBy('ts').limit(800), (s) => { S.d.quadro = lista(s); }, 'quadro');
+    sub(col('locais'), (s) => { S.d.locais = lista(s); }, 'locais');
+    sub(col('npcs'), (s) => { S.d.npcs = lista(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); }, 'npcs');
+    sub(col('pistas').orderBy('ts', 'desc'), (s) => { S.d.pistas = lista(s); }, 'pistas');
+    sub(col('missoes').orderBy('ts', 'desc'), (s) => { S.d.missoes = lista(s); }, 'missoes');
+    sub(col('aceites'), (s) => { S.d.aceites = lista(s); }, 'aceites');
+    sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
+    sub(col('mural').orderBy('ts', 'desc').limit(150), (s) => { S.d.mural = lista(s); }, 'mural');
+    sub(col('comentarios').orderBy('ts', 'desc').limit(400), (s) => { S.d.coment = lista(s); }, 'coment');
+    sub(col('descobertas').orderBy('ts', 'desc').limit(400), (s) => { S.d.desc = lista(s); }, 'desc');
+    if (FB) sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
+    if (S.mestre) {
+      sub(col('rascunhos'), (s) => { S.d.rasc = lista(s); }, 'rasc');
+      sub(col('fichas'), (s) => { S.d.fichas = lista(s); if (R.id) pintarRemota(); }, 'fichas');
+      sub(col('fichasMestre'), (s) => { S.d.fichasM = lista(s); if (R.id) pintarRemota(); }, 'fichasM');
+      sub(col('ataques'), (s) => { S.d.ataques = lista(s).sort((a, b) => (b.ts || 0) - (a.ts || 0)); checarContestados(); if (R.id) pintarRemota(); }, 'ataques');
+      sub(dok('mestreEstado', 'ordem'), (s) => { S.d.ordem = s.exists ? s.data() : null; if (R.id) pintarRemota(); }, 'ordem');
+      for (const doc of ['ocultas', 'mortas', 'favoritas']) sub(dok('mestreEstado', doc), (s) => { S.d[doc] = s.exists ? s.data() : {}; if (R.id) pintarRemota(); }, doc);
+      sub(col('conversas'), (s) => { S.d.conversas = lista(s); }, 'conversas');
+      sub(col('denuncias'), (s) => { S.d.den = lista(s); }, 'den');
+    } else {
+      sub(dok('conversas', S.me).collection('msgs').orderBy('ts'), (s) => { S.d.msgs = lista(s); }, 'msgs');
+    }
+    sub(S.db.doc(`data/users/${S.me}/visto-${g.id}`), (s) => { if (!S.visto || !s.metadata || !s.metadata.hasPendingWrites) S.visto = s.exists ? { ...s.data() } : {}; }, 'visto');
+    // respostas já acertadas neste aparelho abrem sozinhas
+    setTimeout(async () => { const rs = respSalvas(); for (const p of S.d.pistas) if (p.cifra && rs[p.id] && decifradas[p.id] == null) { try { decifradas[p.id] = await decifrar(p, rs[p.id]); } catch { /* resposta mudou */ } } mudou(); }, 2500);
+  }
+  // ---------- livros da mesa: o mestre envia o PDF pra sessão; só quem está nela consegue baixar ----------
+  const PARTE = 600000; // bytes por pedaço (cada documento do banco aceita até 1 MB)
+  const paraB64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+  function avisarLivros() {
+    if (!FB) return;
+    window.__cmLivrosLista = S.sess ? (S.d.livrosMesa || []).map((l) => ({ ...l, gm: S.sess.gm, sid: S.sess.id })) : (window.__cmLivrosLista || []);
+    dispatchEvent(new Event('livros-mesa'));
+  }
+  if (FB) window.__cmLivros = {
+    sala: () => (S.sess ? { gm: S.sess.gm, sid: S.sess.id, mestre: S.mestre, nome: S.sess.nome || 'Sessão' } : null),
+    papel: () => S.lob.papel,
+    async enviar(meta, bytes, prog) {
+      if (!S.sess || !S.mestre) throw { code: 'invalid_argument' };
+      const u8 = new Uint8Array(bytes), n = Math.ceil(u8.length / PARTE);
+      for (let i = 0; i < n; i++) {
+        await dok('livrosPartes', `${meta.id}~${i}`).set({ livro: meta.id, i, d: paraB64(u8.subarray(i * PARTE, (i + 1) * PARTE)) });
+        if (prog) prog((i + 1) / n);
+      }
+      await dok('livros', meta.id).set({ nome: meta.nome, paginas: meta.paginas, dim: meta.dim, partes: n, tamanho: u8.length, autor: S.me, ts: agora() });
+    },
+    async baixar(m, prog) {
+      const base = `mestres/${m.gm}/sessoes/${m.sid}/livrosPartes/`;
+      const out = new Uint8Array(m.tamanho);
+      let pos = 0;
+      for (let i = 0; i < m.partes; i++) {
+        const s = await S.db.doc(base + `${m.id}~${i}`).get();
+        if (!s.exists) throw new Error('parte faltando');
+        const u = deB64(s.data().d); out.set(u, pos); pos += u.length;
+        if (prog) prog((i + 1) / m.partes);
+      }
+      return out.buffer;
+    },
+    async tirar(id) {
+      if (!S.sess || !S.mestre) throw { code: 'invalid_argument' };
+      const l = (S.d.livrosMesa || []).find((x) => x.id === id);
+      await dok('livros', id).delete();
+      for (let i = 0; i < ((l && l.partes) || 0); i++) await dok('livrosPartes', `${id}~${i}`).delete();
+    },
+  };
+  const SALA_KEY = 'cpr-com-sala', PAPEL_KEY = 'cpr-com-papel', ULTIMA_KEY = 'cpr-com-ultima';
+  function entrarSala(gm, sid, dados) {
+    if (dados && deOutroSistema(dados)) { trocarPraSessao(gm, sid, dados); return; }
+    if (S.sess && S.sess.id === sid && S.sess.gm === gm) { S.verLobby = false; abrir(); return; }
+    if (S.sess) sairSala();
+    limparSala();
+    S.sess = { ...(dados || {}), id: sid, gm };
+    S.mestre = gm === S.me;
+    try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id })); } catch { /* ok */ }
+    if (!S.assets) claude.use('assets').then((a) => { S.assets = a; }).catch(() => {});
+    assinarSala();
+    // a sala abre em Perfis: a primeira coisa é a pessoa ver e acertar o próprio perfil (apelido, foto, personagem)
+    S.sec = 'perfil';
+    abrir('perfil');
+  }
+  function sairSala() {
+    S.verLobby = false;
+    sairRemota(true); alternarFerr(false);
+    limparSala();
+    S.sess = null; S.mestre = false;
+    avisarLivros();
+    try { localStorage.removeItem(SALA_KEY); } catch { /* ok */ }
+  }
+  // lista de sessões: dá pra olhar sem sair da sessão atual (ela continua ligada por baixo)
+  function irLobby() { S.verLobby = !!S.sess; S.aberto = true; painel.hidden = false; document.body.classList.add('comu-on'); liberarFicha(); if (typeof openMenu === 'function') openMenu(false); pintarTopo(); montar(); marcarMenu(); corpo.scrollTop = 0; }
+  function sairDaSala() { sairSala(); irLobby(); }
+  function expulsar(msg) {
+    if (!S.sess) return;
+    sairSala(); if (msg) toast('Sessão', msg);
+    if (S.aberto) montar();
+  }
+
+  // ---------- o RPG de cada sessão ----------
+  // A sessão guarda o sistema em que o mestre a criou (as de antes do Sketcher são do Cyberpunk RED).
+  // Entrar numa sessão de outro sistema troca o Sketcher pra ele: a entrada fica anotada (sessionStorage)
+  // e continua sozinha depois de recarregar.
+  const ENTRAR_KEY = 'sk-entrar';
+  const sistemaDe = (s) => (s && SISTEMAS[s.sistema] ? s.sistema : 'cpr');
+  const deOutroSistema = (s) => sistemaDe(s) !== SISTEMA.id;
+  // etiqueta com o nome do RPG, só nas sessões que não são do RPG aberto
+  const tagSistema = (s) => (deOutroSistema(s) ? h('span', { class: 'cm-tag cm-tag-sis', text: SISTEMAS[sistemaDe(s)].nome }) : null);
+  function trocarPraSessao(gm, sid, s) {
+    const sis = sistemaDe(s);
+    try { sessionStorage.setItem(ENTRAR_KEY, JSON.stringify({ papel: gm === S.me ? 'mestre' : 'player', gm, sid, me: S.me })); } catch { /* ok */ }
+    toast('Sessão', `“${(s && s.nome) || 'Sessão'}” é de ${SISTEMAS[sis].nome}: abrindo o ${SISTEMAS[sis].nome}…`);
+    setTimeout(() => trocarSistema(sis), 400);
+  }
+  // já no sistema da sessão (depois de recarregar): entra nela
+  async function retomarEntrada() {
+    let p = null;
+    try { p = JSON.parse(sessionStorage.getItem(ENTRAR_KEY) || 'null'); sessionStorage.removeItem(ENTRAR_KEY); } catch { /* ok */ }
+    if (!p || p.me !== S.me || !p.gm || !p.sid) return;
+    if (p.papel === 'mestre') await conferirAcessoMestre();
+    entrarComo(p.papel, p.gm, p.sid, null);
+  }
+  // ---------- lobby: mestre e player ----------
+  function assinarLobby() {
+    const me = S.me;
+    // mestre: as minhas sessões e os pedidos de entrada
+    subLob('minhas', S.db.collection(`mestres/${me}/sessoes`), (s) => {
+      S.lob.minhas = s.docs.map((d) => ({ ...d.data(), id: d.id, gm: me })).sort((a, b) => (b.criada || 0) - (a.criada || 0));
+      for (const ss of S.lob.minhas) subLob('m:' + ss.id, sessRef(me, ss.id).collection('membros'), (q) => { S.lob.membrosDe[ss.id] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); });
+      if (FB) {
+        S.carregou.add('lob:pedidos');
+        for (const ss of S.lob.minhas) subLob('p:' + ss.id, sessRef(me, ss.id).collection('pedidos'), (q) => { S.lob.pedFB[ss.id] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); juntarPedidos(); });
+      }
+    });
+    if (!FB) subLob('pedidos', S.db.collection('pedidos'), (s) => { S.lob.pedidosTodos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); });
+    // player: os meus pedidos, e a sessão + situação de cada um
+    subLob('meus', S.db.doc('pedidos/' + me), (s) => {
+      S.lob.meusPedidos = (s.exists && s.data().itens) || {};
+      for (const [sid, it] of Object.entries(S.lob.meusPedidos)) {
+        if (!it || it.cancelado || !it.gm) continue;
+        subLob('s:' + sid, sessRef(it.gm, sid), (q) => { S.lob.sessDe[sid] = q.exists ? { ...q.data(), id: sid, gm: it.gm } : null; });
+        subLob('mm:' + sid, membroRef(it.gm, sid, me), (q) => { S.lob.meuMembro[sid] = q.exists ? q.data() : null; });
+      }
+    });
+  }
+  function juntarPedidos() {
+    const todos = {};
+    for (const [sid, ps] of Object.entries(S.lob.pedFB)) for (const [u, it] of Object.entries(ps)) (todos[u] || (todos[u] = { itens: {} })).itens[sid] = it;
+    S.lob.pedidosTodos = todos;
+  }
+  // cópia do pedido dentro da sessão (só no Firebase): é por ela que o servidor confere a entrada direta
+  const espelhar = (gm, sid, it) => (FB ? sessRef(gm, sid).collection('pedidos').doc(S.me).set(it) : Promise.resolve());
+  function subLob(chave, q, fn) {
+    if (S.subsLob[chave]) return;
+    S.subsLob[chave] = sub(q, fn, 'lob:' + chave, null);
+  }
+  function pendentesDe(sess) {
+    const out = [];
+    const mem = S.lob.membrosDe[sess.id] || {};
+    for (const [u, p] of Object.entries(S.lob.pedidosTodos)) {
+      const it = p.itens && p.itens[sess.id];
+      if (u === sess.gm || !it || it.cancelado) continue;
+      out.push({ uid: u, it, membro: mem[u], estado: acesso(sess, mem[u], it) });
+    }
+    for (const [u, m] of Object.entries(mem)) if (!out.find((x) => x.uid === u)) out.push({ uid: u, it: null, membro: m, estado: acesso(sess, m, null) });
+    return out;
+  }
+  const contaLobby = () => (S.lob.papel === 'mestre' || !S.sess ? S.lob.minhas.filter((s) => !s.encerrada).reduce((a, s) => a + pendentesDe(s).filter((x) => x.estado === 'pendente').length, 0) : 0);
+  // avisos do lobby: pedidos novos (mestre) e respostas aos meus pedidos (player); entrada automática
+  function verificarLobby() {
+    if (!S.me) return;
+    const chaves = new Map();
+    S.lob.minhas.filter((s) => !s.encerrada).forEach((s) => pendentesDe(s).forEach((x) => {
+      if (x.estado === 'pendente') chaves.set(`p|${s.id}|${x.uid}`, () => toast('Pedido de entrada', h('span', null, spanNome(x.uid), ` quer entrar em “${s.nome}”`), () => { S.lob.papel = 'mestre'; S.lob.ger = s.id; irLobby(); }));
+      // aprovação automática registrada pelo mestre quando ele está online
+      if (s.aprovacao === 'automatica' && x.estado === 'ok' && !x.membro && !S.lob.gravando) {
+        S.lob.gravando = true;
+        membroRef(S.me, s.id, x.uid).set({ estado: 'aprovado', ts: agora(), auto: true }).catch(() => {}).finally(() => { S.lob.gravando = false; });
+      }
+    }));
+    for (const [sid, it] of Object.entries(S.lob.meusPedidos)) {
+      if (!it || it.cancelado) continue;
+      const st = acesso(S.lob.sessDe[sid], S.lob.meuMembro[sid], it);
+      if (S.lob.sessDe[sid] !== undefined && st !== 'pendente') chaves.set(`e|${sid}|${st}`, () => toast(it.nome || 'Sessão', st === 'ok' ? 'Entrada liberada. Toque pra entrar.' : ESTADO_TXT[st] + '.', st === 'ok' ? () => entrarSala(it.gm, sid, S.lob.sessDe[sid]) : () => { S.lob.papel = 'player'; irLobby(); }));
+    }
+    if (!S.lob.conhecidosLob) { if (S.carregou.has('lob:minhas') && S.carregou.has('lob:meus') && S.carregou.has('lob:pedidos')) S.lob.conhecidosLob = new Set(chaves.keys()); return; }
+    for (const [k, f] of chaves) if (!S.lob.conhecidosLob.has(k)) { S.lob.conhecidosLob.add(k); f(); }
+  }
+
+  function montarLobby(w) {
+    S.ui.lob = h('div', { style: 'display:flex;flex-direction:column;gap:12px', 'data-vivo': '' });
+    if (S.sess && S.verLobby) w.append(h('div', { class: 'cm-volta' }, h('span', { class: 'cm-volta-txt' }, h('small', { text: 'Você continua na sessão' }), h('b', { text: S.sess.nome || 'Sessão' })),
+      btn('Voltar pra sala', () => abrir(), 'cm-mini cm-pri'), btn('Sair dela', () => sairDaSala(), 'cm-mini')));
+    w.append(S.ui.lob);
+    atualizarLobby();
+  }
+  function atualizarLobby() {
+    const L = S.ui.lob; if (!L) return;
+    if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Meu perfil e foto" fora da sala
+    if (!S.lob.papel) { rc(L, telaEscolha()); return; }
+    if (!S.me) {
+      if (window.__cmLogin && (S.db || S.erro)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre com a conta Google pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri'))); return; }
+      rc(L, h('div', { class: 'cm-vazio', text: S.db ? 'Entre com a sua conta do Claude pra usar a Comunidade.' : 'Conectando…' })); return;
+    }
+    rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
+    resolverNomes();
+  }
+  function trocarPapel(p) { sairRemota(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
+  function telaEscolha() {
+    const cartao = (cls, tit, txt, p) => h('button', { type: 'button', class: `sk-escolha ${cls}`, onclick: () => trocarPapel(p) },
+      h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'sk-esc-txt', text: txt }),
+      h('span', { class: 'sk-esc-ir', text: S.lob.ultimo === p ? 'Entrar · última vez' : 'Entrar' }));
+    let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
+    const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
+      ? h('button', { type: 'button', class: 'cm-continuar', onclick: () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null) },
+        h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
+          u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : ''), h('span', { class: 'sk-esc-ir' }, 'Entrar ', icone('proximo')))
+      : null;
+    return [h('div', { class: 'cm-esc-topo' }, h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome })),
+      btn('Trocar de RPG', () => abrirEscolhaRpg(), 'cm-mini')), cont,
+      h('div', { class: 'sk-esc-grid' },
+        cartao('mestre', 'Mestre', 'Cria a sessão, convida a mesa e cuida da cidade. Precisa de acesso de mestre.', 'mestre'),
+        cartao('player vermelha', 'Player', 'Entra na sessão com o código do mestre.', 'player'))];
+  }
+
+  // ----- MESTRE -----
+  function telaMestre() {
+    const out = [h('div', { class: 'cm-h' }, h('h2', { text: 'Suas sessões' }), !S.lob.criando && S.escreve ? btn('＋ Nova sessão', () => { S.lob.criando = true; atualizarLobby(); }, 'cm-mini cm-pri') : null)];
+    if (!S.escreve) { out.push(h('div', { class: 'cm-aviso', text: 'Pra criar sessões você precisa de acesso de Colaborador nesta ficha.' })); }
+    else if (S.lob.criando) out.push(formSessao());
+    const ss = S.lob.minhas;
+    if (!S.carregou.has('lob:minhas')) out.push(h('div', { class: 'cm-vazio', text: 'Carregando…' }));
+    else if (!ss.length) { if (!S.lob.criando) out.push(h('div', { class: 'cm-vazio', text: 'Nenhuma sessão ainda.' })); }
+    else out.push(h('div', { class: 'cm-lista' }, ss.map(cartaoSessaoMestre)));
+    return out;
+  }
+  function cartaoSessaoMestre(s) {
+    const ps = pendentesDe(s);
+    const pend = ps.filter((x) => x.estado === 'pendente').length;
+    const ocup = ocupadas(s, S.lob.membrosDe[s.id], S.lob.pedidosTodos);
+    const venc = s.codigoExpira && s.codigoExpira < agora();
+    return h('div', { class: 'cm-sessao' + (s.encerrada ? ' cm-off' : '') },
+      h('div', { class: 'cm-sessao-info' },
+        h('b', { class: 'cm-sessao-nome', text: s.nome }),
+        h('span', { class: 'cm-sub' }, tagSistema(s), s.encerrada ? 'Encerrada' : `${ocup}/${s.limite} jogadores`, pend ? h('span', { class: 'cm-n', text: pend }) : null, pend ? ` pedido${pend === 1 ? '' : 's'}` : null, !s.encerrada && venc ? h('span', { class: 'cm-err', text: ' · código vencido' }) : null)),
+      !s.encerrada ? h('span', { class: 'cm-codigo' + (venc ? ' venc' : '') }, h('span', { text: s.codigo })) : null,
+      h('div', { class: 'cm-row' }, btn('Gerenciar', () => { S.lob.ger = s.id; atualizarLobby(); corpo.scrollTop = 0; }, 'cm-mini'), !s.encerrada ? btn('Abrir sala', () => entrarSala(s.gm, s.id, s), 'cm-mini cm-pri') : null));
+  }
+  function formSessao(s) {
+    s = s || {};
+    const nomeI = h('input', { class: 'cm-in', value: s.nome || '', maxlength: 60, placeholder: 'Ex.: Noites de Cromo' });
+    const desc = h('textarea', { class: 'cm-ta', maxlength: 1500, placeholder: 'Do que se trata a campanha, tom, horário da mesa…' }); desc.value = s.descricao || '';
+    const lim = h('input', { class: 'cm-in', type: 'number', min: 1, max: 20, value: s.limite || 5 });
+    const apr = h('select', { class: 'cm-sel' }, h('option', { value: 'manual', text: 'Eu aprovo cada pedido' }), h('option', { value: 'automatica', text: 'Entra direto com o código' })); apr.value = s.aprovacao || 'manual';
+    const val = h('select', { class: 'cm-sel' }, [[1, '1 dia'], [7, '7 dias'], [30, '30 dias'], [0, 'Sem validade']].map(([v, t]) => h('option', { value: v, text: t }))); val.value = String(s.validadeDias != null ? s.validadeDias : 7);
+    const ex = SISTEMA.recursos.exemplo ? h('input', { type: 'checkbox' }) : null; // a cidade de exemplo é do Cyberpunk RED
+    const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
+    const st = h('span', { class: 'cm-sub' });
+    const salvarB = btn(s.id ? 'Salvar' : 'Criar sessão', async () => {
+      const nm = nomeI.value.trim(); if (!nm) { nomeI.focus(); return; }
+      const limite = Math.max(1, Math.min(20, +lim.value || 5));
+      salvarB.disabled = true; st.textContent = 'Salvando…';
+      const ok = await salvar(async () => {
+        if (s.id) {
+          await sessRef(S.me, s.id).update({ nome: nm, descricao: desc.value.trim(), limite, aprovacao: apr.value, validadeDias: +val.value, ts: agora() });
+          return;
+        }
+        const codigo = await novoCodigo();
+        const ref = S.db.collection(`mestres/${S.me}/sessoes`).doc();
+        await ref.set({ nome: nm, descricao: desc.value.trim(), limite, aprovacao: apr.value, validadeDias: +val.value, codigo, codigoExpira: expiraEm(+val.value), codigosAceitos: [codigo], encerrada: false, gm: S.me, sistema: SISTEMA.id, criada: agora(), ts: agora() });
+        await S.db.doc('convites/' + codigo).set({ gm: S.me, sid: ref.id, ts: agora() });
+        await S.db.doc('sessoes/' + ref.id).set({ gm: S.me, ts: agora() });
+        if (ex && ex.checked) await criarExemplo(ref.id);
+        S.lob.ger = ref.id;
+      });
+      salvarB.disabled = false; st.textContent = '';
+      if (ok) { S.lob.criando = false; S.lob.editando = false; toast('Sessão', s.id ? 'Salvo.' : 'Sessão criada.'); atualizarLobby(); }
+    }, 'cm-pri');
+    return h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: s.id ? 'Editar sessão' : 'Nova sessão' }),
+      lbl('Nome da campanha', nomeI), lbl('Descrição', desc),
+      h('div', { class: 'cm-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(180px,1fr))' }, lbl('Limite de jogadores', lim), lbl('Entrada', apr), lbl('Validade do código', val)),
+      !s.id && ex ? h('label', { class: 'cm-row cm-check' }, ex, 'Incluir cidade de exemplo') : null,
+      h('div', { class: 'cm-row' }, salvarB, st, h('span', { style: 'flex:1' }), btn('Cancelar', () => { S.lob.criando = false; S.lob.editando = false; atualizarLobby(); }, 'cm-mini')));
+  }
+  function painelSessao() {
+    const s = S.lob.minhas.find((x) => x.id === S.lob.ger);
+    if (!s) { S.lob.ger = null; return telaMestre(); }
+    const ps = pendentesDe(s);
+    const ocup = ocupadas(s, S.lob.membrosDe[s.id], S.lob.pedidosTodos);
+    const lotada = ocup >= s.limite;
+    const venc = s.codigoExpira && s.codigoExpira < agora();
+    const out = [h('div', { class: 'cm-row' }, btn('← Suas sessões', () => { S.lob.ger = null; S.lob.editando = false; atualizarLobby(); }, 'cm-mini')),
+      h('div', { class: 'cm-h' }, h('h2', { text: s.nome }), tagSistema(s), s.encerrada ? h('span', { class: 'cm-tag', text: 'Encerrada' }) : null, !s.encerrada ? btn('Abrir sala', () => entrarSala(S.me, s.id, s), 'cm-mini cm-pri') : null)];
+    if (s.descricao) out.push(h('div', { class: 'cm-txt', text: s.descricao }));
+    // convite
+    if (!s.encerrada) out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Código de convite' }),
+      h('div', { class: 'cm-codigo grande' + (venc ? ' venc' : '') }, h('span', { text: s.codigo })),
+      h('div', { class: 'cm-meta' }, s.codigoExpira ? (venc ? h('span', { class: 'cm-err', text: 'Vencido' }) : h('span', { text: `Vale até ${new Date(s.codigoExpira).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` })) : h('span', { text: 'Sem validade' }), h('span', { text: '·' }), h('span', { text: s.aprovacao === 'automatica' ? 'Entra direto' : 'Você aprova cada pedido' })),
+      h('div', { class: 'cm-row' }, btn('Copiar código', () => copiar(s.codigo, 'Código copiado.'), 'cm-mini cm-pri'), btn('Compartilhar', () => compartilhar(s), 'cm-mini'),
+        btn('Renovar código', async () => {
+          if (!(await confirmar('Gerar um código novo? O atual para de valer pra novas entradas (quem já está na sessão continua).', 'Renovar'))) return;
+          await salvar(async () => {
+            const c = await novoCodigo();
+            await S.db.doc('convites/' + c).set({ gm: S.me, sid: s.id, ts: agora() });
+            await sessRef(S.me, s.id).update({ codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [...(s.codigosAceitos || []), c].slice(-20), ts: agora() });
+            try { await S.db.doc('convites/' + s.codigo).delete(); } catch { /* ok */ }
+            toast('Convite', `Código novo: ${c}`);
+          });
+        }, 'cm-mini'))));
+    // jogadores
+    const pend = ps.filter((x) => x.estado === 'pendente');
+    const dentro = ps.filter((x) => x.estado === 'ok');
+    const fora = ps.filter((x) => x.estado === 'removido' || x.estado === 'recusado');
+    const linha = (x, ...acoes) => h('div', { class: 'cm-jog' }, avatarDe(x.uid), h('div', { style: 'flex:1;min-width:0;display:flex;flex-direction:column' }, spanNome(x.uid), h('span', { class: 'cm-sub', text: (S.d.perfis[x.uid] && S.d.perfis[x.uid].personagem) || (x.it ? `pediu ${quando(x.it.ts)}` : '') })), ...acoes);
+    const marca = (x, estado) => salvar(() => membroRef(S.me, s.id, x.uid).set({ estado, ts: agora() }));
+    if (pend.length) out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: `Pedidos de entrada (${pend.length})` }),
+      lotada ? h('div', { class: 'cm-err', text: `Lotada (${ocup}/${s.limite}). Aumente o limite ou remova alguém.` }) : null,
+      pend.map((x) => linha(x, btn('Aprovar', () => marca(x, 'aprovado'), 'cm-mini cm-pri', lotada), btn('Recusar', () => marca(x, 'recusado'), 'cm-mini cm-perigo')))));
+    out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: `Jogadores ${ocup}/${s.limite}` }),
+      dentro.length ? dentro.map((x) => linha(x, btn('Remover', async () => { if (await confirmar(`Remover ${nome(x.uid)} da sessão?`, 'Remover')) marca(x, 'removido'); }, 'cm-mini cm-perigo'))) : h('div', { class: 'cm-sub', text: 'Ninguém entrou ainda.' }),
+      fora.length ? [h('div', { class: 'cm-divisa', text: 'Removidos e recusados' }), ...fora.map((x) => linha(x, h('span', { class: 'cm-tag', text: x.estado === 'removido' ? 'Removido' : 'Recusado' }), btn('Readmitir', () => marca(x, 'aprovado'), 'cm-mini', lotada)))] : null));
+    // dados da sessão
+    out.push(S.lob.editando ? formSessao(s) : h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Configuração' }),
+      h('div', { class: 'cm-campos' },
+        h('div', { class: 'cm-campo' }, h('small', { text: 'Limite' }), h('b', { text: `${s.limite} jogador${s.limite === 1 ? '' : 'es'}` })),
+        h('div', { class: 'cm-campo' }, h('small', { text: 'Entrada' }), h('b', { text: s.aprovacao === 'automatica' ? 'Direta' : 'Com aprovação' })),
+        h('div', { class: 'cm-campo' }, h('small', { text: 'Código vale' }), h('b', { text: s.validadeDias ? `${s.validadeDias} dia${s.validadeDias === 1 ? '' : 's'}` : 'Sempre' }))),
+      h('div', { class: 'cm-row' }, btn('Editar', () => { S.lob.editando = true; atualizarLobby(); }, 'cm-mini'))));
+    out.push(h('div', { class: 'cm-row', style: 'justify-content:flex-end' }, s.encerrada
+      ? btn('Reabrir sessão', () => salvar(async () => { const c = await novoCodigo(); await S.db.doc('convites/' + c).set({ gm: S.me, sid: s.id, ts: agora() }); await sessRef(S.me, s.id).update({ encerrada: false, codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [...(s.codigosAceitos || []), c].slice(-20), ts: agora() }); }), 'cm-mini')
+      : btn('Encerrar sessão', async () => {
+        if (!(await confirmar(`Encerrar “${s.nome}”? Os jogadores saem da sala e o código para de valer. Dá pra reabrir depois.`, 'Encerrar'))) return;
+        await salvar(async () => { await sessRef(S.me, s.id).update({ encerrada: true, ts: agora() }); try { await S.db.doc('convites/' + s.codigo).delete(); } catch { /* ok */ } });
+      }, 'cm-mini cm-perigo')));
+    return out;
+  }
+
+  // ----- PLAYER -----
+  function telaPlayer() {
+    const out = [h('div', { class: 'cm-h' }, h('h2', { text: 'Entrar numa sessão' }))];
+    const inp = h('input', { class: 'cm-in cm-in-codigo', placeholder: 'XXXX-XXXX', maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Código da sessão', value: (S.lob.busca && S.lob.busca.codigo) || '' });
+    inp.addEventListener('input', () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); });
+    const ir = btn('Buscar sessão', () => buscarCodigo(inp.value), 'cm-pri');
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir.click(); });
+    out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Código do mestre' }),
+      h('div', { class: 'cm-row', style: 'flex-wrap:nowrap' }, inp, ir), S.lob.busca && S.lob.busca.msg ? h('div', { class: S.lob.busca.erro ? 'cm-err' : 'cm-sub', role: 'status', text: S.lob.busca.msg }) : null));
+    if (S.lob.busca && S.lob.busca.sess) out.push(cartaoEncontrada(S.lob.busca));
+    const minhas = Object.entries(S.lob.meusPedidos).filter(([, it]) => it && !it.cancelado);
+    if (!S.carregou.has('lob:meus')) out.push(h('div', { class: 'cm-vazio', text: 'Carregando…' }));
+    else if (minhas.length) out.push(h('div', { class: 'cm-faixa', text: 'Minhas sessões' }), h('div', { class: 'cm-lista' }, minhas.map(([sid, it]) => {
+      const ss = S.lob.sessDe[sid];
+      const st = ss === undefined ? 'carregando' : acesso(ss, S.lob.meuMembro[sid], it);
+      return h('div', { class: 'cm-sessao' + (st === 'ok' ? '' : ' cm-off') },
+        h('div', { class: 'cm-sessao-info' }, h('b', { class: 'cm-sessao-nome', text: (ss && ss.nome) || it.nome || 'Sessão' }),
+          h('span', { class: 'cm-sub' }, tagSistema(ss), st === 'carregando' ? '…' : ESTADO_TXT[st], ' · mestre ', spanNome(it.gm))),
+        h('div', { class: 'cm-row' }, st === 'ok' ? btn('Entrar na sala', () => entrarSala(it.gm, sid, ss), 'cm-mini cm-pri') : null,
+          btn(st === 'pendente' ? 'Cancelar pedido' : 'Tirar', () => cancelarPedido(sid), 'cm-mini')));
+    })));
+    return out;
+  }
+  async function buscarCodigo(txt) {
+    const codigo = limparCodigo(txt);
+    const fim = (msg, erro = true, extra = {}) => { S.lob.busca = { codigo, msg, erro, ...extra }; atualizarLobby(); };
+    if (!codigoValido(codigo)) return fim('Código inválido. São 8 letras e números, tipo ABCD-2345.');
+    S.lob.busca = { codigo, msg: 'Procurando…', erro: false }; atualizarLobby();
+    try {
+      const cv = await S.db.doc('convites/' + codigo).get();
+      if (!cv.exists) return fim('Nenhuma sessão com esse código. Confira com o mestre: ele pode ter renovado ou encerrado.');
+      const { gm, sid } = cv.data() || {};
+      if (!gm || !sid) return fim('Esse convite está quebrado. Peça um código novo ao mestre.');
+      const ss = await sessRef(gm, sid).get();
+      if (!ss.exists) return fim('A sessão desse código não existe mais.');
+      const sess = { ...ss.data(), id: sid, gm };
+      if (sess.codigo !== codigo) return fim('Esse código foi trocado pelo mestre. Peça o novo.');
+      if (sess.encerrada) return fim('Essa sessão foi encerrada.');
+      if (sess.codigoExpira && sess.codigoExpira < agora()) return fim('Esse código expirou. Peça ao mestre pra renovar.');
+      if (gm === S.me) return fim('Essa sessão é sua: entre por Mestre.', true);
+      const [mem, ped] = await Promise.all([sessRef(gm, sid).collection('membros').get(), FB ? sessRef(gm, sid).collection('pedidos').get() : S.db.collection('pedidos').get()]);
+      const membros = Object.fromEntries(mem.docs.map((d) => [d.id, d.data()]));
+      const pedidos = FB ? Object.fromEntries(ped.docs.map((d) => [d.id, { itens: { [sid]: d.data() } }])) : Object.fromEntries(ped.docs.map((d) => [d.id, d.data()]));
+      const ocup = ocupadas(sess, membros, pedidos);
+      fim('', false, { sess, ocup, meuMembro: membros[S.me] || null });
+    } catch (e) { fim('Não deu pra validar agora. Confira a conexão e tente de novo.'); }
+  }
+  function cartaoEncontrada(b) {
+    const s = b.sess, it = S.lob.meusPedidos[s.id];
+    const st = acesso(s, S.lob.meuMembro[s.id] !== undefined ? S.lob.meuMembro[s.id] : b.meuMembro, it);
+    const lotada = b.ocup >= s.limite && st !== 'ok';
+    const acao = st === 'ok' ? btn('Entrar na sala', () => entrarSala(s.gm, s.id, s), 'cm-pri')
+      : st === 'pendente' ? h('div', { class: 'cm-sub', text: 'Pedido enviado. Aparece um aviso quando o mestre aprovar.' })
+      : st === 'removido' || st === 'recusado' ? h('div', { class: 'cm-err', text: ESTADO_TXT[st] + ' nesta sessão.' })
+      : lotada ? h('div', { class: 'cm-err', text: `Sessão lotada (${b.ocup}/${s.limite}).` })
+      : btn(s.aprovacao === 'automatica' ? 'Confirmar entrada' : 'Solicitar entrada', () => pedirEntrada(s, b.codigo), 'cm-pri');
+    return h('div', { class: 'cm-caixa cm-entra' }, h('div', { class: 'cm-faixa', text: 'Sessão encontrada' }),
+      h('div', { class: 'cm-sessao-nome cm-nome', text: s.nome }),
+      deOutroSistema(s) ? h('div', { class: 'cm-aviso', text: `Essa sessão é de ${SISTEMAS[sistemaDe(s)].nome}. Ao entrar, o Sketcher abre o ${SISTEMAS[sistemaDe(s)].nome} (a sua ficha de ${SISTEMA.nome} continua guardada).` }) : null,
+      h('div', { class: 'cm-meta' }, h('span', null, tagSistema(s), 'Mestre ', spanNome(s.gm)), h('span', { text: `${b.ocup}/${s.limite} jogadores` }), h('span', { text: s.aprovacao === 'automatica' ? 'entrada direta' : 'o mestre aprova' })),
+      s.descricao ? h('div', { class: 'cm-txt', text: s.descricao }) : null, acao);
+  }
+  async function pedirEntrada(sess, codigo) {
+    const atual = { ...S.lob.meusPedidos };
+    atual[sess.id] = { gm: sess.gm, codigo, nome: sess.nome, ts: agora() };
+    const ok = await salvar(async () => { await espelhar(sess.gm, sess.id, atual[sess.id]); await S.db.doc('pedidos/' + S.me).set({ itens: atual, ts: agora() }); });
+    if (!ok) return;
+    S.lob.meusPedidos = atual;
+    if (sess.aprovacao === 'automatica' && (sess.codigosAceitos || []).includes(codigo)) { toast('Sessão', 'Entrada liberada.'); entrarSala(sess.gm, sess.id, sess); }
+    else { toast('Sessão', 'Pedido enviado ao mestre.'); atualizarLobby(); }
+  }
+  async function cancelarPedido(sid) {
+    if (!(await confirmar('Tirar essa sessão da sua lista?', 'Tirar'))) return;
+    const atual = { ...S.lob.meusPedidos };
+    if (atual[sid]) atual[sid] = { ...atual[sid], cancelado: true, ts: agora() };
+    if (await salvar(async () => { if (atual[sid] && atual[sid].gm) { try { await espelhar(atual[sid].gm, sid, atual[sid]); } catch { /* sessão apagada */ } } await S.db.doc('pedidos/' + S.me).set({ itens: atual, ts: agora() }); })) { S.lob.meusPedidos = atual; atualizarLobby(); }
+  }
+
+  // ----- cidade de exemplo pra uma sessão nova -----
+  async function criarExemplo(sid) {
+    const base = `mestres/${S.me}/sessoes/${sid}/`;
+    const t = agora();
+    const w = (p, d) => S.db.doc(base + p).set({ ...d, autor: S.me });
+    await w('conteudo/mapa', { cidade: 'Porto Sombrio (exemplo)', descricao: 'Cidade de exemplo: uma metrópole portuária dividida em seis distritos, onde corporações mandam de dia e gangues mandam de noite. Edite ou apague à vontade.', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', ts: t });
+    const L = [['ex-neon', 'Distrito Neon', 'distrito', '#ff2a6d', 0.32, 0.256, 'Bares, clubes e letreiros que nunca apagam.'], ['ex-corp', 'Centro Corporativo', 'distrito', '#05d9e8', 0.6025, 0.252, 'Torres de vidro, seguranças privados e notícias oficiais.'],
+      ['ex-mercado', 'Mercado Underground', 'distrito', '#f2a900', 0.86, 0.304, 'Peças, cromo usado e personalizações sem nota fiscal.'], ['ex-resid', 'Distrito Residencial', 'distrito', '#3fae5a', 0.285, 0.784, 'Conjuntos apertados e vizinhos que sabem de tudo.'],
+      ['ex-sub', 'Submundo Digital', 'distrito', '#9b59cf', 0.565, 0.824, 'Servidores piratas, arquivos vazados e enigmas.'], ['ex-ind', 'Zona Industrial', 'distrito', '#e06c1f', 0.85, 0.844, 'Fábricas, oficinas e projetos que ninguém devia construir.'],
+      ['ex-bar', 'Bar Curto-Circuito', 'local', '#ff2a6d', 0.42, 0.36, 'Balcão de metal, música alta e a melhor rede de fofoca do distrito.']];
+    for (const [id, nomeL, tipo, cor, x, y, descricao] of L) await w('locais/' + id, { nome: nomeL, tipo, cor, x, y, descricao, img: null, ts: t });
+    await w('npcs/ex-kira', { nome: 'Kira Volt', papel: 'Informante', personalidade: 'Desconfiada, fala rápido, cobra adiantado.', bio: 'Vende informação nos fundos do Bar Curto-Circuito e sabe quem entra e sai do cais.', local: 'ex-bar', img: '1a34a15bc70349e8ef3f881527c06630', oculto: false, ts: t });
+    const rasc = { titulo: 'Transmissão interceptada', tipo: 'cifrada', texto: 'Carga troca de mãos no Píer 7, quarta-feira, 3h da manhã.', pergunta: 'A senha é o nome do lugar onde Kira atende (sem a palavra “Bar”).', resposta: 'curto-circuito', local: 'ex-sub', npc: 'ex-kira', img: null, liga: [], autor: S.me, ts: t };
+    await S.db.doc(`data/users/${S.me}/s-${sid}/rascunhos/ex-transmissao`).set(rasc);
+    await w('pistas/ex-transmissao', { titulo: rasc.titulo, tipo: rasc.tipo, pergunta: rasc.pergunta, local: rasc.local, npc: rasc.npc, img: null, liga: [], ts: t, ...(await cifrar(rasc.texto, rasc.resposta)) });
+    await criarDemos(`data/users/${S.me}/s-${sid}/`);
+    await w('missoes/ex-m1', { titulo: 'Rastrear a carga', tipo: 'comunidade', desc: 'Descubram de onde vem e pra onde vai a carga do Píer 7.', pontos: 5, premio: '', meta: 3, prazo: null, local: 'ex-ind', npc: 'ex-kira', status: 'aberta', ts: t });
+  }
+
+  async function iniciar() {
+    document.body.append(painel, toasts, barraR, abaLado, sinoPainel, contaPainel, marca, legenda);
+    { const tb = document.querySelector('.toolbar'); if (tb) { tb.append(barraT); const br = tb.querySelector('.brand'); if (br) br.after(tituloT); } }
+    addEventListener('cpr-escuro', () => pintarConta()); // o modo escuro também muda por fora do menu da conta
+    caixasSemFicha();
+    pintarConta();
+    try { S.lob.ultimo = localStorage.getItem(PAPEL_KEY) || null; } catch { S.lob.ultimo = null; }
+    S.lob.papel = null;
+    abrir();
+    // voltando do login: continua no perfil que tinha escolhido
+    let pl = null; try { pl = sessionStorage.getItem('cpr-com-poslogin'); sessionStorage.removeItem('cpr-com-poslogin'); } catch { /* ok */ }
+    if (pl === 'mestre' || pl === 'player') trocarPapel(pl);
+    const c = window.claude;
+    if (!c || typeof c.use !== 'function') { S.erro = 'fora'; if (S.aberto) montar(); return; }
+    let db = null, user = null;
+    try { [db, user] = await Promise.all([c.use('db'), c.use('user')]); } catch { /* sem db */ }
+    if (!db) { S.erro = 'semdb'; if (S.aberto) montar(); return; }
+    S.db = db; S.user = user;
+    try { S.me = user ? await user.id() : null; } catch { S.me = null; }
+    try { const eu = S.me ? await user.me() : null; S.meuNome = (eu && eu.name) || ''; } catch { S.meuNome = ''; }
+    pintarConta();
+    try { const w = user ? await user.can('data.write') : null; S.escreve = w !== false && !!S.me; } catch { S.escreve = !!S.me; }
+    if (!S.me) { if (S.aberto) montar(); return; }
+    limparSalvoAntigo();
+    retomarEntrada(); // veio de outro sistema pra entrar numa sessão deste
+    // com Firebase os perfis vêm um por vez (garantirPerfis); no modo sem Firebase, a lista inteira
+    if (!FB) sub(S.db.collection('perfis'), (s) => { S.d.perfis = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); pintarChips(); }, 'perfis', null);
+    else mudou();
+    assinarLobby();
+    conferirAcessoMestre();
+    if (S.aberto) montar();
+    mudou();
+  }
+
+  // a v67 chegou a guardar ficha/notas/quadro/livros na conta; o combinado é o mínimo no banco:
+  // apaga essas cópias uma vez por aparelho (a ficha continua no navegador, como sempre)
+  function limparSalvoAntigo() {
+    try { if (localStorage.getItem('cpr-limpou-salvo-v1') === S.me) return; } catch { return; }
+    const ids = [];
+    ['ficha', 'notas', 'quadro', 'livros'].forEach((n) => { ids.push(n); for (let i = 0; i < 8; i++) ids.push(`${n}-p${i}`); });
+    Promise.all(ids.map((id) => S.db.doc(`data/users/${S.me}/salvo-${id}`).delete().catch(() => null)))
+      .then(() => { try { localStorage.setItem('cpr-limpou-salvo-v1', S.me); localStorage.removeItem('cpr-nuvem-meta'); } catch { /* ok */ } });
+  }
+
+  // ---------- menu principal: seção Comunidade ----------
+  function ligarMenu() {
+    const fichaSec = document.querySelector('#menu [data-fold="fold-ficha"]');
+    if (!fichaSec) return;
+    const secBtn = h('button', { class: 'm-sec fold', type: 'button', 'data-fold': 'fold-comu', 'aria-expanded': 'true' }, 'Comunidade', h('b', { class: 'cm-n', 'data-n': 'novidades' }), h('span', { class: 'chev', text: '▾' }));
+    const corpoM = h('div', { class: 'fold-body', id: 'fold-comu' }, h('button', { class: 'm-item cm-go', type: 'button', onclick: () => { if (S.sess) irLobby(); else abrir(); } }, 'Sessões', h('b', { class: 'cm-n', 'data-lob': '' })), SECS.map(([k, n]) => h('button', { class: 'm-item cm-go', type: 'button', 'data-sec': k, onclick: () => abrir(k) }, n, k === 'novidades' ? null : h('b', { class: 'cm-n', 'data-n': k }))));
+    fichaSec.before(secBtn, corpoM);
+    secBtn.addEventListener('click', () => { const fechado = corpoM.classList.toggle('closed'); secBtn.classList.toggle('closed', fechado); secBtn.setAttribute('aria-expanded', String(!fechado)); });
+    // contador no botão ☰ da ficha e no ☰ do leitor de livros
+    ['#btn-menu', '#lvb-app'].forEach((s) => { const b = document.querySelector(s); if (b) b.append(h('b', { class: 'cm-dot', 'data-total': '' })); });
+    // trocar de página da ficha fecha a comunidade
+    addEventListener('sk:trocando-pagina', () => fechar());
+  }
+
+  // ===================== ACESSO DE MESTRE =====================
+  // Criar e abrir sessões como mestre é uma permissão da conta: quem tem acesso tem o documento chaves/{uid},
+  // e é ele que o servidor confere (mestreOk() no firestore.rules). Ninguém cria esse documento pelo site:
+  // o responsável libera a conta no console do Firebase (docs/FIREBASE.md). Quando vier a compra, quem cria
+  // é o servidor do pagamento; o resto do site não muda. Não existe mais senha da equipe.
+  // S.lob.acessoMestre: true / false, ou undefined enquanto confere.
+  async function conferirAcessoMestre() {
+    if (!FB) { S.lob.acessoMestre = true; return; }
+    if (!S.me || !S.db) return;
+    try { const d = await S.db.doc('chaves/' + S.me).get(); S.lob.acessoMestre = !!d.exists; } catch { S.lob.acessoMestre = false; }
+    if (S.aberto && noLobby()) atualizarLobby();
+  }
+  function telaAcessoMestre() {
+    const topo = h('div', { class: 'cm-h' }, h('h2', { text: 'Mestre' }), btn('Trocar perfil', () => trocarPapel(null), 'cm-mini'));
+    if (S.lob.acessoMestre === undefined) return [topo, h('div', { class: 'cm-vazio', text: 'Conferindo…' })];
+    const msg = h('div', { class: 'cm-sub' });
+    const conferir = async () => {
+      bt.disabled = true; msg.className = 'cm-sub'; msg.textContent = 'Conferindo…';
+      S.lob.acessoMestre = undefined; await conferirAcessoMestre();
+      if (S.lob.acessoMestre === true) { toast('Mestre', 'Acesso de mestre liberado nesta conta.'); atualizarLobby(); return; }
+      toast('Mestre', 'Esta conta ainda não foi liberada.'); atualizarLobby();
+    };
+    const bt = btn('Já liberaram: conferir de novo', conferir, 'cm-pri');
+    const codigo = String(S.me || '');
+    return [topo, h('div', { class: 'cm-caixa cm-login cm-acesso' }, h('div', { class: 'cm-faixa', text: 'Acesso de mestre' }),
+      h('div', { class: 'cm-txt', text: 'Esta conta ainda não tem acesso de mestre. Com ele você cria e abre sessões. O acesso é liberado pelo responsável pelo Sketcher: mande pra ele o código da sua conta.' }),
+      h('div', { class: 'cm-codigo cm-acesso-cod' }, h('span', { text: codigo }), btn('Copiar código', () => copiar(codigo, 'Código da conta copiado.'), 'cm-mini')),
+      h('div', { class: 'cm-row' }, bt), msg)];
+  }
+
+
+  // ===================== EXCLUIR MINHA CONTA (LGPD, art. 18) =====================
+  // Apaga o que é da pessoa no banco e depois a conta do login. Mestre: as sessões dele vão junto, com tudo
+  // dentro. Player: a ficha, a conversa, a denúncia e o que ele escreveu nas sessões em que entrou. A ficha e
+  // as anotações deste aparelho continuam (não são da conta; o backup e o "Limpar ficha" cuidam delas).
+  // Cada passo é "tenta e segue": um documento que já não existe ou sem permissão não trava o resto.
+  const COLS_MESTRE = ['conteudo', 'locais', 'npcs', 'pistas', 'missoes', 'reputacao', 'membros', 'livros', 'livrosPartes', 'pedidos'];
+  const COLS_SALA = ['mural', 'quadro', 'comentarios', 'descobertas', 'aceites', 'fichas', 'alertas', 'ataques', 'denuncias'];
+  const COLS_RASCUNHO = ['rascunhos', 'fichasMestre', 'mestreEstado'];
+  async function apagarColecao(c, filtro) {
+    let q = S.db.collection(c); if (filtro) q = q.where(filtro[0], '==', filtro[1]);
+    let n = 0;
+    try { const s = await q.get(); for (const d of s.docs) { try { await S.db.doc(c + '/' + d.id).delete(); n++; } catch { /* segue */ } } } catch { /* sem a coleção ou sem permissão */ }
+    return n;
+  }
+  const apagarDoc = async (p) => { try { await S.db.doc(p).delete(); } catch { /* segue */ } };
+  async function apagarConversa(sid, uid) {
+    await apagarColecao(`sessoes/${sid}/conversas/${uid}/msgs`);
+    await apagarDoc(`sessoes/${sid}/conversas/${uid}`);
+  }
+  async function apagarSessaoDoMestre(s) {
+    const sid = s.id, me = S.me;
+    for (const c of COLS_SALA) await apagarColecao(`sessoes/${sid}/${c}`);
+    try { const cv = await S.db.collection(`sessoes/${sid}/conversas`).get(); for (const d of cv.docs) await apagarConversa(sid, d.id); } catch { /* segue */ }
+    for (const c of COLS_MESTRE) await apagarColecao(`mestres/${me}/sessoes/${sid}/${c}`);
+    for (const c of COLS_RASCUNHO) await apagarColecao(`data/users/${me}/s-${sid}/${c}`);
+    if (s.codigo) await apagarDoc('convites/' + s.codigo);
+    await apagarDoc('sessoes/' + sid);
+    await apagarDoc(`mestres/${me}/sessoes/${sid}`);
+  }
+  async function apagarRastrosDoPlayer(gm, sid) {
+    const me = S.me;
+    await apagarDoc(`sessoes/${sid}/fichas/${me}`);
+    await apagarDoc(`sessoes/${sid}/denuncias/${me}`);
+    await apagarConversa(sid, me);
+    for (const c of ['mural', 'quadro', 'comentarios', 'descobertas', 'aceites']) await apagarColecao(`sessoes/${sid}/${c}`, ['autor', me]);
+    await apagarDoc(`mestres/${gm}/sessoes/${sid}/pedidos/${me}`);
+  }
+  async function excluirConta() {
+    if (!S.me || !window.__cmExcluirConta) return;
+    const mestre = (S.lob.minhas || []).length;
+    const ok = await confirmar(`Excluir a sua conta do Sketcher? Isso apaga o seu perfil, a sua foto, o que você escreveu nas sessões e a sua conta.${mestre ? `\n\nVocê é mestre de ${mestre} sessão${mestre === 1 ? '' : 'ões'}: elas também serão apagadas, com tudo dentro.` : ''}\n\nNão tem volta. A ficha e as anotações deste aparelho continuam aqui.`, 'Excluir conta');
+    if (!ok) return;
+    if (!(await confirmar('Tem certeza? O Google vai pedir pra você confirmar a conta antes.', 'Sim, excluir'))) return;
+    try { await window.__cmReautenticar(); } catch { toast('Conta', 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
+    toast('Conta', 'Apagando os seus dados… não feche a página.');
+    const me = S.me, salaAtual = S.sess && !S.mestre ? { id: S.sess.id, gm: S.sess.gm } : null;
+    // a ficha para de ir pras sessões antes de apagar (ela se reenvia sozinha quando some do banco)
+    if (S.sess) sairSala(); else sairRemota(true);
+    S.lob.papel = null; sincFichas();
+    for (const s of (S.lob.minhas || [])) await apagarSessaoDoMestre(s);
+    // sessões em que entrou como player: a lista particular (pedidos/{eu}), a da tela e a sala aberta agora
+    const itens = { ...(S.lob.meusPedidos || {}) };
+    try { const pd = await S.db.doc('pedidos/' + me).get(); if (pd.exists) Object.assign(itens, pd.data().itens || {}); } catch { /* segue */ }
+    if (salaAtual) itens[salaAtual.id] = { ...(itens[salaAtual.id] || {}), gm: salaAtual.gm };
+    for (const [sid, it] of Object.entries(itens)) if (it && it.gm) await apagarRastrosDoPlayer(it.gm, sid);
+    // um envio da ficha que já estava a caminho chega depois: apaga de novo no fim
+    await new Promise((r) => setTimeout(r, 800));
+    for (const sid of Object.keys(itens)) await apagarDoc(`sessoes/${sid}/fichas/${me}`);
+    await apagarColecao(`data/users/${me}`);
+    await apagarDoc('pedidos/' + me);
+    await apagarDoc('perfis/' + me);
+    await apagarDoc('usuarios/' + me);
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('cpr-com')) localStorage.removeItem(k); } catch { /* ok */ }
+    try { sessionStorage.setItem('sk-conta-excluida', '1'); } catch { /* ok */ }
+    try { await window.__cmExcluirConta(); } catch { toast('Conta', 'Os dados foram apagados, mas o login não. Saia, entre de novo e tente outra vez.'); return; }
+    location.reload();
+  }
+  // depois de recarregar, avisa que deu certo
+  try { if (sessionStorage.getItem('sk-conta-excluida') === '1') { sessionStorage.removeItem('sk-conta-excluida'); setTimeout(() => toast('Conta', 'Sua conta e os seus dados foram excluídos.'), 1200); } } catch { /* ok */ }
+  // ===================== FICHAS DOS PLAYERS =====================
+  // O player manda a ficha dele pra cada sessão em que está (sessoes/{sid}/fichas/{uid}).
+  // O mestre abre a ficha de qualquer player pelas Ferramentas e mexe à vontade: a mudança chega no player na hora.
+  const IMG_MAX = 600000; // retrato maior que isso não cabe no documento: fica só no aparelho
+  const limparDados = (d) => { const o = { ...(d || {}) }; if (o.__img && o.__img.length > IMG_MAX) delete o.__img; return o; };
+  const nv = (k, v) => (v === undefined || v === null || v === false ? '' : k === '__img' && v ? v.length + ':' + v.slice(-48) : v);
+  const difere = (a, b) => { a = a || {}; b = b || {}; return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(nv(k, a[k])) !== JSON.stringify(nv(k, b[k]))); };
+  const assinatura = (d) => { const o = { ...(d || {}) }; if (o.__img) o.__img = nv('__img', o.__img); return o; };
+  const fichaLocal = () => limparDados(window.__fichaLocal ? window.__fichaLocal() : {});
+  const fichaDe = (u) => (S.d.fichas || []).find((f) => f.id === u);
+
+  // ----- player: manda a própria ficha e recebe o que o mestre mudou -----
+  const PS = {}; // sid -> { ref, base, unsub }
+  let tPush = 0;
+  const BASE_KEY = (sid) => `cpr-ficha-base-${sid}-${S.me}`;
+  function sessoesOk() {
+    if (S.lob.papel !== 'player' || !S.me || !S.db) return [];
+    const out = new Set();
+    for (const [sid, it] of Object.entries(S.lob.meusPedidos || {})) {
+      if (!it || it.cancelado) continue;
+      const ss = S.lob.sessDe[sid];
+      if (ss && acesso(ss, S.lob.meuMembro[sid], it) === 'ok') out.add(sid);
+    }
+    if (S.sess && !S.mestre) out.add(S.sess.id);
+    return [...out];
+  }
+  function sincFichas() {
+    const quer = new Set(sessoesOk());
+    for (const sid of Object.keys(PS)) if (!quer.has(sid)) { PS[sid].unsub(); delete PS[sid]; }
+    for (const sid of quer) {
+      if (PS[sid]) continue;
+      let base = null; try { base = JSON.parse(localStorage.getItem(BASE_KEY(sid)) || 'null'); } catch { /* ok */ }
+      const st = PS[sid] = { ref: S.db.doc(`sessoes/${sid}/fichas/${S.me}`), base, unsub: () => {} };
+      const us = [st.ref.onSnapshot((s) => recebeuMinha(sid, s), () => {}),
+        S.db.collection(`sessoes/${sid}/alertas`).orderBy('ts', 'desc').limit(3).onSnapshot((q) => recebeuAlertas(sid, q), () => {}),
+        S.db.collection(`sessoes/${sid}/ataques`).where('alvo', '==', S.me).onSnapshot((q) => recebeuAtaques(sid, q), () => {})];
+      st.unsub = () => us.forEach((f) => f());
+    }
+  }
+  function guardarBase(sid, d) {
+    const st = PS[sid]; if (!st) return;
+    st.base = assinatura(d);
+    try { localStorage.setItem(BASE_KEY(sid), JSON.stringify(st.base)); } catch { /* cheio: fica só na memória */ }
+  }
+  function recebeuMinha(sid, s) {
+    const st = PS[sid]; if (!st) return;
+    if (!s.exists) { enviarMinha(sid, fichaLocal(), true); return; }
+    const d = s.data() || {}, remoto = d.dados || {};
+    if (d.por && d.por !== S.me) {
+      // o mestre mexeu: vale o que mudou desde a última vez que sincronizei (sem histórico, tudo que difere)
+      const mud = st.base ? difere(st.base, remoto) : difere(fichaLocal(), remoto);
+      if (mud.length) aplicarNaMinha(remoto, mud);
+    }
+    guardarBase(sid, remoto);
+    const local = fichaLocal();
+    if (difere(local, remoto).length) enviarMinha(sid, local); // o que mudei aqui e o servidor ainda não tem
+  }
+  // o campo que a pessoa acabou de digitar não é sobrescrito (o que ela digitou vai pro servidor logo depois)
+  const digitado = {};
+  document.addEventListener('input', (e) => { const k = e.target && e.target.dataset && e.target.dataset.f; if (k) digitado[k] = Date.now(); }, true);
+  const naoDigitando = (ks) => ks.filter((k) => !(digitado[k] > Date.now() - 2500));
+  function aplicarNaMinha(remoto, chaves) {
+    chaves = naoDigitando(chaves);
+    if (!chaves.length || window.__fichaRemota || !window.__fichaAplicar) return;
+    window.__fichaAplicar(remoto, chaves);
+    if (typeof save === 'function') save();
+    toast('Ficha', chaves.length === 1 ? 'O mestre mudou 1 campo da sua ficha.' : `O mestre mudou ${chaves.length} campos da sua ficha.`);
+  }
+  function enviarMinha(sid, dados, forca) {
+    const st = PS[sid]; if (!st) return;
+    if (!forca && st.base && !difere(st.base, dados).length) return;
+    guardarBase(sid, dados);
+    st.ref.set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }).then(() => {
+      const k = `cpr-com-ficha-enviada-${sid}`;
+      let ja = null; try { ja = localStorage.getItem(k); localStorage.setItem(k, '1'); } catch { /* ok */ }
+      if (!ja) toast('Ficha', 'Sua ficha agora aparece pro mestre da sessão. O que ele mudar chega aqui na hora.');
+    }).catch((e) => { st.base = null; console.warn('ficha', e && e.code); if (!st.avisouErro) { st.avisouErro = true; toast('Ficha', 'Não consegui mandar sua ficha pro mestre. Confira a internet e recarregue a página.'); } });
+  }
+  window.__cmFichasSync = () => Object.fromEntries(Object.entries(PS).map(([k, v]) => [k, !!v.base]));
+  window.__fichaSalvouLocal = () => {
+    if (!Object.keys(PS).length) return;
+    clearTimeout(tPush);
+    tPush = setTimeout(() => { const d = fichaLocal(); for (const sid of Object.keys(PS)) enviarMinha(sid, d); }, 1200);
+  };
+
+  // ----- mestre: abre uma ficha (de player, NPC ou monstro) na própria tela da ficha -----
+  // As de player ficam na sessão (o player recebe as mudanças); as de NPC e monstro são só do mestre.
+  const TIPOS_FICHA = { player: 'Player', demo: 'Player demo', npc: 'NPC', monstro: 'Monstro' };
+  const fichaM = (id) => (S.d.fichasM || []).find((f) => f.id === id);
+  const registroDe = (tipo, id) => (tipo === 'player' ? fichaDe(id) : fichaM(id));
+  const refFicha = (tipo, id) => (tipo === 'player' ? S.db.doc(`sessoes/${S.sess.id}/fichas/${id}`) : dok('fichasMestre', id));
+  function tituloFicha(tipo, id) {
+    const d = ((registroDe(tipo, id) || {}).dados) || {};
+    if (tipo === 'player') return d.NOME ? `${d.NOME} (${nome(id)})` : nome(id);
+    return d.NOME || `${TIPOS_FICHA[tipo]} sem nome`;
+  }
+  const R = { tipo: null, id: null, ref: null, unsub: null, base: null, pend: null, t: 0 };
+  // ----- marca no canto da tela: em qual ficha o mestre está -----
+  // o mestre vê o nome da ficha aberta; o player vê um aviso quando o mestre está na ficha dele
+  const OLHO_MARCA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>';
+  const marca = h('div', { class: 'cm-marca', hidden: true, role: 'status', 'aria-live': 'polite' });
+  const tituloT = h('button', { type: 'button', class: 'cm-tb-ficha', hidden: true, title: 'Abrir o painel de fichas', onclick: () => { S.ladoFechado = false; pintarRemota(); } });
+  const VENDO_VALE = 180000; // o aviso do player some se o mestre parar de dar sinal por 3 min
+  let vendoEnviado = null, tVendo = 0;
+  function avisarVendo() {
+    clearTimeout(tVendo);
+    if (!S.sess || !S.mestre || !S.db) return;
+    const v = R.id && R.tipo === 'player' ? R.id : null;
+    if (v || vendoEnviado) sessRef(S.sess.gm, S.sess.id).update({ vendo: v, vendoTs: v ? agora() : 0 }).catch(() => {});
+    vendoEnviado = v;
+    if (v) tVendo = setTimeout(avisarVendo, 60000);
+  }
+  addEventListener('pagehide', () => { if (vendoEnviado && S.sess && S.mestre) { try { sessRef(S.sess.gm, S.sess.id).update({ vendo: null, vendoTs: 0 }); } catch { /* ok */ } } });
+  function pintarMarca() {
+    let conteudo = null, cls = '';
+    if (R.id && S.mestre && !S.aberto) {
+      cls = 'cm-marca-mestre';
+      conteudo = [h('span', { class: 'cm-marca-tag cm-ml-' + R.tipo, text: SIGLA[R.tipo] }),
+        h('span', { class: 'cm-marca-txt' }, h('small', { text: R.tipo === 'player' ? 'Você está na ficha do player' : 'Você está na ficha de ' + TIPOS_FICHA[R.tipo].toLowerCase() }), h('b', { text: tituloFicha(R.tipo, R.id) }))];
+    } else if (S.sess && !S.mestre && S.sess.vendo === S.me && agora() - (S.sess.vendoTs || 0) < VENDO_VALE) {
+      cls = 'cm-marca-player';
+      conteudo = [(() => { const o = h('span', { class: 'cm-marca-olho' }); o.innerHTML = OLHO_MARCA; return o; })(), h('span', { class: 'cm-marca-txt' }, h('small', { text: 'Ao vivo' }), h('b', { text: 'O mestre está na sua ficha' }))];
+    }
+    marca.hidden = !conteudo;
+    marca.className = 'cm-marca ' + cls;
+    marca.onclick = cls === 'cm-marca-mestre' ? () => { S.ladoFechado = false; pintarRemota(); } : null;
+    marca.title = cls === 'cm-marca-mestre' ? 'Abrir o painel de fichas' : '';
+    if (conteudo) rc(marca, conteudo);
+    // na barra de cima, no lugar do nome do site: a ficha que o mestre está mexendo
+    const naFicha = !!(R.id && S.mestre);
+    tituloT.hidden = !naFicha;
+    document.body.classList.toggle('cm-tb-remota', naFicha);
+    if (naFicha) rc(tituloT, h('span', { class: 'cm-marca-tag cm-ml-' + R.tipo, text: SIGLA[R.tipo] }),
+      h('span', { class: 'cm-tb-ficha-txt' }, h('small', { text: 'Ficha de ' + TIPOS_FICHA[R.tipo].toLowerCase() + (morta(R.tipo, R.id) ? ' · morta' : '') }), h('b', { text: tituloFicha(R.tipo, R.id) })));
+  }
+  setInterval(pintarMarca, 20000);
+  const barraR = h('div', { id: 'cm-remota', hidden: true, role: 'region', 'aria-label': 'Ficha aberta pelo mestre' });
+  function abrirFicha(tipo, id, nova) {
+    if (!S.sess || !S.mestre || (!nova && !registroDe(tipo, id))) return;
+    sairRemota(false);
+    R.tipo = tipo; R.id = id; R.base = null;
+    R.ref = refFicha(tipo, id);
+    window.__fichaRemota = {
+      salvou: (d) => { R.pend = limparDados(d); clearTimeout(R.t); R.t = setTimeout(enviarRemota, 600); },
+      sair: () => sairRemota(true),
+    };
+    document.body.classList.add('cm-remota');
+    R.unsub = R.ref.onSnapshot((s) => {
+      if (!s.exists) { if (R.base === null && nova) return; toast('Ficha', 'Essa ficha não existe mais.'); sairRemota(true); return; }
+      const d = s.data() || {}, remoto = d.dados || {};
+      if (R.base === null) { window.__fichaAplicar(remoto); R.base = assinatura(remoto); return; }
+      if (d.por === S.me) { R.base = assinatura(remoto); return; }
+      const mud = difere(R.base, remoto); R.base = assinatura(remoto);
+      const ks = naoDigitando(mud); if (ks.length) window.__fichaAplicar(remoto, ks); // o player mexeu ao mesmo tempo
+    }, () => { toast('Ficha', 'Não deu pra abrir essa ficha.'); sairRemota(true); });
+    fechar();
+    if (typeof showPage === 'function') showPage(0);
+    estadoFicha(); pintarRemota();
+    avisarVendo(); pintarMarca();
+    { const st = document.getElementById('savestatus'); if (st) st.textContent = tipo === 'player' ? 'O que você muda vai pro player' : 'Só você vê esta ficha'; }
+  }
+  function enviarRemota() {
+    const d = R.pend; R.pend = null;
+    if (!d || !R.ref) return;
+    R.base = assinatura(d);
+    const reg = { dados: d, ts: agora(), por: S.me, nome: d.NOME || '' };
+    if (R.tipo !== 'player') { reg.tipo = R.tipo; const f = fichaM(R.id); if (f && f.lado) reg.lado = f.lado; if (f && f.demo) reg.demo = true; }
+    R.ref.set(reg).catch(falhou);
+  }
+  async function novaFicha(tipo) {
+    let ref = null;
+    const ok = await salvar(async () => { ref = await col('fichasMestre').add({ tipo, dados: {}, ts: agora(), por: S.me, nome: '' }); });
+    if (ok && ref && ref.id) abrirFicha(tipo, ref.id, true);
+  }
+  async function apagarFicha(tipo, id) {
+    if (!(await confirmar(`Apagar a ficha “${tituloFicha(tipo, id)}”? Isso não tem volta.`, 'Apagar'))) return;
+    if (R.id === id) sairRemota(true);
+    await salvar(() => dok('fichasMestre', id).delete());
+  }
+  function sairRemota(restaurar) {
+    if (!R.id) return;
+    clearTimeout(R.t); if (R.pend) enviarRemota();
+    if (R.unsub) R.unsub();
+    Object.assign(R, { tipo: null, id: null, ref: null, unsub: null, base: null, pend: null });
+    window.__fichaRemota = null;
+    document.body.classList.remove('cm-remota');
+    if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
+    pintarRemota(); estadoFicha();
+    if (restaurar !== false) avisarVendo();
+    pintarMarca();
+    focoLimpar();
+    if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
+  }
+  // o mestre não tem ficha própria: no lugar das páginas da ficha aparece um aviso
+  function estadoFicha() {
+    const sem = S.lob.papel === 'mestre' && !R.id;
+    document.body.classList.toggle('cm-semficha', sem);
+    // os campos ficam fora de alcance (o aviso, não)
+    document.querySelectorAll('.sheet.sk-ficha > :not(.cm-semficha-box)').forEach((l) => { l.inert = sem; });
+  }
+  function caixasSemFicha() {
+    document.querySelectorAll('.sheet.sk-ficha').forEach((sh) => {
+      if (sh.querySelector(':scope > .cm-semficha-box')) return;
+      sh.append(h('div', { class: 'cm-semficha-box' },
+        h('div', { class: 'cm-sf-faixa', text: 'Mestre' }),
+        h('b', { text: 'O mestre não tem ficha própria' }),
+        h('p', { text: 'Pra ver ou mexer na ficha de um player, abra a sala da sessão e vá em Ferramentas.' }),
+        h('button', { type: 'button', class: 'cm-btn cm-pri', text: 'Abrir as Ferramentas', onclick: () => (S.sess && S.mestre ? abrir('ferramentas') : abrir()) })));
+    });
+  }
+
+  // ===================== MESA EM JOGO: painel do mestre, ataques, alertas, ordem de jogada =====================
+  const SIGLA = { player: 'PJ', demo: 'PJ', npc: 'NPC', monstro: 'MON' };
+  const ordem = () => (S.d.ordem && Array.isArray(S.d.ordem.lista) && S.d.ordem.lista.length ? S.d.ordem : null);
+  const naVez = (tipo, id) => { const o = ordem(); const v = o && o.lista[o.vez]; return !!v && v.tipo === tipo && v.id === id; };
+  function todasFichas() {
+    const players = membrosSala().map((u) => ({ tipo: 'player', id: u }));
+    const inimigos = (S.d.fichasM || []).slice().sort((a, b) => (a.tipo || '').localeCompare(b.tipo || '') || (a.nome || '').localeCompare(b.nome || '')).map((f) => ({ tipo: f.tipo, id: f.id }));
+    const fav = (x) => (typeof favorita === 'function' && favorita(x.tipo, x.id) ? 0 : 1);
+    inimigos.sort((a, b) => fav(a) - fav(b));
+    return { players, inimigos };
+  }
+  const PV = 'PONTOS DE VIDA';
+  const ladoDe = (tipo, id) => { if (tipo === 'player') return 'aliado'; const l = (fichaM(id) || {}).lado; return l === 'aliado' || l === 'inimigo' ? l : (tipo === 'demo' ? 'aliado' : 'inimigo'); };
+  function porLado() {
+    const { players, inimigos } = todasFichas();
+    const todos = [...players, ...inimigos];
+    return { aliados: todos.filter((x) => ladoDe(x.tipo, x.id) === 'aliado'), inimigos: todos.filter((x) => ladoDe(x.tipo, x.id) === 'inimigo') };
+  }
+  async function trocarLado(id) {
+    const f = fichaM(id); if (!f) return;
+    const { id: _id, ...resto } = f;
+    await salvar(() => dok('fichasMestre', id).set({ ...resto, lado: ladoDe(f.tipo, id) === 'aliado' ? 'inimigo' : 'aliado' }));
+  }
+
+  // janela simples por cima de tudo (ficha, livros ou comunidade)
+  function modal(tit, conteudo, rodape, cls = '') {
+    const fundo = h('div', { class: 'cm-modal-fundo ' + cls });
+    const caixa = h('div', { class: 'cm-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': tit },
+      h('div', { class: 'cm-modal-tit', text: tit }), h('div', { class: 'cm-modal-corpo' }, conteudo), h('div', { class: 'cm-modal-pe' }, rodape));
+    fundo.append(caixa); document.body.append(fundo);
+    const fecharM = () => fundo.remove();
+    if (!/cm-modal-fixo/.test(cls)) {
+      fundo.addEventListener('click', (e) => { if (e.target === fundo) fecharM(); });
+      fundo.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); fecharM(); } });
+    }
+    return { fechar: fecharM, el: caixa };
+  }
+
+  // ----- painel da direita (mestre com uma ficha aberta) -----
+  const abaLado = h('button', { type: 'button', id: 'cm-aba-lado', hidden: true, title: 'Abrir o painel de fichas', onclick: () => { S.ladoFechado = false; pintarRemota(); } }, icone('anterior'), h('b', { text: 'Fichas' }));
+  S.ladoFechado = window.innerWidth < 1000;
+  function ajustarLado() {
+    const aberto = !!R.id && !S.ladoFechado;
+    document.body.classList.toggle('cm-lado-on', aberto);
+    abaLado.hidden = !R.id || aberto;
+    const tb = document.querySelector('.toolbar');
+    const topo = tb && !document.body.classList.contains('land') ? Math.max(0, Math.round(tb.getBoundingClientRect().bottom)) : 0;
+    barraR.style.top = topo + 'px';
+    const largo = window.innerWidth >= 1000;
+    const w = aberto && largo ? 290 : 0;
+    if (window.__ladoW !== w) { window.__ladoW = w; if (typeof applyScale === 'function') applyScale(); }
+  }
+  addEventListener('resize', () => { if (R.id) ajustarLado(); });
+  function itemFicha(x, fechaAntes) {
+    const reg = registroDe(x.tipo, x.id), d = (reg && reg.dados) || {};
+    const atual = x.tipo === R.tipo && x.id === R.id;
+    return h('button', { type: 'button', class: 'cm-ml-item' + (atual ? ' on' : '') + (naVez(x.tipo, x.id) ? ' cm-vez' : '') + (oculta(x.tipo, x.id) ? ' cm-ml-oculta' : ''), disabled: !reg && !atual,
+      onclick: () => { if (fechaAntes) fechaAntes(); if (window.innerWidth < 1000) S.ladoFechado = true; abrirFicha(x.tipo, x.id); } },
+      h('span', { class: `cm-ml-tag cm-ml-${x.tipo}`, text: SIGLA[x.tipo] }),
+      favorita(x.tipo, x.id) ? h('span', { class: 'cm-ml-fav', title: 'Sempre na frente' }, icone('estrela')) : null,
+      h('span', { class: 'cm-ml-nome', text: tituloFicha(x.tipo, x.id) }),
+      morta(x.tipo, x.id) ? caveira('cm-caveira cm-ml-cav') : null,
+      d[PV] ? h('span', { class: 'cm-ml-pv', text: d[PV] }) : null);
+  }
+  function blocoVez(fechaAntes) {
+    const o = ordem();
+    if (!o) return h('div', { class: 'cm-ml-vez' }, h('div', { class: 'cm-ml-vez-tit' }, h('small', { text: 'Ninguém no combate' })), h('div', { class: 'cm-row' }, btn('+ Aliado', () => { if (fechaAntes) fechaAntes(); abrirAddCombate('aliado'); }, 'cm-mini'), btn('+ Inimigo', () => { if (fechaAntes) fechaAntes(); abrirAddCombate('inimigo'); }, 'cm-mini cm-pri')));
+    const v = o.lista[o.vez];
+    return h('div', { class: 'cm-ml-vez' },
+      h('div', { class: 'cm-ml-vez-tit' }, h('small', { text: `Rodada ${o.rodada || 1} · ${o.vez + 1} de ${o.lista.length}` }), h('b', { text: v ? 'Vez de ' + tituloFicha(v.tipo, v.id) : '' })),
+      h('div', { class: 'cm-row' }, btn('‹', () => passarVez(-1), 'cm-mini'), btn('Próxima vez ›', () => passarVez(1), 'cm-mini cm-pri'), btn('Ordem', () => { if (fechaAntes) fechaAntes(); abrirOrdem(); }, 'cm-mini')),
+      h('div', { class: 'cm-row' }, btn('+ Aliado', () => { if (fechaAntes) fechaAntes(); abrirAddCombate('aliado'); }, 'cm-mini'), btn('+ Inimigo', () => { if (fechaAntes) fechaAntes(); abrirAddCombate('inimigo'); }, 'cm-mini')));
+  }
+  function blocoContestados(fechaAntes) {
+    const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado');
+    if (!cont.length) return null;
+    return h('div', { class: 'cm-ml-cont' }, h('div', { class: 'cm-faixa', text: 'Contestaram' }),
+      cont.map((a) => h('button', { type: 'button', class: 'cm-ml-item', onclick: () => { if (fechaAntes) fechaAntes(); decidir(a); } },
+        h('span', { class: 'cm-ml-tag cm-ml-player', text: '!' }), h('span', { class: 'cm-ml-nome', text: `${nome(a.alvo)} × ${a.de}` }), h('span', { class: 'cm-ml-pv', text: a.dano }))));
+  }
+  function pintarRemota() {
+    barraR.hidden = !R.id || S.ladoFechado;
+    ajustarLado(); estadoVez();
+    if (!R.id) { barraR.replaceChildren(); return; }
+    const lados = porLado();
+    const inimigo = R.tipo !== 'player';
+    rc(barraR,
+      h('div', { class: 'cm-ml-topo' },
+        h('div', { class: 'cm-ml-tit' }, h('small', { text: TIPOS_FICHA[R.tipo] + (morta(R.tipo, R.id) ? ' · morta' : '') }), h('b', null, morta(R.tipo, R.id) ? caveira('cm-caveira cm-ml-cav') : null, tituloFicha(R.tipo, R.id))),
+        h('button', { type: 'button', class: 'cm-ml-recolher', title: 'Recolher o painel', 'aria-label': 'Recolher o painel', onclick: () => { S.ladoFechado = true; pintarRemota(); } }, icone('proximo'))),
+      h('div', { class: 'cm-ml-corpo' },
+        h('div', { class: 'cm-ml-acoes' },
+          SISTEMA.recursos.ataque ? btn(inimigo ? 'Atacar' : 'Aplicar dano', () => abrirAtaque(inimigo ? null : R.id), 'cm-mini cm-pri') : null,
+          btn('Alertar players', abrirAlerta, 'cm-mini'),
+          btn('Combate', () => { sairRemota(true); S.ferrVer = 'combate'; abrir('ferramentas'); }, 'cm-mini'),
+          btn('Fichas', () => { sairRemota(true); S.ferrVer = 'fichas'; abrir('ferramentas'); }, 'cm-mini')),
+        h('div', { class: 'cm-sub cm-ml-dica', text: R.tipo === 'player' ? 'O que você muda vai direto pra ficha do player.' : 'Só você vê esta ficha.' }),
+        h('button', { type: 'button', class: 'cm-switch cm-ml-ajuda' + (ajudaOn() ? ' on' : ''), role: 'switch', 'aria-checked': String(ajudaOn()),
+          title: R.tipo === 'player' ? 'Ao abrir um campo, a ficha escurece e só ele fica aceso — na sua tela e na do player' : 'Ao abrir um campo, a ficha escurece e só ele fica aceso',
+          onclick: () => { try { localStorage.setItem('cpr-ajuda', ajudaOn() ? '0' : '1'); } catch { /* ok */ } if (!ajudaOn()) focoLimpar(); pintarRemota(); } },
+          h('span', { text: R.tipo === 'player' ? 'Modo ajuda (destaca o campo pro player)' : 'Modo ajuda (destaca o campo)' }), h('i', { 'aria-hidden': 'true' })),
+        blocoVez(), blocoContestados(),
+        h('div', { class: 'cm-faixa cm-faixa-aliado', text: `Aliados (${lados.aliados.length})` }),
+        h('div', { class: 'cm-ml-lista' }, lados.aliados.length ? lados.aliados.map((x) => itemFicha(x)) : h('div', { class: 'cm-vazio', text: 'Ninguém ainda.' })),
+        h('div', { class: 'cm-faixa cm-faixa-inimigo', text: `Inimigos (${lados.inimigos.length})` }),
+        h('div', { class: 'cm-ml-lista' }, lados.inimigos.length ? lados.inimigos.map((x) => itemFicha(x)) : h('div', { class: 'cm-vazio', text: 'Nenhum ainda.' })),
+        h('div', { class: 'cm-row' }, btn('+ NPC', () => novaFicha('npc'), 'cm-mini'), btn('+ Monstro', () => novaFicha('monstro'), 'cm-mini'))));
+  }
+  // ----- MODO AJUDA: abrir um campo escurece a ficha e só ele fica aceso -----
+  // No mestre vale pra qualquer ficha aberta. Se for a ficha de um player, a tela dele mostra o mesmo destaque
+  // (o mestre "aponta" o campo pro player), com o nome do campo embaixo.
+  const ajudaOn = () => { try { return localStorage.getItem('cpr-ajuda') !== '0'; } catch { return true; } };
+  const AJUDA_VALE = 120000;
+  let focoAtual = null, ajudaEnviada = null, tAjuda = 0;
+  const legenda = h('div', { class: 'cm-foco-leg', hidden: true, role: 'status', 'aria-live': 'polite' });
+  function focoLimpar() {
+    if (focoAtual) {
+      cancelAnimationFrame(focoAtual.raf);
+      focoAtual.els.forEach((e) => e.classList.remove('cm-foco-alvo'));
+      if (focoAtual.marca) focoAtual.marca.remove();
+      if (focoAtual.layer) focoAtual.layer.classList.remove('cm-foco-on');
+      focoAtual.moldura.remove();
+    }
+    focoAtual = null; legenda.hidden = true;
+  }
+  const caixa = (e) => ({ el: e, x: parseFloat(e.style.left) || 0, y: parseFloat(e.style.top) || 0, w: parseFloat(e.style.width) || 0, h: parseFloat(e.style.height) || 0 });
+  // posição dos rótulos do desenho (fixos): mede uma vez por folha, quando ela está visível
+  let textosCache = new WeakMap();
+  try { document.fonts.addEventListener('loadingdone', () => { textosCache = new WeakMap(); }); } catch { /* ok */ }
+  function textosDa(sheet) {
+    if (!sheet) return null;
+    if (textosCache.has(sheet)) return textosCache.get(sheet);
+    const l = [...sheet.querySelectorAll('.pdfart text')].map((t) => { try { const b = t.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; } catch { return null; } }).filter((b) => b && b.w > 0);
+    if (!l.length) return null; // folha escondida: mede de novo depois
+    textosCache.set(sheet, l); return l;
+  }
+  // a área acesa: a linha inteira (perícia com NVL, ATR e BASE; linha de arma ou armadura) e o rótulo do campo
+  function areaDoCampo(fx) {
+    const layer = fx.closest('.pdflayer'), alvo = caixa(fx);
+    const todos = [...layer.querySelectorAll(':scope > .fx, :scope > .calc')].map(caixa).filter((c) => c.w > 0);
+    const naLinha = todos.filter((c) => Math.abs(c.y - alvo.y) < 4 && Math.abs(c.h - alvo.h) < 8).sort((a, b) => a.x - b.x);
+    // junta os vizinhos colados (até a próxima coluna, que fica longe)
+    let ini = naLinha.indexOf(naLinha.find((c) => c.el === fx)), fim = ini;
+    while (ini > 0 && naLinha[ini].x - (naLinha[ini - 1].x + naLinha[ini - 1].w) < 24) ini--;
+    while (fim < naLinha.length - 1 && naLinha[fim + 1].x - (naLinha[fim].x + naLinha[fim].w) < 24) fim++;
+    let linha = naLinha.slice(ini, fim + 1);
+    let x0 = Math.min(...linha.map((c) => c.x)), x1 = Math.max(...linha.map((c) => c.x + c.w));
+    let y0 = alvo.y, y1 = alvo.y + alvo.h;
+    const antes = ini > 0 ? naLinha[ini - 1].x + naLinha[ini - 1].w : 0;
+    // textos do desenho (rótulos): à esquerda na mesma linha (nome da perícia) ou logo acima (NOME, PAPEL...)
+    const sheet = fx.closest('.sheet');
+    const textos = textosDa(sheet) || [];
+    const fora = todos.filter((c) => !linha.includes(c));
+    const bloqueado = (t) => fora.some((c) => c.x + c.w > t.x + t.w - 2 && c.x + c.w <= x0 + 2 && c.y < y1 && c.y + c.h > y0); // outra caixa no meio (ex.: Vícios)
+    const cabecalho = (t) => fora.some((c) => c.x <= t.x + 1 && c.x + c.w >= t.x + t.w - 1 && c.y >= t.y + t.h - 6 && c.y - (t.y + t.h) < 20); // título de coluna de outra tabela (PB, PENALIDADE…)
+    // texto dentro da faixa de uma coluna de outra tabela, logo acima ou abaixo dela (PB, PENALIDADE, "Penalidade aplicada…")
+    const emColuna = (t) => fora.some((c) => c.x <= t.x + 2 && c.x + c.w >= t.x + Math.min(t.w, 20) && Math.abs((c.y + c.h / 2) - (t.y + t.h / 2)) < 60 && !(c.y + c.h / 2 > y0 && c.y + c.h / 2 < y1));
+    const rodape = (t) => fora.some((c) => c.x <= t.x + 1 && c.x + c.w > t.x && c.y + c.h <= t.y + 6 && t.y - (c.y + c.h) < 20); // texto embaixo de outra tabela (Penalidade aplicada…)
+    const esq = textos.filter((t) => t.y + t.h > y0 + 2 && t.y < y1 - 2 && t.x + t.w <= x0 + 2 && t.x >= antes - 2 && x0 - t.x <= 320 && !bloqueado(t) && !cabecalho(t) && !rodape(t) && !emColuna(t));
+    const acima = (t) => t.y + t.h <= y0 + 2 && y0 - t.y < 260;
+    const maeDe = () => textos.filter((t) => acima(t) && t.x >= antes - 2 && t.x < x0 - 12 && t.x >= x0 - 50 && !bloqueado(t) && !emColuna(t)); // perícia mãe: só um recuo à esquerda
+    // tabela (armadura, armas): fica só a tabela do campo, com o título e o cabeçalho de cada coluna
+    let tabela = false;
+    if (!esq.length && linha.length >= 2 && !maeDe().length) {
+      const cab = textos.filter((t) => acima(t) && t.x >= x0 - 12 && t.x < x1);
+      const cabDe = (c) => cab.filter((t) => t.x < c.x + c.w && t.x + t.w > c.x).sort((a, b) => b.y - a.y)[0];
+      const hAlvo = cabDe(alvo);
+      // só vale se entre o cabeçalho e o campo só tiver linhas da mesma coluna
+      const limpo = hAlvo && todos.filter((c) => c.x < alvo.x + alvo.w && c.x + c.w > alvo.x && c.y > hAlvo.y && c.y < alvo.y)
+        .every((c) => Math.abs(c.x - alvo.x) < 3 && Math.abs(c.w - alvo.w) < 3);
+      if (limpo) {
+        const grupo = linha.filter((c) => { const hc = cabDe(c); return hc && Math.abs(hc.y - hAlvo.y) < 6; });
+        if (grupo.length) linha = grupo;
+        x0 = Math.min(...linha.map((c) => c.x)); x1 = Math.max(...linha.map((c) => c.x + c.w)); y0 = hAlvo.y;
+        const titulo = cab.filter((t) => t.y < hAlvo.y - 4 && hAlvo.y - t.y < 42 && t.x >= x0 - 4 && t.x + t.w <= x1 + 4);
+        if (titulo.length) y0 = Math.min(y0, ...titulo.map((t) => t.y));
+        tabela = true;
+      }
+    }
+    if (tabela) { /* pronto */ }
+    else if (esq.length) x0 = Math.min(x0, ...esq.map((t) => t.x));
+    else {
+      const cima = textos.filter((t) => t.y < y0 - 2 && t.y + t.h <= y0 + 12 && t.y + t.h >= y0 - 26 && t.x < x1 && t.x + t.w > x0 - 2);
+      if (cima.length) { y0 = Math.min(y0, ...cima.map((t) => t.y)); x0 = Math.min(x0, ...cima.map((t) => t.x)); }
+      const dentro = textos.filter((t) => t.y >= y0 - 2 && t.y + t.h <= y1 + 2 && t.x >= x0 - 4 && t.x < x1); // rótulo dentro da caixa (INT, REF…)
+      if (dentro.length) y0 = Math.min(y0, ...dentro.map((t) => t.y));
+    }
+    // linha sem nada escrito (sublinha de Idioma, Especialista Local, Artes Marciais…): sobe até a perícia mãe
+    const toca = (t) => t.x < x1 && t.x + t.w > x0 && t.y < y1 && t.y + t.h > y0;
+    if (!tabela && !textos.some(toca)) {
+      const mae = maeDe();
+      const cab = textos.filter((t) => acima(t) && t.x >= x0 - 12 && t.x < x1);
+      const m = (mae.length ? mae : cab).sort((a, b) => b.y - a.y)[0];
+      if (m) { y0 = m.y; x0 = Math.min(x0, m.x); }
+    }
+    // tudo que ficou dentro da área acesa não escurece
+    const els = todos.filter((c) => c.x >= x0 - 8 && c.x + c.w <= x1 + 8 && c.y >= y0 - 8 && c.y + c.h <= y1 + 8).map((c) => c.el);
+    linha.forEach((c) => { if (!els.includes(c.el)) els.push(c.el); });
+    return { layer, els, parcial: !textosDa(sheet), x0: x0 - 6, y0: y0 - 5, x1: x1 + 6, y1: y1 + 5 };
+  }
+  // ----- o holofote: uma camada fixa na tela que segue o campo a cada quadro -----
+  // ao aparecer, o escuro fecha devagar das bordas da tela até o campo (com zoom ou no celular, o player acha onde ir)
+  // o campo numa folha de ficha de qualquer sistema; a caixa dele é quem tem data-label (CPR: .fx; Sistema livre: .sl-campo)
+  const FOCO_SEL = (c) => `.sheet.sk-ficha [data-f="${CSS.escape(c)}"]`;
+  const naFicha = (t) => t instanceof HTMLElement && !!t.dataset.f && !!t.closest('.sheet.sk-ficha');
+  const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  function recorte(f) { // área onde o escuro aparece: a ficha (não cobre barra nem painéis)
+    const vw = innerWidth, vh = innerHeight;
+    let r = { x: 0, y: 0, r: vw, b: vh };
+    const st = f.stage && f.stage.getBoundingClientRect();
+    if (st && st.width) r = { x: Math.max(0, st.left), y: Math.max(0, st.top), r: Math.min(vw, st.right), b: Math.min(vh, st.bottom) };
+    const tb = document.querySelector('.toolbar'); const tr = tb && tb.getBoundingClientRect();
+    if (tr && tr.height && tr.top < 4 && tr.width > innerWidth * 0.6 && tr.bottom < innerHeight * 0.4 && getComputedStyle(tb).position !== 'static') r.y = Math.max(r.y, tr.bottom); // só barra de cima
+    return r;
+  }
+  function alvoNaTela(f) {
+    const b = f.alvoEl.getBoundingClientRect();
+    if (!b.width && !b.height) return null;
+    const p = f.marca ? 0 : 6;
+    return { x: b.left - p, y: b.top - p, w: b.width + 2 * p, h: b.height + 2 * p };
+  }
+  function quadroFoco() {
+    const f = focoAtual; if (!f) return;
+    if (f.parcial && textosDa(f.fx.closest('.sheet'))) { // a folha apareceu: refaz a área com os rótulos
+      f.parcial = false;
+      const a = areaDoCampo(f.fx);
+      f.els.forEach((e) => e.classList.remove('cm-foco-alvo')); f.els = a.els; f.els.forEach((e) => e.classList.add('cm-foco-alvo'));
+      f.marca.style.cssText = `left:${a.x0}px;top:${a.y0}px;width:${a.x1 - a.x0}px;height:${a.y1 - a.y0}px`;
+    }
+    const c = recorte(f), alvo = alvoNaTela(f);
+    const m = f.moldura.style;
+    m.left = c.x + 'px'; m.top = c.y + 'px'; m.width = Math.max(0, c.r - c.x) + 'px'; m.height = Math.max(0, c.b - c.y) + 'px';
+    if (!alvo) { f.luz.hidden = true; f.raf = requestAnimationFrame(quadroFoco); return; }
+    f.luz.hidden = false;
+    let q = alvo;
+    const t = Math.min(1, (performance.now() - f.t0) / f.dur);
+    if (t < 1) {
+      // de: a tela inteira (um pouco pra fora, pra borda escura entrar de fora) ou o lugar do destaque anterior
+      const de = f.de || { x: c.x - 40, y: c.y - 40, w: c.r - c.x + 80, h: c.b - c.y + 80 };
+      const k = suave(t);
+      q = { x: de.x + (alvo.x - de.x) * k, y: de.y + (alvo.y - de.y) * k, w: de.w + (alvo.w - de.w) * k, h: de.h + (alvo.h - de.h) * k };
+    }
+    f.ultimo = q;
+    if (t >= 1 && f.depois) { const d = f.depois; f.depois = null; d(); }
+    const l = f.luz.style;
+    l.left = (q.x - c.x) + 'px'; l.top = (q.y - c.y) + 'px'; l.width = q.w + 'px'; l.height = q.h + 'px';
+    f.raf = requestAnimationFrame(quadroFoco);
+  }
+  function focoEm(campo, texto, lento) {
+    const inp = document.querySelector(FOCO_SEL(campo));
+    const fx = inp && inp.closest('[data-label]');
+    if (!fx) { focoLimpar(); return null; }
+    if (focoAtual && focoAtual.campo === campo && focoAtual.inp === inp) { if (texto) { legenda.textContent = texto; legenda.hidden = false; } return fx; }
+    const anterior = focoAtual && focoAtual.ultimo;
+    focoLimpar();
+    // no desenho do PDF a área é a linha inteira com o rótulo (modo-ajuda.js); na ficha em HTML, a própria caixa
+    let a = { layer: null, els: [fx], parcial: false }, marca = null;
+    if (fx.closest('.pdflayer')) {
+      a = areaDoCampo(fx);
+      marca = h('div', { class: 'cm-foco-marca', 'aria-hidden': 'true' });
+      marca.style.cssText = `left:${a.x0}px;top:${a.y0}px;width:${a.x1 - a.x0}px;height:${a.y1 - a.y0}px`;
+      a.layer.append(marca); a.layer.classList.add('cm-foco-on');
+    }
+    const layer = a.layer, els = a.els, alvoEl = marca || fx;
+    els.forEach((e) => e.classList.add('cm-foco-alvo'));
+    const luz = h('div', { class: 'cm-foco-luz', 'aria-hidden': 'true' });
+    const moldura = h('div', { class: 'cm-foco-moldura', 'aria-hidden': 'true' }, luz);
+    document.body.append(moldura);
+    focoAtual = { campo, inp, fx, alvoEl, marca, layer, els, luz, moldura, stage: inp.closest('.stage'), parcial: a.parcial,
+      t0: performance.now(), dur: anterior ? (lento ? 700 : 260) : (lento ? 1700 : 420), de: anterior, raf: 0, ultimo: null };
+    quadroFoco();
+    if (texto) { legenda.textContent = texto; legenda.hidden = false; }
+    return fx;
+  }
+  // mestre: entrou num campo
+  document.addEventListener('focusin', (e) => {
+    const t = e.target; if (!naFicha(t)) return;
+    if (!S.mestre || !R.id || !ajudaOn()) return;
+    clearTimeout(tAjuda);
+    const fx = focoEm(t.dataset.f, null);
+    if (R.tipo === 'player' && S.sess) {
+      const rot = (fx && fx.dataset && fx.dataset.label) || t.dataset.f;
+      if (!ajudaEnviada || ajudaEnviada.campo !== t.dataset.f || ajudaEnviada.uid !== R.id) {
+        ajudaEnviada = { uid: R.id, campo: t.dataset.f, rotulo: rot, ts: agora() };
+        sessRef(S.sess.gm, S.sess.id).update({ ajuda: ajudaEnviada }).catch(() => {});
+      }
+    }
+  });
+  document.addEventListener('focusout', (e) => {
+    const t = e.target; if (!naFicha(t) || !S.mestre) return;
+    clearTimeout(tAjuda);
+    tAjuda = setTimeout(() => {
+      const a = document.activeElement;
+      if (naFicha(a)) return; // foi pra outro campo: o focusin cuida
+      focoLimpar();
+      if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
+    }, 250);
+  });
+  // player: o mestre está apontando um campo da ficha dele
+  let ajudaVista = null;
+  function pintarAjuda() {
+    if (S.mestre) return;
+    const a = S.sess && S.sess.ajuda;
+    const vale = a && a.uid === S.me && a.campo && agora() - (a.ts || 0) < AJUDA_VALE;
+    const chave = vale ? a.campo + '|' + a.ts : null;
+    if (chave === ajudaVista) return;
+    ajudaVista = chave;
+    if (!vale) { focoLimpar(); return; }
+    const inp = document.querySelector(FOCO_SEL(a.campo));
+    const sheet = inp && inp.closest('.sheet');
+    const idx = sheet ? [...document.querySelectorAll('.sheet')].indexOf(sheet) : -1;
+    if (idx >= 0 && !sheet.classList.contains('active') && typeof showPage === 'function' && !S.aberto) showPage(idx);
+    // no celular: página inteira primeiro (pro player ver onde fica), o escuro fecha, depois amplia no campo
+    const cel = !S.aberto && inp && inp.closest('.pdflayer') && window.__cprAjudaCel && window.__cprAjudaCel(inp, 'inteira');
+    const fx = focoEm(a.campo, `O mestre está te mostrando: ${a.rotulo || a.campo}`, true);
+    if (!fx || S.aberto) return;
+    if (cel) { const alvo = focoAtual.alvoEl; focoAtual.depois = () => setTimeout(() => window.__cprAjudaCel(alvo), 250); }
+    else (focoAtual.alvoEl || fx).scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  }
+  window.__cmArea = (c) => { const i = document.querySelector(FOCO_SEL(c)); const a = areaDoCampo(i.closest('.fx')); return [a.x0, a.y0, a.x1, a.y1, a.els.length]; };
+  window.__cmAjuda = () => ({ foco: focoAtual && focoAtual.campo, legenda: legenda.hidden ? null : legenda.textContent });
+
+  // brilho na ficha aberta quando é a vez dela
+  function estadoVez() { document.body.classList.toggle('cm-vez-ficha', !!R.id && naVez(R.tipo, R.id)); }
+
+  // ----- menu que desce da aba Ferramentas -----
+  const ferrPainel = h('div', { class: 'cm-ferr-painel', hidden: true, role: 'dialog', 'aria-label': 'Ferramentas do mestre', onclick: (e) => e.stopPropagation() });
+  function alternarFerr(abre) {
+    const vai = abre === undefined ? ferrPainel.hidden : abre;
+    ferrPainel.hidden = !vai;
+    const t = tabs.querySelector('[data-sec="ferramentas"]'); if (t) t.setAttribute('aria-expanded', String(vai));
+    if (vai) { alternarSino(false); pintarFerr(); }
+  }
+  // o menu que desce tem só duas saídas: o menu de fichas e o menu de combate
+  function irFerr(ver) { alternarFerr(false); S.ferrVer = ver; if (S.aberto && S.sec === 'ferramentas') montar(); else abrir('ferramentas'); }
+  function pintarFerr() {
+    if (ferrPainel.hidden) return;
+    const t = tabs.querySelector('[data-sec="ferramentas"]');
+    if (t) ferrPainel.style.left = Math.max(8, Math.min(t.offsetLeft - tabs.scrollLeft + 14, window.innerWidth - 300)) + 'px';
+    const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado').length;
+    const o = ordem(), v = o && o.lista[o.vez];
+    const op = (ver, tit, sub, extra) => h('button', { type: 'button', class: 'cm-fm-op' + (S.ferrVer === ver && S.sec === 'ferramentas' ? ' on' : ''), onclick: () => irFerr(ver) },
+      h('span', { class: 'cm-fm-op-txt' }, h('b', { text: tit }), h('small', { text: sub })), extra || null, h('span', { class: 'cm-fm-op-ir' }, icone('proximo')));
+    rc(ferrPainel,
+      op('fichas', 'Fichas', `${membrosSala().length} players · ${(S.d.fichasM || []).filter((f) => f.tipo === 'npc').length} NPCs · ${(S.d.fichasM || []).filter((f) => f.tipo === 'monstro').length} monstros`),
+      op('combate', 'Combate', v ? `Rodada ${o.rodada || 1} · vez de ${tituloFicha(v.tipo, v.id)}` : 'Ordem de jogada, ataques e alertas', cont ? h('b', { class: 'cm-n', text: cont }) : null));
+  }
+  document.addEventListener('click', () => { if (!ferrPainel.hidden) alternarFerr(false); });
+  aoEsc(55, () => { if (ferrPainel.hidden) return false; alternarFerr(false); return true; });
+
+  // ----- ataque: o mestre manda, o player aceita ou contesta -----
+  // 1º passo: mirar no player (um toque) — ou marcar vários; 2º passo: o dano
+  const MIRA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg>';
+  function atacantePadrao() { return R.id && R.tipo !== 'player' ? `${R.tipo}:${R.id}` : ''; }
+  function abrirAtaque(alvoFixo) {
+    if (alvoFixo) { abrirDano([alvoFixo]); return; }
+    const players = membrosSala();
+    if (!players.length) { toast('Ataque', 'Nenhum player na mesa ainda. O ataque só chega em quem entrou na sessão.'); return; }
+    const o = ordem();
+    const noComb = (u) => !!o && o.lista.some((x) => x.tipo === 'player' && x.id === u);
+    players.sort((a, b) => noComb(b) - noComb(a) || morta('player', a) - morta('player', b));
+    const quem = atacantePadrao();
+    const titulo = quem ? tituloFicha(...quem.split(':')) : 'Ataque';
+    let varios = false; const marc = new Set();
+    const area = h('div', { class: 'cm-mira' });
+    const pinta = () => rc(area, players.map((u) => {
+      const f = fichaDe(u), d = (f && f.dados) || {};
+      const alvo = h('button', { type: 'button', class: 'cm-mira-alvo' + (marc.has(u) ? ' on' : '') + (morta('player', u) ? ' cm-mira-morto' : '') + (naVez('player', u) ? ' cm-vez' : ''),
+        onclick: () => { if (!varios) { m.fechar(); abrirDano([u]); } else { if (marc.has(u)) marc.delete(u); else marc.add(u); pinta(); conta(); } } },
+        h('span', { class: 'cm-mira-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(d.NOME || nome(u))),
+        h('span', { class: 'cm-mira-txt' }, h('b', { text: tituloFicha('player', u) }),
+          h('small', { text: [d[PV] ? `PV ${d[PV]}` : 'PV —', morta('player', u) ? 'morta' : null, noComb(u) ? 'no combate' : null, f ? null : 'ficha ainda não chegou'].filter(Boolean).join(' · ') })));
+      const ic = h('span', { class: 'cm-mira-ic' }); ic.innerHTML = MIRA; alvo.append(ic);
+      return alvo;
+    }));
+    const btCont = btn('Continuar', () => { if (!marc.size) { toast('Ataque', 'Toque nos players que vão ser atacados.'); return; } m.fechar(); abrirDano([...marc]); }, 'cm-mini cm-pri');
+    const conta = () => { btCont.textContent = marc.size ? `Continuar (${marc.size})` : 'Continuar'; };
+    const btVarios = btn('Atacar vários', () => { varios = !varios; btVarios.textContent = varios ? 'Atacar um só' : 'Atacar vários'; btCont.hidden = !varios; dica.textContent = varios ? 'Toque nos players que vão ser atacados e depois em Continuar.' : 'Toque no player que vai ser atacado.'; marc.clear(); pinta(); conta(); }, 'cm-mini');
+    btCont.hidden = true;
+    const dica = h('div', { class: 'cm-sub', text: 'Toque no player que vai ser atacado.' });
+    const m = modal(quem ? `${titulo}: escolha o alvo` : 'Escolha o alvo', [dica, area], [btVarios, h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btCont], 'cm-modal-mira');
+    pinta();
+  }
+  function abrirDano(alvos) {
+    const { inimigos } = todasFichas();
+    const padrao = atacantePadrao();
+    const quem = h('select', { class: 'cm-in' }, h('option', { value: '', text: 'Mestre (sem ficha)' }),
+      inimigos.map((x) => h('option', { value: `${x.tipo}:${x.id}`, selected: `${x.tipo}:${x.id}` === padrao, text: `${TIPOS_FICHA[x.tipo]} · ${tituloFicha(x.tipo, x.id)}` })));
+    const dano = h('input', { class: 'cm-in cm-dano-in', type: 'number', min: '0', max: '999', inputmode: 'numeric', placeholder: '0' });
+    const txt = h('textarea', { class: 'cm-ta', maxlength: 500, placeholder: 'O que o atacante faz e o que ele acha desse player. Ex.: “Esse chrome barato não vai te salvar” e dispara uma rajada.' });
+    const alvoTxt = alvos.map((u) => { const d = (fichaDe(u) || {}).dados || {}; return `${tituloFicha('player', u)}${d[PV] ? ` (PV ${d[PV]})` : ''}`; }).join(', ');
+    const enviar = async () => {
+      const n = parseInt(dano.value, 10);
+      if (!(n >= 0)) { dano.focus(); return; }
+      const [t, i] = quem.value ? quem.value.split(':') : [null, null];
+      const de = t ? tituloFicha(t, i) : 'Mestre';
+      const ok = await salvar(async () => { for (const u of alvos) await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', texto: txt.value.trim(), dano: n, estado: 'pendente', ts: agora() }); });
+      if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou contestar.` : `Ataque enviado pra ${alvos.length} players.`); }
+    };
+    dano.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
+    const conta = h('div', { class: 'cm-formula' });
+    const pintaConta = () => {
+      const n = Math.max(0, parseInt(dano.value, 10) || 0);
+      rc(conta, alvos.map((u) => { const pv = parseInt(((fichaDe(u) || {}).dados || {})[PV], 10); const nome2 = tituloFicha('player', u).replace(/ \(.*\)$/, '');
+        return h('div', null, isNaN(pv) ? `${nome2}: PV em branco` : [`${nome2}: PV ${pv} − ${n} = `, h('b', { text: String(Math.max(0, pv - n)) }), pv - n <= 0 ? ' ☠' : null]); }));
+    };
+    dano.addEventListener('input', pintaConta); pintaConta();
+    const m = modal('Dano', [
+      h('div', { class: 'cm-dano-alvo' }, (() => { const ic = h('span', { class: 'cm-mira-ic' }); ic.innerHTML = MIRA; return ic; })(), h('span', null, h('small', { text: 'Alvo' }), h('b', { text: alvoTxt }))),
+      h('label', { class: 'cm-lbl' }, 'Quanto de dano', dano),
+      conta,
+      h('label', { class: 'cm-lbl' }, 'Quem ataca', quem),
+      h('label', { class: 'cm-lbl' }, 'O que acontece', txt),
+      h('div', { class: 'cm-sub', text: 'O player vê o ataque na tela e escolhe aceitar o dano ou contestar. Se contestar, você decide se ele conseguiu.' })],
+    [btn('Voltar', () => { m.fechar(); abrirAtaque(); }, 'cm-mini'), h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btn('Atacar', enviar, 'cm-mini cm-pri')]);
+    setTimeout(() => dano.focus(), 50);
+  }
+  const decidindo = new Set();
+  function checarContestados() {
+    if (!S.mestre) return;
+    for (const a of (S.d.ataques || [])) if (a.estado === 'contestado' && !decidindo.has(a.id)) { decidindo.add(a.id); decidir(a); }
+  }
+  function decidir(a) {
+    decidindo.add(a.id);
+    const d = (fichaDe(a.alvo) || {}).dados || {};
+    const dano = h('input', { class: 'cm-in', type: 'number', min: '0', inputmode: 'numeric', value: String(a.dano) });
+    const m = modal(`${nome(a.alvo)} contestou`, [
+      h('div', { class: 'cm-txt', text: `${a.de} atacou ${tituloFicha('player', a.alvo)} com ${a.dano} de dano.` }),
+      a.texto ? h('div', { class: 'cm-alerta-txt cm-mini-txt', text: a.texto }) : null,
+      h('div', { class: 'cm-txt' }, h('b', { text: 'Ele conseguiu se defender?' })),
+      h('label', { class: 'cm-lbl' }, 'Dano que ele leva se não conseguiu', dano),
+      h('div', { class: 'cm-sub', text: d[PV] ? `PV atual na ficha: ${d[PV]}` : 'Os Pontos de Vida dele estão em branco na ficha.' })],
+    [btn('Depois', () => m.fechar(), 'cm-mini'),
+      btn('Conseguiu', async () => { if (await salvar(() => dok('ataques', a.id).update({ estado: 'defendeu', danoFinal: 0, fimTs: agora() }))) m.fechar(); }, 'cm-mini'),
+      btn('Não conseguiu', async () => {
+        const n = Math.max(0, parseInt(dano.value, 10) || 0);
+        await aplicarDanoPlayer(a.alvo, n);
+        if (await salvar(() => dok('ataques', a.id).update({ estado: 'falhou', danoFinal: n, fimTs: agora() }))) m.fechar();
+      }, 'cm-mini cm-pri')], 'cm-modal-fixo');
+  }
+  async function aplicarDanoPlayer(uid, n) {
+    const f = fichaDe(uid); if (!f || !n) return;
+    const dados = { ...(f.dados || {}) }, pv = parseInt(dados[PV], 10);
+    if (isNaN(pv)) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return; }
+    dados[PV] = String(Math.max(0, pv - n));
+    if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, [PV]); R.base = assinatura(dados); }
+    await salvar(() => S.db.doc(`sessoes/${S.sess.id}/fichas/${uid}`).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
+  }
+
+  // ----- alerta pra mesa -----
+  function abrirAlerta() {
+    const txt = h('textarea', { class: 'cm-ta', maxlength: 300, placeholder: 'Ex.: Combate começou! Todo mundo na ficha.' });
+    const m = modal('Alertar players', [h('label', { class: 'cm-lbl' }, 'Mensagem', txt),
+      h('div', { class: 'cm-sub', text: 'Aparece na tela de todos os players da sessão, por cima de tudo, e leva eles pra ficha.' })],
+    [btn('Cancelar', () => m.fechar(), 'cm-mini'), btn('Alertar', async () => {
+      if (await salvar(() => col('alertas').add({ texto: txt.value.trim(), ts: agora(), autor: S.me }))) { m.fechar(); toast('Alerta', 'Alerta enviado pra mesa.'); }
+    }, 'cm-mini cm-pri')]);
+    setTimeout(() => txt.focus(), 50);
+  }
+
+  // ----- ordem de jogada (só o mestre vê; a ficha da vez brilha) -----
+  function abrirOrdem() {
+    const o = ordem() || { lista: [], vez: 0, rodada: 1 };
+    const atual = o.lista[o.vez];
+    const lista = o.lista.filter((x) => x.tipo === 'player' || registroDe(x.tipo, x.id));
+    const area = h('div', { class: 'cm-ordem' });
+    const pinta = () => {
+      const { players, inimigos } = todasFichas();
+      const fora = [...players, ...inimigos].filter((x) => !lista.some((y) => y.tipo === x.tipo && y.id === x.id));
+      const sel = h('select', { class: 'cm-in', 'aria-label': 'Adicionar ficha na ordem' }, h('option', { value: '', text: 'Adicionar ficha…' }),
+        fora.map((x) => h('option', { value: `${x.tipo}:${x.id}`, text: `${TIPOS_FICHA[x.tipo]} · ${tituloFicha(x.tipo, x.id)}` })));
+      sel.addEventListener('change', () => { if (!sel.value) return; const [t, i] = sel.value.split(':'); lista.push({ tipo: t, id: i }); pinta(); });
+      rc(area,
+        lista.length ? h('ol', { class: 'cm-ordem-lista' }, lista.map((x, k) => h('li', null,
+          h('span', { class: 'cm-ordem-n', text: k + 1 }), h('span', { class: `cm-ml-tag cm-ml-${x.tipo}`, text: SIGLA[x.tipo] }),
+          h('span', { class: 'cm-ordem-nome', text: tituloFicha(x.tipo, x.id) }),
+          btn('↑', () => { [lista[k - 1], lista[k]] = [lista[k], lista[k - 1]]; pinta(); }, 'cm-mini', !k),
+          btn('↓', () => { [lista[k + 1], lista[k]] = [lista[k], lista[k + 1]]; pinta(); }, 'cm-mini', k === lista.length - 1),
+          btn('×', () => { lista.splice(k, 1); pinta(); }, 'cm-mini cm-perigo'))))
+          : h('div', { class: 'cm-vazio', text: 'Ninguém na ordem ainda.' }),
+        h('div', { class: 'cm-sub', text: 'Pra colocar mais fichas no combate, use “Adicionar aliado” ou “Adicionar inimigo”.' }));
+    };
+    pinta();
+    const m = modal('Ordem de jogada', [h('div', { class: 'cm-sub', text: 'Coloque na ordem em que cada um joga. Na vez de alguém, a ficha dele brilha pra você.' }), area],
+      [ordem() ? btn('Encerrar', async () => { if (await salvar(() => dok('mestreEstado', 'ordem').delete())) m.fechar(); }, 'cm-mini cm-perigo') : null,
+        btn('Cancelar', () => m.fechar(), 'cm-mini'),
+        btn('Salvar ordem', async () => {
+          if (!lista.length) { toast('Ordem', 'Coloque pelo menos uma ficha.'); return; }
+          const i = atual ? lista.findIndex((x) => x.tipo === atual.tipo && x.id === atual.id) : -1;
+          if (await salvar(() => dok('mestreEstado', 'ordem').set({ lista, vez: Math.max(0, i), rodada: o.rodada || 1, ts: agora() }))) m.fechar();
+        }, 'cm-mini cm-pri')]);
+  }
+  async function passarVez(d) {
+    const o = ordem(); if (!o) return;
+    let vez = o.vez + d, rodada = o.rodada || 1;
+    if (vez >= o.lista.length) { vez = 0; rodada++; }
+    if (vez < 0) { vez = o.lista.length - 1; rodada = Math.max(1, rodada - 1); }
+    const novo = { ...o, vez, rodada, ts: agora() };
+    S.d.ordem = novo; mudou();
+    const x = o.lista[vez];
+    if (R.id && registroDe(x.tipo, x.id)) abrirFicha(x.tipo, x.id); else if (R.id) pintarRemota();
+    await salvar(() => dok('mestreEstado', 'ordem').set(novo));
+  }
+
+  // ----- lado do player: alertas e ataques chegam em qualquer tela -----
+  function irPraFicha() {
+    if (S.aberto) fechar();
+    if (typeof openMenu === 'function') openMenu(false);
+    const i = [...document.querySelectorAll('.sheet')].findIndex((x) => x.classList.contains('active'));
+    if (i > 2 && typeof showPage === 'function') showPage(0);
+  }
+  function recebeuAlertas(sid, q) {
+    const k = `cpr-com-alerta-${sid}`;
+    let visto = 0; try { visto = +localStorage.getItem(k) || 0; } catch { /* ok */ }
+    const novos = q.docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.ts > visto && a.ts > agora() - 15 * 60000).sort((a, b) => a.ts - b.ts);
+    if (!novos.length) return;
+    const ult = novos[novos.length - 1];
+    try { localStorage.setItem(k, String(ult.ts)); } catch { /* ok */ }
+    irPraFicha();
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch { /* ok */ }
+    const m = modal('Aviso do mestre', h('div', { class: 'cm-alerta-txt', text: ult.texto || 'O mestre está chamando a mesa.' }), [btn('Ok', () => m.fechar(), 'cm-pri')], 'cm-modal-alerta cm-modal-fixo');
+  }
+  const ataqueAberto = new Set();
+  function recebeuAtaques(sid, q) {
+    const k = 'cpr-com-ataques';
+    let vistos = {}; try { vistos = JSON.parse(localStorage.getItem(k) || '{}'); } catch { /* ok */ }
+    for (const d of q.docs) {
+      const a = { id: d.id, sid, ...d.data() };
+      if (a.estado === 'pendente' && !ataqueAberto.has(a.id)) { ataqueAberto.add(a.id); mostrarAtaque(a); }
+      else if ((a.estado === 'falhou' || a.estado === 'defendeu') && vistos[a.id] !== a.estado) {
+        vistos[a.id] = a.estado;
+        if ((a.fimTs || 0) > agora() - 15 * 60000) toast('Ataque', a.estado === 'defendeu' ? `O mestre decidiu: você se defendeu de ${a.de}. Sem dano.` : `O mestre decidiu: você não se defendeu de ${a.de}. −${a.danoFinal} PV.`);
+      }
+    }
+    try { localStorage.setItem(k, JSON.stringify(vistos)); } catch { /* ok */ }
+  }
+  function mostrarAtaque(a) {
+    irPraFicha();
+    try { if (navigator.vibrate) navigator.vibrate(300); } catch { /* ok */ }
+    const ref = S.db.doc(`sessoes/${a.sid}/ataques/${a.id}`);
+    const m = modal(`${a.de} ataca você`, [
+      a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
+      h('div', { class: 'cm-at-dano' }, h('small', { text: 'Dano' }), h('b', { text: String(a.dano) })),
+      h('div', { class: 'cm-sub', text: 'Aceite o dano ou conteste. Se contestar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu.' })],
+    [btn('Contestar', async () => {
+      if (await salvar(() => ref.update({ estado: 'contestado', respTs: agora() }))) { m.fechar(); irPraFicha(); if (typeof showPage === 'function') showPage(0); toast('Ataque', 'Contestado. O mestre vai decidir se você conseguiu.'); }
+    }, 'cm-mini'),
+    btn('Aceitar o dano', async () => {
+      if (await salvar(() => ref.update({ estado: 'aceito', respTs: agora() }))) { m.fechar(); tomarDano(a.dano); }
+    }, 'cm-mini cm-pri')], 'cm-modal-ataque cm-modal-fixo');
+  }
+  function tomarDano(n) {
+    const local = window.__fichaLocal ? window.__fichaLocal() : {};
+    const pv = parseInt(local[PV], 10);
+    if (isNaN(pv)) { toast('Ataque', 'Seus Pontos de Vida estão em branco na ficha. Ajuste na mão.'); return; }
+    const novo = String(Math.max(0, pv - n));
+    window.__fichaAplicar({ ...local, [PV]: novo }, [PV]);
+    if (typeof save === 'function') save();
+    toast('Ataque', `−${n} PV (${pv} → ${novo}).`);
+  }
+
+  // ===================== FICHAS DE DEMONSTRAÇÃO =====================
+  // 3 players de exemplo, 3 NPCs e 3 monstros já preenchidos, pra ver como fica a mesa em combate.
+  const PERICIA = {
+    concentracao: 'NVL 1 ATENÇÃO', ocultar: 'NVL 2 ATENÇÃO', leitura: 'NVL 3 ATENÇÃO', percepcao: 'NVL 4 ATENÇÃO', rastrear: 'NVL 5 ATENÇÃO',
+    atletismo: 'NVL 6 CORPORAIS', contorcionismo: 'NVL 7 CORPORAIS', resistencia: 'NVL 9 CORPORAIS', tortura: 'NVL 10 CORPORAIS', furtividade: 'NVL 11 CORPORAIS',
+    dirigir: 'NVL 12 CONDUÇÃO', moto: 'NVL 15 CONDUÇÃO', burocracia: 'NVL 18 EDUCAÇÃO A', negocios: 'NVL 19 EDUCAÇÃO A', criminologia: 'NVL 21 EDUCAÇÃO A',
+    criptografia: 'NVL 22 EDUCAÇÃO A', deducao: 'NVL 23 EDUCAÇÃO A', educacao: 'NVL 24 EDUCAÇÃO A', apostar: 'NVL 25 EDUCAÇÃO A', idiomaRuas: 'NVL SUB IDIOMA DAS RUAS',
+    biblioteca: 'NVL 29 EDUCAÇÃO B', suaCasa: 'NVL SUB SUA CASA', estrategia: 'NVL 35 EDUCAÇÃO B', sobrevivencia: 'NVL 36 EDUCAÇÃO B',
+    briga: 'NVL 37 LUTA', evasao: 'NVL 38 LUTA', artesMarciais: 'NVL 39 LUTA', armasBrancas: 'NVL 40 LUTA',
+    automatica: 'NVL 45 ARMAS A', armasCurtas: 'NVL 46 ARMAS A', armasPesadas: 'NVL 47 ARMAS B', fuzil: 'NVL 48 ARMAS B',
+    suborno: 'NVL 49 SOCIAIS', percepcaoHumana: 'NVL 51 SOCIAIS', interrogatorio: 'NVL 52 SOCIAIS', persuasao: 'NVL 53 SOCIAIS', malandragem: 'NVL 55 SOCIAIS', negociacao: 'NVL 56 SOCIAIS',
+    tecBasica: 'NVL 59 TÉCNICAS', cibertec: 'NVL 60 TÉCNICAS', demolicoes: 'NVL 61 TÉCNICAS', eletronica: 'NVL 62 TÉCNICAS', primeirosSocorros: 'NVL 63 TÉCNICAS',
+    falsificacao: 'NVL 64 TÉCNICAS', tecTerrestre: 'NVL 65 TÉCNICAS', medicamentos: 'NVL 67 TÉCNICAS', arrombamento: 'NVL 69 TÉCNICAS', furto: 'NVL 70 TÉCNICAS', tecArmas: 'NVL 72 TÉCNICAS',
+  };
+  // monta os dados de uma ficha: atributos, vida calculada como no livro (10 + 5 × metade de TCO+FVO, arredondada pra cima), perícias, armas, armadura e cyberware
+  function fichaDemo(b) {
+    const [INT, REF, DES, TEC, COOL, FVO, SOR, MOV, TCO, EMP] = b.atr;
+    const pv = 10 + 5 * Math.ceil((TCO + FVO) / 2);
+    const hum = b.humanidade != null ? b.humanidade : EMP * 10;
+    const d = { NOME: b.nome, PAPEL: b.papel, 'HABILIDADE DO PAPEL': b.habilidade || '', NIVEL: String(b.nivel || ''), NOTAS: b.notas || '',
+      INT, REF, DES, TEC, COOL, FVO, SOR, 'SOR TOTAL': SOR, MOV, TCO, EMP, 'EMP TOTAL': Math.floor(hum / 10),
+      [PV]: b.pv != null ? b.pv : pv, 'PONTOS DE VIDA 1': pv, 'GRAVEMENTE FERIDO': Math.ceil(pv / 2), 'RESISTÊNCIA A MORTE': TCO,
+      HUMANIDADE: hum, 'HUMANIDADE TOTAL': EMP * 10 };
+    for (const [k, v] of Object.entries(b.pericias || {})) d[PERICIA[k]] = v;
+    (b.armas || []).forEach(([arma, dano, mun, cdt, notas], i) => Object.assign(d, { [`ARMA ${i + 1}`]: arma, [`DANO ${i + 1}`]: dano, [`MUNIÇÃO ${i + 1}`]: mun, [`CDT ${i + 1}`]: cdt, [`NOTAS ${i + 1}`]: notas || '' }));
+    (b.armadura || []).forEach(([parte, pb, pen], i) => Object.assign(d, { [`ARMADURA ${i + 1}`]: parte, [`PB ${i + 1}`]: pb, [`PENALIDADE ${i + 1}`]: pen || '' }));
+    (b.equip || []).forEach((e, i) => { d[`EQUIPAMENTO ${i + 1}`] = e; });
+    for (const [lugar, itens] of Object.entries(b.cyber || {})) {
+      const caixa = `CAIXA DE SELEÇÃO ${lugar}`;
+      itens.forEach(([nomeC, dados], i) => { d[`${lugar} ${i + 1}`] = nomeC; d[`DADOS ${lugar} ${i + 1}`] = dados; });
+      if (/^(CIBERÁUDIO|CIBERÓPTICO|CIBERBRAÇO|CIBERPERNA|EQUIPAMENTO NEURAL)/.test(lugar)) d[caixa] = true;
+    }
+    Object.assign(d, b.extra || {});
+    for (const k of Object.keys(d)) if (typeof d[k] === 'number') d[k] = String(d[k]);
+    return d;
+  }
+  const DEMOS = [
+    // ----- players de exemplo -----
+    ['demo', 'aliado', { nome: 'Vex', papel: 'Solo', habilidade: 'Consciência de Combate', nivel: 4, atr: [5, 8, 6, 4, 6, 5, 4, 6, 7, 4],
+      notas: 'Ex-segurança corporativa. Fala pouco, atira primeiro.',
+      pericias: { concentracao: 2, percepcao: 4, atletismo: 4, resistencia: 4, furtividade: 3, idiomaRuas: 2, suaCasa: 2, briga: 4, evasao: 6, armasBrancas: 4, armasCurtas: 6, fuzil: 6, interrogatorio: 2, primeirosSocorros: 2 },
+      armas: [['Pistola pesada', '3d6', '8', '2'], ['Fuzil de assalto', '5d6', '25', '1', 'Mira teleóptica'], ['Faca de combate', '1d6', '—', '2']],
+      armadura: [['Corpo — jaqueta blindada leve', 11, '0'], ['Cabeça — capacete leve', 11, '0']],
+      equip: ['Agenda (celular)', 'Lanterna', 'Kit de munição extra'],
+      cyber: { 'CIBERÓPTICO DIREITO': [['Cibervisão', 'Base pro olho']], 'CIBERÓPTICO ESQUERDO': [['Mira teleóptica', '+1 em ataques a distância']], 'CYBERWARE INTERNO': [['Biomonitor', 'Mostra a própria vida']] },
+      extra: { DINHEIRO: '1.200 eb', 'ORIGENS CULTURAIS': 'Norte-americana', PERSONALIDADE: 'Fria e calculista', 'OBJETIVO DE VIDA': 'Pagar a dívida com quem salvou a vida dela' } }],
+    ['demo', 'aliado', { nome: 'Pixel', papel: 'Netrunner', habilidade: 'Interface', nivel: 4, atr: [8, 6, 6, 6, 4, 6, 5, 5, 4, 5],
+      notas: 'Hacker de dezenove anos que nunca saiu do bairro.',
+      pericias: { concentracao: 4, percepcao: 4, atletismo: 2, furtividade: 4, criptografia: 4, deducao: 2, educacao: 4, idiomaRuas: 2, biblioteca: 4, suaCasa: 4, evasao: 4, armasCurtas: 4, tecBasica: 6, cibertec: 4, eletronica: 6 },
+      armas: [['Pistola média', '2d6', '12', '2']],
+      armadura: [['Corpo — roupa blindada', 7, '0']],
+      equip: ['Deck de cyberdeck', 'Óculos de RV', 'Agenda (celular)', 'Ferramentas de técnico'],
+      cyber: { 'EQUIPAMENTO NEURAL': [['Plugue neural', 'Liga no cyberdeck'], ['Porta de interface', '+2 vias de dados']], 'CYBERWARE INTERNO': [['Filtro tóxico', 'Ignora venenos no ar']] },
+      extra: { DINHEIRO: '800 eb', PERSONALIDADE: 'Curiosa e impulsiva', 'OBJETIVO DE VIDA': 'Entrar na rede da corporação que despejou a família' } }],
+    ['demo', 'aliado', { nome: 'Doc Brasa', papel: 'Medtech', habilidade: 'Medicina', nivel: 4, atr: [7, 5, 6, 8, 5, 6, 5, 6, 5, 7],
+      notas: 'Médico de rua. Atende qualquer um que pagar, e alguns que não podem.',
+      pericias: { concentracao: 2, percepcao: 4, resistencia: 2, educacao: 4, idiomaRuas: 2, biblioteca: 4, suaCasa: 4, evasao: 2, armasCurtas: 4, percepcaoHumana: 4, persuasao: 2, tecBasica: 4, cibertec: 6, primeirosSocorros: 6, medicamentos: 6 },
+      armas: [['Pistola leve', '1d6', '12', '2'], ['Bisturi', '1d6', '—', '2']],
+      armadura: [['Corpo — jaqueta blindada leve', 11, '0']],
+      equip: ['Maleta de medtech', 'Spray de cura (4 doses)', 'Criobolsa', 'Agenda (celular)'],
+      cyber: { 'CIBERBRAÇO DIREITO': [['Ciberbraço', 'Mão firme pra cirurgia'], ['Ferramenta médica embutida', '+2 em Primeiros Socorros']] },
+      extra: { DINHEIRO: '2.000 eb', PERSONALIDADE: 'Calmo e irônico', 'OBJETIVO DE VIDA': 'Abrir uma clínica de verdade no bairro' } }],
+    // ----- NPCs -----
+    ['npc', 'aliado', { nome: 'Kira Volt', papel: 'Informante', habilidade: 'Operação', nivel: 3, atr: [7, 5, 6, 5, 7, 5, 6, 5, 4, 7],
+      notas: 'Atende nos fundos do Bar Curto-Circuito. Cobra adiantado e nunca diz quem contou.',
+      pericias: { percepcao: 6, furtividade: 4, idiomaRuas: 4, suaCasa: 6, negocios: 4, evasao: 4, armasCurtas: 4, suborno: 6, percepcaoHumana: 6, persuasao: 6, malandragem: 4, negociacao: 6 },
+      armas: [['Pistola média', '2d6', '12', '2']], armadura: [['Corpo — roupa blindada', 7, '0']], extra: { DINHEIRO: 'Bastante, mas nunca no bolso' } }],
+    ['npc', 'inimigo', { nome: 'Sargento Okada', papel: 'Policial', habilidade: 'Autoridade', nivel: 4, atr: [6, 7, 6, 4, 7, 7, 4, 6, 7, 4],
+      notas: 'Comanda a patrulha do cais. Aceita propina, mas nunca a mesma duas vezes.',
+      pericias: { percepcao: 6, atletismo: 4, resistencia: 4, dirigir: 6, criminologia: 6, briga: 4, evasao: 4, armasCurtas: 6, fuzil: 4, interrogatorio: 6, suborno: 2 },
+      armas: [['Pistola pesada', '3d6', '8', '2'], ['Escopeta', '5d6', '4', '1'], ['Cassetete', '1d6', '—', '2']],
+      armadura: [['Corpo — colete blindado médio', 12, '-2'], ['Cabeça — capacete', 12, '-2']] }],
+    ['npc', 'aliado', { nome: 'Tio Zé da Oficina', papel: 'Techie', habilidade: 'Fabricar', nivel: 3, atr: [7, 4, 7, 8, 5, 6, 5, 4, 6, 5],
+      notas: 'Conserta qualquer coisa com fita, solda e paciência. Gosta de quem traz café.',
+      pericias: { percepcao: 4, idiomaRuas: 2, suaCasa: 6, armasCurtas: 2, negociacao: 4, tecBasica: 6, cibertec: 4, eletronica: 6, tecTerrestre: 6, tecArmas: 6, demolicoes: 2 },
+      armas: [['Chave inglesa', '2d6', '—', '1'], ['Escopeta de cano serrado', '5d6', '2', '1']], armadura: [['Corpo — avental de couro', 4, '0']] }],
+    // ----- monstros -----
+    ['monstro', 'inimigo', { nome: 'Navalha', papel: 'Ciberpsicopata', habilidade: '', nivel: 6, atr: [4, 8, 8, 3, 6, 8, 3, 7, 10, 2], humanidade: 4,
+      notas: 'Perdeu o controle depois do quinto implante. Ataca qualquer coisa que se mexe.',
+      pericias: { percepcao: 6, atletismo: 6, resistencia: 6, furtividade: 4, briga: 8, evasao: 6, artesMarciais: 6, armasBrancas: 8, automatica: 4 },
+      armas: [['Lâminas de ciberbraço (x2)', '3d6', '—', '2', 'Ignora metade da armadura'], ['Submetralhadora', '2d6', '40', '1', 'Rajada 3d6']],
+      armadura: [['Pele blindada subdérmica', 11, '0']],
+      cyber: { 'CIBERBRAÇO ESQUERDO': [['Ciberbraço', 'Força bruta'], ['Lâminas retráteis', '3d6']], 'CIBERBRAÇO DIREITO': [['Ciberbraço', 'Força bruta'], ['Lâminas retráteis', '3d6']], 'CYBERWARE INTERNO': [['Reforço de reflexos', '+1 iniciativa'], ['Pele subdérmica', 'PB 11']], BORGWARE: [['Estrutura óssea reforçada', '+2 em Resistência']] } }],
+    ['monstro', 'inimigo', { nome: 'Capanga dos Ossos de Cromo', papel: 'Gangue', nivel: 2, atr: [3, 6, 5, 3, 4, 4, 3, 5, 6, 3],
+      notas: 'Gangue de rua do Mercado Underground. Andam em grupos de três a cinco.',
+      pericias: { percepcao: 2, atletismo: 4, briga: 6, evasao: 4, armasBrancas: 4, armasCurtas: 6, automatica: 4, malandragem: 4 },
+      armas: [['Pistola média', '2d6', '12', '2'], ['Taco com pregos', '2d6', '—', '2']], armadura: [['Corpo — jaqueta blindada leve', 11, '0']] }],
+    ['monstro', 'inimigo', { nome: 'Drone de segurança', papel: 'Máquina', nivel: 3, atr: [3, 7, 6, 0, 0, 0, 0, 8, 4, 0], pv: 25, humanidade: 0,
+      notas: 'Patrulha os prédios do Centro Corporativo. Dispara um aviso antes de atirar.',
+      pericias: { percepcao: 6, evasao: 4, automatica: 6 },
+      armas: [['Submetralhadora acoplada', '2d6', '30', '1', 'Rajada 3d6']], armadura: [['Carcaça', 11, '0']], extra: { 'PONTOS DE VIDA 1': '25' } }],
+  ];
+  async function criarDemos(base) {
+    // base: o começo do caminho das fichas do mestre (data/users/{me}/s-{sid}/); ids fixos, então criar de novo só refaz as fichas de demonstração
+    const t = agora();
+    for (const [i, [tipo, lado, b]] of DEMOS.entries()) {
+      const dados = fichaDemo(b);
+      await S.db.doc(`${base}fichasMestre/demo-${i + 1}`).set({ tipo, lado, demo: true, dados, ts: t + i, por: S.me, nome: dados.NOME });
+    }
+  }
+
+  SECOES.ferramentas = {
+    montar(w) {
+      const ver = S.ferrVer === 'combate' ? 'combate' : 'fichas';
+      const troca = (v, txt) => h('button', { type: 'button', class: 'cm-ferr-troca' + (ver === v ? ' on' : ''), onclick: () => { S.ferrVer = v; montar(); } }, txt);
+      w.append(h('div', { class: 'cm-h' }, h('h2', { text: ver === 'combate' ? 'Combate' : 'Fichas' }), h('div', { class: 'cm-ferr-trocas' }, troca('fichas', 'Fichas'), troca('combate', 'Combate'))));
+      S.ui.area = h('div', { class: 'cm-fb-area' });
+      w.append(S.ui.area);
+    },
+    atualizar() {
+      if (!S.mestre) { rc(S.ui.area, h('div', { class: 'cm-vazio', text: 'Só o mestre vê esta parte.' })); return; }
+      if (S.ferrVer === 'combate') { pintarCombate(); return; }
+      const players = membrosSala();
+      const doTipo = (t) => (S.d.fichasM || []).filter((f) => f.tipo === t).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+      const real = (t) => (t === 'player' ? 0 : 1);
+      const blocos = (xs, pjPrimeiro) => xs.filter(([t, i]) => !morta(t, i))
+        .sort((a, b) => (pjPrimeiro ? real(a[0]) - real(b[0]) : 0) || pesoF(a[0], a[1]) - pesoF(b[0], b[1])).map(([t, i]) => blocoFicha(t, i, { olho: true }));
+      const todasT = [...players.map((u) => ['player', u]), ...(S.d.fichasM || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((f) => [f.tipo, f.id])];
+      const mortos = todasT.filter(([t, i]) => morta(t, i)).sort((a, b) => pesoF(a[0], a[1]) - pesoF(b[0], b[1])).map(([t, i]) => blocoFicha(t, i, { olho: true }));
+      const vivos = (t) => doTipo(t).filter((f) => !morta(f.tipo, f.id)).length;
+      const grupo = (tit, itens, vazio) => h('div', { class: 'cm-fb-grupo' },
+        h('div', { class: 'cm-faixa', text: tit }),
+        h('div', { class: 'cm-fb-grade' }, itens.length ? itens : h('div', { class: 'cm-vazio', text: vazio })));
+      rc(S.ui.area,
+        nota('Fichas na mesa', 'Toque numa ficha pra abrir e mexer à vontade. A de player muda na ficha dele na hora; as de NPC e monstro só você vê. ' + (SISTEMA.id === 'livre' ? 'Cada ficha tem as suas seções: abra e use “Editar ficha”.' : 'Por enquanto todas usam o mesmo modelo de ficha.')),
+        !SISTEMA.recursos.demonstracao ? null : h('div', { class: 'cm-row' }, (S.d.fichasM || []).some((f) => f.demo)
+          ? btn('Apagar as fichas de demonstração', async () => { if (await confirmar('Apagar as 9 fichas de demonstração?', 'Apagar')) await salvar(async () => { for (const f of S.d.fichasM.filter((x) => x.demo)) { if (R.id === f.id) sairRemota(true); await dok('fichasMestre', f.id).delete(); } }); }, 'cm-mini')
+          : btn('Criar fichas de demonstração', async () => { if (await salvar(() => criarDemos(baseDe('fichasMestre')))) toast('Fichas', '3 players, 3 NPCs e 3 monstros de demonstração criados.'); }, 'cm-mini cm-pri')),
+        grupo(`Players (${players.filter((u) => !morta('player', u)).length + vivos('demo')})`, blocos([...players.map((u) => ['player', u]), ...doTipo('demo').map((f) => ['demo', f.id])], true), 'Ninguém na mesa ainda.'),
+        grupo(`NPCs (${vivos('npc')})`, [...blocos(doTipo('npc').map((f) => ['npc', f.id])), blocoNovo('npc')]),
+        grupo(`Monstros (${vivos('monstro')})`, [...blocos(doTipo('monstro').map((f) => ['monstro', f.id])), blocoNovo('monstro')]),
+        h('div', { class: 'cm-fb-grupo cm-fb-mortos' }, h('div', { class: 'cm-faixa cm-faixa-mortos' }, caveira(), ` Mortos (${mortos.length})`),
+          h('div', { class: 'cm-fb-grade' }, mortos.length ? mortos : h('div', { class: 'cm-vazio', text: 'Ninguém morreu ainda. Use a caveira no canto de uma ficha pra marcar como morta (ou zere os Pontos de Vida).' }))));
+    },
+  };
+  // ----- fichas ocultas (o mestre esconde da lista de fichas; ficam transparentes) -----
+  // ficha morta: Pontos de Vida em 0 (ou menos)
+  const pvZerado = (tipo, id) => { const d = ((registroDe(tipo, id) || {}).dados) || {}; const pv = parseInt(d[PV], 10); return !isNaN(pv) && pv <= 0; };
+  const morta = (tipo, id) => marcada('mortas', tipo, id) || pvZerado(tipo, id);
+  const favorita = (tipo, id) => marcada('favoritas', tipo, id);
+  const CAVEIRA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4.7 0-8 3.2-8 7.6 0 2.6 1.2 4.4 2.8 5.5V19a1 1 0 0 0 1 1h1.4v1.5h1.6V20h2.4v1.5h1.6V20h1.4a1 1 0 0 0 1-1v-3.4c1.6-1.1 2.8-2.9 2.8-5.5 0-4.4-3.3-7.6-8-7.6z" fill="currentColor"/><circle cx="8.7" cy="11" r="2.1" fill="#fff"/><circle cx="15.3" cy="11" r="2.1" fill="#fff"/><path d="M12 13.6l-1.3 2.4h2.6z" fill="#fff"/></svg>';
+  const caveira = (cls = 'cm-caveira') => { const e = h('span', { class: cls, title: 'Morta', 'aria-label': 'Morta' }); e.innerHTML = CAVEIRA; return e; };
+  const chaveF = (tipo, id) => `${tipo}:${id}`;
+  const marcada = (doc, tipo, id) => !!(S.d[doc] || {})[chaveF(tipo, id)];
+  const oculta = (tipo, id) => marcada('ocultas', tipo, id);
+  async function alternarMarca(doc, tipo, id) {
+    const o = { ...(S.d[doc] || {}) }, k = chaveF(tipo, id);
+    if (o[k]) delete o[k]; else o[k] = true;
+    S.d[doc] = o; mudou();
+    await salvar(() => dok('mestreEstado', doc).set(o));
+  }
+  const alternarOculta = (tipo, id) => alternarMarca('ocultas', tipo, id);
+  // ordem dentro de um grupo: estrelinha na frente, ocultas no fim
+  const pesoF = (tipo, id) => (favorita(tipo, id) ? 0 : 1) + (oculta(tipo, id) ? 2 : 0);
+  const ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="FILL" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  const OLHO_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2"/></svg>';
+
+  // ----- quem está no combate: só o que o mestre coloca (a ordem de jogada) -----
+  async function salvarOrdem(lista, vez, rodada) {
+    if (!lista.length) { S.d.ordem = null; mudou(); await salvar(() => dok('mestreEstado', 'ordem').delete()); return; }
+    const novo = { lista, vez: Math.min(Math.max(0, vez), lista.length - 1), rodada: rodada || 1, ts: agora() };
+    S.d.ordem = novo; mudou();
+    await salvar(() => dok('mestreEstado', 'ordem').set(novo));
+  }
+  async function tirarDoCombate(x) {
+    const o = ordem(); if (!o) return;
+    const i = o.lista.findIndex((y) => y.tipo === x.tipo && y.id === x.id); if (i < 0) return;
+    const lista = o.lista.filter((_, k) => k !== i);
+    await salvarOrdem(lista, i < o.vez ? o.vez - 1 : (o.vez >= lista.length ? 0 : o.vez), o.rodada);
+  }
+  async function colocarNoCombate(itens, lado) {
+    const o = ordem();
+    const lista = [...(o ? o.lista : []), ...itens.map((x) => ({ tipo: x.tipo, id: x.id }))];
+    // NPC e monstro entram no lado de onde o mestre adicionou
+    for (const x of itens) {
+      const f = x.tipo !== 'player' && fichaM(x.id);
+      if (f && ladoDe(x.tipo, x.id) !== lado) { const { id: _i, ...resto } = f; await salvar(() => dok('fichasMestre', x.id).set({ ...resto, lado })); }
+    }
+    await salvarOrdem(lista, o ? o.vez : 0, o ? o.rodada : 1);
+  }
+  function abrirAddCombate(lado) {
+    const o = ordem();
+    const dentro = new Set((o ? o.lista : []).map((x) => chaveF(x.tipo, x.id)));
+    const { players, inimigos } = todasFichas();
+    const todos = [...players, ...inimigos].filter((x) => !dentro.has(chaveF(x.tipo, x.id)));
+    const F = { q: '', tipo: lado === 'aliado' ? 'todos' : 'inimigos', min: '', max: '', quando: 'qualquer', ordem: 'recente', ocultas: false };
+    const marcados = new Set();
+    const nivelDe = (x) => parseInt((((registroDe(x.tipo, x.id) || {}).dados) || {}).NIVEL, 10);
+    const lista = h('div', { class: 'cm-add-lista' });
+    const cont = h('span', { class: 'cm-sub' });
+    const botao = btn('Adicionar ao combate', async () => {
+      const it = todos.filter((x) => marcados.has(chaveF(x.tipo, x.id)));
+      if (!it.length) { toast('Combate', 'Marque pelo menos uma ficha.'); return; }
+      m.fechar(); await colocarNoCombate(it, lado);
+      toast('Combate', it.length === 1 ? `${tituloFicha(it[0].tipo, it[0].id)} entrou no combate.` : `${it.length} fichas entraram no combate.`);
+    }, 'cm-mini cm-pri');
+    const pinta = () => {
+      let it = todos.filter((x) => {
+        const reg = registroDe(x.tipo, x.id);
+        if (!F.ocultas && oculta(x.tipo, x.id)) return false;
+        const pj = x.tipo === 'player' || x.tipo === 'demo';
+        if (F.tipo === 'player' && !pj) return false;
+        if (F.tipo === 'inimigos' && pj) return false;
+        if ((F.tipo === 'npc' || F.tipo === 'monstro') && x.tipo !== F.tipo) return false;
+        if (F.q && !norm(tituloFicha(x.tipo, x.id)).includes(norm(F.q))) return false;
+        const n = nivelDe(x);
+        if (F.min !== '' && !(n >= +F.min)) return false;
+        if (F.max !== '' && !(n <= +F.max)) return false;
+        const ts = (reg && reg.ts) || 0;
+        if (F.quando === 'dia' && ts < agora() - 864e5) return false;
+        if (F.quando === 'semana' && ts < agora() - 7 * 864e5) return false;
+        return true;
+      });
+      const ts = (x) => ((registroDe(x.tipo, x.id) || {}).ts || 0);
+      const fv = (x) => (favorita(x.tipo, x.id) ? 0 : 1);
+      it.sort(F.ordem === 'nome' ? (a, b) => fv(a) - fv(b) || tituloFicha(a.tipo, a.id).localeCompare(tituloFicha(b.tipo, b.id))
+        : F.ordem === 'nivel' ? (a, b) => fv(a) - fv(b) || (nivelDe(b) || 0) - (nivelDe(a) || 0) : (a, b) => fv(a) - fv(b) || ts(b) - ts(a));
+      rc(lista, it.length ? it.map((x) => {
+        const reg = registroDe(x.tipo, x.id), d = (reg && reg.dados) || {}, k = chaveF(x.tipo, x.id);
+        const cb = h('input', { type: 'checkbox' }); cb.checked = marcados.has(k);
+        cb.addEventListener('change', () => { if (cb.checked) marcados.add(k); else marcados.delete(k); conta(); });
+        return h('label', { class: 'cm-add-item' + (oculta(x.tipo, x.id) ? ' cm-add-oculta' : '') }, cb,
+          h('span', { class: `cm-ml-tag cm-ml-${x.tipo}`, text: SIGLA[x.tipo] }),
+          favorita(x.tipo, x.id) ? h('span', { class: 'cm-add-fav', title: 'Sempre na frente' }, icone('estrela')) : null,
+          morta(x.tipo, x.id) ? caveira('cm-caveira cm-add-cav') : null,
+          h('span', { class: 'cm-add-txt' }, h('b', { text: tituloFicha(x.tipo, x.id) + (morta(x.tipo, x.id) ? ' (morta)' : '') }),
+            h('small', { text: [d.PAPEL, d.NIVEL ? `nível ${d.NIVEL}` : null, d[PV] ? `PV ${d[PV]}` : null, reg ? `alterada ${quando(reg.ts)}` : 'ficha ainda não chegou'].filter(Boolean).join(' · ') })));
+      }) : h('div', { class: 'cm-vazio', text: todos.length ? 'Nenhuma ficha com esses filtros.' : 'Todas as fichas já estão no combate.' }));
+      conta();
+    };
+    const conta = () => { cont.textContent = marcados.size ? `${marcados.size} marcada${marcados.size === 1 ? '' : 's'}` : ''; botao.textContent = marcados.size ? `Adicionar ao combate (${marcados.size})` : 'Adicionar ao combate'; };
+    const campo = (rot, el, chave, ev = 'input') => { el.addEventListener(ev, () => { F[chave] = el.type === 'checkbox' ? el.checked : el.value; pinta(); }); return h('label', { class: 'cm-lbl' }, rot, el); };
+    const sel = (ops, v) => { const s = h('select', { class: 'cm-in' }, ops.map(([val, txt]) => h('option', { value: val, text: txt, selected: val === v }))); return s; };
+    const busca = h('input', { class: 'cm-in', type: 'search', placeholder: 'Nome da ficha' });
+    const minI = h('input', { class: 'cm-in', type: 'number', min: '0', inputmode: 'numeric', placeholder: 'de' });
+    const maxI = h('input', { class: 'cm-in', type: 'number', min: '0', inputmode: 'numeric', placeholder: 'até' });
+    const ocI = h('input', { type: 'checkbox' });
+    const m = modal(lado === 'aliado' ? 'Adicionar aliado ao combate' : 'Adicionar inimigo ao combate', [
+      h('div', { class: 'cm-add-filtros' },
+        campo('Buscar', busca, 'q'),
+        campo('Tipo', sel([['todos', 'Todos'], ['player', 'Players'], ['inimigos', 'NPCs e monstros'], ['npc', 'Só NPCs'], ['monstro', 'Só monstros']], F.tipo), 'tipo', 'change'),
+        h('div', { class: 'cm-lbl' }, 'Nível', h('div', { class: 'cm-add-nivel' }, minI, h('span', { text: 'a' }), maxI)),
+        campo('Alteração', sel([['qualquer', 'Qualquer data'], ['dia', 'Últimas 24 horas'], ['semana', 'Últimos 7 dias']], F.quando), 'quando', 'change'),
+        campo('Ordenar', sel([['recente', 'Mais recente'], ['nome', 'Nome'], ['nivel', 'Nível']], F.ordem), 'ordem', 'change')),
+      h('label', { class: 'cm-row cm-check' }, ocI, 'Mostrar fichas ocultas'),
+      lista],
+    [cont, h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), botao], 'cm-modal-add');
+    minI.addEventListener('input', () => { F.min = minI.value; pinta(); });
+    maxI.addEventListener('input', () => { F.max = maxI.value; pinta(); });
+    ocI.addEventListener('change', () => { F.ocultas = ocI.checked; pinta(); });
+    pinta();
+    setTimeout(() => busca.focus(), 50);
+  }
+
+  // ----- menu de combate -----
+  // blocos de um lado: quem está na ordem vem primeiro, com o número; quem não está fica apagado no fim
+  function grupoCombate(tit, lado, o) {
+    const dentro = (o ? o.lista.map((x, n) => ({ x, n })) : []).filter(({ x }) => ladoDe(x.tipo, x.id) === lado);
+    return h('div', { class: 'cm-fb-grupo cm-lado-' + lado },
+      h('div', { class: 'cm-faixa cm-faixa-' + lado, text: `${tit} (${dentro.length})` }),
+      h('div', { class: 'cm-fb-grade' },
+        dentro.map(({ x, n }) => blocoFicha(x.tipo, x.id, { num: n + 1, lado: true, tirar: true })),
+        h('button', { type: 'button', class: 'cm-fb cm-fb-novo cm-fb-add', onclick: () => abrirAddCombate(lado) },
+          h('b', { text: '+' }), h('span', { text: lado === 'aliado' ? 'Adicionar aliado' : 'Adicionar inimigo' }))));
+  }
+  const ESTADO_AT = { pendente: 'esperando resposta', aceito: 'aceitou o dano', contestado: 'contestou', defendeu: 'se defendeu', falhou: 'não se defendeu' };
+  function pintarCombate() {
+    const o = ordem();
+    const linhaOrdem = (x, k) => {
+      const reg = registroDe(x.tipo, x.id), d = (reg && reg.dados) || {};
+      return h('button', { type: 'button', class: 'cm-cb-item' + (o.vez === k ? ' cm-vez' : ''), disabled: !reg, onclick: () => abrirFicha(x.tipo, x.id) },
+        h('span', { class: 'cm-ordem-n', text: k + 1 }), h('span', { class: `cm-ml-tag cm-ml-${x.tipo}`, text: SIGLA[x.tipo] }),
+        h('span', { class: 'cm-ml-nome', text: tituloFicha(x.tipo, x.id) }),
+        o.vez === k ? h('span', { class: 'cm-cb-vez', text: 'Vez' }) : null,
+        SISTEMA.recursos.ataque ? h('span', { class: 'cm-ml-pv', text: d[PV] ? `PV ${d[PV]}` : 'PV —' }) : null);
+    };
+    const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado');
+    const lados = porLado();
+    const ult = (S.d.ataques || []).slice(0, 12);
+    const resolvidos = (S.d.ataques || []).filter((a) => a.estado !== 'pendente' && a.estado !== 'contestado');
+    rc(S.ui.area,
+      h('div', { class: 'cm-cb-acoes' },
+        SISTEMA.recursos.ataque ? btn('Atacar / aplicar dano', () => abrirAtaque(), 'cm-pri') : null,
+        btn('Alertar players', abrirAlerta),
+        o ? btn('Editar ordem', abrirOrdem) : null),
+      cont.length ? h('div', { class: 'cm-fb-grupo' }, h('div', { class: 'cm-faixa', text: `Contestaram (${cont.length})` }),
+        h('div', { class: 'cm-lista' }, cont.map((a) => h('div', { class: 'cm-linha cm-linha-fixa' },
+          h('span', { class: 'cm-rot', text: `${a.dano} dano` }),
+          h('span', { class: 'cm-linha-txt' }, h('b', { text: `${nome(a.alvo)} contestou` }), h('small', { text: `${a.de}${a.texto ? ': ' + corte(a.texto, 60) : ''}` })),
+          btn('Decidir', () => decidir(a), 'cm-mini cm-pri'))))) : null,
+      o ? h('div', { class: 'cm-cb-vezbar' },
+        h('div', { class: 'cm-ml-vez-tit' }, h('small', { text: `Rodada ${o.rodada || 1} · ${o.vez + 1} de ${o.lista.length}` }), h('b', { text: o.lista[o.vez] ? 'Vez de ' + tituloFicha(o.lista[o.vez].tipo, o.lista[o.vez].id) : '' })),
+        h('div', { class: 'cm-row' }, btn('‹ Anterior', () => passarVez(-1), 'cm-mini'), btn('Próxima vez ›', () => passarVez(1), 'cm-pri'),
+          btn('Encerrar combate', async () => { if (await confirmar('Encerrar o combate e apagar a ordem de jogada?', 'Encerrar')) await salvar(() => dok('mestreEstado', 'ordem').delete()); }, 'cm-mini cm-perigo')))
+        : nota('Tiroteio de sexta à noite', 'Ninguém no combate ainda. Toque em “Adicionar aliado” ou “Adicionar inimigo” pra escolher quem entra. A ordem em que você adiciona vira a ordem de jogada.'),
+      grupoCombate('Aliados', 'aliado', o),
+      grupoCombate('Inimigos', 'inimigo', o),
+      h('div', { class: 'cm-fb-grupo' }, h('div', { class: 'cm-faixa', text: 'Últimos ataques' }),
+        ult.length ? h('div', { class: 'cm-lista' }, ult.map((a) => h('div', { class: 'cm-linha cm-linha-fixa cm-at-' + a.estado },
+          h('span', { class: 'cm-rot', text: a.estado === 'falhou' ? `−${a.danoFinal} PV` : a.estado === 'aceito' ? `−${a.dano} PV` : `${a.dano} dano` }),
+          h('span', { class: 'cm-linha-txt' }, h('b', { text: `${a.de} → ${nome(a.alvo)}` }), h('small', { text: ESTADO_AT[a.estado] || a.estado })),
+          h('span', { class: 'cm-quando', text: quando(a.fimTs || a.respTs || a.ts) }))))
+          : h('div', { class: 'cm-vazio', text: 'Nenhum ataque ainda.' }),
+        resolvidos.length ? h('div', { class: 'cm-row' }, btn('Limpar os resolvidos', async () => { await salvar(async () => { for (const a of resolvidos) await dok('ataques', a.id).delete(); }); }, 'cm-mini')) : null));
+  }
+  const nota = (tit, txt) => h('aside', { class: 'cm-nota' }, h('b', { text: tit }), h('p', { text: txt }));
+  function blocoFicha(tipo, id, op = {}) {
+    const f = registroDe(tipo, id), d = (f && f.dados) || {};
+    const tit = d.NOME || (tipo === 'player' ? nome(id) : `${TIPOS_FICHA[tipo]} sem nome`);
+    const linhas = [tipo === 'player' && d.NOME ? nome(id) : null, d.PAPEL || null].filter(Boolean);
+    const stats = [['REF', d.REF], ['DES', d.DES], ['TCO', d.TCO], ['PB', d['PB 1']]].filter(([, v]) => v !== undefined && v !== '');
+    const pv = d['PONTOS DE VIDA'];
+    const abrirEste = () => { if (f) abrirFicha(tipo, id); };
+    const morreu = morta(tipo, id);
+    return h('div', { class: 'cm-fb-w' + (naVez(tipo, id) ? ' cm-vez' : '') + (op.fora ? ' cm-fb-fora' : '') + (op.olho && oculta(tipo, id) ? ' cm-fb-oculta' : '') + (morreu ? ' cm-fb-morta' : '') }, h('div', { class: `cm-fb cm-fb-${tipo}` + (f ? '' : ' cm-fb-off'), role: 'button', tabindex: f ? '0' : '-1', 'aria-disabled': f ? null : 'true',
+      onclick: abrirEste, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirEste(); } } },
+      h('div', { class: 'cm-fb-topo' }, op.num ? h('span', { class: 'cm-fb-num', text: op.num + 'º' }) : null, h('span', { text: TIPOS_FICHA[tipo] }),
+        op.lado && tipo !== 'player' && tipo !== 'demo' ? h('button', { type: 'button', class: 'cm-fb-lado', title: 'Trocar de lado', text: ladoDe(tipo, id) === 'aliado' ? '→ inimigo' : '→ aliado', onclick: (e) => { e.stopPropagation(); trocarLado(id); } }) : null,
+        op.olho ? (() => { const fav = favorita(tipo, id); const b = h('button', { type: 'button', class: 'cm-fb-olho cm-fb-estrela' + (fav ? ' on' : ''), title: fav ? 'Tirar da frente' : 'Deixar sempre na frente', 'aria-label': fav ? 'Tirar a estrela' : 'Marcar com estrela', onclick: (e) => { e.stopPropagation(); alternarMarca('favoritas', tipo, id); } }); b.innerHTML = ESTRELA.replace('FILL', fav ? 'currentColor' : 'none'); return b; })() : null,
+        op.olho ? (() => { const mm = marcada('mortas', tipo, id), pz = pvZerado(tipo, id); const b = h('button', { type: 'button', class: 'cm-fb-olho cm-fb-matar' + (mm || pz ? ' on' : ''), title: pz && !mm ? 'Morta (PV 0)' : mm ? 'Marcar como viva' : 'Marcar como morta', 'aria-label': mm ? 'Marcar como viva' : 'Marcar como morta', onclick: (e) => { e.stopPropagation(); if (pz && !mm) { toast('Ficha', 'Ela está morta porque os Pontos de Vida estão em 0. Pra voltar, aumente a vida na ficha.'); return; } alternarMarca('mortas', tipo, id); } }); b.innerHTML = CAVEIRA; return b; })() : null,
+        op.olho ? (() => { const b = h('button', { type: 'button', class: 'cm-fb-olho', title: oculta(tipo, id) ? 'Mostrar ficha' : 'Ocultar ficha', 'aria-label': oculta(tipo, id) ? 'Mostrar ficha' : 'Ocultar ficha', onclick: (e) => { e.stopPropagation(); alternarOculta(tipo, id); } }); b.innerHTML = oculta(tipo, id) ? OLHO_X : OLHO; return b; })() : null,
+        op.tirar ? h('button', { type: 'button', class: 'cm-fb-x', title: 'Tirar do combate', 'aria-label': 'Tirar do combate', onclick: (e) => { e.stopPropagation(); tirarDoCombate({ tipo, id }); } }, icone('remover')) : null,
+        !op.lado && tipo !== 'player' ? h('button', { type: 'button', class: 'cm-fb-x', title: 'Apagar ficha', 'aria-label': 'Apagar ficha', onclick: (e) => { e.stopPropagation(); apagarFicha(tipo, id); } }, icone('remover')) : null),
+      h('div', { class: 'cm-fb-corpo' },
+        h('div', { class: 'cm-fb-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(tit), morreu ? caveira('cm-caveira cm-fb-cav') : null),
+        h('div', { class: 'cm-fb-txt' }, h('b', { text: tit }), linhas.map((l) => h('small', { text: l })),
+          stats.length ? h('span', { class: 'cm-fb-stats' }, stats.map(([k, v], i) => [i ? h('i', { text: ' • ' }) : null, h('span', {}, h('em', { text: k }), ' ' + v)])) : null)),
+      favorita(tipo, id) ? h('span', { class: 'cm-fb-fav', title: 'Sempre na frente' }, icone('estrela')) : null,
+      h('div', { class: 'cm-fb-pe' },
+        morreu ? h('span', { class: 'cm-fb-pv cm-fb-morto' }, caveira(), 'Morta') : pv ? h('span', { class: 'cm-fb-pv', text: `PV ${pv}` }) : null,
+        h('span', { text: !f ? 'a ficha ainda não chegou: peça pro player abrir o site de novo' : (f.por === S.me ? 'você mexeu ' : 'atualizada ') + quando(f.ts) }))));
+  }
+  const blocoNovo = (tipo) => h('button', { type: 'button', class: 'cm-fb cm-fb-novo', onclick: () => novaFicha(tipo) },
+    h('b', { text: '+' }), h('span', { text: tipo === 'npc' ? 'Nova ficha de NPC' : 'Nova ficha de monstro' }));
+
+  ligarMenu();
+  addEventListener('cm-asset', () => mudou());
+  iniciar();
+})();
+
+/* ===== ficha nítida no celular =====
+   Em pé, a ficha inteira cabe em ~20% do tamanho e o texto vira borrão. Aqui:
+   - tocar na ficha (página inteira) amplia no ponto tocado, num tamanho que dá pra ler e editar;
+   - botões − / + / "Página inteira" no canto; tocar duas vezes num espaço vazio volta pra página inteira.
+   A ampliação muda o tamanho de verdade (zoom do CSS), então o navegador redesenha tudo nítido. */
+(() => {
+  const PASSOS = [0.35, 0.45, 0.6, 0.8, 1, 1.25];
+  const PADRAO = 0.45;
+  const stage = document.querySelector('.stage');
+  if (!stage || typeof applyScale !== 'function') return;
+  const emPe = () => celular() && !document.body.classList.contains('land');
+  const folha = () => document.querySelector('.sheet.active');
+  const ehPdf = () => { const s = folha(); return !!(s && s.classList.contains('pdfpage')); };
+  const ampliada = () => zoomMode === 'manual';
+
+  const b = (txt, tit, fn, cls) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'zmc-b' + (cls ? ' ' + cls : ''); e.textContent = txt; e.title = tit; e.setAttribute('aria-label', tit); e.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); }); return e; };
+  const ctl = document.createElement('div'); ctl.className = 'zmc'; ctl.hidden = true;
+  const menos = b('−', 'Diminuir', () => passo(-1));
+  const pct = document.createElement('span'); pct.className = 'zmc-pct';
+  const mais = b('+', 'Aumentar', () => passo(1));
+  const inteira = b('Página inteira', 'Ver a página inteira', () => aplicar(null), 'zmc-largo');
+  const ampliar = b('Ampliar', 'Ampliar a ficha', () => aplicar(PADRAO, centro()), 'zmc-largo zmc-pri');
+  const dica = document.createElement('span'); dica.className = 'zmc-dica'; dica.textContent = 'ou toque na ficha';
+  ctl.append(ampliar, dica, menos, pct, mais, inteira);
+  document.body.append(ctl);
+
+  const centro = () => ({ x: innerWidth / 2, y: Math.min(innerHeight / 2, (folha() ? folha().getBoundingClientRect().bottom : innerHeight) - 40) });
+  function aplicar(v, ancora) {
+    const sh = folha();
+    let rel = null;
+    if (ancora && sh) { const r = sh.getBoundingClientRect(); rel = { x: (ancora.x - r.left) / r.width, y: (ancora.y - r.top) / r.height, cx: ancora.x, cy: ancora.y }; }
+    if (v == null) zoomMode = 'fit'; else { zoomMode = 'manual'; zoomVal = v; }
+    applyScale();
+    if (rel && sh) {
+      const r = sh.getBoundingClientRect();
+      stage.scrollLeft += (r.left + rel.x * r.width) - rel.cx;
+      window.scrollBy(0, (r.top + rel.y * r.height) - rel.cy);
+    } else if (v == null) { stage.scrollLeft = 0; }
+    pintar();
+  }
+  // modo ajuda (celular): 1) página inteira pro player ver onde fica; 2) amplia no campo num tamanho que dá pra ler
+  window.__cprAjudaCel = (el, etapa) => {
+    if (!el || !celular() || !ehPdf()) return false;
+    const sh = folha(); if (!sh || !sh.contains(el)) return false;
+    if (etapa === 'inteira') { if (ampliada()) aplicar(null); window.scrollTo({ top: 0, behavior: 'instant' }); return true; }
+    const r = el.getBoundingClientRect(), esc = sh.getBoundingClientRect().width / 1920;
+    if (!r.width || !esc) return false;
+    const v = Math.max(0.35, Math.min(1, (innerWidth - 28) / (r.width / esc)));
+    if (!ampliada() || r.width > innerWidth - 12) aplicar(v, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    const r2 = el.getBoundingClientRect();
+    stage.scrollLeft += (r2.left + r2.width / 2) - innerWidth / 2;
+    window.scrollBy({ left: 0, top: (r2.top + r2.height / 2) - innerHeight * 0.42, behavior: 'smooth' });
+    return true;
+  };
+  function passo(d) {
+    const atual = ampliada() ? zoomVal : 0;
+    let i = PASSOS.findIndex((x) => x > atual + 0.001);
+    if (d < 0) { i = PASSOS.slice().reverse().findIndex((x) => x < atual - 0.001); i = i < 0 ? -1 : PASSOS.length - 1 - i; }
+    if (i < 0) { aplicar(null); return; }
+    aplicar(PASSOS[i], centro());
+  }
+  function pintar() {
+    const mostra = celular() && ehPdf() && !document.body.classList.contains('comu-on') && !(document.getElementById('menu') || {}).classList?.contains('open');
+    ctl.hidden = !mostra;
+    document.body.classList.toggle('zm-ctl', mostra);
+    const amp = ampliada();
+    document.body.classList.toggle('zm-ampliada', amp && celular());
+    document.body.classList.toggle('zm-toca', !amp && emPe() && ehPdf());
+    ampliar.hidden = dica.hidden = amp;
+    dica.hidden = amp || !emPe();
+    menos.hidden = pct.hidden = mais.hidden = inteira.hidden = !amp;
+    pct.textContent = Math.round(zoomVal * 100) + '%';
+  }
+  // página inteira (em pé): tocar amplia ali; os campos só recebem toque depois de ampliar
+  stage.addEventListener('click', (e) => {
+    if (ampliada() || !emPe() || !ehPdf()) return;
+    const sh = folha(); if (!sh || !sh.contains(e.target)) return;
+    e.preventDefault();
+    aplicar(PADRAO, { x: e.clientX, y: e.clientY });
+  });
+  // ampliada: dois toques num espaço sem campo voltam pra página inteira
+  stage.addEventListener('dblclick', (e) => {
+    if (!ampliada() || !celular() || !ehPdf()) return;
+    if (e.target.closest('input,textarea,select,button,label,[contenteditable]')) return;
+    aplicar(null);
+  });
+  // girou o celular ou mudou de página: volta pro encaixe automático
+  let larg = innerWidth;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - larg) > 80 && ampliada() && celular()) { larg = innerWidth; aplicar(null); } else { larg = innerWidth; pintar(); } });
+  addEventListener('sk:pagina', () => setTimeout(pintar, 0));
+  new MutationObserver(pintar).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const mn = document.getElementById('menu'); if (mn) new MutationObserver(pintar).observe(mn, { attributes: true, attributeFilter: ['class'] });
+  pintar();
+})();
+
+(() => {
+  if (typeof applyScale !== 'function') return;
+  /* ===== zoom na ficha com Ctrl + rodinha (ou pinça do touchpad) e Ctrl + / Ctrl −, aproximando onde está o mouse =====
+     Só a ficha aumenta (a barra de cima fica do tamanho normal) e o ponto embaixo do mouse continua no lugar. */
+  const toque = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  const fichaAberta = () => { const sh = document.querySelector('.sheet.active'); return sh && sh.classList.contains('pdfpage') && !document.body.classList.contains('comu-on') && !document.body.classList.contains('cartoes') ? sh : null; };
+  let mx = innerWidth / 2, my = innerHeight / 2;
+  addEventListener('mousemove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  let ancora = null;
+  function zoomEm(fator, cx, cy) {
+    const sh = fichaAberta(); if (!sh) return false;
+    const r = sh.getBoundingClientRect();
+    const atual = r.width / 1920;
+    const fit = encaixe();
+    let novo = Math.min(ZMAX, Math.max(ZMIN, atual * fator));
+    // ponto da ficha embaixo do mouse (em px da ficha sem escala). Durante um mesmo gesto o ponto fica guardado:
+    // enquanto a ficha ainda é mais estreita que a tela ela fica centralizada e não dá pra segurar o ponto,
+    // mas assim que der pra rolar ele volta pra baixo do mouse.
+    let px, py;
+    if (ancora && Math.abs(ancora.cx - cx) < 4 && Math.abs(ancora.cy - cy) < 4 && Date.now() - ancora.t < 1500) { px = ancora.px; py = ancora.py; }
+    else { px = Math.min(1920, Math.max(0, (cx - r.left) / atual)); py = Math.min(1080, Math.max(0, (cy - r.top) / atual)); }
+    ancora = { px, py, cx, cy, t: Date.now() };
+    // passando pelo tamanho que cabe na tela, ele "gruda" ali um instante; dá pra continuar afastando até 20%
+    if (Math.abs(novo - fit) < 0.015) { zoomMode = 'fit'; } else { zoomMode = 'manual'; zoomVal = novo; }
+    applyScale();
+    const r2 = sh.getBoundingClientRect(), s2 = r2.width / 1920;
+    const st = document.querySelector('.stage');
+    if (st) st.scrollLeft += (r2.left + px * s2) - cx;
+    window.scrollBy({ left: 0, top: (r2.top + py * s2) - cy, behavior: 'instant' });
+    selo(Math.round(s2 * 100));
+    return true;
+  }
+  // mostra o tamanho por um instante, perto do mouse
+  const badge = document.createElement('div'); badge.className = 'zm-selo'; badge.hidden = true; document.body.append(badge);
+  let tSelo = 0;
+  function selo(pct) {
+    badge.textContent = pct + '%'; badge.hidden = false;
+    badge.style.left = Math.min(innerWidth - 70, mx + 14) + 'px'; badge.style.top = Math.min(innerHeight - 40, my + 14) + 'px';
+    clearTimeout(tSelo); tSelo = setTimeout(() => { badge.hidden = true; }, 900);
+  }
+  addEventListener('wheel', (e) => {
+    if (!e.ctrlKey || toque() || !fichaAberta()) return;
+    e.preventDefault();
+    // rodinha: ~10% por clique; pinça do touchpad manda passos pequenos
+    const passo = Math.max(-1, Math.min(1, -e.deltaY / (e.deltaMode === 1 ? 3 : 100)));
+    zoomEm(Math.pow(1.12, passo), e.clientX, e.clientY);
+  }, { passive: false });
+  addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || toque() || !fichaAberta()) return;
+    const k = e.key;
+    if (k === '+' || k === '=' || k === 'Add') { e.preventDefault(); zoomEm(1.15, mx, my); }
+    else if (k === '-' || k === '_' || k === 'Subtract') { e.preventDefault(); zoomEm(1 / 1.15, mx, my); }
+    else if (k === '0' && zoomMode === 'manual') { e.preventDefault(); zoomMode = 'fit'; applyScale(); window.scrollTo(0, 0); const st = document.querySelector('.stage'); if (st) st.scrollLeft = 0; selo(Math.round((document.querySelector('.sheet.active').getBoundingClientRect().width / 1920) * 100)); }
+  });
+})();
+

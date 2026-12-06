@@ -27,38 +27,43 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      # a chave de assinar: dos segredos do repositório, se existirem; senão, a que está em app-android/chave/
-      # (escolha do Matheus: pública, então qualquer pessoa conseguiria assinar um APK como se fosse o Sketcher)
+      # a chave de assinar vem SÓ dos segredos do repositório (Settings → Secrets and variables → Actions):
+      # ANDROID_KEYSTORE (o .jks em base64) e ANDROID_SENHA. Sem eles, a ação para aqui sem montar nada.
       - name: Chave de assinar
+        id: chave
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           ANDROID_SENHA_SEGREDO: ${{ secrets.ANDROID_SENHA }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE" ]; then
-            echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/sketcher.jks"
-            echo "ANDROID_SENHA=$ANDROID_SENHA_SEGREDO" >> "$GITHUB_ENV"
-          else
-            cp chave/sketcher.jks "$RUNNER_TEMP/sketcher.jks"
-            echo "ANDROID_SENHA=$(tr -d '\n' < chave/senha.txt)" >> "$GITHUB_ENV"
+          if [ -z "$ANDROID_KEYSTORE" ] || [ -z "$ANDROID_SENHA_SEGREDO" ]; then
+            echo "::warning::Faltam os segredos ANDROID_KEYSTORE e ANDROID_SENHA: o APK não foi montado (ver app-android/LEIA-ME.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/sketcher.jks"
+          echo "ANDROID_SENHA=$ANDROID_SENHA_SEGREDO" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_ARQUIVO=$RUNNER_TEMP/sketcher.jks" >> "$GITHUB_ENV"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - name: Montar o APK
+        if: steps.chave.outputs.ok == 'true'
         run: |
           gradle --no-daemon assembleRelease
           mkdir -p saida && cp app/build/outputs/apk/release/app-release.apk "saida/Sketcher-Android-$(grep -oP "versionName '\K[^']+" app/build.gradle).apk"
 
       - name: Versão
+        if: steps.chave.outputs.ok == 'true'
         id: v
         run: echo "versao=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_OUTPUT"
 
       - name: Guardar o APK
+        if: steps.chave.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Sketcher-Android-${{ steps.v.outputs.versao }}
           path: app-android/saida/*.apk
 
       - name: Publicar na página de downloads (Releases)
+        if: steps.chave.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

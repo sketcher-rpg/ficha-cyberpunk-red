@@ -6,6 +6,7 @@ Cada aba escolhe quem é pelo endereço: #u=gm&login=1 (u = id do usuário; logi
 """
 import mimetypes
 import os
+import re
 import sys
 
 from playwright.async_api import async_playwright  # noqa: F401 (usado pelos testes)
@@ -14,6 +15,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 ROOT = os.environ.get('SKETCHER_SITE', RAIZ)          # pasta com o site gerado (index.html)
 FAKE = open(os.path.join(AQUI, 'fake_firebase.js'), encoding='utf-8').read()
+TERMOS_VERSAO = re.search(r"TERMOS_VERSAO = '([^']+)'", open(os.path.join(RAIZ, 'src', 'scripts', 'nucleo', 'termos.js'), encoding='utf-8').read()).group(1)
 SAIDA = os.path.join(AQUI, 'saida')                     # capturas de tela dos testes
 os.makedirs(SAIDA, exist_ok=True)
 CHROME = os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
@@ -43,6 +45,7 @@ async def lancar(p, **kw):
     Os contextos saem com o service worker bloqueado (ele buscaria o site de teste na internet de verdade)
     e já com um RPG escolhido (Cyberpunk RED), pra tela de escolha da primeira visita não cobrir a página.
     Pra testar a primeira visita: b.new_context(primeira_visita=True).
+    Os Termos de Uso já vêm aceitos; pra testar a tela de aceite: b.new_context(termos=False).
     """
     if CHROME:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'], **kw)
@@ -50,9 +53,11 @@ async def lancar(p, **kw):
         b = await p.chromium.launch(**kw)
     original = b.new_context
 
-    async def novo_contexto(primeira_visita=False, **opcoes):
+    async def novo_contexto(primeira_visita=False, termos=True, **opcoes):
         opcoes.setdefault('service_workers', 'block')
         ctx = await original(**opcoes)
+        if termos:
+            await ctx.add_init_script("try{if(!localStorage.getItem('sk-termos'))localStorage.setItem('sk-termos',JSON.stringify({v:%r,ts:1}))}catch(e){}" % TERMOS_VERSAO)
         if not primeira_visita:
             await ctx.add_init_script("try{if(!localStorage.getItem('sk-sistema'))localStorage.setItem('sk-sistema','cpr')}catch(e){}")
         return ctx

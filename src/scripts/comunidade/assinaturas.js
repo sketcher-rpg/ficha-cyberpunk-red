@@ -27,13 +27,30 @@
     buscandoNomes = false;
     mudou();
   }
+  // perfis (apelido, foto, bio): só de quem aparece pra você — você, a mesa da sessão aberta, quem escreveu
+  // no quadro/mural e os players das suas sessões. Um por vez (a regra não deixa listar o perfil de todo mundo).
+  const perfisAssinados = new Set();
+  function garantirPerfis() {
+    if (!FB || !S.db || !S.me) return;
+    const ids = new Set([S.me]);
+    if (S.sess) { ids.add(S.sess.gm); Object.keys(S.lob.membrosSala || {}).forEach((u) => ids.add(u)); }
+    Object.values(S.lob.membrosDe || {}).forEach((m) => Object.keys(m || {}).forEach((u) => ids.add(u)));
+    Object.keys(S.lob.pedidosTodos || {}).forEach((u) => ids.add(u)); Object.keys(S.d.rep || {}).forEach((u) => ids.add(u));
+    for (const l of [S.d.quadro, S.d.mural, S.d.coment, S.d.desc, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
+    (S.d.conversas || []).forEach((x) => ids.add(x.id));
+    for (const u of ids) {
+      if (!u || typeof u !== 'string' || perfisAssinados.has(u) || perfisAssinados.size > 400) continue;
+      perfisAssinados.add(u);
+      sub(S.db.doc('perfis/' + u), (s) => { if (s.exists) S.d.perfis[u] = s.data(); else delete S.d.perfis[u]; pintarChips(); }, 'perfil', null);
+    }
+  }
   let tMudou = 0;
   let tSinc = 0;
   function mudou() {
     // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
     clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
     if (tMudou) return;
-    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); if (S.mestre) pintarFerr(); });
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); if (S.mestre) pintarFerr(); });
   }
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto);

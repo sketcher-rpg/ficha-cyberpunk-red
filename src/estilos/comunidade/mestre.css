@@ -18,3 +18,4 @@ body.mob .scaler.fl .cm-semficha-box p,body.land .scaler.fl .cm-semficha-box p{f
 body.mob .scaler.fl .cm-semficha-box .cm-btn,body.land .scaler.fl .cm-semficha-box .cm-btn{font-size:15px;padding:8px 18px}
 body.cm-remota #btn-clear{display:none!important}
 
+.cm-acesso-cod{font-size:15px}.cm-acesso-cod span{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}

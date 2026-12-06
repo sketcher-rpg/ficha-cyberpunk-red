@@ -1,0 +1,24 @@
+/* Páginas de Termos e Privacidade: a identidade do Sketcher (faixa escura, linha vermelha, papel branco) */
+*{box-sizing:border-box}
+body{margin:0;background:#34363a;color:#0d0d0d;font:16px/1.6 "Source Sans 3","Myriad Pro","Helvetica Neue",Arial,sans-serif}
+a{color:#a81f17}
+.lg-topo{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:12px 20px;background:#24262a;border-bottom:3px solid #cf2b21}
+.lg-marca{color:#fff;font-weight:900;letter-spacing:3px;text-decoration:none;font-size:20px}
+.lg-topo nav{display:flex;gap:16px}
+.lg-topo nav a{color:#fff;text-decoration:none;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:13px;padding:4px 0;border-bottom:3px solid transparent}
+.lg-topo nav a[aria-current]{border-bottom-color:#cf2b21}
+.lg-folha{max-width:860px;margin:24px auto;padding:28px clamp(18px,4vw,44px) 40px;background:#fff;border:3px solid #cf2b21;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+h1{margin:0 0 4px;font-size:32px;letter-spacing:2px;text-transform:uppercase}
+h2{margin:30px 0 10px;font-size:15px;letter-spacing:2px;text-transform:uppercase;display:inline-block;background:#0d0d0d;color:#fff;padding:6px 26px 6px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.lg-versao{margin:0 0 20px;color:#5c5c5c;font-size:14px}
+ul{padding-left:22px}
+li{margin:4px 0}
+blockquote{margin:12px 0;padding:10px 14px;border-left:0;border:2px solid #cf2b21;background:#fcefee;font-style:italic}
+.lg-trad{font-size:14px;color:#3a3a3a}
+.lg-cred{font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{border:2px solid #cf2b21;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#0d0d0d;color:#fff;text-transform:uppercase;letter-spacing:1px;font-size:12px}
+.lg-rodape{text-align:center;color:#e7e4df;font-size:14px;padding:0 16px 32px}
+.lg-rodape a{color:#fff}
+@media (max-width:600px){table,thead,tbody,tr,th,td{display:block}thead{display:none}td{border-top:0}tr{border-top:2px solid #cf2b21;margin-bottom:10px}td:first-child{font-weight:700;background:#fcefee}}

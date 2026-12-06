@@ -15,15 +15,24 @@ async def main():
         async def nova(u, extra=''):
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(u+str(e)))
             await pg.goto(f'https://ficha.test/index.html#u={u}&login=1{extra}'); await pg.wait_for_timeout(1300); return pg
-        # ---- senha ----
+        # ---- acesso de mestre: sem senha; a conta é liberada no console ----
         m2 = await nova('m2', '&semchave')
         await m2.click('.sk-escolha.mestre'); await m2.wait_for_timeout(600)
-        print('m2 tela:', await txt(m2, '#comu .cm-body'))
-        await m2.fill('.cm-senha input', 'lapis e legal'); await m2.click('text=Entrar como mestre'); await m2.wait_for_timeout(600)
-        print('senha errada ->', await txt(m2, '.cm-senha .cm-err'))
-        print('m2 cria sessão direto no banco:', await m2.evaluate("""(async()=>{const db=await claude.use('db');try{await db.doc('mestres/m2/sessoes/zz').set({gm:'m2',nome:'x'});return 'GRAVOU'}catch(e){return e.code}})()"""))
-        await m2.fill('.cm-senha input', ' 999 '); await m2.click('text=Entrar como mestre'); await m2.wait_for_timeout(800)
-        print('senha certa ->', (await txt(m2, '#comu .cm-body'))[:80])
+        tela = await txt(m2, '#comu .cm-body')
+        print('m2 tela:', tela[:160])
+        assert 'ainda não tem acesso de mestre' in tela and 'm2' in await txt(m2, '.cm-acesso-cod span'), 'tela de quem não tem acesso mostra o código da conta'
+        assert await m2.locator('.cm-acesso input[type=password]').count() == 0, 'não existe mais campo de senha'
+        r = await m2.evaluate("""(async()=>{const db=await claude.use('db');try{await db.doc('chaves/m2').set({senha:'999',ts:1});return 'GRAVOU'}catch(e){return e.code}})()""")
+        assert r != 'GRAVOU', f'ninguém se libera pelo site: {r}'
+        r = await m2.evaluate("""(async()=>{const db=await claude.use('db');try{await db.doc('mestres/m2/sessoes/zz').set({gm:'m2',nome:'x'});return 'GRAVOU'}catch(e){return e.code}})()""")
+        assert r != 'GRAVOU', f'sem acesso não cria sessão direto no banco: {r}'
+        # o responsável libera no console (no Firebase falso: grava direto no armazenamento)
+        await m2.evaluate("__FAKE.store['chaves/m2'] = { ts: 1 }; __FAKE.save()")
+        await m2.reload(); await m2.wait_for_timeout(1300)
+        await m2.click('.sk-escolha.mestre'); await m2.wait_for_timeout(800)
+        tela = await txt(m2, '#comu .cm-body')
+        print('m2 liberado:', tela[:80])
+        assert 'Nova sessão' in tela, 'depois de liberado no console, entra como mestre'
         await m2.close()
         # ---- mestre sem ficha ----
         gm = await nova('gm')

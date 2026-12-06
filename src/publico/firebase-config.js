@@ -6,5 +6,7 @@ window.FIREBASE_CONFIG = {
   projectId: "ficha-cpr",
   storageBucket: "ficha-cpr.firebasestorage.app",
   messagingSenderId: "885815130735",
-  appId: "1:885815130735:web:cdd38909c111487df1eb9a"
+  appId: "1:885815130735:web:cdd38909c111487df1eb9a",
+  // App Check (proteção contra bots): a "chave do site" do reCAPTCHA v3, ver docs/FIREBASE.md. Vazio = desligado.
+  appCheckSiteKey: ""
 };

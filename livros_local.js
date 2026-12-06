@@ -289,7 +289,7 @@ try {
     }
     const r = await op('pdfs', 'readonly', (s) => s.get(id)).catch(() => null);
     if (!r) { aviso('Esse livro não está neste aparelho.'); return; }
-    if (!(await conf(`Enviar “${l.nome}” (${mb(r.bytes.byteLength)}) pra sessão “${sala.nome}”? Só quem você aprovou nela consegue baixar.`, 'Enviar'))) return;
+    if (!(await conf(`Enviar “${l.nome}” (${mb(r.bytes.byteLength)}) pra sessão “${sala.nome}”? Só quem você aprovou nela consegue baixar.\n\nSó envie se você tem o direito de compartilhar esse arquivo: material seu, gratuito ou com permissão do autor. Livro comprado normalmente é só pra você e não pode ser repassado (Termos de Uso, item 7).`, 'Enviar'))) return;
     bMesa.disabled = true;
     try {
       await window.__cmLivros.enviar({ id, nome: l.nome, paginas: l.paginas, dim: l.dim }, r.bytes, (f) => aviso(`Enviando “${l.nome}”… ${Math.round(f * 100)}%`, true));

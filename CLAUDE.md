@@ -7,16 +7,17 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 
 ## Regras de trabalho
 - Responda sempre em **português do Brasil**, direto e sem enrolação.
-- O `index.html` da raiz é **gerado**: nunca edite ele. Edite `src/` e rode `node tools/build.mjs`
-  (`--conferir` confere se a raiz está em dia). Commit junto o `src/` e a raiz gerada.
+- O `index.html` e a pasta `site/` da raiz são **gerados**: nunca edite eles. Edite `src/` e rode `node tools/build.mjs`
+  (`--conferir` confere se a raiz está em dia). Commit junto o `src/` e a raiz gerada (inclusive arquivos apagados de `site/`).
 - Antes de enviar: `python3 tests/rodar.py` (todos têm que passar) e `python3 tests/visual.py comparar`
   (telas iguais à base; só atualize a base com `tests/visual.py base` quando a mudança de tela for de propósito).
 - `main` publica direto no site: envie só o que passou nos testes. Commits como
   `MatheusBarraso <MatheusBarraso@users.noreply.github.com>`.
 - **Mínimo no banco**: a ficha e os dados do player ficam no navegador; só vai pro Firestore o que a sessão precisa.
 - Não mude visual que não foi pedido; preserve a identidade (linhas vermelhas, faixas pretas, cantos cortados).
-- Nada de senha ou credencial digitada por você: o Matheus entra nas contas. A senha do mestre só existe
-  como hash nas regras do Firestore. PDFs de livros com direitos autorais nunca vão pro repositório.
+- Nada de senha ou credencial digitada por você: o Matheus entra nas contas. Acesso de mestre não tem senha:
+  é o documento `chaves/{uid}`, criado só no console (docs/FIREBASE.md). Chave de assinar o app e qualquer
+  segredo nunca vão pro repositório (ficam nos segredos do GitHub). PDFs com direitos autorais também não.
 - Regras do Firestore (`firebase/firestore.rules`) são publicadas à mão pelo Matheus no console do Firebase:
   avise quando uma mudança exigir publicar.
 
@@ -27,13 +28,13 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 - `src/paginas/` — o HTML de cada página (barra, menu, anotações, história, livros…); o build junta num `index.html` só.
 - `src/sistemas/<id>/` — o que é de cada RPG; `src/scripts/nucleo/` — plataforma; `src/scripts/comunidade/` — sessões.
 - `app/` — app do Windows (Electron, montado pela ação App Windows); `app-android/` — app do Android
-  (Trusted Web Activity, ação App Android; a chave de assinar está em `app-android/chave/`, por escolha do Matheus).
+  (Trusted Web Activity, ação App Android; a chave de assinar fica só nos segredos do GitHub, ver `app-android/LEIA-ME.md`).
 
 ## Pendências
 - Repositório agora é `sketcher-rpg/ficha-cyberpunk-red` (site `sketcher-rpg.github.io/ficha-cyberpunk-red/`).
-  App Android em tela cheia: criar o repositório `sketcher-rpg.github.io` com `docs/dominio-sketcher-rpg/`
-  (passo a passo no LEIA-ME de lá). Renomear pra `sketcher` depois é opcional (os apps já aceitam `/sketcher/`).
+  O repositório `sketcher-rpg.github.io` (assetlinks do app Android) já existe. Renomear pra `sketcher` é opcional.
 - Tirar `src/scripts/comunidade/limpeza-v67.js` no fim de dezembro de 2026.
 - CSS: diminuir os `!important` e fazer o modo escuro por variáveis (etapa própria, com a comparação visual).
-- Leituras do Firestore: guardar cópia local do banco (cache persistente no `fb.js`) e carregar só o recente
-  ao entrar na sala — o plano grátis tem 50 mil leituras por dia.
+- Leituras do Firestore: a cópia local já existe (fb.js); falta carregar só o recente ao entrar na sala.
+- Antes de cobrar qualquer coisa: a política da R. Talsorian exige que o Sistema Cyberpunk RED seja grátis.
+- Termos/Privacidade: mudança relevante → subir TERMOS_VERSAO (scripts/nucleo/termos.js) e a versão nas páginas.

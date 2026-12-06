@@ -31,36 +31,53 @@ service cloud.firestore {
     function autorAtual() { return resource.data.autor == eu(); }
 
     // ----- contas -----
+    function texto(m, campo, max) { return !m.keys().hasAny([campo]) || m[campo] == null || (m[campo] is string && m[campo].size() <= max); }
+    // nome da conta e o aceite dos Termos (versão e quando); só esses campos
     match /usuarios/{uid} {
       allow get: if logado();
-      allow write: if logado() && uid == eu() && request.resource.data.nome is string && request.resource.data.nome.size() <= 80;
+      allow create, update: if logado() && uid == eu()
+        && request.resource.data.keys().hasOnly(['nome', 'ts', 'termos', 'termosTs'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && texto(request.resource.data, 'termos', 40);
+      allow delete: if logado() && uid == eu();
     }
+    // perfil na comunidade: um por vez, por quem sabe o id (ninguém lista o perfil de todo mundo)
     match /perfis/{uid} {
-      allow read: if logado();
-      allow write: if logado() && uid == eu();
+      allow get: if logado();
+      allow create, update: if logado() && uid == eu()
+        && request.resource.data.keys().hasOnly(['apelido', 'personagem', 'papelPj', 'bio', 'foto', 'ts'])
+        && texto(request.resource.data, 'apelido', 60) && texto(request.resource.data, 'personagem', 80)
+        && texto(request.resource.data, 'papelPj', 60) && texto(request.resource.data, 'bio', 2000)
+        && texto(request.resource.data, 'foto', 200);
+      allow delete: if logado() && uid == eu();
     }
     // lista particular de sessões que o player pediu pra entrar
     match /pedidos/{uid} {
       allow read, write: if logado() && uid == eu();
     }
-    // imagens enviadas pelo mestre
+    // imagens (fotos de perfil, mapas, NPCs, quadro): só imagem, até ~1 MB
     match /assets/{id} {
       allow get: if logado();
-      allow create: if logado() && request.resource.data.dono == eu() && request.resource.data.url is string && request.resource.data.url.size() < 1000000;
+      allow create: if logado() && request.resource.data.keys().hasOnly(['dono', 'url', 'ts'])
+        && request.resource.data.dono == eu() && request.resource.data.url is string
+        && request.resource.data.url.size() < 1000000 && request.resource.data.url.matches('^data:image/(jpeg|png|webp|gif|avif);base64,.*');
       allow delete: if logado() && resource.data.dono == eu();
     }
-    // acesso de mestre: o servidor só aceita gravar se o hash da senha da equipe bater (a senha não fica
-    // escrita aqui). Quando o acesso vier de compra, quem cria é o servidor da compra e esta regra sai.
+    // acesso de mestre: o documento chaves/{uid} libera a conta. Ninguém cria pelo site: o responsável
+    // cria no console do Firebase (o console não passa por estas regras). Quando o acesso vier de compra,
+    // quem cria é o servidor da compra (Admin SDK, também fora destas regras).
     match /chaves/{uid} {
       allow get: if logado() && uid == eu();
-      allow create, update: if logado() && uid == eu()
-        && request.resource.data.keys().hasOnly(['senha', 'ts'])
-        && request.resource.data.senha is string && request.resource.data.senha.size() < 200
-        && hashing.sha256(request.resource.data.senha).toHexString().lower() == '83cf8b609de60036a8277bd0e96135751bbc07eb234256d4b65b893360651bf2';
+      allow write: if false;
     }
-    // tudo que é particular de cada pessoa (rascunhos do mestre, o que já viu)
-    match /data/users/{uid}/{resto=**} {
+    // particular de cada pessoa: o que já viu (documentos soltos) e, só pra quem é mestre, os rascunhos e
+    // fichas de cada sessão (s-{sessão}/...). Apagar o que é seu sempre pode.
+    match /data/users/{uid}/{doc} {
       allow read, write: if logado() && uid == eu();
+    }
+    match /data/users/{uid}/{pasta}/{resto=**} {
+      allow read, delete: if logado() && uid == eu();
+      allow create, update: if logado() && uid == eu() && mestreOk();
     }
 
     // ----- códigos de convite: só dá pra abrir sabendo o código (não dá pra listar) -----
@@ -146,8 +163,9 @@ service cloud.firestore {
       match /fichas/{uid} {
         allow get: if logado() && ((uid == eu() && membroSala(sid)) || gmSala(sid));
         allow list: if gmSala(sid);
-        allow write: if logado() && request.resource.data.por == eu()
+        allow create, update: if logado() && request.resource.data.por == eu()
           && ((uid == eu() && membroSala(sid)) || gmSala(sid));
+        allow delete: if logado() && (uid == eu() || gmSala(sid));
       }
       // alerta do mestre: aparece na tela de todos da mesa
       match /alertas/{id} {

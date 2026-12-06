@@ -112,18 +112,41 @@ Só o **mestre** carrega livros. Os players veem os que o mestre compartilhou co
 ## Mestre
 
 - Pra entrar como **Mestre** a conta precisa de **acesso de mestre**: é o documento `chaves/{uid}`, e é ele que
-  o servidor confere (`mestreOk()` nas regras). Hoje o acesso é liberado com a senha da equipe (cada conta digita
-  uma vez): o servidor só aceita criar o documento com a senha certa — ela não fica escrita no site nem neste
-  repositório, só o "hash" dela nas regras.
+  o servidor confere (`mestreOk()` nas regras). **Ninguém cria esse documento pelo site** (a regra é
+  `allow write: if false`); não existe senha. Pra liberar uma conta:
+  1. A pessoa entra como Mestre no site e copia o **código da conta** que aparece na tela "Acesso de mestre"
+     (é o UID dela; também aparece em Authentication → Usuários, coluna "UID do usuário").
+  2. No console do Firebase: Firestore Database → Dados → coleção `chaves` → **Adicionar documento**.
+     ID do documento = o código da conta; um campo `ts` (number) com qualquer valor. Salvar.
+  3. A pessoa clica em "Já liberaram: conferir de novo".
+  Pra tirar o acesso, apague o documento. O console não passa pelas regras, por isso ele pode criar.
   - **Quando vier a compra**: quem cria `chaves/{uid}` passa a ser o servidor da compra (uma Cloud Function com
-    acesso de administrador, que não passa pelas regras), depois do pagamento confirmado. Aí é só tirar o
-    `allow create, update` de `/chaves` nas regras (a senha deixa de valer) e trocar a tela "Acesso de mestre"
-    do site (`src/scripts/comunidade/acesso-mestre.js`) pelo botão de comprar. O resto do site já confere só
-    se o documento existe.
+    acesso de administrador, que também não passa pelas regras), depois do pagamento confirmado. Aí é trocar a
+    tela "Acesso de mestre" (`src/scripts/comunidade/acesso-mestre.js`) pelo botão de comprar. O resto do site
+    já confere só se o documento existe.
 - O mestre não tem ficha própria. Na sala da sessão tem a aba **Ferramentas**, com a ficha de cada player da mesa: dá pra abrir e mexer em tudo, e a mudança chega na ficha do player na hora.
 - A ficha do player é enviada pra sessão automaticamente quando ele está numa sessão (só ele e o mestre conseguem ler).
 - Cada sessão é de um RPG (o campo `sistema` da sessão; as antigas são do Cyberpunk RED). Entrar numa sessão de
   outro RPG troca o Sketcher pra ele. O convite leva o RPG no link (`#rpg=…`).
+
+## Proteção contra bots (App Check)
+
+Sem isso, qualquer script que pegue a configuração do site consegue ler e gravar como se fosse o site
+(dentro das regras, mas gastando a sua cota). O App Check faz o Firebase só atender pedidos que vêm do site.
+1. Em https://www.google.com/recaptcha/admin crie um site **reCAPTCHA v3** com os domínios
+   `sketcher-rpg.github.io` e `localhost`. Guarde a **chave do site** e a **chave secreta**.
+2. No console do Firebase: **App Check** → Apps → o app web → **reCAPTCHA** → cole a chave **secreta** → Salvar.
+3. Em `src/publico/firebase-config.js`, cole a chave **do site** em `appCheckSiteKey` (ela não é segredo) e publique.
+4. Espere um dia vendo as métricas do App Check (pedidos "verificados"). Se quase tudo estiver verificado,
+   em App Check → APIs → **Cloud Firestore** → **Aplicar** (enforce). A partir daí, pedido de fora é recusado.
+O app do Windows e o do Android abrem o próprio site, então continuam funcionando.
+
+## Cota de leituras
+
+O plano grátis tem 50 mil leituras por dia. O site guarda uma **cópia local do banco** no navegador
+(IndexedDB, `persistentLocalCache` no `fb.js`): recarregar a página não relê tudo do servidor. Ao sair da conta
+a cópia é apagada. Os perfis só são lidos de quem aparece pra você (a regra não deixa listar todos).
+Vale criar um **alerta de orçamento** em console.cloud.google.com → Faturamento, se um dia passar pro plano pago.
 
 ## A ficha
 
