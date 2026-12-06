@@ -31,11 +31,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="410ae4460a7d">
+<meta name="cpr-build" content="a6d8889dee84">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = '410ae4460a7d', avisou = false;
+  var atual = 'a6d8889dee84', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -1747,6 +1747,10 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qfp.on{border-color:var(--red)}
 .cm-qlug{margin-top:18px;align-items:center}
 @media (max-width:640px){.cm-qcena{aspect-ratio:auto;height:68vh}.cm-qdoca{left:6px}.cm-qdb{width:40px;height:40px}.cm-qopc{left:60px}.cm-qdl{display:none}}
+
+/* a História usa a tela inteira: sem a margem dos lados e com o quadro mais alto */
+.cm-folha:has(.cm-qcena){max-width:none}
+@media (min-width:900px){.cm-qcena{aspect-ratio:auto;height:calc(100vh - 190px);max-height:none;min-height:420px}}
 /* =================================================================
    MODO AJUDA: a ficha escurece e só o campo aberto fica aceso
    ================================================================= */
