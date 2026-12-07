@@ -87,7 +87,8 @@ function criarJanela() {
   // sem internet: mostra uma tela com "tentar de novo"
   win.webContents.on('did-fail-load', (e, codigo, desc, url, principalFrame) => {
     if (!principalFrame || codigo === -3) return; // -3 = carregamento cancelado (normal)
-    win.loadFile(path.join(__dirname, 'offline.html'), { query: { erro: String(desc || codigo) } });
+    // "tentar de novo" volta pra página que falhou (com o #… do convite), ou pro início do site
+    win.loadFile(path.join(__dirname, 'offline.html'), { query: { erro: String(desc || codigo), volta: doSite(url) ? url : SITE } });
   });
 
   win.loadURL(SITE);

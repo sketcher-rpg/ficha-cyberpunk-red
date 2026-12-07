@@ -1,4 +1,4 @@
-  // ---------- HISTÓRIA: mural + mapa num quadro só (texto, imagem e desenho em cima de uma grade) ----------
+  // ---------- HISTÓRIA: o quadro da mesa (texto, imagem e desenho em cima de uma grade) e os lugares da cidade ----------
   // Cada coisa no quadro é um documento em sessoes/{sid}/quadro: texto, imagem ou traço. Todo mundo da mesa escreve;
   // cada um mexe no que é seu e o mestre mexe em tudo. As imagens ficam ATRÁS da grade; o mestre escolhe a cor da grade e do fundo.
   const QW = 3200, QH = 2000;                    // tamanho do quadro (unidades do quadro)
@@ -33,14 +33,9 @@
   }
   SECOES.historia = {
     montar(w) {
-      const top = h('div', { class: 'cm-h' }, h('h2', { text: 'História' }));
-      if (S.mestre) top.append(S.ui.denBtn = btn('Denúncias', () => { S.verDen = !S.verDen; atualizar(); }, 'cm-mini'));
-      w.append(top);
-      S.ui.qDen = h('div', { class: 'cm-lista', hidden: true });
-      w.append(S.ui.qDen);
+      w.append(h('div', { class: 'cm-h' }, h('h2', { text: 'História' })));
       if (!S.qFerr) { S.qFerr = 'mover'; S.qCor = 'auto'; S.qEsp = 9; S.qTam = 42; }
       // barra de ferramentas
-      const ferr = (k, t, ic) => h('button', { type: 'button', class: 'cm-qf' + (S.qFerr === k ? ' on' : ''), 'data-f': k, 'aria-pressed': String(S.qFerr === k), title: t, onclick: () => { S.qFerr = k; S.qSel = null; pintarBarraQ(); pintarQuadro(); } }, h('span', { 'aria-hidden': 'true', text: ic }), t);
       const arq = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
       arq.addEventListener('change', async () => {
         const f = arq.files && arq.files[0]; arq.value = ''; if (!f) return;
@@ -97,21 +92,15 @@
       S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), S.ui.qDoca, S.ui.qOpc, S.ui.qSelB, S.ui.qZoomB);
       w.append(S.ui.qCena);
       qEventos(S.ui.qVista);
-      // lugares (o que era o mapa): NPCs, pistas e missões continuam ligados a eles
+      // lugares da cidade: NPCs, pistas e missões continuam ligados a eles
       S.ui.lugares = h('div', { class: 'cm-lista' });
-      const lugCab = h('div', { class: 'cm-row cm-qlug' }, h('span', { class: 'cm-faixa', text: 'Lugares' }), h('span', { style: 'flex:1' }),
-        S.mestre ? [btn('Editar cidade', editarCidade, 'cm-mini'), btn('＋ Lugar', () => formLocal(null, { x: null, y: null }), 'cm-mini'),
-          S.d.mapa && S.d.mapa.img ? btn('Pôr o mapa antigo no quadro', async () => { await salvar(() => col('quadro').add({ tipo: 'imagem', img: S.d.mapa.img, x: 0, y: 0, w: 1600, h: 1000, autor: S.me, ts: agora() })); toast('História', 'Mapa colocado no quadro. Use “Mover” pra ajustar o tamanho.'); }, 'cm-mini') : null] : null);
-      S.ui.recados = h('div', { class: 'cm-lista cm-feed' });
-      S.ui.recCab = h('div', { class: 'cm-row cm-qlug' }, h('span', { class: 'cm-faixa', text: 'Recados do mural antigo' }));
-      w.append(lugCab, S.ui.lugares, S.ui.recCab, S.ui.recados);
+      S.ui.lugAcoes = h('span', { class: 'cm-row' });
+      w.append(h('div', { class: 'cm-row cm-qlug' }, h('span', { class: 'cm-faixa', text: 'Lugares' }), h('span', { style: 'flex:1' }), S.ui.lugAcoes), S.ui.lugares);
+      if (S.mestre && S.d.muralAntigo === null) procurarMuralAntigo();
       pintarBarraQ();
       requestAnimationFrame(() => { if (!S.qz) qAjustar(); else pintarQuadro(); });
     },
     atualizar() {
-      if (S.ui.denBtn) { const n = S.d.den.reduce((a, d) => a + (d.itens || []).length, 0); S.ui.denBtn.textContent = n ? `Denúncias (${n})` : 'Denúncias'; S.ui.denBtn.hidden = !n && !S.verDen; }
-      S.ui.qDen.hidden = !(S.verDen && S.mestre);
-      if (S.verDen && S.mestre) rc(S.ui.qDen, ...listaDenuncias());
       if (!S.qArrasto) { pintarQuadro(); if (S.ui.qPintarBarra) S.ui.qPintarBarra(); }
       const ord = [...S.d.locais].sort((a, b) => (a.tipo === 'distrito' ? 0 : 1) - (b.tipo === 'distrito' ? 0 : 1) || (a.nome || '').localeCompare(b.nome || ''));
       const conta = (n, um, varios) => (n ? `${n} ${n === 1 ? um : varios}` : null);
@@ -120,10 +109,58 @@
         h('span', { class: 'cm-linha-txt' }, h('b', { text: l.nome }), l.descricao ? h('small', { text: corte(l.descricao, 140) }) : null),
         h('span', { class: 'cm-quando', text: [conta(npcsEm(l.id).length, 'NPC', 'NPCs'), conta(pistasEm(l.id).length, 'pista', 'pistas')].filter(Boolean).join(' · ') })))
         : [h('div', { class: 'cm-vazio', text: S.mestre ? 'Nenhum lugar ainda. Use “＋ Lugar”.' : 'Nenhum lugar marcado.' })]));
-      S.ui.recCab.hidden = S.ui.recados.hidden = !S.d.mural.length;
-      if (S.d.mural.length) rc(S.ui.recados, ...S.d.mural.map(cartaoPost));
+      // mestre: a cidade, lugar novo e o que sobrou das versões antigas (o mapa e os recados do mural) pra levar pro quadro
+      if (S.mestre) {
+        const ma = S.d.muralAntigo || [];
+        rc(S.ui.lugAcoes, btn('Editar cidade', editarCidade, 'cm-mini'), btn('＋ Lugar', () => formLocal(null), 'cm-mini'),
+          S.d.mapa && S.d.mapa.img ? btn('Pôr o mapa antigo no quadro', mapaProQuadro, 'cm-mini') : null,
+          ma.length ? btn(`Pôr os recados antigos no quadro (${ma.length})`, muralProQuadro, 'cm-mini') : null);
+      }
     },
   };
+  // ----- o que sobrou das versões antigas: o mapa da cidade e os recados do mural viram coisas do quadro -----
+  async function mapaProQuadro() {
+    const m = S.d.mapa; if (!m || !m.img) return;
+    const ok = await salvar(async () => {
+      await col('quadro').add({ tipo: 'imagem', img: m.img, x: 0, y: 0, w: QW, h: QH, autor: S.me, ts: agora() });
+      await dok('conteudo', 'mapa').set({ ...m, img: null, autor: S.me, ts: agora() });
+    });
+    if (ok) toast('História', 'Mapa colocado no quadro. Use “Mover” pra ajustar o tamanho.');
+  }
+  // só o mestre procura (uma vez por sala): o mural não tem mais tela, então ninguém fica ouvindo ele
+  async function procurarMuralAntigo() {
+    S.d.muralAntigo = [];
+    try {
+      const s = await col('mural').orderBy('ts').limit(300).get();
+      S.d.muralAntigo = s.docs.map((d) => ({ ...d.data(), id: d.id }));
+    } catch { /* sem permissão ou sem conexão: fica sem o botão */ }
+    if (S.d.muralAntigo.length) atualizar();
+  }
+  async function muralProQuadro() {
+    const posts = S.d.muralAntigo || []; if (!posts.length) return;
+    if (!(await confirmar(`Pôr os ${posts.length} recados do mural antigo no quadro da História? Cada um vira um texto (com o nome de quem escreveu e os comentários) e o mural antigo é apagado.`, 'Pôr no quadro'))) return;
+    toast('História', 'Levando os recados pro quadro…');
+    const ok = await salvar(async () => {
+      const coms = (await col('comentarios').get()).docs.map((d) => ({ ...d.data(), id: d.id }));
+      const falta = [...new Set([...posts, ...coms].map((x) => x.autor))].filter((u) => u && !(u in S.nomes));
+      if (falta.length) { try { const ps = await S.user.profiles(falta); falta.forEach((u) => { S.nomes[u] = (ps && ps[u] && ps[u].name) || ''; }); } catch { /* fica "Alguém" */ } }
+      let x = 60, y = 60;
+      for (const p of posts) {
+        const npc = p.npc && npcDe(p.npc);
+        let txt = `${npc ? npc.nome : p.mestre ? 'Mestre' : nome(p.autor)}: ${p.texto || ''}`;
+        coms.filter((c) => c.post === p.id).sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach((c) => { txt += `\n— ${nome(c.autor)}: ${c.texto || ''}`; });
+        if (txt.length > 1500) txt = txt.slice(0, 1499) + '…';
+        const alt = (txt.split('\n').length + Math.ceil(txt.length / 38)) * 36 + 30; // altura aproximada do texto (letra P)
+        if (y + alt > QH - 40 && y > 60) { y = 60; x += 780; if (x > QW - 700) x = 90; }
+        await col('quadro').add({ tipo: 'texto', texto: txt, x, y, w: 720, cor: 'auto', tam: 28, autor: S.me, ts: p.ts || agora() });
+        y += alt;
+      }
+      for (const c of coms) await dok('comentarios', c.id).delete();
+      for (const p of posts) await dok('mural', p.id).delete();
+      for (const d of (await col('denuncias').get()).docs) await dok('denuncias', d.id).delete(); // as denúncias eram dos recados do mural
+    });
+    if (ok) { S.d.muralAntigo = []; toast('História', 'Recados colocados no quadro.'); atualizar(); }
+  }
   // desenha o quadro inteiro (é rápido: poucas dezenas de coisas)
   function pintarQuadro() {
     const t = S.ui.qTabua; if (!t || !t.isConnected) return;

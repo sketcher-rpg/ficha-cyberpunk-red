@@ -10,10 +10,15 @@
   function falhou(e) {
     const c = e && e.code;
     const msg = c === 'quota_exceeded' ? 'O espaço da comunidade encheu. Peça pro mestre apagar coisas antigas.'
-      : c === 'invalid_argument' ? (FB ? 'O servidor recusou: você não tem permissão pra isso.' : 'Sem permissão pra isso. Peça ao mestre acesso de Colaborador na ficha.')
+      : c === 'invalid_argument' ? 'O servidor recusou: você não tem permissão pra isso.'
       : c === 'resource_exhausted' ? 'Muitas ações seguidas. Espere uns segundos e tente de novo.'
       : 'Não deu pra salvar agora. Confira a conexão e tente de novo.';
     toast('Erro', msg);
   }
   async function salvar(fn) { try { await fn(); return true; } catch (e) { falhou(e); return false; } }
+  // pergunta antes de apagar um documento (missão, lugar…)
+  async function apagar(ref, pergunta) {
+    if (!(await confirmar(pergunta, 'Apagar'))) return;
+    await salvar(() => ref.delete());
+  }
 

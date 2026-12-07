@@ -20,11 +20,6 @@
   --ic-menos:url("{{svg icones/menos.svg}}");
   --ic-menu:url("{{svg icones/menu.svg}}");
   --ic-proximo:url("{{svg icones/proximo.svg}}");
-  --ic-reacao-caveira:url("{{svg icones/reacao-caveira.svg}}");
-  --ic-reacao-choque:url("{{svg icones/reacao-choque.svg}}");
-  --ic-reacao-curtir:url("{{svg icones/reacao-curtir.svg}}");
-  --ic-reacao-fogo:url("{{svg icones/reacao-fogo.svg}}");
-  --ic-reacao-risada:url("{{svg icones/reacao-risada.svg}}");
   --ic-remover:url("{{svg icones/remover.svg}}");
   --ic-seta-baixo:url("{{svg icones/seta-baixo.svg}}");
   --ic-sino:url("{{svg icones/sino.svg}}");
@@ -35,7 +30,7 @@
 .ic{display:inline-block;width:1.25em;height:1.25em;flex:0 0 auto;vertical-align:-.28em;background:var(--ic) center/contain no-repeat;pointer-events:none}
 .ic+.lg,.ic+span:not(:empty){margin-left:.3em}
 .ic.so{width:1.45em;height:1.45em}
-.ic-alfinete{--ic:var(--ic-alfinete)} .ic-anterior{--ic:var(--ic-anterior)} .ic-arrastar{--ic:var(--ic-arrastar)} .ic-busca{--ic:var(--ic-busca)} .ic-calendario{--ic:var(--ic-calendario)} .ic-concluido{--ic:var(--ic-concluido)} .ic-desfazer{--ic:var(--ic-desfazer)} .ic-estrela{--ic:var(--ic-estrela)} .ic-fechar{--ic:var(--ic-fechar)} .ic-imagem{--ic:var(--ic-imagem)} .ic-limpar-formato{--ic:var(--ic-limpar-formato)} .ic-lista{--ic:var(--ic-lista)} .ic-livro{--ic:var(--ic-livro)} .ic-lixeira{--ic:var(--ic-lixeira)} .ic-mais{--ic:var(--ic-mais)} .ic-menos{--ic:var(--ic-menos)} .ic-menu{--ic:var(--ic-menu)} .ic-proximo{--ic:var(--ic-proximo)} .ic-reacao-caveira{--ic:var(--ic-reacao-caveira)} .ic-reacao-choque{--ic:var(--ic-reacao-choque)} .ic-reacao-curtir{--ic:var(--ic-reacao-curtir)} .ic-reacao-fogo{--ic:var(--ic-reacao-fogo)} .ic-reacao-risada{--ic:var(--ic-reacao-risada)} .ic-remover{--ic:var(--ic-remover)} .ic-seta-baixo{--ic:var(--ic-seta-baixo)} .ic-sino{--ic:var(--ic-sino)} .ic-tela-cheia{--ic:var(--ic-tela-cheia)} .ic-voltar{--ic:var(--ic-voltar)} .ic-zoom{--ic:var(--ic-zoom)}
+.ic-alfinete{--ic:var(--ic-alfinete)} .ic-anterior{--ic:var(--ic-anterior)} .ic-arrastar{--ic:var(--ic-arrastar)} .ic-busca{--ic:var(--ic-busca)} .ic-calendario{--ic:var(--ic-calendario)} .ic-concluido{--ic:var(--ic-concluido)} .ic-desfazer{--ic:var(--ic-desfazer)} .ic-estrela{--ic:var(--ic-estrela)} .ic-fechar{--ic:var(--ic-fechar)} .ic-imagem{--ic:var(--ic-imagem)} .ic-limpar-formato{--ic:var(--ic-limpar-formato)} .ic-lista{--ic:var(--ic-lista)} .ic-livro{--ic:var(--ic-livro)} .ic-lixeira{--ic:var(--ic-lixeira)} .ic-mais{--ic:var(--ic-mais)} .ic-menos{--ic:var(--ic-menos)} .ic-menu{--ic:var(--ic-menu)} .ic-proximo{--ic:var(--ic-proximo)} .ic-remover{--ic:var(--ic-remover)} .ic-seta-baixo{--ic:var(--ic-seta-baixo)} .ic-sino{--ic:var(--ic-sino)} .ic-tela-cheia{--ic:var(--ic-tela-cheia)} .ic-voltar{--ic:var(--ic-voltar)} .ic-zoom{--ic:var(--ic-zoom)}
 .btool .ic{width:18px;height:18px;vertical-align:-4px}
 .btool .ic-lista{width:22px;height:22px;margin:-2px -2px}
 .hamb .ic,#lvb-app .ic,#lvb-menu .ic,.cm-app .ic{width:30px;height:30px;vertical-align:middle}

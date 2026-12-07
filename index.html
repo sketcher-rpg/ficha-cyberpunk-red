@@ -24,18 +24,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#cf2b21">
 <script>
-// Comunidade hospedada fora do Claude: os dados vão pro Firebase do projeto (veja LEIA-ME.md)
-window.__cmFirebase = true;
+// Comunidade: os dados vão pro Firebase do projeto (docs/FIREBASE.md). fb.js entrega o banco e a conta por
+// window.claude.use('db' | 'user'), o mesmo jeito de pedir de quando a ficha rodava dentro do Claude.
 window.__fbPronto = new Promise((r) => { window.__fbResolver = r; });
 window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : Promise.reject({ code: 'sem_servidor' }))) };
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="d696d387b2bc">
+<meta name="cpr-build" content="61c926222bd4">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'd696d387b2bc', avisou = false;
+  var atual = '61c926222bd4', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -59,8 +59,8 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
-<link rel="stylesheet" href="site/01-estilos-db9c8d6df0.css">
-<link rel="stylesheet" href="site/02-estilos-bc854774da.css">
+<link rel="stylesheet" href="site/01-estilos-716d6d3e0f.css">
+<link rel="stylesheet" href="site/02-estilos-02a174f062.css">
 <script>// confirmar(mensagem, sim, não): janela de confirmação no visual do site, no lugar do confirm() do navegador.
 // Devolve uma Promise<boolean>; Esc ou clicar fora = não.
 
@@ -83,7 +83,7 @@ window.confirmar = function (msg, sim = 'Sim', nao = 'Cancelar') {
   });
 };
 </script>
-<link rel="stylesheet" id="cpr-escuro-css" href="site/03-modo-escuro-633425faab.css"></head>
+<link rel="stylesheet" id="cpr-escuro-css" href="site/03-modo-escuro-3546139eb0.css"></head>
 <body>
 
 <header class="toolbar">
@@ -373,8 +373,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/04-sketcher-cd8f233307.js"></script>
-<script src="site/05-sketcher-1c87d71c14.js"></script>
-<script src="site/06-comunidade-6e4f5205e3.js"></script>
+<script src="site/04-sketcher-78d66aa7d1.js"></script>
+<script src="site/05-sketcher-67576b352b.js"></script>
+<script src="site/06-comunidade-b596fb6a45.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
     const j = janela('Cidade', c);
     c.append(btn('Salvar', async () => { if (await salvar(() => dok('conteudo', 'mapa').set({ ...m, cidade: nomeI.value.trim(), descricao: desc.value.trim(), autor: S.me, ts: agora() }))) j.fechar(); }, 'cm-pri'));
   }
-  function formLocal(l, pos) {
+  function formLocal(l) {
     l = l || {};
     const nomeI = h('input', { class: 'cm-in', value: l.nome || '', maxlength: 60 });
     const tipo = h('select', { class: 'cm-sel' }, Object.entries(TIPOS_LOCAL).map(([k, v]) => h('option', { value: k, text: v })));
@@ -24,11 +24,10 @@
     const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' },
       h('label', { class: 'cm-lbl' }, 'Nome', nomeI), h('label', { class: 'cm-lbl' }, 'Tipo', tipo),
       h('div', { class: 'cm-lbl' }, 'Cor (identidade do lugar)', cores), h('label', { class: 'cm-lbl' }, 'Descrição, pontos de interesse, eventos', desc), img.el);
-    
     const j = janela(l.id ? 'Editar lugar' : 'Novo lugar', c);
     c.append(btn('Salvar', async () => {
       const n = nomeI.value.trim(); if (!n) { nomeI.focus(); return; }
-      const dados = { nome: n, tipo: tipo.value, cor, descricao: desc.value.trim(), img: img.valor(), x: pos ? pos.x : (l.x ?? null), y: pos ? pos.y : (l.y ?? null), autor: S.me, ts: agora() };
+      const dados = { nome: n, tipo: tipo.value, cor, descricao: desc.value.trim(), img: img.valor(), autor: S.me, ts: agora() };
       if (await salvar(() => (l.id ? dok('locais', l.id).set(dados) : col('locais').add(dados)))) j.fechar();
     }, 'cm-pri'));
     nomeI.focus();

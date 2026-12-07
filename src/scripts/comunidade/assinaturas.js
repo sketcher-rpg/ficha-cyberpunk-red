@@ -11,13 +11,12 @@
     if (guarda) guarda.push(fim);
     return fim;
   }
-  // busca os nomes (perfil do Claude) de quem aparece nos dados, pra avisos e listas
+  // busca os nomes (usuarios/{uid}.nome) de quem aparece nos dados, pra avisos e listas
   let buscandoNomes = false;
   async function preNomes() {
     if (buscandoNomes || !S.user || !S.user.profiles) return;
     const ids = new Set();
-    S.d.mural.forEach((x) => ids.add(x.autor)); S.d.coment.forEach((x) => ids.add(x.autor)); S.d.desc.forEach((x) => ids.add(x.autor));
-    S.d.aceites.forEach((x) => ids.add(x.autor)); S.d.conversas.forEach((x) => ids.add(x.id)); S.d.den.forEach((x) => ids.add(x.id));
+    S.d.desc.forEach((x) => ids.add(x.autor)); S.d.aceites.forEach((x) => ids.add(x.autor)); S.d.conversas.forEach((x) => ids.add(x.id));
     Object.keys(S.d.rep).forEach((x) => ids.add(x)); Object.keys(S.lob.pedidosTodos).forEach((x) => ids.add(x));
     S.lob.minhas.forEach((x) => ids.add(x.gm)); Object.values(S.lob.sessDe).forEach((x) => x && ids.add(x.gm));
     const falta = [...ids].filter((id) => id && !(id in S.nomes)).slice(0, 100);
@@ -28,15 +27,15 @@
     mudou();
   }
   // perfis (apelido, foto, bio): só de quem aparece pra você — você, a mesa da sessão aberta, quem escreveu
-  // no quadro/mural e os players das suas sessões. Um por vez (a regra não deixa listar o perfil de todo mundo).
+  // no quadro e os players das suas sessões. Um por vez (a regra não deixa listar o perfil de todo mundo).
   const perfisAssinados = new Set();
   function garantirPerfis() {
-    if (!FB || !S.db || !S.me) return;
+    if (!S.db || !S.me) return;
     const ids = new Set([S.me]);
     if (S.sess) { ids.add(S.sess.gm); Object.keys(S.lob.membrosSala || {}).forEach((u) => ids.add(u)); }
     Object.values(S.lob.membrosDe || {}).forEach((m) => Object.keys(m || {}).forEach((u) => ids.add(u)));
     Object.keys(S.lob.pedidosTodos || {}).forEach((u) => ids.add(u)); Object.keys(S.d.rep || {}).forEach((u) => ids.add(u));
-    for (const l of [S.d.quadro, S.d.mural, S.d.coment, S.d.desc, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
+    for (const l of [S.d.quadro, S.d.desc, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
     (S.d.conversas || []).forEach((x) => ids.add(x.id));
     for (const u of ids) {
       if (!u || typeof u !== 'string' || perfisAssinados.has(u) || perfisAssinados.size > 400) continue;
@@ -81,9 +80,9 @@
   function limparSala() {
     S.subsSala.splice(0).forEach((f) => f());
     fecharThread();
-    S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], pistas: [], rasc: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, mural: [], coment: [], desc: [], conversas: [], minhaConv: null, msgs: [], den: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
+    S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], pistas: [], rasc: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, muralAntigo: null, desc: [], conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
     S.visto = null; S.conhecidos = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
-    S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.verDen = false; S.filtroLocal = ''; S.ui = {};
+    S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.filtroLocal = ''; S.ui = {};
     for (const k in decifradas) delete decifradas[k];
   }
   function assinarSala() {
@@ -110,10 +109,8 @@
     sub(col('missoes').orderBy('ts', 'desc'), (s) => { S.d.missoes = lista(s); }, 'missoes');
     sub(col('aceites'), (s) => { S.d.aceites = lista(s); }, 'aceites');
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
-    sub(col('mural').orderBy('ts', 'desc').limit(150), (s) => { S.d.mural = lista(s); }, 'mural');
-    sub(col('comentarios').orderBy('ts', 'desc').limit(400), (s) => { S.d.coment = lista(s); }, 'coment');
     sub(col('descobertas').orderBy('ts', 'desc').limit(400), (s) => { S.d.desc = lista(s); }, 'desc');
-    if (FB) sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
+    sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
     if (S.mestre) {
       sub(col('rascunhos'), (s) => { S.d.rasc = lista(s); }, 'rasc');
       sub(col('fichas'), (s) => { S.d.fichas = lista(s); if (R.id) pintarRemota(); }, 'fichas');
@@ -122,7 +119,6 @@
       sub(dok('mestreEstado', 'ordem'), (s) => { S.d.ordem = s.exists ? s.data() : null; if (R.id) pintarRemota(); }, 'ordem');
       for (const doc of ['ocultas', 'mortas', 'favoritas']) sub(dok('mestreEstado', doc), (s) => { S.d[doc] = s.exists ? s.data() : {}; if (R.id) pintarRemota(); }, doc);
       sub(col('conversas'), (s) => { S.d.conversas = lista(s); }, 'conversas');
-      sub(col('denuncias'), (s) => { S.d.den = lista(s); }, 'den');
     } else {
       sub(dok('conversas', S.me).collection('msgs').orderBy('ts'), (s) => { S.d.msgs = lista(s); }, 'msgs');
     }

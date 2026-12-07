@@ -33,6 +33,8 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 ## Pendências
 - Repositório agora é `sketcher-rpg/ficha-cyberpunk-red` (site `sketcher-rpg.github.io/ficha-cyberpunk-red/`).
   O repositório `sketcher-rpg.github.io` (assetlinks do app Android) já existe. Renomear pra `sketcher` é opcional.
+- Endereço antigo `matheusbarraso.github.io` dá 404 e as fichas de quem usava ele ficaram lá: kit pronto em
+  `docs/endereco-antigo/` (redireciona e oferece o backup); falta criar o repositório na conta pessoal do Matheus.
 - Tirar `src/scripts/comunidade/limpeza-v67.js` no fim de dezembro de 2026.
 - CSS: diminuir os `!important` e fazer o modo escuro por variáveis (etapa própria, com a comparação visual).
 - Leituras do Firestore: a cópia local já existe (fb.js); falta carregar só o recente ao entrar na sala.

@@ -4,9 +4,7 @@
     if (!S.sess) return it;
     const add = (sec, id, ts, txt, autor, abrirFn) => { if (!ts || (autor && autor === me)) return; it.push({ sec, id, ts, txt, abrirFn }); };
     (S.d.quadro || []).filter((q) => q.tipo !== 'traco').forEach((q) => add('historia', 'q' + q.id, q.ts, `${q.autor === S.sess.gm ? 'O mestre' : nome(q.autor)} pôs ${q.tipo === 'imagem' ? 'uma imagem' : 'um texto'} na história`, q.autor));
-    S.d.mural.forEach((p) => add('historia', 'p' + p.id, p.ts, p.npc ? `${npcNome(p.npc)} postou no mural` : `${nome(p.autor)} postou no mural`, p.autor));
-    S.d.coment.forEach((c) => add('historia', 'c' + c.id, c.ts, `${nome(c.autor)} comentou: “${corte(c.texto, 50)}”`, c.autor, () => { S.abertosCom.add(c.post); }));
-    if (S.d.mapa && S.d.mapa.ts) add('historia', 'mapa', S.d.mapa.ts, 'O mapa da cidade foi atualizado', S.d.mapa.autor);
+    if (S.d.mapa && S.d.mapa.ts) add('historia', 'mapa', S.d.mapa.ts, 'O mestre atualizou a cidade', S.d.mapa.autor);
     S.d.locais.forEach((l) => add('historia', 'l' + l.id, l.ts, `${TIPOS_LOCAL[l.tipo] || 'Local'}: ${l.nome}`, l.autor));
     S.d.npcs.filter((n) => S.mestre || !n.oculto).forEach((n) => add('npcs', 'n' + n.id, n.ts, `NPC: ${n.nome}`, n.autor, () => { S.npcAberto = n.id; }));
     if (S.mestre) S.d.conversas.forEach((c) => { if (c.ultimoDe === 'jogador') add('npcs', 'cv' + c.id + c.ultimoTs, c.ultimoTs, `${nome(c.id)} → ${npcNome(c.ultimoNpc)}: “${corte(c.ultimoTexto, 50)}”`, null, () => { abrirThread(c.id); }); });
@@ -17,7 +15,6 @@
     if (S.mestre) S.d.aceites.forEach((a) => add('missoes', 'a' + a.id + a.ts, a.ts, `${nome(a.autor)} ${a.estado === 'entregue' ? 'entregou' : 'aceitou'} uma missão`, a.autor));
     const r = S.me && S.d.rep[S.me];
     if (r && r.ts) add('perfil', 'rep' + r.ts, r.ts, 'O mestre mexeu na sua reputação', r.autor === me ? null : r.autor);
-    if (S.mestre) S.d.den.forEach((d) => (d.itens || []).forEach((x, i) => add('historia', 'den' + d.id + x.ts, x.ts, 'Denúncia nova no mural', null, () => { S.verDen = true; })));
     return it.sort((a, b) => b.ts - a.ts);
   }
   function irPara(x) { abrir(x.sec); if (x.abrirFn) { x.abrirFn(); atualizar(); } }

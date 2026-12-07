@@ -42,7 +42,7 @@ async def main():
         await p1.bring_to_front(); await p1.wait_for_timeout(1200)
         print('p1 marca:', await p1.evaluate(T, '.cm-marca'))
         await p1.screenshot(path='tests/saida/m_p1.png')
-        await p1.evaluate("__comuAbrir('mural')"); await p1.wait_for_timeout(500)
+        await p1.evaluate("__comuAbrir('historia')"); await p1.wait_for_timeout(500)
         print('p1 marca na comunidade:', await p1.evaluate(T, '.cm-marca'))
         await p1.screenshot(path='tests/saida/m_p1_comu.png')
         await p1.evaluate("document.querySelector('#comu .cm-bar button.cm-btn').click()"); await p1.wait_for_timeout(500)

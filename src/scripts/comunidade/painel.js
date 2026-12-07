@@ -3,7 +3,6 @@
   const appBtn = h('button', { type: 'button', class: 'cm-app', 'aria-label': 'Menu principal', title: 'Menu principal', onclick: () => openMenu(true) }, icone('menu', 'so'), h('b', { class: 'cm-dot', 'data-total': '' }));
   const papel = h('span', { class: 'cm-papel' });
   const fichaBtn = h('button', { type: 'button', class: 'cm-btn cm-mini', title: 'Abrir a ficha do personagem', onclick: () => fechar() }, 'Ficha');
-  const salaBtn = h('button', { type: 'button', class: 'cm-btn cm-mini cm-salabtn', title: 'Sessões', onclick: () => irLobby() }, 'Sessões', h('b', { class: 'cm-n', 'data-lob': '' }));
   const titulo = h('div', { class: 'cm-tit' }, h('small', { text: 'Comunidade' }), h('span', { class: 'cm-cidade', text: 'Cidade' }));
   const tabs = h('nav', { class: 'cm-tabs', role: 'tablist', 'aria-label': 'Seções da comunidade' },
     SECS.map(([k, n]) => h('button', { type: 'button', class: 'cm-tab', role: 'tab', 'data-sec': k, onclick: (e) => { if (k === 'ferramentas' && S.mestre) { e.stopPropagation(); alternarFerr(); } else abrir(k); } }, n, h('b', { class: 'cm-n', 'data-n': k }))));
@@ -39,8 +38,8 @@
   addEventListener('resize', fecharPops);
 
   function abrir(sec) {
-    if (sec && sec !== S.sec) { S.npcAberto = null; S.chatNpc = null; fecharThread(); S.perfilAberto = null; S.verDen = false; }
-    if (sec === 'mural' || sec === 'mapa') sec = 'historia';
+    if (sec && sec !== S.sec) { S.npcAberto = null; S.chatNpc = null; fecharThread(); S.perfilAberto = null; }
+    if (sec === 'mural' || sec === 'mapa') sec = 'historia'; // nomes de antes (links e avisos guardados)
     S.sec = (sec && SECOES[sec] && NOME_SEC[sec]) ? sec : (SECOES[S.sec] && NOME_SEC[S.sec] ? S.sec : 'historia');
     if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
     S.aberto = true; S.verLobby = false;

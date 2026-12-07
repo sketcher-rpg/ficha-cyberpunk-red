@@ -1,8 +1,0 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "io.github.matheusbarraso.sketcher",
-    "sha256_cert_fingerprints": ["1F:06:56:5C:AC:5A:4F:B7:FD:ED:4E:68:ED:F1:1E:08:7C:6B:78:6B:70:6A:EF:70:F3:B3:1D:75:A3:58:71:3C"]
-  }
-}]

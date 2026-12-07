@@ -81,6 +81,38 @@ async def main():
         await p1.bring_to_front(); await p1.wait_for_timeout(800)
         await p1.screenshot(path='tests/saida/h_p1.png')
         print('sino p1:', await p1.evaluate("document.querySelector('#comu .cm-sino .cm-n').textContent"))
+        # o que sobrou das versões antigas: o mapa e os recados do mural; o mestre leva pro quadro
+        sid = await gm.evaluate("__comuEstado.sess.id")
+        await gm.evaluate("""(()=>{const sid=%r, st=__FAKE.store;
+          st['mestres/gm/sessoes/'+sid+'/conteudo/mapa']={cidade:'Watson',img:'d047cb35c00e6aebc7ce5a6dd96966ae',autor:'gm',ts:5};
+          st['sessoes/'+sid+'/mural/m1']={autor:'p1',texto:'Alguém viu o caminhão no cais?',ts:10,reacoes:{gm:'🔥'}};
+          st['sessoes/'+sid+'/mural/m2']={autor:'gm',mestre:true,texto:'Encontro amanhã às 22h.',ts:20};
+          st['sessoes/'+sid+'/comentarios/c1']={post:'m1',autor:'gm',texto:'Era da Arasaka.',ts:11};
+          st['sessoes/'+sid+'/denuncias/p1']={itens:[{tipo:'post',alvo:'m2',ts:30}],ts:30};
+          __FAKE.save();})()""" % sid)
+        await p1.bring_to_front(); await p1.reload(); await p1.wait_for_timeout(1500)
+        print('p1 sem botões do mestre:', await p1.evaluate("[...document.querySelectorAll('#comu .cm-qlug button')].map(b=>b.textContent)"))
+        await gm.bring_to_front(); await gm.evaluate("__comuEstado.d.muralAntigo=null; __comuAbrir('npcs')"); await gm.wait_for_timeout(300)
+        await gm.evaluate("__comuAbrir('historia')"); await gm.wait_for_timeout(1500)
+        bts = await gm.evaluate("[...document.querySelectorAll('#comu .cm-qlug button')].map(b=>b.textContent)")
+        print('botões do mestre:', bts)
+        if not any('recados antigos' in x and '(2)' in x for x in bts) or not any('mapa antigo' in x for x in bts): print('FALHOU: faltam os botões do mapa e dos recados antigos')
+        await gm.click('#comu button:has-text("Pôr os recados antigos")'); await gm.wait_for_timeout(300); await gm.click('.cfm .ok'); await gm.wait_for_timeout(2500)
+        await gm.click('#comu button:has-text("Pôr o mapa antigo")'); await gm.wait_for_timeout(1500)
+        await gm.screenshot(path='tests/saida/h_antigos.png')
+        st = await gm.evaluate("__FAKE.store")
+        textos = [v.get('texto') for k, v in st.items() if k.startswith('sessoes/%s/quadro/' % sid) and v.get('tipo') == 'texto']
+        sobrou = [k for k in st if any(k.startswith('sessoes/%s/%s/' % (sid, c)) for c in ('mural', 'comentarios', 'denuncias'))]
+        print('recados no quadro:', [t for t in textos if 'cais' in t or '22h' in t], '| sobrou do mural:', sobrou)
+        if not any('Ana' in t and 'cais' in t and 'Arasaka' in t for t in textos) or not any(t.startswith('Mestre: Encontro') for t in textos): print('FALHOU: recados antigos não foram pro quadro')
+        if sobrou: print('FALHOU: o mural antigo não foi apagado', sobrou)
+        mapa = st.get('mestres/gm/sessoes/%s/conteudo/mapa' % sid) or {}
+        img = [k for k, v in st.items() if k.startswith('sessoes/%s/quadro/' % sid) and v.get('img') == 'd047cb35c00e6aebc7ce5a6dd96966ae']
+        print('mapa antigo:', mapa.get('cidade'), mapa.get('img'), img)
+        if mapa.get('img') or not img or mapa.get('cidade') != 'Watson': print('FALHOU: mapa antigo')
+        bts = await gm.evaluate("[...document.querySelectorAll('#comu .cm-qlug button')].map(b=>b.textContent)")
+        print('botões depois:', bts)
+        if any('antigo' in x for x in bts): print('FALHOU: botões das coisas antigas continuam')
         print('errors', errs)
         await b.close()
 asyncio.run(main())

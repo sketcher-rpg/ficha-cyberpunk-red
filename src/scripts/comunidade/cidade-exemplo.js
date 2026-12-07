@@ -3,12 +3,14 @@
     const base = `mestres/${S.me}/sessoes/${sid}/`;
     const t = agora();
     const w = (p, d) => S.db.doc(base + p).set({ ...d, autor: S.me });
-    await w('conteudo/mapa', { cidade: 'Porto Sombrio (exemplo)', descricao: 'Cidade de exemplo: uma metrópole portuária dividida em seis distritos, onde corporações mandam de dia e gangues mandam de noite. Edite ou apague à vontade.', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', ts: t });
-    const L = [['ex-neon', 'Distrito Neon', 'distrito', '#ff2a6d', 0.32, 0.256, 'Bares, clubes e letreiros que nunca apagam.'], ['ex-corp', 'Centro Corporativo', 'distrito', '#05d9e8', 0.6025, 0.252, 'Torres de vidro, seguranças privados e notícias oficiais.'],
-      ['ex-mercado', 'Mercado Underground', 'distrito', '#f2a900', 0.86, 0.304, 'Peças, cromo usado e personalizações sem nota fiscal.'], ['ex-resid', 'Distrito Residencial', 'distrito', '#3fae5a', 0.285, 0.784, 'Conjuntos apertados e vizinhos que sabem de tudo.'],
-      ['ex-sub', 'Submundo Digital', 'distrito', '#9b59cf', 0.565, 0.824, 'Servidores piratas, arquivos vazados e enigmas.'], ['ex-ind', 'Zona Industrial', 'distrito', '#e06c1f', 0.85, 0.844, 'Fábricas, oficinas e projetos que ninguém devia construir.'],
-      ['ex-bar', 'Bar Curto-Circuito', 'local', '#ff2a6d', 0.42, 0.36, 'Balcão de metal, música alta e a melhor rede de fofoca do distrito.']];
-    for (const [id, nomeL, tipo, cor, x, y, descricao] of L) await w('locais/' + id, { nome: nomeL, tipo, cor, x, y, descricao, img: null, ts: t });
+    await w('conteudo/mapa', { cidade: 'Porto Sombrio (exemplo)', descricao: 'Cidade de exemplo: uma metrópole portuária dividida em seis distritos, onde corporações mandam de dia e gangues mandam de noite. Edite ou apague à vontade.', ts: t });
+    // o mapa da cidade vai direto pro quadro da História (atrás da grade)
+    await S.db.doc(`sessoes/${sid}/quadro/ex-mapa`).set({ tipo: 'imagem', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', x: 0, y: 0, w: QW, h: QH, autor: S.me, ts: t });
+    const L = [['ex-neon', 'Distrito Neon', 'distrito', '#ff2a6d', 'Bares, clubes e letreiros que nunca apagam.'], ['ex-corp', 'Centro Corporativo', 'distrito', '#05d9e8', 'Torres de vidro, seguranças privados e notícias oficiais.'],
+      ['ex-mercado', 'Mercado Underground', 'distrito', '#f2a900', 'Peças, cromo usado e personalizações sem nota fiscal.'], ['ex-resid', 'Distrito Residencial', 'distrito', '#3fae5a', 'Conjuntos apertados e vizinhos que sabem de tudo.'],
+      ['ex-sub', 'Submundo Digital', 'distrito', '#9b59cf', 'Servidores piratas, arquivos vazados e enigmas.'], ['ex-ind', 'Zona Industrial', 'distrito', '#e06c1f', 'Fábricas, oficinas e projetos que ninguém devia construir.'],
+      ['ex-bar', 'Bar Curto-Circuito', 'local', '#ff2a6d', 'Balcão de metal, música alta e a melhor rede de fofoca do distrito.']];
+    for (const [id, nomeL, tipo, cor, descricao] of L) await w('locais/' + id, { nome: nomeL, tipo, cor, descricao, img: null, ts: t });
     await w('npcs/ex-kira', { nome: 'Kira Volt', papel: 'Informante', personalidade: 'Desconfiada, fala rápido, cobra adiantado.', bio: 'Vende informação nos fundos do Bar Curto-Circuito e sabe quem entra e sai do cais.', local: 'ex-bar', img: '1a34a15bc70349e8ef3f881527c06630', oculto: false, ts: t });
     const rasc = { titulo: 'Transmissão interceptada', tipo: 'cifrada', texto: 'Carga troca de mãos no Píer 7, quarta-feira, 3h da manhã.', pergunta: 'A senha é o nome do lugar onde Kira atende (sem a palavra “Bar”).', resposta: 'curto-circuito', local: 'ex-sub', npc: 'ex-kira', img: null, liga: [], autor: S.me, ts: t };
     await S.db.doc(`data/users/${S.me}/s-${sid}/rascunhos/ex-transmissao`).set(rasc);
@@ -42,9 +44,7 @@
     if (!S.me) { if (S.aberto) montar(); return; }
     limparSalvoAntigo();
     retomarEntrada(); // veio de outro sistema pra entrar numa sessão deste
-    // com Firebase os perfis vêm um por vez (garantirPerfis); no modo sem Firebase, a lista inteira
-    if (!FB) sub(S.db.collection('perfis'), (s) => { S.d.perfis = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); pintarChips(); }, 'perfis', null);
-    else mudou();
+    mudou(); // os perfis vêm um por vez (garantirPerfis)
     assinarLobby();
     conferirAcessoMestre();
     if (S.aberto) montar();

@@ -176,7 +176,7 @@ try {
   arquivo.addEventListener('change', () => { const fs = [...arquivo.files]; arquivo.value = ''; adicionar(fs); });
   window.__livroEscolher = () => arquivo.click();
 
-  // botões "＋ Adicionar PDF" e "Tirar" ao lado da lista de livros
+  // botões "Adicionar PDF" e "Tirar" ao lado da lista de livros
   const sel = document.getElementById('lv-book');
   const bAdd = document.getElementById('lv-add'), bRem = document.getElementById('lv-rem');
   if (bAdd) bAdd.addEventListener('click', () => window.__livroEscolher());
@@ -210,7 +210,7 @@ try {
     const falta = !temLocal(b);
     if (!c) {
       c = document.createElement('div'); c.id = 'lv-falta';
-      c.innerHTML = '<b></b><p></p><div class="lv-falta-bts"><button type="button" class="btool lv-baixar">Baixar da mesa</button><button type="button" class="btool lv-addpdf">＋ Adicionar PDF</button></div>';
+      c.innerHTML = '<b></b><p></p><div class="lv-falta-bts"><button type="button" class="btool lv-baixar">Baixar da mesa</button><button type="button" class="btool lv-addpdf"><i class="ic ic-mais" aria-hidden="true"></i><span>Adicionar PDF</span></button></div>';
       c.querySelector('.lv-addpdf').addEventListener('click', () => window.__livroEscolher());
       c.querySelector('.lv-baixar').addEventListener('click', () => baixarDaMesa(c.dataset.livro));
       v.prepend(c);

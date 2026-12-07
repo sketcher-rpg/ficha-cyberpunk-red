@@ -9,7 +9,6 @@
 .cm-papel.mestre{background:var(--red)}
 .cm-bar .cm-btn{background:transparent;color:#fff;border-color:var(--red)}
 .cm-bar .cm-btn:hover{background:var(--red)}
-.cm-salabtn{position:relative;display:inline-flex;align-items:center;gap:6px}
 .cm-tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;padding:0 14px}
 .cm-tabs::-webkit-scrollbar{display:none}
 .cm-tab{flex:0 0 auto;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px;display:flex;align-items:center;gap:6px}

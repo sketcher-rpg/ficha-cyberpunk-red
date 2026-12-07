@@ -25,7 +25,6 @@
 #bt-cor-lbl{position:relative}
 #bt-cor-lbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 #bt-cor-lbl i{background:conic-gradient(#e33,#fd3,#3d6,#3cf,#86f,#f4c,#e33)}
-.btool.on-swatch{outline:3px solid #000;outline-offset:-6px}
 
 /* ---- anotações organizadas ---- */
 .p4 .nt-barras{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}

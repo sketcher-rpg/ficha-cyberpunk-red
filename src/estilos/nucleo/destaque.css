@@ -11,9 +11,7 @@ html.cpr-escuro .sheet.livre .cm-foco-alvo input:not([type=checkbox]),html.cpr-e
 body.cm-vez-ficha .scaler::after{box-shadow:0 0 0 2px var(--acc2),0 0 14px 2px var(--acc2),0 0 30px 4px color-mix(in srgb,var(--acc2) 60%,transparent)}
 .cm-fb-w.cm-vez{filter:drop-shadow(0 0 4px var(--acc2)) drop-shadow(0 0 10px var(--acc2))}
 .cm-fb-w.cm-vez .cm-fb-topo::after{background:var(--acc2);color:var(--acc2-ink)}
-.cm-ml-item.cm-vez,.cm-at-pl.cm-vez{border-color:var(--acc2)}
-.cm-cb-vez{background:var(--acc2);color:var(--acc2-ink)}
-.cm-cb-item.cm-vez{background:color-mix(in srgb,var(--acc2) 18%,#fff)}
+.cm-ml-item.cm-vez{border-color:var(--acc2)}
 body.cm-vez-ficha .cm-marca-mestre{box-shadow:0 0 0 2px var(--acc2),0 0 18px var(--acc2)}
 body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 /* novidades e avisos */

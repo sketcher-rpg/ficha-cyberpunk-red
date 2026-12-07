@@ -29,7 +29,7 @@ async def main():
             await pg.click('#comu button:has-text("Confirmar entrada")'); await pg.wait_for_timeout(1500)
             await pg.evaluate("showPage(0)"); await pg.wait_for_timeout(300)
             await pg.fill('[data-f="NOME"]', nm); await pg.fill('[data-f="PONTOS DE VIDA"]', pv); await pg.wait_for_timeout(2200)
-            await pg.evaluate("__comuAbrir('mural')"); await pg.wait_for_timeout(300)
+            await pg.evaluate("__comuAbrir('historia')"); await pg.wait_for_timeout(300)
             pls[u] = pg
         p1, p2 = pls['p1'], pls['p2']
         # menu que desce

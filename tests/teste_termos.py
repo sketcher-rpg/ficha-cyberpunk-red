@@ -94,7 +94,9 @@ async def main():
         await p1.wait_for_timeout(1500)
         sid = await p1.evaluate("__comuEstado.sess && __comuEstado.sess.id")
         await p1.evaluate("__comuEstado.db.doc('perfis/p1').set({ apelido: 'Ana', ts: 1 })")
-        await p1.evaluate("__comuEstado.db.collection('sessoes/%s/mural').add({ autor: 'p1', texto: 'oi', ts: 1 })" % sid)
+        await p1.evaluate("__comuEstado.db.collection('sessoes/%s/quadro').add({ autor: 'p1', tipo: 'texto', texto: 'oi', x: 10, y: 10, ts: 1 })" % sid)
+        # recado do mural antigo (de antes da História): também é apagado com a conta
+        await p1.evaluate("__FAKE.store['sessoes/%s/mural/velho-p1'] = { autor: 'p1', texto: 'oi', ts: 1 }; __FAKE.save()" % sid)
         await p1.wait_for_timeout(500)
 
         async def excluir(pg):
@@ -112,7 +114,7 @@ async def main():
         await excluir(p1)
         st = await gm.evaluate("JSON.parse(localStorage.getItem('fakefs'))")
         # o registro de membro (membros/p1) é do mestre: fica até ele tirar
-        restos = [k for k in st if ('p1' in k.split('/') and '/membros/' not in k) or (k.startswith('sessoes/%s/mural/' % sid) and st[k].get('autor') == 'p1')]
+        restos = [k for k in st if ('p1' in k.split('/') and '/membros/' not in k) or (k.startswith('sessoes/%s/' % sid) and st[k].get('autor') == 'p1')]
         checar(not restos, f'player: nada dele ficou no banco: {restos}')
         exc = await gm.evaluate("JSON.parse(localStorage.getItem('fake-excluidas') || '[]')")
         checar('p1' in exc, f'conta do player excluída no login: {exc}')

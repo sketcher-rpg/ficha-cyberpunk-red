@@ -85,13 +85,8 @@ function pode(op, path, novo) {
     if (s.length === 4 && ['mural', 'comentarios', 'descobertas', 'aceites'].includes(col)) {
       if (leitura) return membroSala(sid);
       if (op === 'delete') return autorAtual() || gmSala(sid);
-      if (col === 'mural' && op === 'update') {
-        const ks = new Set([...Object.keys(novo), ...Object.keys(old || {})].filter((k) => JSON.stringify(novo[k]) !== JSON.stringify((old || {})[k])));
-        const rs = new Set([...Object.keys(novo.reacoes || {}), ...Object.keys((old || {}).reacoes || {})].filter((k) => JSON.stringify((novo.reacoes || {})[k]) !== JSON.stringify(((old || {}).reacoes || {})[k])));
-        return membroSala(sid) && [...ks].every((k) => k === 'reacoes') && [...rs].every((k) => k === me);
-      }
+      if (col === 'mural' || col === 'comentarios') return false; // mural antigo: só ler e apagar (o mestre leva pro quadro)
       if (col === 'aceites') return membroSala(sid) && autorNovo() && id === novo.missao + '_' + me;
-      if (col === 'mural' && op === 'create') return membroSala(sid) && autorNovo() && (gmSala(sid) || ((novo.mestre ?? null) === null && (novo.npc ?? null) === null));
       if (op === 'create') return membroSala(sid) && autorNovo();
       return false;
     }
@@ -129,10 +124,11 @@ function pode(op, path, novo) {
         return !!old && old.alvo === me && membroSala(sid) && old.estado === 'pendente' && ['aceito', 'contestado'].includes(novo.estado) && ks.every((k) => k === 'estado' || k === 'respTs');
       }
     }
-    if (col === 'denuncias' && s.length === 4) {
+    if (col === 'denuncias' && s.length === 4) { // eram do mural antigo: só ler e apagar
       if (op === 'get') return id === me || gmSala(sid);
       if (op === 'list') return gmSala(sid);
-      return (id === me && membroSala(sid)) || gmSala(sid);
+      if (op === 'delete') return id === me || gmSala(sid);
+      return false;
     }
   }
   return false;

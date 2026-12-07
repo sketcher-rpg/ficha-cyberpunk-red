@@ -24,10 +24,13 @@
   <small id="erro"></small>
 </main>
 <script>
-  var e = new URLSearchParams(location.search).get('erro');
+  var q = new URLSearchParams(location.search);
+  var e = q.get('erro'), volta = q.get('volta') || '';
+  // só volta pro próprio site (o main.js manda o endereço que falhou)
+  if (!/^https:\/\/sketcher-rpg\.github\.io\//.test(volta)) volta = 'https://sketcher-rpg.github.io/ficha-cyberpunk-red/';
   if (e) document.getElementById('erro').textContent = 'Detalhe: ' + e;
-  document.getElementById('tentar').onclick = function () { location.href = 'https://matheusbarraso.github.io/sketcher/'; };
-  addEventListener('online', function () { location.href = 'https://matheusbarraso.github.io/sketcher/'; });
+  document.getElementById('tentar').onclick = function () { location.href = volta; };
+  addEventListener('online', function () { location.href = volta; });
 </script>
 </body>
 </html>

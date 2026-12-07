@@ -12,16 +12,7 @@
   const ESTADO_AT = { pendente: 'esperando resposta', aceito: 'aceitou o dano', contestado: 'contestou', defendeu: 'se defendeu', falhou: 'não se defendeu' };
   function pintarCombate() {
     const o = ordem();
-    const linhaOrdem = (x, k) => {
-      const reg = registroDe(x.tipo, x.id), d = (reg && reg.dados) || {};
-      return h('button', { type: 'button', class: 'cm-cb-item' + (o.vez === k ? ' cm-vez' : ''), disabled: !reg, onclick: () => abrirFicha(x.tipo, x.id) },
-        h('span', { class: 'cm-ordem-n', text: k + 1 }), h('span', { class: `cm-ml-tag cm-ml-${x.tipo}`, text: SIGLA[x.tipo] }),
-        h('span', { class: 'cm-ml-nome', text: tituloFicha(x.tipo, x.id) }),
-        o.vez === k ? h('span', { class: 'cm-cb-vez', text: 'Vez' }) : null,
-        SISTEMA.recursos.ataque ? h('span', { class: 'cm-ml-pv', text: d[PV] ? `PV ${d[PV]}` : 'PV —' }) : null);
-    };
     const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado');
-    const lados = porLado();
     const ult = (S.d.ataques || []).slice(0, 12);
     const resolvidos = (S.d.ataques || []).filter((a) => a.estado !== 'pendente' && a.estado !== 'contestado');
     rc(S.ui.area,

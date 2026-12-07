@@ -25,7 +25,7 @@ service cloud.firestore {
     }
     function membroSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && liberado(gmDe(sid), sid); }
     function gmSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && gmDe(sid) == eu() && mestreOk(); }
-    // acesso de mestre da conta: o documento /chaves/{uid} existe (hoje criado com a senha certa; ver /chaves)
+    // acesso de mestre da conta: o documento /chaves/{uid} existe (criado só no console; ver /chaves e docs/FIREBASE.md)
     function mestreOk() { return logado() && exists(/databases/$(database)/documents/chaves/$(eu())); }
     function autorNovo() { return request.resource.data.autor == eu(); }
     function autorAtual() { return resource.data.autor == eu(); }
@@ -102,7 +102,7 @@ service cloud.firestore {
         allow read: if logado();
         allow write: if logado() && uid == eu() && uid != gm;
       }
-      // mapa, locais, NPCs, pistas, missões, reputação: o mestre escreve, a mesa lê
+      // cidade (conteudo/mapa), lugares, NPCs, pistas, missões, reputação: o mestre escreve, a mesa lê
       match /{col}/{id} {
         allow read: if liberado(gm, sid);
         allow write: if mestreOk() && gm == eu();
@@ -115,14 +115,9 @@ service cloud.firestore {
       allow update, delete: if logado() && resource.data.gm == eu();
 
       // ----- o que a mesa escreve dentro da sala -----
+      // mural antigo (virou a História): ninguém escreve mais; o mestre lê pra levar os recados pro quadro e apaga
       match /mural/{id} {
         allow read: if membroSala(sid);
-        // só o mestre posta como mestre ou como NPC
-        allow create: if membroSala(sid) && autorNovo()
-          && (gmSala(sid) || (request.resource.data.get('mestre', null) == null && request.resource.data.get('npc', null) == null));
-        // reagir: só muda a própria reação
-        allow update: if membroSala(sid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reacoes'])
-          && request.resource.data.reacoes.diff(resource.data.get('reacoes', {})).affectedKeys().hasOnly([eu()]);
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
       // quadro da História: texto, imagem e desenho; cada um mexe no que é seu, o mestre mexe em tudo
@@ -133,9 +128,9 @@ service cloud.firestore {
           && request.resource.data.autor == resource.data.autor && request.resource.data.tipo == resource.data.tipo;
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
+      // comentários dos recados do mural antigo: só ler e apagar
       match /comentarios/{id} {
         allow read: if membroSala(sid);
-        allow create: if membroSala(sid) && autorNovo();
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
       match /descobertas/{id} {
@@ -182,11 +177,11 @@ service cloud.firestore {
           && resource.data.estado == 'pendente' && request.resource.data.estado in ['aceito', 'contestado']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'respTs']));
       }
-      // denúncias: o player escreve a dele, só o mestre lê todas
+      // denúncias (eram dos recados do mural antigo): só ler e apagar
       match /denuncias/{uid} {
         allow get: if logado() && (uid == eu() || gmSala(sid));
         allow list: if gmSala(sid);
-        allow write: if logado() && ((uid == eu() && membroSala(sid)) || gmSala(sid));
+        allow delete: if logado() && (uid == eu() || gmSala(sid));
       }
     }
   }

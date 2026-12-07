@@ -24,7 +24,6 @@
 .cm-caixa,.cm-card{border:var(--ln) solid var(--red);background:#fff;padding:0 12px 12px;display:flex;flex-direction:column;gap:10px;position:relative}
 .cm-card{padding-top:12px}
 .cm-caixa>.cm-faixa:first-child{margin:2px -10px 0;align-self:stretch;padding:4px 12px}
-.cm-caixa.cm-postar{padding-top:12px}
 .cm-login{padding-top:16px;align-items:flex-start}
 
 /* canto cortado (embaixo à direita) com a linha diagonal, como nas caixas da ficha */
@@ -81,21 +80,13 @@
 .cm-velho{opacity:.55}
 
 /* mural */
-.cm-feed{gap:0}
-.cm-post{padding:12px;display:flex;flex-direction:column;gap:8px;background:#fff}
-.cm-lista .cm-post+.cm-post{border-top:1px solid var(--red)}
 .cm-lista>.cm-vazio{border:0}
-.cm-reacoes{display:flex;gap:4px;flex-wrap:wrap}
-.cm-reac{background:#fff;border:1px solid var(--red);color:var(--ink);padding:2px 8px;font:700 14px var(--font);cursor:pointer;min-height:30px}
-.cm-reac.on{border-color:var(--red);background:var(--tint2)}
 .cm-coms{border-top:1px solid var(--red);padding-top:8px;display:flex;flex-direction:column;gap:6px}
 .cm-com{background:var(--tint);padding:6px 9px;border-left:var(--ln) solid var(--red);display:flex;flex-direction:column;gap:3px}
 .cm-av{width:40px;height:40px;flex:0 0 40px;border:2px solid var(--red);background:var(--tint);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--red);overflow:hidden;font-size:15px}
 .cm-av img{width:100%;height:100%;object-fit:cover}
 .cm-npc{display:flex;gap:10px;align-items:flex-start}
 .cm-npc .cm-av{width:64px;height:64px;flex-basis:64px}
-.cm-npc.cm-ph{align-items:center}
-.cm-npc.cm-ph .cm-av{width:42px;height:42px;flex-basis:42px}
 
 /* documentos (pistas e missões) */
 .cm-docs{display:flex;flex-direction:column;gap:14px}
@@ -153,7 +144,6 @@
 .m-sec .cm-n{margin-left:6px}
 #btn-menu,#lvb-app{position:relative}
 
-.cm-reac .ic{width:20px;height:20px;vertical-align:-5px}
 .cm-btn .ic+span,.cm-btn span+.ic{margin-left:.35em}
 .cm-btn.cm-so-ic{padding-left:8px;padding-right:8px}
 

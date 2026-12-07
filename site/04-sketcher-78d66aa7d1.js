@@ -890,14 +890,8 @@ function setupPortrait() {
 }
 
 /* ================= celular deitado: a ficha inteira cabe na tela + editor grande do campo tocado ================= */
-let landOn = false, landLastH = 0;
+let landOn = false;
 let qeField = null;
-// altura usada pra encaixar a ficha: enquanto o teclado está aberto (editando um campo), mantém a última medida
-function landH() {
-  const typing = qeField || (document.activeElement && document.activeElement.matches && document.activeElement.matches('input, textarea, [contenteditable]'));
-  if (!typing || !landLastH) landLastH = window.innerHeight;
-  return landLastH;
-}
 const coarseQ = window.matchMedia('(pointer: coarse)');
 // o aparelho está deitado? (pela orientação do aparelho, não da área da página — o teclado não engana)
 function deviceLandscape() {

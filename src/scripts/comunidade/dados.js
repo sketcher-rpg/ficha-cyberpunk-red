@@ -5,7 +5,7 @@
     if (nomeCol === 'perfis') return '';
     if (DO_MESTRE.has(nomeCol)) return `mestres/${S.sess.gm}/sessoes/${S.sess.id}/`;
     if (nomeCol === 'rascunhos' || nomeCol === 'fichasMestre' || nomeCol === 'mestreEstado') return `data/users/${S.me}/s-${S.sess.id}/`; // privado do mestre
-    return `sessoes/${S.sess.id}/`; // o que os jogadores escrevem (mural, conversas, aceites…)
+    return `sessoes/${S.sess.id}/`; // o que a mesa escreve (quadro, conversas, aceites…)
   }
   const col = (n) => S.db.collection(baseDe(n) + n);
   const dok = (n, id) => col(n).doc(id);

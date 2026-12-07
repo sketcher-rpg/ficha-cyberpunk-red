@@ -2,11 +2,10 @@
   const PARTE = 600000; // bytes por pedaço (cada documento do banco aceita até 1 MB)
   const paraB64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
   function avisarLivros() {
-    if (!FB) return;
     window.__cmLivrosLista = S.sess ? (S.d.livrosMesa || []).map((l) => ({ ...l, gm: S.sess.gm, sid: S.sess.id })) : (window.__cmLivrosLista || []);
     dispatchEvent(new Event('livros-mesa'));
   }
-  if (FB) window.__cmLivros = {
+  window.__cmLivros = {
     sala: () => (S.sess ? { gm: S.sess.gm, sid: S.sess.id, mestre: S.mestre, nome: S.sess.nome || 'Sessão' } : null),
     papel: () => S.lob.papel,
     async enviar(meta, bytes, prog) {

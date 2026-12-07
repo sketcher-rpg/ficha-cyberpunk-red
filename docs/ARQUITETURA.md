@@ -26,7 +26,7 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `tests/` | Testes de ponta a ponta (Playwright) e comparação visual. |
 | `firebase/firestore.rules` | Regras do banco. São publicadas à mão no console do Firebase. |
 | `app/` | App do Windows (Electron). Abre o site online; o GitHub monta o instalador. |
-| `docs/` | Esta documentação, o plano de refatoração e a configuração do Firebase. |
+| `docs/` | Esta documentação, o plano de refatoração e a configuração do Firebase. Os kits `dominio-sketcher-rpg/` (repositório `sketcher-rpg.github.io`, prova do app Android) e `endereco-antigo/` (repositório `matheusbarraso.github.io`, devolve as fichas de quem usava o endereço antigo) vão em repositórios à parte. |
 
 ## Build
 
@@ -125,13 +125,14 @@ do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde sa
 **No Firestore** (Comunidade), em resumo:
 
 - `usuarios`, `perfis`, `pedidos` — conta e perfil público de cada pessoa.
-- `chaves/{uid}` — quem digitou a senha de mestre (o servidor confere o hash).
+- `chaves/{uid}` — contas com acesso de mestre (criado só no console do Firebase; ver `FIREBASE.md`).
 - `convites/{código}` — código da sessão → sessão.
 - `mestres/{gm}/sessoes/{sid}` — a sessão (só o mestre grava), com `membros`, `pedidos` e o conteúdo
   do mestre (NPCs, pistas, missões, locais…).
-- `sessoes/{sid}/…` — o que a mesa escreve: `mural`, `quadro` (História), `comentarios`, `descobertas`,
-  `aceites`, `conversas`, `fichas` (cópia da ficha de cada player, pro mestre ver/editar), `alertas`,
-  `ataques`, `denuncias`.
+- `sessoes/{sid}/…` — o que a mesa escreve: `quadro` (História), `descobertas`, `aceites`, `conversas`,
+  `fichas` (cópia da ficha de cada player, pro mestre ver/editar), `alertas`, `ataques`. Das versões antigas
+  ficam só pra ler e apagar: `mural`, `comentarios` e `denuncias` (o mestre leva os recados pro quadro com
+  "Pôr os recados antigos no quadro"; a conta excluída apaga os dela).
 - `assets` — imagens enviadas; `data/users/{uid}` — marcações pequenas de cada pessoa.
 
 ## Testes

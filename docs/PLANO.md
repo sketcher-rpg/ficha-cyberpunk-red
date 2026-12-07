@@ -9,7 +9,7 @@ Decisões do Matheus (28/11/2026):
 - Sistemas agora: **Cyberpunk RED** e **Sistema livre** (ficha genérica). Outros virão depois — sem
   cartões "em breve" por enquanto, mas a estrutura fica pronta pra eles.
 - Acesso de mestre vai virar um sistema de compra (por conta). A senha atual fica até lá; a arquitetura
-  prepara "acesso de mestre" como permissão por conta.
+  prepara "acesso de mestre" como permissão por conta. (Dez/2026: a senha saiu; a conta é liberada no console.)
 
 ## Diagnóstico (antes da etapa 1)
 
@@ -104,6 +104,19 @@ Passos:
       — com teste (`teste_livre_comunidade.py`).
 - [x] 3e. Nome Sketcher no site e no app instalável (feito junto com a 3b); app do Windows 1.1 "Sketcher": instala
       por cima da 1.0, continua com os mesmos dados (mesma pasta) e abre o endereço novo ou o antigo, o que existir.
-- [ ] 3e (endereço). Renomear o repositório pra `sketcher` (endereço `/sketcher/`) e pôr o redirecionamento do
-      endereço antigo — precisa ser feito pelo Matheus no GitHub: passo a passo em `docs/endereco-antigo/LEIA-ME.md`.
-      O site não depende do nome da pasta (usa endereços relativos) e os dados ficam, porque são por domínio.
+- [x] 3e (endereço). O repositório foi pra organização `sketcher-rpg` (site `sketcher-rpg.github.io/ficha-cyberpunk-red/`;
+      renomear pra `sketcher` é opcional: o site usa endereços relativos e o app do Windows tenta os dois).
+- [ ] 3e (endereço antigo). Como o domínio mudou, quem usava `matheusbarraso.github.io` ficou com as fichas lá.
+      Kit pronto em `docs/endereco-antigo/` (redireciona e oferece o backup); falta o Matheus criar o repositório
+      `matheusbarraso.github.io` com ele.
+
+## Depois da etapa 3 (dezembro de 2026)
+
+- [x] Lançamento: Termos de Uso e Privacidade com aceite, excluir a conta, regras do banco revistas, acesso de
+      mestre sem senha (documento `chaves/{uid}` criado no console), App Check pronto pra ligar, site em vários
+      arquivos (`site/`) com o service worker guardando cópia pra abrir sem internet.
+- [x] Limpeza do que já tinha sido substituído: o mural (recados, reações, comentários e denúncias) virou a
+      História — o mestre leva os recados antigos pro quadro com um botão e o banco não aceita mais escrita no
+      mural; o mapa da cidade de exemplo vai direto pro quadro (e "Pôr o mapa antigo no quadro" some depois de
+      usado); restos do modo antigo dentro do Claude (Colaborador, "conta do Claude", ramos sem Firebase);
+      ícones de reação sem uso; tela sem internet do app do Windows apontando pro endereço velho (1.2.1).

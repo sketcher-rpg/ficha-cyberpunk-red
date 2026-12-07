@@ -5,7 +5,6 @@
   // é o servidor do pagamento; o resto do site não muda. Não existe mais senha da equipe.
   // S.lob.acessoMestre: true / false, ou undefined enquanto confere.
   async function conferirAcessoMestre() {
-    if (!FB) { S.lob.acessoMestre = true; return; }
     if (!S.me || !S.db) return;
     try { const d = await S.db.doc('chaves/' + S.me).get(); S.lob.acessoMestre = !!d.exists; } catch { S.lob.acessoMestre = false; }
     if (S.aberto && noLobby()) atualizarLobby();

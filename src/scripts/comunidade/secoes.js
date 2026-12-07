@@ -12,7 +12,6 @@
     if (!S.sess && !S.lob.papel) { montarLobby(wrap); return; } // a escolha não depende da conexão
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
     if (!S.db) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
-    if (!S.escreve && !FB) wrap.append(h('div', { class: 'cm-aviso', text: 'Você está só como leitor desta ficha. Pra criar ou entrar em sessões, peça a quem compartilhou a ficha acesso de Colaborador.' }));
     pintarTopo();
     if (noLobby()) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; }
     // sala: conteúdo da seção + coluna de resumo ao lado (no PC)
@@ -46,7 +45,7 @@
     rc(L, ...out);
     badges();
   }
-  let agendado = false, pendente = false;
+  let pendente = false;
   function atualizar() {
     if (!S.aberto || !wrap) return;
     const a = document.activeElement;
@@ -62,7 +61,7 @@
     if (window.__cmSemConfig) return h('div', { class: 'cm-vazio', text: 'A Comunidade ainda não foi configurada neste site (falta o firebase-config.js).' });
     const txt = S.erro === 'fora'
       ? 'A Comunidade só funciona com a ficha aberta pelo site, não como arquivo.'
-      : FB ? 'Sem conexão com o servidor. Confira a internet e recarregue a página.' : 'A Comunidade não conectou. Entre na sua conta do Claude e abra a ficha pelo link do mestre.';
+      : 'Sem conexão com o servidor. Confira a internet e recarregue a página.';
     return h('div', { class: 'cm-vazio', text: txt });
   }
 

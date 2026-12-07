@@ -1,5 +1,4 @@
 /* ---------- mestre: acesso de mestre, ficha dos players ---------- */
-.cm-senha .cm-in{max-width:420px}
 #menu .cm-go[hidden]{display:none!important}
 /* o mestre não tem ficha própria: aviso por cima das páginas da ficha */
 .sheet.sk-ficha .cm-semficha-box{display:none}

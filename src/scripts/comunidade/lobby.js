@@ -5,12 +5,9 @@
     subLob('minhas', S.db.collection(`mestres/${me}/sessoes`), (s) => {
       S.lob.minhas = s.docs.map((d) => ({ ...d.data(), id: d.id, gm: me })).sort((a, b) => (b.criada || 0) - (a.criada || 0));
       for (const ss of S.lob.minhas) subLob('m:' + ss.id, sessRef(me, ss.id).collection('membros'), (q) => { S.lob.membrosDe[ss.id] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); });
-      if (FB) {
-        S.carregou.add('lob:pedidos');
-        for (const ss of S.lob.minhas) subLob('p:' + ss.id, sessRef(me, ss.id).collection('pedidos'), (q) => { S.lob.pedFB[ss.id] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); juntarPedidos(); });
-      }
+      S.carregou.add('lob:pedidos');
+      for (const ss of S.lob.minhas) subLob('p:' + ss.id, sessRef(me, ss.id).collection('pedidos'), (q) => { S.lob.pedFB[ss.id] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); juntarPedidos(); });
     });
-    if (!FB) subLob('pedidos', S.db.collection('pedidos'), (s) => { S.lob.pedidosTodos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); });
     // player: os meus pedidos, e a sessão + situação de cada um
     subLob('meus', S.db.doc('pedidos/' + me), (s) => {
       S.lob.meusPedidos = (s.exists && s.data().itens) || {};
@@ -26,8 +23,8 @@
     for (const [sid, ps] of Object.entries(S.lob.pedFB)) for (const [u, it] of Object.entries(ps)) (todos[u] || (todos[u] = { itens: {} })).itens[sid] = it;
     S.lob.pedidosTodos = todos;
   }
-  // cópia do pedido dentro da sessão (só no Firebase): é por ela que o servidor confere a entrada direta
-  const espelhar = (gm, sid, it) => (FB ? sessRef(gm, sid).collection('pedidos').doc(S.me).set(it) : Promise.resolve());
+  // cópia do pedido dentro da sessão: é por ela que o servidor confere a entrada direta
+  const espelhar = (gm, sid, it) => sessRef(gm, sid).collection('pedidos').doc(S.me).set(it);
   function subLob(chave, q, fn) {
     if (S.subsLob[chave]) return;
     S.subsLob[chave] = sub(q, fn, 'lob:' + chave, null);
@@ -78,7 +75,7 @@
     if (!S.lob.papel) { rc(L, telaEscolha()); return; }
     if (!S.me) {
       if (window.__cmLogin && (S.db || S.erro)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre com a conta Google pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri'))); return; }
-      rc(L, h('div', { class: 'cm-vazio', text: S.db ? 'Entre com a sua conta do Claude pra usar a Comunidade.' : 'Conectando…' })); return;
+      rc(L, h('div', { class: 'cm-vazio', text: S.db ? 'Entre na sua conta pra usar a Comunidade.' : 'Conectando…' })); return;
     }
     rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
     resolverNomes();
@@ -104,8 +101,7 @@
   // ----- MESTRE -----
   function telaMestre() {
     const out = [h('div', { class: 'cm-h' }, h('h2', { text: 'Suas sessões' }), !S.lob.criando && S.escreve ? btn('＋ Nova sessão', () => { S.lob.criando = true; atualizarLobby(); }, 'cm-mini cm-pri') : null)];
-    if (!S.escreve) { out.push(h('div', { class: 'cm-aviso', text: 'Pra criar sessões você precisa de acesso de Colaborador nesta ficha.' })); }
-    else if (S.lob.criando) out.push(formSessao());
+    if (S.lob.criando) out.push(formSessao());
     const ss = S.lob.minhas;
     if (!S.carregou.has('lob:minhas')) out.push(h('div', { class: 'cm-vazio', text: 'Carregando…' }));
     else if (!ss.length) { if (!S.lob.criando) out.push(h('div', { class: 'cm-vazio', text: 'Nenhuma sessão ainda.' })); }
@@ -253,9 +249,9 @@
       if (sess.encerrada) return fim('Essa sessão foi encerrada.');
       if (sess.codigoExpira && sess.codigoExpira < agora()) return fim('Esse código expirou. Peça ao mestre pra renovar.');
       if (gm === S.me) return fim('Essa sessão é sua: entre por Mestre.', true);
-      const [mem, ped] = await Promise.all([sessRef(gm, sid).collection('membros').get(), FB ? sessRef(gm, sid).collection('pedidos').get() : S.db.collection('pedidos').get()]);
+      const [mem, ped] = await Promise.all([sessRef(gm, sid).collection('membros').get(), sessRef(gm, sid).collection('pedidos').get()]);
       const membros = Object.fromEntries(mem.docs.map((d) => [d.id, d.data()]));
-      const pedidos = FB ? Object.fromEntries(ped.docs.map((d) => [d.id, { itens: { [sid]: d.data() } }])) : Object.fromEntries(ped.docs.map((d) => [d.id, d.data()]));
+      const pedidos = Object.fromEntries(ped.docs.map((d) => [d.id, { itens: { [sid]: d.data() } }]));
       const ocup = ocupadas(sess, membros, pedidos);
       fim('', false, { sess, ocup, meuMembro: membros[S.me] || null });
     } catch (e) { fim('Não deu pra validar agora. Confira a conexão e tente de novo.'); }

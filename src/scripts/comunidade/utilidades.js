@@ -42,7 +42,6 @@
     return new Date(ts).toLocaleDateString('pt-BR');
   }
   const iniciais = (t) => (t || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || '?';
-  const FB = !!window.__cmFirebase; // hospedado no GitHub + Firebase (sem o Claude)
   const imgSrc = (id) => (window.__cmBlob && window.__cmBlob[id]) || (window.__cmCarregarImg ? window.__cmCarregarImg(id) : '/_blob/' + encodeURIComponent(id));
   function avatar(txt, img, cls = 'cm-av') {
     const a = h('div', { class: cls });
