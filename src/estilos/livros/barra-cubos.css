@@ -1,5 +1,0 @@
-/* barra do leitor sumindo/voltando em cubos (scripts/livros/barra-cubos.js): durante o efeito a barra fica
-   visível e só recortada (clip-path), sem a transição de opacidade; os cubos vão num canvas por cima */
-body.reading .lvbar.lvb-cubos{opacity:1;transition:none}
-.lv-cubos{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:152}
-@media print{.lv-cubos{display:none}}

@@ -1,6 +1,7 @@
-"""Barra do leitor de livros (scripts/livros/barra-cubos.js): tocar na página faz a barra sumir em cubos e
-tocar de novo remonta em cubos. O estado (e os cliques) mudam na hora; no fim não sobra canvas nem recorte;
-dois toques rápidos terminam no estado certo; pra quem pede menos movimento, só some/aparece."""
+"""Leitor de livros em cubos (scripts/livros/cubos.js): tocar na página faz a barra sumir em cubos e tocar
+de novo remonta; o painel (botão de livros) também monta e desmonta em cubos. O estado (e os cliques) mudam
+na hora; no fim não sobra canvas nem recorte; dois toques rápidos terminam no estado certo; sair da leitura
+no meio limpa; pra quem pede menos movimento, só some/aparece."""
 import asyncio
 import os
 import sys
@@ -51,6 +52,30 @@ async def main():
                 await pg.wait_for_timeout(900)
                 st = await pg.evaluate(ESTADO)
                 checar(not st['oculta'] and not st['canvas'] and not st['cubos'] and not st['recorte'] and st['opac'] == '1', f'{nome}: voltou inteira: {st}')
+                # painel de livros (botão no fim da barra): monta e desmonta em cubos
+                GAV = """() => { const d = document.getElementById('lvdrawer'), cs = getComputedStyle(d);
+                  return { aberta: d.classList.contains('aberta'), cubos: d.classList.contains('lvd-cubos'), canvas: document.querySelectorAll('.lv-cubos').length,
+                           recorte: !!d.style.clipPath, mostra: cs.display, clique: cs.pointerEvents }; }"""
+                await pg.click('#lvb-menu')
+                g = await pg.evaluate(GAV)
+                if menos:
+                    checar(g['aberta'] and not g['canvas'] and not g['cubos'], f'{nome}: painel abre sem cubos')
+                else:
+                    checar(g['aberta'] and g['cubos'] and g['canvas'] == 1 and g['recorte'] and g['mostra'] == 'flex', f'{nome}: painel montando em cubos: {g}')
+                await pg.wait_for_timeout(1000)
+                g = await pg.evaluate(GAV)
+                checar(g['aberta'] and not g['cubos'] and not g['canvas'] and not g['recorte'] and g['mostra'] == 'flex', f'{nome}: painel aberto e inteiro: {g}')
+                await pg.click('#lvb-menu')
+                g = await pg.evaluate(GAV)
+                if not menos:
+                    checar(not g['aberta'] and g['cubos'] and g['canvas'] == 1 and g['mostra'] == 'flex' and g['clique'] == 'none', f'{nome}: painel desmontando em cubos (sem clique): {g}')
+                await pg.wait_for_timeout(1000)
+                g = await pg.evaluate(GAV)
+                checar(not g['aberta'] and not g['cubos'] and not g['canvas'] and not g['recorte'] and g['mostra'] == 'none', f'{nome}: painel fechado e limpo: {g}')
+                await pg.click('#lvb-menu'); await pg.wait_for_timeout(1000)
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(1000)
+                g = await pg.evaluate(GAV)
+                checar(not g['aberta'] and not g['canvas'] and g['mostra'] == 'none', f'{nome}: Esc fecha o painel: {g}')
                 if not menos:
                     # dois toques rápidos: termina visível e limpo
                     await pg.mouse.click(tam[0] // 2, tam[1] - 40); await pg.wait_for_timeout(120)
@@ -62,6 +87,12 @@ async def main():
                     await pg.evaluate('showPage(0)'); await pg.wait_for_timeout(300)
                     st = await pg.evaluate(ESTADO)
                     checar(not st['canvas'] and not st['cubos'] and not st['recorte'], f'{nome}: trocar de página no meio limpa o efeito: {st}')
+                    # sair com o painel aberto: fecha sem cubos por cima da ficha
+                    await pg.evaluate('showPage(5)'); await pg.wait_for_timeout(800)
+                    await pg.click('#lvb-menu'); await pg.wait_for_timeout(100)
+                    await pg.evaluate('showPage(0)'); await pg.wait_for_timeout(200)
+                    g = await pg.evaluate(GAV)
+                    checar(not g['aberta'] and not g['cubos'] and not g['canvas'] and not g['recorte'], f'{nome}: sair da leitura com o painel abrindo limpa: {g}')
                 await ctx.close()
         print('errors', errs)
         await b.close()

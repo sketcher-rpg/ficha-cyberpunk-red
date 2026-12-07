@@ -179,14 +179,16 @@ function setupLivros() {
   const drawer = $('#lvdrawer');
   const moverDrawer = [$('#lv-book'), $('#lv-addrow'), $('#lv-mesa'), $('#lv-save'), document.querySelector('.p6 .lv-side')];
   const casas = moverDrawer.map((n) => ({ n, pai: n.parentNode, depois: n.nextSibling }));
-  // abrir/fechar o painel muda a largura da página: mantém a página que estava sendo lida
-  const setDrawer = (on) => {
+  // abrir/fechar o painel muda a largura da página: mantém a página que estava sendo lida.
+  // O painel monta e desmonta em cubos (livros/cubos.js); saindo da leitura, fecha sem efeito.
+  const setDrawer = (on, animar = true) => {
     const p = curPage;
     drawer.classList.toggle('aberta', on);
     document.body.classList.toggle('gaveta', on);
+    if (animar) cubosGaveta(drawer, !on); else pararCubos(drawer);
     if (lendo) irPara(p);
   };
-  const fecharDrawer = () => { if (drawer.classList.contains('aberta')) setDrawer(false); };
+  const fecharDrawer = (animar = true) => { if (drawer.classList.contains('aberta')) setDrawer(false, animar); };
   function aplicarZoom() {
     view.style.setProperty('--lvz', lvz);
     try { localStorage.setItem('cpr-lv-zoom', String(lvz)); } catch { /* ok */ }
@@ -216,7 +218,7 @@ function setupLivros() {
     if (!lendo) return;
     lendo = false;
     const p = curPage;
-    fecharDrawer();
+    fecharDrawer(false);
     view.classList.remove('reading');
     document.body.classList.remove('reading');
     casaView.pai.insertBefore(view, casaView.depois);

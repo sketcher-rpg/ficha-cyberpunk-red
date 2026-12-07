@@ -1,0 +1,7 @@
+/* barra e painel do leitor sumindo/montando em cubos (scripts/livros/cubos.js): durante o efeito o elemento
+   fica visível e só recortado (clip-path), sem transição; os cubos vão num canvas por cima */
+body.reading .lvbar.lvb-cubos{opacity:1;transition:none}
+body.reading .lvdrawer.lvd-cubos{display:flex}
+body.reading .lvdrawer.lvd-cubos:not(.aberta){pointer-events:none}
+.lv-cubos{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:156}
+@media print{.lv-cubos{display:none}}

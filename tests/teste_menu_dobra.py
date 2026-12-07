@@ -13,9 +13,15 @@ def checar(cond, msg):
     print(('ok: ' if cond else 'FALHOU: ') + msg)
 
 
+# clica no cabeçalho e lê o estado na mesma hora; e fica olhando (por 700 ms) se algum nome apareceu embaralhado
+CLICAR = """(id) => new Promise((ok) => { const h = document.querySelector('[data-fold="' + id + '"]'), c = document.getElementById(id);
+  const orig = [...c.querySelectorAll('.m-item')].map((i) => i.textContent); h.click(); const ja = (ESTADO_JS)(id); let mexeu = false;
+  const t0 = performance.now(); const olha = () => { if ([...c.querySelectorAll('.m-item')].some((i, k) => i.textContent !== orig[k])) mexeu = true;
+    if (performance.now() - t0 < 700) requestAnimationFrame(olha); else ok({ ...ja, mexeu }); }; requestAnimationFrame(olha); })"""
 ESTADO = """(id) => { const c = document.getElementById(id), h = document.querySelector('[data-fold="' + id + '"]');
   return { classe: c.className.replace('fold-body', '').trim(), aria: h.getAttribute('aria-expanded'), fechadoCab: h.classList.contains('closed'),
            textos: [...c.querySelectorAll('.m-item')].map((i) => i.textContent), cab: h.textContent, alto: c.offsetHeight }; }"""
+CLICAR = CLICAR.replace('ESTADO_JS', ESTADO)
 
 
 async def main():
@@ -32,24 +38,19 @@ async def main():
             await pg.evaluate('openMenu(true)'); await pg.wait_for_timeout(500)
             for sec in ('fold-paginas', 'fold-comu'):
                 antes = await pg.evaluate(ESTADO, sec)
-                await pg.click(f'[data-fold="{sec}"]')
-                meio = await pg.evaluate(ESTADO, sec)
+                meio = await pg.evaluate(CLICAR, sec)
                 if menos:
                     checar(meio['classe'] == 'closed' and meio['aria'] == 'false', f'{sec} (menos movimento): fecha na hora, sem animação: {meio["classe"]}')
                 else:
                     checar(meio['classe'] == 'fx-fecha' and meio['aria'] == 'false' and meio['fechadoCab'], f'{sec}: fechando com o glitch (cabeçalho já fechado): {meio["classe"]}')
-                await pg.wait_for_timeout(450)
+                await pg.wait_for_timeout(300)
                 fim = await pg.evaluate(ESTADO, sec)
                 checar(fim['classe'] == 'closed' and fim['alto'] == 0, f'{sec}: fechada depois da animação: {fim["classe"]}')
                 checar(fim['textos'] == antes['textos'] and fim['cab'] == antes['cab'], f'{sec}: nomes voltaram ao texto ao fechar')
-                await pg.click(f'[data-fold="{sec}"]')
-                meio = await pg.evaluate(ESTADO, sec)
+                meio = await pg.evaluate(CLICAR, sec)
                 checar(meio['classe'] == ('' if menos else 'fx-abre') and meio['aria'] == 'true', f'{sec}: abrindo{"" if menos else " com o glitch"}: {meio["classe"]!r}')
-                if not menos:
-                    await pg.wait_for_timeout(90)
-                    cedo = await pg.evaluate(ESTADO, sec)
-                    checar(cedo['textos'] != antes['textos'], f'{sec}: nomes embaralhados no começo: {cedo["textos"][:2]}')
-                await pg.wait_for_timeout(900)
+                checar(meio['mexeu'] != menos, f'{sec}: nomes {"parados" if menos else "embaralhados"} durante a abertura')
+                await pg.wait_for_timeout(600)
                 fim = await pg.evaluate(ESTADO, sec)
                 checar(fim['classe'] == '' and fim['alto'] == antes['alto'], f'{sec}: aberta e do tamanho de antes: {fim["classe"]!r} {fim["alto"]}/{antes["alto"]}')
                 checar(fim['textos'] == antes['textos'] and fim['cab'] == antes['cab'], f'{sec}: nomes certos depois de abrir: {fim["textos"][:2]}')
