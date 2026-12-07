@@ -66,7 +66,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   painel (livros, páginas salvas, busca) somem e se montam em cubos (`livros/cubos.js`, `efeitoCubos()`: recorta
   o elemento com `clip-path: path()` e desenha os cubos num canvas). Todos respeitam "menos movimento".
   O menu ☰ tem cara de visor (scouter): pontas afiadas e lascas nas bordas por `clip-path`, luzinha, mira e
-  réguas na cor do site (`estilos/nucleo/menu-scouter.css`); as lascas só mordem a margem, nunca o texto.
+  réguas na cor do site (`estilos/nucleo/menu-scouter.css`); as lascas só mordem a margem, nunca o texto. O painel
+  é um vidro meio transparente tingido com a cor do site (variáveis `--vd-*`, uma conta por modo, e
+  `backdrop-filter` borrando o que fica atrás).
 - **Peças de tela do núcleo**: `criarMoldura()` (`nucleo/moldura.js`, a moldura de folha com cantos
   cortados) e o cartão de escolha `.sk-escolha` / `.sk-esc-*` (`estilos/nucleo/escolha.css`). A Comunidade
   e a escolha de RPG usam as mesmas.
