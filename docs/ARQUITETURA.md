@@ -68,8 +68,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   O menu ☰ tem cara de visor (scouter): pontas afiadas e lascas nas bordas por `clip-path`, luzinha, mira e
   réguas na cor do site (`estilos/nucleo/menu-scouter.css`); as lascas só mordem a margem, nunca o texto. O painel
   é vidro transparente tingido com a cor do site (dá pra ver a página atrás, só levemente borrada): bordas
-  acesas e texto claro com sombra nos dois modos; embaixo do rodapé o vidro termina numa ponta afiada à direita
-  e o resto da beirada é vidro quebrado, com as trincas só na ponta (`--ponta` é a altura dessa parte). As cores neutras ficam em variáveis `--vd-*`
+  acesas e texto claro com sombra nos dois modos; o canto de baixo à direita é cortado (com uma lasquinha) e o
+  vidro tem trincas finas só no espaço vazio no fim da lista (a lista é uma coluna e o `::after` ocupa a sobra)
+  e na beirada direita, nunca atrás do texto. As cores neutras ficam em variáveis `--vd-*`
   pro gerador do modo escuro não inverter os reflexos.
 - **Peças de tela do núcleo**: `criarMoldura()` (`nucleo/moldura.js`, a moldura de folha com cantos
   cortados) e o cartão de escolha `.sk-escolha` / `.sk-esc-*` (`estilos/nucleo/escolha.css`). A Comunidade
