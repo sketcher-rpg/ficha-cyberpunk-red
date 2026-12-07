@@ -14,7 +14,7 @@ async def main():
             m = await ctx.new_page(); errs=[]; m.on('pageerror', lambda e: errs.append(str(e)))
             await m.goto('https://ficha.test/index.html#u=p1&login=1'); await m.wait_for_timeout(1500)
             await m.tap('.sk-escolha.player'); await m.wait_for_timeout(300)
-            await m.evaluate("[...document.querySelectorAll('#comu .cm-bar .cm-btn')].find(b=>/Ficha/i.test(b.textContent)).click()"); await m.wait_for_timeout(3500)
+            await m.evaluate(IR_FICHA); await m.wait_for_timeout(3500)
             print(nome, 'controle:', await m.evaluate("[...document.querySelectorAll('.zmc > *')].filter(e=>!e.hidden).map(e=>e.textContent)"))
             await m.screenshot(path=f'tests/saida/z_{nome}_0.png')
             if nome == 'pe':

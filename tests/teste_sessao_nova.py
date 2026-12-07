@@ -40,7 +40,7 @@ async def main():
         c2 = await b.new_context(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True); await c2.route('**/*', handler)
         m = await c2.new_page(); await m.goto('https://ficha.test/index.html#u=p1&login=1'); await m.wait_for_timeout(1500)
         await m.click('.sk-escolha.player'); await m.wait_for_timeout(300)
-        await m.evaluate("[...document.querySelectorAll('#comu .cm-bar .cm-btn')].find(b=>/Ficha/i.test(b.textContent)).click()"); await m.wait_for_timeout(3500)
+        await m.evaluate(IR_FICHA); await m.wait_for_timeout(3500)
         print('em pé:', await m.evaluate("({mob:document.body.classList.contains('mob'), sheet:getComputedStyle(document.querySelector('.sheet.active')).display, mpage:document.querySelector('#mpage-0') && getComputedStyle(document.querySelector('#mpage-0')).display, zoom:document.getElementById('zoom-pct').textContent, nomeNaFicha: !!document.querySelector('.sheet.active [data-f=\"NOME\"]')})"))
         await m.screenshot(path='tests/saida/n_empe.png')
         await m.evaluate("showPage(3)"); await m.wait_for_timeout(800); await m.screenshot(path='tests/saida/n_empe_notas.png')

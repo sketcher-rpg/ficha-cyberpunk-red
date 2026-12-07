@@ -15,7 +15,7 @@ async def main():
             m = await ctx.new_page(); errs=[]; m.on('pageerror', lambda e: errs.append(str(e)))
             await m.goto('https://ficha.test/index.html#u=p1&login=1'); await m.wait_for_timeout(1500)
             await m.click('.sk-escolha.player'); await m.wait_for_timeout(300)
-            await m.click('#comu .cm-bar button:has-text(\"Ficha\")'); await m.wait_for_timeout(2500)
+            await m.evaluate(IR_FICHA); await m.wait_for_timeout(2500)
             print(f, await m.evaluate("[document.body.className, __zoomNavegador(), document.querySelector('.sheet.active').style.zoom, document.querySelector('.zmc').hidden]"), errs)
             await m.screenshot(path=f'tests/saida/z{int(f*100)}.png')
             await ctx.close()

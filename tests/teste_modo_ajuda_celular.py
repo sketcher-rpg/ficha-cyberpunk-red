@@ -31,7 +31,7 @@ async def main():
         await p1.bring_to_front(); await p1.wait_for_timeout(900)
         await p1.click('#comu button:has-text("Entrar na sala")'); await p1.wait_for_timeout(1500)
         await p1.fill('[data-f="NOME"]', 'Kira Navalha') if False else None
-        await p1.click('#comu .cm-bar button:has-text("Ficha")'); await p1.wait_for_timeout(800)
+        await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(800)
         await p1.fill('[data-f="NOME"]', 'Kira Navalha'); await p1.wait_for_timeout(2500)
         print('p1 marca antes:', await p1.evaluate(T, '.cm-marca'))
         await gm.bring_to_front()

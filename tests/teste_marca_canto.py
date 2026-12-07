@@ -29,7 +29,7 @@ async def main():
         await p1.bring_to_front(); await p1.wait_for_timeout(900)
         await p1.click('#comu button:has-text("Entrar na sala")'); await p1.wait_for_timeout(1500)
         await p1.fill('[data-f="NOME"]', 'Kira Navalha') if False else None
-        await p1.click('#comu .cm-bar button:has-text("Ficha")'); await p1.wait_for_timeout(800)
+        await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(800)
         await p1.fill('[data-f="NOME"]', 'Kira Navalha'); await p1.wait_for_timeout(2500)
         print('p1 marca antes:', await p1.evaluate(T, '.cm-marca'))
         await gm.bring_to_front()
@@ -45,7 +45,7 @@ async def main():
         await p1.evaluate("__comuAbrir('historia')"); await p1.wait_for_timeout(500)
         print('p1 marca na comunidade:', await p1.evaluate(T, '.cm-marca'))
         await p1.screenshot(path='tests/saida/m_p1_comu.png')
-        await p1.evaluate("document.querySelector('#comu .cm-bar button.cm-btn').click()"); await p1.wait_for_timeout(500)
+        await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(500)
         # mestre vai pra um NPC: aviso do player some
         await gm.bring_to_front()
         await gm.locator('#cm-remota .cm-ml-item:has-text("Kira Volt")').first.click() if await gm.locator('#cm-remota .cm-ml-item:has-text("Kira Volt")').count() else None

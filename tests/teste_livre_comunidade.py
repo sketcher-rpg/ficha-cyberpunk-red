@@ -58,7 +58,7 @@ async def main():
         checar('u=p1' in await p1.evaluate("location.hash"), 'o resto do endereço continua')
 
         # 3) o player preenche a ficha livre; ela vai pra sessão
-        await p1.click('#comu .cm-bar button:has-text("Ficha")'); await p1.wait_for_timeout(800)
+        await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(800)
         await p1.fill('[data-f="NOME"]', 'Kira Livre'); await p1.fill('[data-f="atr1"]', '15'); await p1.wait_for_timeout(2500)
 
         # 4) o mestre abre a ficha do player: vem com o modelo do Sistema livre e os valores

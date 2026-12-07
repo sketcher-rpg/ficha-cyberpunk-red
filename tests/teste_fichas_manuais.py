@@ -24,7 +24,7 @@ async def main():
         # o player abre o site de novo, escolhe Player e vai direto pra ficha (sem entrar na sala)
         await p1.reload(); await p1.wait_for_timeout(1500)
         await p1.click('.sk-escolha.player'); await p1.wait_for_timeout(1500)
-        await p1.evaluate("[...document.querySelectorAll('#comu .cm-bar .cm-btn')].find(b=>/Ficha/i.test(b.textContent)).click()"); await p1.wait_for_timeout(500)
+        await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(500)
         await p1.fill('[data-f="NOME"]', 'Yuii'); await p1.wait_for_timeout(2500)
         await p1.wait_for_timeout(3000)
         print('debug:', await p1.evaluate("[JSON.parse(localStorage.getItem('cpr-ficha-v1')||'{}').NOME, document.querySelector('[data-f=NOME]').value, Object.keys(window).filter(k=>k.startsWith('__ficha')), document.getElementById('savestatus').textContent]"))

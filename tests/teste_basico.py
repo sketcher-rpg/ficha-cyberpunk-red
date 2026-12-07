@@ -16,7 +16,7 @@ async def run(p, nome, vp, mobile=False):
     await pg.goto('https://ficha.test/index.html#u=gm&login=1'); await pg.wait_for_timeout(1500)
     await pg.click('.sk-escolha.player'); await pg.wait_for_timeout(300)
     await pg.evaluate("document.querySelector('#comu .cm-bar button[title*=ficha], #comu .cm-bar .cm-btn')"); 
-    await pg.evaluate("[...document.querySelectorAll('#comu .cm-bar .cm-btn')].find(b=>/Ficha/i.test(b.textContent)).click()"); await pg.wait_for_timeout(800)
+    await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(800)
     for i in range(6):
         await pg.evaluate(f"showPage({i})"); await pg.wait_for_timeout(900)
         await pg.screenshot(path=f'tests/saida/smk_{nome}_{i}.png')
@@ -26,7 +26,7 @@ async def run(p, nome, vp, mobile=False):
     salvo = await pg.evaluate("JSON.stringify(Object.keys(localStorage).filter(k=>!k.startsWith('fake')).map(k=>[k,(localStorage.getItem(k)||'').includes('Teste Smoke')]))")
     await pg.reload(); await pg.wait_for_timeout(1500)
     await pg.click('.sk-escolha.player'); await pg.wait_for_timeout(300)
-    await pg.evaluate("[...document.querySelectorAll('#comu .cm-bar .cm-btn')].find(b=>/Ficha/i.test(b.textContent)).click()"); await pg.wait_for_timeout(600)
+    await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(600)
     volta = await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value")
     print(nome, 'salvou:', salvo[:200], '| depois de recarregar:', volta)
     print(nome, 'erros:', errs[:12])

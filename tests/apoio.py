@@ -75,3 +75,8 @@ async def buscar(pg, code):
     await pg.fill('.cm-in-codigo', code)
     await pg.click('#comu button:has-text("Buscar sessão")')
     await pg.wait_for_timeout(500)
+
+# da Comunidade pra ficha, como a pessoa faz: ☰ → a página da ficha que estava aberta por baixo
+IR_FICHA = ("(()=>{document.querySelector('#comu .cm-app').click();"
+            "const i=Math.max(0,[...document.querySelectorAll('.sheet')].findIndex((s)=>s.classList.contains('active')));"
+            "document.querySelectorAll('#menu .tab')[i].click()})()")
