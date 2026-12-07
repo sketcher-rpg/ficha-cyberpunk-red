@@ -87,7 +87,46 @@
     if (quer) { if (!sinoPainel.hidden) alternarSino(false); ancC = visivel(b) ? b : botaoPadrao(contas); }
     contaPainel.hidden = !quer;
     contas.forEach((x) => { const on = quer && x === ancC; x.setAttribute('aria-expanded', String(on)); x.classList.toggle('on', on); });
-    if (quer) { ancorar(contaPainel, ancC); pintarConta(); }
+    if (quer) { ancorar(contaPainel, ancC); pintarConta(); ligarVisor(contaPainel); } else desligarVisor(contaPainel);
+  }
+  // ----- o menu da conta abre como um visor ligando (estilos/comunidade/conta-visor.css) -----
+  // uma linha acende embaixo do botão, o vidro desce aos trancos com a linha de varredura na borda, as partes entram
+  // uma atrás da outra tremendo e os títulos se decifram de símbolos. Só ao abrir; sem isso pra quem pede menos movimento.
+  const SIMB_VISOR = '01<>/\\|[]{}#%&$*+=_?!^~';
+  let visorT = 0, visorTx = null;
+  function desligarVisor(p) {
+    clearTimeout(visorT); p.classList.remove('cv-abre');
+    if (visorTx) { visorTx.forEach((x) => { if (x.el.isConnected && x.el.textContent !== x.t) x.el.textContent = x.t; }); visorTx = null; }
+  }
+  function ligarVisor(p) {
+    desligarVisor(p);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const partes = [...p.children];
+    partes.forEach((c, i) => c.style.setProperty('--i', i));
+    void p.offsetWidth; // recomeça se abrir de novo logo em seguida
+    p.classList.add('cv-abre');
+    const tx = visorTx = [...p.querySelectorAll('.cm-conta-rot, .cm-conta-id b')].filter((el) => el.childElementCount === 0)
+      .map((el) => ({ el, t: el.textContent, i: Math.max(0, partes.indexOf(el.closest('#cm-conta-painel > *'))) }));
+    const ini = performance.now();
+    let ult = 0;
+    const passo = (agora) => {
+      if (visorTx !== tx) return;
+      if (agora - ult >= 40) { // trancos, não liso
+        ult = agora;
+        let falta = false;
+        for (const x of tx) {
+          if (!x.el.isConnected) continue;
+          const k = Math.min(1, Math.max(0, (agora - ini - 120 - x.i * 45) / 280));
+          if (k < 1) falta = true;
+          const n = Math.floor(k * x.t.length);
+          x.el.textContent = [...x.t].map((c, j) => (c === ' ' || j < n ? c : SIMB_VISOR[Math.floor(Math.random() * SIMB_VISOR.length)])).join('');
+        }
+        if (!falta) { visorTx = null; return; }
+      }
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+    visorT = setTimeout(() => desligarVisor(p), 120 + partes.length * 45 + 520);
   }
   function pintarSino() {
     if (sinoPainel.hidden) return;

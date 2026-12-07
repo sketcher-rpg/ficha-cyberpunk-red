@@ -75,6 +75,11 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   pra cima (`nucleo/menu-triangulos.js`, chamado pelo `openMenu()`; o desenho do canto lá tem que bater com o
   clip-path do CSS). As cores neutras ficam em variáveis `--vd-*`
   pro gerador do modo escuro não inverter os reflexos.
+  O menu da conta (`#cm-conta-painel`) é o mesmo vidro de visor (`estilos/comunidade/conta-visor.css`, cores em
+  `--cv-*`): títulos com led e régua, mira no cabeçalho, Perfil/Sessões lado a lado. Abrindo, ele liga como um
+  visor: aparece uma linha acesa, o vidro desce em degraus com uma linha de varredura (`@property --cv-y` no
+  clip-path), as partes entram uma a uma e os títulos se decodificam (`ligarVisor()` em `comunidade/novidades.js`;
+  a classe `cv-abre` só fica durante o efeito).
 - **Peças de tela do núcleo**: `criarMoldura()` (`nucleo/moldura.js`, a moldura de folha com cantos
   cortados) e o cartão de escolha `.sk-escolha` / `.sk-esc-*` (`estilos/nucleo/escolha.css`). A Comunidade
   e a escolha de RPG usam as mesmas.

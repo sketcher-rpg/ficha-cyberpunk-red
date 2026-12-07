@@ -878,6 +878,113 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 .cm-emoji{font-size:15px;line-height:1;margin-right:.35em}
 html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}
 /* =================================================================
+   MENU DA CONTA COM CARA DE VISOR (como o menu ☰, estilos/nucleo/menu-scouter.css)
+   Vidro meio transparente tingido com a cor do site (o que está atrás aparece borrado de leve), pontas afiadas e
+   lascas na borda (só na margem), luzinha e régua nos títulos, mira no cabeçalho. Texto claro nos dois modos.
+   #cm-conta-painel passa por cima das regras antigas e das cópias do modo escuro; as cores neutras ficam em
+   variáveis pro gerador do modo escuro não mexer nelas.
+   Ao abrir (classe cv-abre, scripts/comunidade/novidades.js → ligarVisor): o vidro desce aos trancos (--cv-y),
+   com a linha de varredura na borda, e as partes entram uma atrás da outra.
+   ================================================================= */
+@property --cv-y{syntax:'<length-percentage>';inherits:true;initial-value:100%}
+#cm-conta-painel{--cv-y:100%;
+  --cv-fundo:rgba(10,12,16,.64);--cv-cab:rgba(0,0,0,.52);--cv-linha:rgba(255,255,255,.14);--cv-brilho:rgba(255,255,255,.22);
+  --cv-texto:#f0ede8;--cv-texto2:rgba(240,237,232,.68);--cv-sombra:rgba(0,0,0,.85);--cv-perigo:#ff8a80;
+  --ink:var(--cv-texto);--paper:#16181c;--salmao:transparent;
+  --tint:color-mix(in srgb,var(--red) 10%,transparent);--tint2:color-mix(in srgb,var(--red) 24%,transparent);--tint3:var(--cv-linha);
+  color:var(--cv-texto);text-shadow:0 1px 2px var(--cv-sombra);border:2px solid var(--red);overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:var(--red) transparent;
+  background:
+    linear-gradient(to top left,transparent calc(50% - 1.5px),var(--red) calc(50% - 1.5px),var(--red) calc(50% + 1px),transparent calc(50% + 1px)) right bottom/24px 24px no-repeat border-box,
+    linear-gradient(100deg,color-mix(in srgb,var(--red) 26%,transparent),color-mix(in srgb,var(--red) 6%,transparent) 50%,color-mix(in srgb,var(--red) 20%,transparent)) border-box,
+    color-mix(in srgb,var(--red) 10%,var(--cv-fundo)) border-box;
+  -webkit-backdrop-filter:blur(3px) saturate(1.4);backdrop-filter:blur(3px) saturate(1.4);
+  box-shadow:inset 0 0 26px color-mix(in srgb,var(--red) 28%,transparent);
+  /* pontas afiadas (em cima à esquerda curtinha, embaixo à direita comprida) e duas lascas: na direita e embaixo */
+  clip-path:polygon(0 min(9px,var(--cv-y)),9px 0,100% 0,
+    100% min(70px,var(--cv-y)),calc(100% - 4px) min(74px,var(--cv-y)),calc(100% - 4px) min(88px,var(--cv-y)),100% min(92px,var(--cv-y)),
+    100% max(0px,calc(var(--cv-y) - 24px)),calc(100% - 24px) var(--cv-y),
+    42% var(--cv-y),calc(42% - 4px) max(0px,calc(var(--cv-y) - 4px)),calc(42% - 28px) max(0px,calc(var(--cv-y) - 4px)),calc(42% - 32px) var(--cv-y),
+    0 var(--cv-y))}
+
+/* cabeçalho: vidro escuro com a beirada de cima acesa, mira no canto e régua com falhas embaixo */
+#cm-conta-painel .cm-conta-hd{position:relative;background:linear-gradient(180deg,var(--cv-brilho),transparent 40%),color-mix(in srgb,var(--red) 24%,var(--cv-cab));
+  border-bottom:1px solid var(--red);padding:14px 40px 16px 16px}
+#cm-conta-painel .cm-conta-hd::after{content:'';position:absolute;right:13px;top:13px;width:13px;height:13px;border:2px solid var(--red);border-radius:50%;
+  background:linear-gradient(var(--red),var(--red)) center/2px 100% no-repeat,linear-gradient(var(--red),var(--red)) center/100% 2px no-repeat;opacity:.9}
+#cm-conta-painel .cm-conta-hd::before{content:'';position:absolute;left:16px;right:40px;bottom:4px;height:4px;pointer-events:none;opacity:.7;
+  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 7px);
+  -webkit-mask:linear-gradient(90deg,#000 0 58%,transparent 58% 62%,#000 62% 84%,transparent 84% 86%,#000 86%);
+  mask:linear-gradient(90deg,#000 0 58%,transparent 58% 62%,#000 62% 84%,transparent 84% 86%,#000 86%)}
+#cm-conta-painel .cm-conta-id b{color:var(--cv-texto)}
+#cm-conta-painel .cm-conta-id small{color:var(--cv-texto2)}
+#cm-conta-painel .cm-av{box-shadow:0 0 10px color-mix(in srgb,var(--red) 55%,transparent)}
+
+/* partes: separadas por um fio claro; título com luzinha e régua até o fim da linha */
+#cm-conta-painel .cm-conta-sec{padding:11px 16px}
+#cm-conta-painel .cm-conta-sec+.cm-conta-sec{border-top:1px solid var(--cv-linha)}
+#cm-conta-painel .cm-conta-rot{display:flex;align-items:center;gap:8px;color:var(--acc2)}
+#cm-conta-painel .cm-conta-rot::before{content:'';flex:0 0 5px;height:10px;background:var(--red);box-shadow:0 0 6px var(--red);transform:skewX(-16deg)}
+#cm-conta-painel .cm-conta-rot::after{content:'';flex:1;height:4px;opacity:.5;background:repeating-linear-gradient(90deg,var(--red) 0 1px,transparent 1px 6px);
+  -webkit-mask:linear-gradient(90deg,#000 0 70%,transparent 70% 74%,#000 74%);mask:linear-gradient(90deg,#000 0 70%,transparent 70% 74%,#000 74%)}
+
+/* botões de vidro: borda na cor do site, acendem ao passar o mouse */
+#cm-conta-painel .cm-btn{background:color-mix(in srgb,var(--red) 8%,transparent);color:var(--cv-texto);border-color:var(--red)}
+#cm-conta-painel .cm-btn:hover{background:color-mix(in srgb,var(--red) 42%,transparent)}
+#cm-conta-painel .cm-btn.cm-pri{background:var(--red);color:#fff}
+#cm-conta-painel .cm-btn.cm-perigo{border-color:var(--cv-perigo);color:var(--cv-perigo)}
+#cm-conta-painel .cm-btn.cm-perigo:hover{background:color-mix(in srgb,var(--cv-perigo) 35%,transparent);color:#fff}
+#cm-conta-painel .ic{filter:invert(1)}
+#cm-conta-painel .cm-conta-dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cm-conta-painel .cm-conta-dupla .cm-btn{width:100%;justify-content:center;position:relative}
+#cm-conta-painel .cm-seg-b{color:var(--cv-texto)}
+#cm-conta-painel .cm-seg-b.on{background:var(--red);color:#fff}
+
+/* sessão atual, RPG e lista de sessões */
+#cm-conta-painel .cm-conta-atual small,#cm-conta-painel .cm-sub{color:var(--cv-texto2)}
+#cm-conta-painel .cm-conta-rpg{display:flex;align-items:center;gap:10px}
+#cm-conta-painel .cm-conta-rpg .cm-conta-atual{flex:1;min-width:0}
+#cm-conta-painel .cm-conta-lista{background:color-mix(in srgb,var(--red) 6%,transparent)}
+#cm-conta-painel .cm-conta-item{color:var(--cv-texto)}
+#cm-conta-painel .cm-conta-item:nth-child(even){background:color-mix(in srgb,var(--red) 8%,transparent)}
+#cm-conta-painel .cm-conta-item:hover{background:color-mix(in srgb,var(--red) 30%,transparent)}
+#cm-conta-painel .cm-conta-item i{color:var(--acc2)}
+
+/* aparência: as cores numa fileira só */
+#cm-conta-painel .cm-cores-tit{color:var(--cv-texto)}
+#cm-conta-painel .cm-cores-tit small{color:var(--cv-texto2)}
+#cm-conta-painel .cm-cores-grade{grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#cm-conta-painel .cm-cor{height:28px}
+#cm-conta-painel .cm-cor.on,#cm-conta-painel .cm-cor:hover{border-color:var(--cv-texto)}
+#cm-conta-painel .cm-switch{color:var(--cv-texto)}
+#cm-conta-painel .sk-legal a{color:var(--cv-texto2)}
+
+/* ----- abrindo: uma linha acende, o vidro desce aos trancos, as partes entram uma atrás da outra ----- */
+#cm-conta-painel.cv-abre{animation:cvAbre .46s both}
+@keyframes cvAbre{
+  0%{--cv-y:2px;animation-timing-function:steps(1,end)}
+  14%{--cv-y:2px;animation-timing-function:cubic-bezier(.2,.9,.2,1)}
+  34%{--cv-y:36%;animation-timing-function:steps(1,end)}
+  44%{--cv-y:36%;animation-timing-function:cubic-bezier(.2,.9,.2,1)}
+  66%{--cv-y:78%;animation-timing-function:steps(1,end)}
+  74%{--cv-y:78%;animation-timing-function:cubic-bezier(.2,.9,.2,1)}
+  100%{--cv-y:100%}
+}
+/* linha de varredura presa na borda de baixo do que já apareceu */
+#cm-conta-painel.cv-abre::before{content:'';position:absolute;left:0;right:0;top:calc(var(--cv-y) - 2px);height:2px;z-index:5;pointer-events:none;
+  background:var(--red);box-shadow:0 0 10px var(--red),0 0 3px var(--cv-brilho);animation:cvVarre .46s both}
+html.cpr-escuro #cm-conta-painel.cv-abre::before{background:var(--acc2);box-shadow:0 0 10px var(--acc2)}
+@keyframes cvVarre{0%,8%,20%,86%{opacity:1}4%,16%{opacity:.3}100%{opacity:0}}
+#cm-conta-painel.cv-abre>*{animation:cvParte .34s steps(1,end) both;animation-delay:calc(var(--i,0) * 45ms + 90ms)}
+@keyframes cvParte{
+  0%{opacity:0;transform:translateX(12px)}
+  18%{opacity:1;transform:translateX(-6px);text-shadow:2px 0 var(--acc2),-2px 0 var(--red)}
+  36%{opacity:.35;transform:translateX(3px)}
+  54%{opacity:1;transform:translateX(-1px);text-shadow:-1px 0 var(--acc2),1px 0 var(--red)}
+  72%,100%{opacity:1;transform:none;text-shadow:0 1px 2px var(--cv-sombra)}
+}
+@media (prefers-reduced-motion:reduce){#cm-conta-painel.cv-abre,#cm-conta-painel.cv-abre>*,#cm-conta-painel.cv-abre::before{animation:none}}
+/* =================================================================
    MARCA NO CANTO: em qual ficha o mestre está
    ================================================================= */
 .cm-marca{position:fixed;left:12px;bottom:12px;z-index:190;display:flex;align-items:center;gap:10px;max-width:min(380px,calc(100vw - 90px));

@@ -51,7 +51,7 @@
       perfil.append(h('b', { class: 'cm-n', 'data-n': 'perfil', text: num(naoVistos().filter((x) => x.sec === 'perfil').length) }));
       const sessoes = btn('Sessões', () => { fecharPops(); if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
       sessoes.append(h('b', { class: 'cm-n', 'data-lob': '', text: num(contaLobby()) }));
-      out.push(sec(null, perfil, sessoes));
+      out.push(sec(null, h('div', { class: 'cm-conta-dupla' }, perfil, sessoes)));
     }
     if (!S.me) {
       if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri cm-largo')));
@@ -69,8 +69,8 @@
           h('span', { class: 'cm-ml-tag cm-ml-' + (x.p === 'mestre' ? 'npc' : 'player'), text: x.p === 'mestre' ? 'GM' : 'PJ' }), h('b', { text: x.nome }), h('i', { 'aria-hidden': 'true', text: '›' }))))
           : h('div', { class: 'cm-sub', text: !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus') ? 'Carregando…' : S.sess ? 'Você só está nesta sessão por enquanto.' : 'Nenhuma sessão ainda.' })));
     }
-    out.push(sec('RPG', h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
-      btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini cm-largo')));
+    out.push(sec('RPG', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
+      btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini'))));
     out.push(sec('Aparência', chaveEscuro(), coresConta(), destaqueConta()));
     // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
     if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },
@@ -82,6 +82,7 @@
     out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
       h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));
     rc(contaPainel, out);
+    if (contaPainel.classList.contains('cv-abre')) [...contaPainel.children].forEach((c, i) => c.style.setProperty('--i', i));
   }
 
 

@@ -181,7 +181,7 @@
   sinoBtnT.hidden = true;
   const barraT = h('span', { class: 'cm-tb' }, sinoBtnT, contaBtnT);
   const sinoPainel = h('div', { class: 'cm-sino-painel cm-pop', hidden: true, role: 'dialog', 'aria-label': 'Novidades', onclick: (e) => e.stopPropagation() });
-  const contaPainel = h('div', { class: 'cm-sino-painel cm-pop cm-conta-painel', hidden: true, role: 'dialog', 'aria-label': 'Conta e sessões', onclick: (e) => e.stopPropagation() });
+  const contaPainel = h('div', { id: 'cm-conta-painel', class: 'cm-sino-painel cm-pop cm-conta-painel', hidden: true, role: 'dialog', 'aria-label': 'Conta e sessões', onclick: (e) => e.stopPropagation() });
   const corpo = h('div', { class: 'cm-body' });
   const avisoLento = h('div', { class: 'cm-aviso cm-lento', hidden: true, text: 'Sem resposta do servidor ainda. Confira a internet.' });
   painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), sinoBtn, contaBtn), tabs), avisoLento, corpo);
@@ -392,7 +392,46 @@
     if (quer) { if (!sinoPainel.hidden) alternarSino(false); ancC = visivel(b) ? b : botaoPadrao(contas); }
     contaPainel.hidden = !quer;
     contas.forEach((x) => { const on = quer && x === ancC; x.setAttribute('aria-expanded', String(on)); x.classList.toggle('on', on); });
-    if (quer) { ancorar(contaPainel, ancC); pintarConta(); }
+    if (quer) { ancorar(contaPainel, ancC); pintarConta(); ligarVisor(contaPainel); } else desligarVisor(contaPainel);
+  }
+  // ----- o menu da conta abre como um visor ligando (estilos/comunidade/conta-visor.css) -----
+  // uma linha acende embaixo do botão, o vidro desce aos trancos com a linha de varredura na borda, as partes entram
+  // uma atrás da outra tremendo e os títulos se decifram de símbolos. Só ao abrir; sem isso pra quem pede menos movimento.
+  const SIMB_VISOR = '01<>/\\|[]{}#%&$*+=_?!^~';
+  let visorT = 0, visorTx = null;
+  function desligarVisor(p) {
+    clearTimeout(visorT); p.classList.remove('cv-abre');
+    if (visorTx) { visorTx.forEach((x) => { if (x.el.isConnected && x.el.textContent !== x.t) x.el.textContent = x.t; }); visorTx = null; }
+  }
+  function ligarVisor(p) {
+    desligarVisor(p);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const partes = [...p.children];
+    partes.forEach((c, i) => c.style.setProperty('--i', i));
+    void p.offsetWidth; // recomeça se abrir de novo logo em seguida
+    p.classList.add('cv-abre');
+    const tx = visorTx = [...p.querySelectorAll('.cm-conta-rot, .cm-conta-id b')].filter((el) => el.childElementCount === 0)
+      .map((el) => ({ el, t: el.textContent, i: Math.max(0, partes.indexOf(el.closest('#cm-conta-painel > *'))) }));
+    const ini = performance.now();
+    let ult = 0;
+    const passo = (agora) => {
+      if (visorTx !== tx) return;
+      if (agora - ult >= 40) { // trancos, não liso
+        ult = agora;
+        let falta = false;
+        for (const x of tx) {
+          if (!x.el.isConnected) continue;
+          const k = Math.min(1, Math.max(0, (agora - ini - 120 - x.i * 45) / 280));
+          if (k < 1) falta = true;
+          const n = Math.floor(k * x.t.length);
+          x.el.textContent = [...x.t].map((c, j) => (c === ' ' || j < n ? c : SIMB_VISOR[Math.floor(Math.random() * SIMB_VISOR.length)])).join('');
+        }
+        if (!falta) { visorTx = null; return; }
+      }
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+    visorT = setTimeout(() => desligarVisor(p), 120 + partes.length * 45 + 520);
   }
   function pintarSino() {
     if (sinoPainel.hidden) return;
@@ -518,7 +557,7 @@
       perfil.append(h('b', { class: 'cm-n', 'data-n': 'perfil', text: num(naoVistos().filter((x) => x.sec === 'perfil').length) }));
       const sessoes = btn('Sessões', () => { fecharPops(); if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
       sessoes.append(h('b', { class: 'cm-n', 'data-lob': '', text: num(contaLobby()) }));
-      out.push(sec(null, perfil, sessoes));
+      out.push(sec(null, h('div', { class: 'cm-conta-dupla' }, perfil, sessoes)));
     }
     if (!S.me) {
       if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri cm-largo')));
@@ -536,8 +575,8 @@
           h('span', { class: 'cm-ml-tag cm-ml-' + (x.p === 'mestre' ? 'npc' : 'player'), text: x.p === 'mestre' ? 'GM' : 'PJ' }), h('b', { text: x.nome }), h('i', { 'aria-hidden': 'true', text: '›' }))))
           : h('div', { class: 'cm-sub', text: !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus') ? 'Carregando…' : S.sess ? 'Você só está nesta sessão por enquanto.' : 'Nenhuma sessão ainda.' })));
     }
-    out.push(sec('RPG', h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
-      btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini cm-largo')));
+    out.push(sec('RPG', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
+      btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini'))));
     out.push(sec('Aparência', chaveEscuro(), coresConta(), destaqueConta()));
     // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
     if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },
@@ -549,6 +588,7 @@
     out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
       h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));
     rc(contaPainel, out);
+    if (contaPainel.classList.contains('cv-abre')) [...contaPainel.children].forEach((c, i) => c.style.setProperty('--i', i));
   }
 
 
