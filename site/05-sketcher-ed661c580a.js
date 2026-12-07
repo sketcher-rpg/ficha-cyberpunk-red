@@ -57,8 +57,8 @@
   if (document.readyState === 'complete') comecar(); else addEventListener('load', comecar, { once: true });
 })();
 /* ================= glitch ao passar o mouse =================
-   O nome (e o ícone) ficam "fatiados" no meio das maiúsculas, as duas metades deslocadas, com um tremido
-   rápido na entrada; o corte continua como uma linha na cor do site, com dentes e números piscando onde
+   O nome (e o ícone) ficam "fatiados" no meio das maiúsculas: as duas metades um pouco deslocadas (sem vão
+   entre elas, pra continuar legível), com um tremido rápido na entrada; o corte continua como uma linha na cor do site, com dentes e números piscando onde
    sobra espaço.
    - itens do menu ☰: a linha entra pela esquerda e sai pela direita do nome até a ponta do item;
    - botões menores (lista BOTOES): a linha nas sobras de cada lado do conteúdo e os números em volta do botão.
@@ -193,7 +193,8 @@
       if (ini > 8) caminho([[0, y], [ini - 5, y]], 'gl-entra');
       const l0 = Math.min(W - 30, fim + 14), l1 = Math.max(l0 + 16, prox - 12); // dentes e números só no espaço livre
       caminho([[fim + 5, y], ...trecho(l0, l1, y, H), [W, y]]);
-      faixas.push([l0, l1, Math.max(5, (l1 - l0) / 8)]);
+      faixas.push([fim + 8, l1, Math.max(12, (l1 - fim - 8) / 3.5)]);
+      if (ini > 12) faixas.push([3, ini - 4, (ini - 6) / 3]);
     } else {
       // botão: a linha só nas sobras dos dois lados
       // (em botão só de ícone sobra pouco: vira um risquinho de cada lado, o corte chegando na borda)
@@ -208,11 +209,11 @@
       for (let i = 0; i < Math.round(qtd); i++) {
         const d = document.createElement('i');
         d.dataset.n = numero(); // pelo CSS: o texto do elemento (textContent) não muda
-        const x = a - 6 + Math.random() * (b - a + 6);
-        const yy = Math.min(H - 4, Math.max(4, y + (Math.random() * 2 - 1) * 12));
+        const x = a + Math.random() * (b - a);
+        const yy = Math.min(H - 4, Math.max(4, y + (Math.random() * 2 - 1) * 15));
         d.style.left = x.toFixed(1) + 'px';
         d.style.top = yy.toFixed(1) + 'px';
-        d.style.opacity = (0.3 + Math.random() * 0.65).toFixed(2);
+        d.style.opacity = (0.4 + Math.random() * 0.6).toFixed(2);
         d.style.setProperty('--atraso', Math.round(100 + Math.max(0, (x - a) / Math.max(1, b - a)) * 300 + Math.random() * 100) + 'ms');
         d.style.setProperty('--dur', Math.round(700 + Math.random() * 900) + 'ms');
         fx.append(d);
@@ -237,7 +238,7 @@
     camada.setAttribute('aria-hidden', 'true');
     const x0 = caixa.left - M, x1 = caixa.right + M;
     const cobre = (x, y) => conteudo.some((r) => x > r.left - 3 && x < r.right + 3 && y > r.top - 3 && y < r.bottom + 3);
-    const qtd = Math.min(18, Math.max(6, Math.round(6 + caixa.width / 16)));
+    const qtd = Math.min(30, Math.max(10, Math.round(10 + caixa.width / 9)));
     for (let i = 0; i < qtd; i++) {
       let x, y, n = 0;
       do { x = x0 + Math.random() * (x1 - x0); y = yTela + (Math.random() * 2 - 1) * ALT; } while (cobre(x, y) && ++n < 15);
@@ -246,7 +247,7 @@
       d.dataset.n = numero();
       d.style.left = x.toFixed(1) + 'px';
       d.style.top = y.toFixed(1) + 'px';
-      d.style.opacity = (0.3 + Math.random() * 0.65).toFixed(2);
+      d.style.opacity = (0.4 + Math.random() * 0.6).toFixed(2);
       if (corDentro && x > caixa.left && x < caixa.right && y > caixa.top && y < caixa.bottom) d.style.color = corDentro;
       d.style.setProperty('--atraso', Math.round(60 + ((x - x0) / (x1 - x0)) * 320 + Math.random() * 100) + 'ms');
       d.style.setProperty('--dur', Math.round(700 + Math.random() * 900) + 'ms');
