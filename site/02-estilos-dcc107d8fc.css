@@ -1177,6 +1177,49 @@ body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}
 
 /* páginas 1–3: o branco da folha acompanha a moldura (degraus e cantos), fora dela aparece o fundo */
 .sheet.pdfpage{clip-path:polygon(1905px 533px,1905px 20px,1895px 10px,960px 10px,953px 15px,20px 15px,10px 25px,10px 540px,15px 547px,15px 1060px,25px 1070px,960px 1070px,967px 1065px,1900px 1065px,1910px 1055px,1910px 540px)}
+/* ================= menu ☰ com cara de scouter (visor de HUD) =================
+   Pontas afiadas e lascas faltando nas bordas (clip-path), luzinha na cor do site em cada faixa, mira no
+   título e réguas finas. As lascas só mordem a margem (4px): nada passa por cima do texto. */
+
+/* título: mira depois de "MENU" e uma régua embaixo, com falhas */
+#menu .m-head{position:relative}
+#menu .m-head>span::after{content:'';display:inline-block;width:13px;height:13px;margin-left:10px;vertical-align:-1px;
+  border:2px solid var(--red);border-radius:50%;
+  background:linear-gradient(var(--red),var(--red)) center/2px 100% no-repeat,linear-gradient(var(--red),var(--red)) center/100% 2px no-repeat}
+#menu .m-head::after{content:'';position:absolute;left:14px;right:64px;bottom:5px;height:4px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 7px);opacity:.75;
+  -webkit-mask:linear-gradient(90deg,#000 0 56%,transparent 56% 60%,#000 60% 83%,transparent 83% 85%,#000 85%);
+  mask:linear-gradient(90deg,#000 0 56%,transparent 56% 60%,#000 60% 83%,transparent 83% 85%,#000 85%)}
+
+/* régua na lateral esquerda do painel, abaixo do título (fica parada enquanto a lista rola) */
+#menu::before{content:'';position:absolute;left:3px;top:72px;bottom:128px;width:7px;pointer-events:none;
+  background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--red) 70%,transparent) 0 1px,transparent 1px 50px) 0 0/7px 100% no-repeat,
+    repeating-linear-gradient(180deg,color-mix(in srgb,var(--red) 45%,transparent) 0 1px,transparent 1px 10px) 0 0/4px 100% no-repeat;
+  -webkit-mask:linear-gradient(#000 0 38%,transparent 38% 41%,#000 41% 77%,transparent 77% 78.5%,#000 78.5%);
+  mask:linear-gradient(#000 0 38%,transparent 38% 41%,#000 41% 77%,transparent 77% 78.5%,#000 78.5%)}
+body.land #menu::before{top:48px;bottom:12px}
+/* modo escuro: a borda direita acende de leve, como a lente do visor */
+html.cpr-escuro #menu{box-shadow:inset -16px 0 26px -20px var(--red)}
+
+/* faixa de cada grupo: ponta de cima cortada, a do fim afiada (lâmina) e uma lasca embaixo; luzinha na frente */
+#menu .m-sec.fold,#menu .m-sec.fold.closed{position:relative;padding-left:22px;padding-right:20px;
+  clip-path:polygon(0 6px,6px 0,calc(100% - 18px) 0,100% 100%,
+    calc(64% + 0px) 100%,calc(64% - 4px) calc(100% - 4px),calc(64% - 28px) calc(100% - 4px),calc(64% - 32px) 100%,0 100%)}
+#menu .m-sec.fold::before{content:'';position:absolute;left:9px;top:50%;width:5px;height:10px;margin-top:-5px;
+  background:var(--red);box-shadow:0 0 6px var(--red);transform:skewX(-16deg);pointer-events:none}
+
+/* corpo do grupo: canto de baixo cortado comprido (afiado), outro curtinho e lascas na direita, embaixo e na esquerda */
+#menu .fold-body{clip-path:polygon(0 0,100% 0,
+  100% 10px,calc(100% - 4px) 14px,calc(100% - 4px) 26px,100% 30px,
+  100% calc(100% - 18px),calc(100% - 18px) 100%,
+  48% 100%,calc(48% - 4px) calc(100% - 4px),calc(48% - 30px) calc(100% - 4px),calc(48% - 34px) 100%,
+  9px 100%,0 calc(100% - 9px),
+  0 calc(50% + 8px),4px calc(50% + 4px),4px calc(50% - 4px),0 calc(50% - 8px))}
+#menu .fold-body::after{width:20px;height:20px}
+
+/* celular deitado: faixas pequenas, sem luzinha (o texto vai quase na borda) */
+body.land #menu .m-sec.fold::before{display:none}
+body.land #menu .m-head>span::after{width:10px;height:10px;margin-left:8px}
 /* glitch ao passar o mouse (scripts/nucleo/glitch.js): o nome e o ícone "fatiados" no meio, as metades
    deslocadas, e a linha do corte na cor do site com dentes e números onde sobra espaço */
 #menu .m-item{position:relative;overflow:hidden}
