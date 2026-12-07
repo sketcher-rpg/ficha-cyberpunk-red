@@ -42,7 +42,15 @@
     const sec = (tit, ...filhos) => h('div', { class: 'cm-conta-sec' }, tit ? h('div', { class: 'cm-conta-rot', text: tit }) : null, ...filhos);
     const out = [h('div', { class: 'cm-conta-hd' }, avatarConta(true), h('div', { class: 'cm-conta-id' },
       h('b', { text: S.me ? (nome || 'Sua conta') : 'Sem conta' }), h('small', { text: S.me ? (email || (window.__cmLogout ? '' : 'Conta do Claude')) : 'Entre com o Google pra criar ou entrar em sessões.' })))];
-    if (S.me && S.escreve) out.push(sec(null, btn('Meu perfil e foto', abrirMeuPerfil, 'cm-mini cm-largo')));
+    if (S.me) {
+      // Perfil e Sessões (saíram do menu da esquerda), com os contadores de novidade
+      const num = (n) => (n ? (n > 99 ? '99+' : String(n)) : '');
+      const perfil = btn('Perfil', abrirMeuPerfil, 'cm-mini cm-largo');
+      perfil.append(h('b', { class: 'cm-n', 'data-n': 'perfil', text: num(naoVistos().filter((x) => x.sec === 'perfil').length) }));
+      const sessoes = btn('Sessões', () => { fecharPops(); if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
+      sessoes.append(h('b', { class: 'cm-n', 'data-lob': '', text: num(contaLobby()) }));
+      out.push(sec(null, perfil, sessoes));
+    }
     if (!S.me) {
       if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri cm-largo')));
     } else {
@@ -57,8 +65,7 @@
       out.push(sec(S.sess ? 'Trocar de sessão' : 'Suas sessões',
         lista.length ? h('div', { class: 'cm-conta-lista' }, lista.slice(0, 8).map((x) => h('button', { type: 'button', class: 'cm-conta-item', onclick: () => entrarComo(x.p, x.gm, x.sid, x.dados) },
           h('span', { class: 'cm-ml-tag cm-ml-' + (x.p === 'mestre' ? 'npc' : 'player'), text: x.p === 'mestre' ? 'GM' : 'PJ' }), h('b', { text: x.nome }), h('i', { 'aria-hidden': 'true', text: '›' }))))
-          : h('div', { class: 'cm-sub', text: !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus') ? 'Carregando…' : S.sess ? 'Você só está nesta sessão por enquanto.' : 'Nenhuma sessão ainda.' }),
-        btn('Todas as sessões e códigos', () => { fecharPops(); irLobby(); }, 'cm-mini cm-largo')));
+          : h('div', { class: 'cm-sub', text: !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus') ? 'Carregando…' : S.sess ? 'Você só está nesta sessão por enquanto.' : 'Nenhuma sessão ainda.' })));
     }
     out.push(sec('RPG', h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini cm-largo')));

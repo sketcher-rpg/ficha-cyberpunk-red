@@ -15,4 +15,18 @@ html.cpr-escuro .sheet{box-shadow:0 10px 40px rgba(0,0,0,.5)}
 html.cpr-escuro .sheet input,html.cpr-escuro .sheet textarea{color:var(--ink)}
 html.cpr-escuro img{color-scheme:light}
 html.cpr-escuro #board-canvas{filter:invert(.9) hue-rotate(180deg)}
+/* menus no escuro (☰, conta e sino): grafite mais claro que o resto, pra se destacar do fundo;
+   as faixas pretas dos títulos continuam pretas */
+html.cpr-escuro #menu,html.cpr-escuro .cm-sino-painel{--paper:#2b2d31;--ink:#f0ede8;
+  --tint:color-mix(in srgb,var(--red) 18%,#3a3c42);--tint2:color-mix(in srgb,var(--red) 28%,#3a3c42);--tint3:color-mix(in srgb,var(--red) 45%,#3a3c42);
+  --salmao:color-mix(in srgb,var(--red) 9%,#3a3c42);--salmao2:color-mix(in srgb,var(--red) 16%,#3a3c42)}
+html.cpr-escuro #menu .fold-body,html.cpr-escuro #menu .m-item{background:#3a3c42}
+html.cpr-escuro #menu .m-item:hover{background:var(--tint)}
+html.cpr-escuro #menu .m-item.active{background:var(--red)}
+html.cpr-escuro .cm-sino-painel{background:#2b2d31}
+html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri){background:var(--paper)}
+html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri):hover{background:var(--tint2)}
+html.cpr-escuro .cm-sino-painel .cm-btn.cm-perigo:hover{background:#000}
+html.cpr-escuro .cm-conta-atual small,html.cpr-escuro #menu .m-status{color:#b4b7bd}
+html.cpr-escuro #menu .m-rpg small,html.cpr-escuro #menu .m-item.danger{color:var(--dark-text)}
 }

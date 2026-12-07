@@ -68,12 +68,12 @@ async def main():
         await gm.locator('#comu .cm-linha:has-text("Kira")').first.click(); await gm.wait_for_timeout(600)
         checar(await gm.locator('#comu .cm-npc-big img').count() >= 1, 'a mesa vê a foto no perfil do player')
 
-        # fora da sala: menu da conta → Meu perfil e foto; dá pra voltar pra foto do Google
+        # fora da sala: menu da conta → Perfil; dá pra voltar pra foto do Google
         await p1.bring_to_front()
         await p1.click('#comu .cm-conta'); await p1.wait_for_timeout(300)
         await p1.click('.cm-conta-painel button:has-text("Sair da sala")'); await p1.wait_for_timeout(600)
         await p1.click('#comu .cm-conta'); await p1.wait_for_timeout(300)
-        await p1.click('.cm-conta-painel button:has-text("Meu perfil e foto")'); await p1.wait_for_timeout(500)
+        await p1.click('.cm-conta-painel button:has-text("Perfil")'); await p1.wait_for_timeout(500)
         checar('Seu perfil' in (await txt(p1, '#comu .cm-h h2') or ''), 'fora da sala, o menu da conta abre o perfil')
         await p1.click('#comu .cm-perfil-foto button:has-text("Remover foto"), #comu .cm-perfil-foto button:has-text("Usar a do Google")')
         await p1.click('#comu button:has-text("Salvar perfil")'); await p1.wait_for_timeout(1000)

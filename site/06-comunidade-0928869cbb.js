@@ -531,7 +531,15 @@
     const sec = (tit, ...filhos) => h('div', { class: 'cm-conta-sec' }, tit ? h('div', { class: 'cm-conta-rot', text: tit }) : null, ...filhos);
     const out = [h('div', { class: 'cm-conta-hd' }, avatarConta(true), h('div', { class: 'cm-conta-id' },
       h('b', { text: S.me ? (nome || 'Sua conta') : 'Sem conta' }), h('small', { text: S.me ? (email || (window.__cmLogout ? '' : 'Conta do Claude')) : 'Entre com o Google pra criar ou entrar em sessões.' })))];
-    if (S.me && S.escreve) out.push(sec(null, btn('Meu perfil e foto', abrirMeuPerfil, 'cm-mini cm-largo')));
+    if (S.me) {
+      // Perfil e Sessões (saíram do menu da esquerda), com os contadores de novidade
+      const num = (n) => (n ? (n > 99 ? '99+' : String(n)) : '');
+      const perfil = btn('Perfil', abrirMeuPerfil, 'cm-mini cm-largo');
+      perfil.append(h('b', { class: 'cm-n', 'data-n': 'perfil', text: num(naoVistos().filter((x) => x.sec === 'perfil').length) }));
+      const sessoes = btn('Sessões', () => { fecharPops(); if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
+      sessoes.append(h('b', { class: 'cm-n', 'data-lob': '', text: num(contaLobby()) }));
+      out.push(sec(null, perfil, sessoes));
+    }
     if (!S.me) {
       if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri cm-largo')));
     } else {
@@ -546,8 +554,7 @@
       out.push(sec(S.sess ? 'Trocar de sessão' : 'Suas sessões',
         lista.length ? h('div', { class: 'cm-conta-lista' }, lista.slice(0, 8).map((x) => h('button', { type: 'button', class: 'cm-conta-item', onclick: () => entrarComo(x.p, x.gm, x.sid, x.dados) },
           h('span', { class: 'cm-ml-tag cm-ml-' + (x.p === 'mestre' ? 'npc' : 'player'), text: x.p === 'mestre' ? 'GM' : 'PJ' }), h('b', { text: x.nome }), h('i', { 'aria-hidden': 'true', text: '›' }))))
-          : h('div', { class: 'cm-sub', text: !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus') ? 'Carregando…' : S.sess ? 'Você só está nesta sessão por enquanto.' : 'Nenhuma sessão ainda.' }),
-        btn('Todas as sessões e códigos', () => { fecharPops(); irLobby(); }, 'cm-mini cm-largo')));
+          : h('div', { class: 'cm-sub', text: !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus') ? 'Carregando…' : S.sess ? 'Você só está nesta sessão por enquanto.' : 'Nenhuma sessão ainda.' })));
     }
     out.push(sec('RPG', h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini cm-largo')));
@@ -1789,7 +1796,7 @@
   }
   function atualizarLobby() {
     const L = S.ui.lob; if (!L) return;
-    if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Meu perfil e foto" fora da sala
+    if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
     if (!S.lob.papel) { rc(L, telaEscolha()); return; }
     if (!S.me) {
       if (window.__cmLogin && (S.db || S.erro)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre com a conta Google pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri'))); return; }
@@ -2073,7 +2080,8 @@
     const fichaSec = document.querySelector('#menu [data-fold="fold-ficha"]');
     if (!fichaSec) return;
     const secBtn = h('button', { class: 'm-sec fold', type: 'button', 'data-fold': 'fold-comu', 'aria-expanded': 'true' }, 'Comunidade', h('b', { class: 'cm-n', 'data-n': 'novidades' }), h('span', { class: 'chev', text: '▾' }));
-    const corpoM = h('div', { class: 'fold-body', id: 'fold-comu' }, h('button', { class: 'm-item cm-go', type: 'button', onclick: () => { if (S.sess) irLobby(); else abrir(); } }, 'Sessões', h('b', { class: 'cm-n', 'data-lob': '' })), SECS.map(([k, n]) => h('button', { class: 'm-item cm-go', type: 'button', 'data-sec': k, onclick: () => abrir(k) }, n, k === 'novidades' ? null : h('b', { class: 'cm-n', 'data-n': k }))));
+    // Sessões e Perfil ficam no menu da conta (botão do nome, no alto)
+    const corpoM = h('div', { class: 'fold-body', id: 'fold-comu' }, SECS.filter(([k]) => k !== 'perfil').map(([k, n]) => h('button', { class: 'm-item cm-go', type: 'button', 'data-sec': k, onclick: () => abrir(k) }, n, k === 'novidades' ? null : h('b', { class: 'cm-n', 'data-n': k }))));
     fichaSec.before(secBtn, corpoM);
     secBtn.addEventListener('click', () => { const fechado = corpoM.classList.toggle('closed'); secBtn.classList.toggle('closed', fechado); secBtn.setAttribute('aria-expanded', String(!fechado)); });
     // contador no botão ☰ da ficha e no ☰ do leitor de livros
