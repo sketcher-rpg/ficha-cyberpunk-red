@@ -1,13 +1,25 @@
   // ---------- assinaturas ----------
   const lista = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  // Se o servidor recusar (regras recém-publicadas, acesso que acabou de ser liberado…), o Firebase encerra o
+  // ouvinte; aqui ele é ligado de novo depois de um tempo, algumas vezes, enquanto ainda for preciso.
+  const RELIGAR_S = [5, 15, 30, 60, 120, 300];
   function sub(q, fn, chave, guarda = S.subsSala) {
     const t = setTimeout(() => { S.lento = true; mudou(); }, 10000);
-    const un = q.onSnapshot((snap) => {
-      // qualquer resposta (do servidor ou da memória do aparelho) já conta como carregado
-      clearTimeout(t); S.carregou.add(chave); S.lento = false;
-      fn(snap); mudou();
-    }, (e) => { clearTimeout(t); S.carregou.add(chave); S.lento = false; console.warn('comunidade', chave, e && e.code); mudou(); });
-    const fim = () => { clearTimeout(t); un(); };
+    let un = null, acabou = false, tent = 0, tRe = 0;
+    const ligar = () => {
+      if (acabou) return;
+      un = q.onSnapshot((snap) => {
+        // qualquer resposta (do servidor ou da memória do aparelho) já conta como carregado
+        clearTimeout(t); S.carregou.add(chave); S.lento = false; tent = 0;
+        fn(snap); mudou();
+      }, (e) => {
+        clearTimeout(t); S.carregou.add(chave); S.lento = false; console.warn('comunidade', chave, e && e.code); mudou();
+        un = null;
+        if (!acabou && tent < RELIGAR_S.length) tRe = setTimeout(ligar, RELIGAR_S[tent++] * 1000);
+      });
+    };
+    ligar();
+    const fim = () => { acabou = true; clearTimeout(t); clearTimeout(tRe); if (un) un(); un = null; };
     if (guarda) guarda.push(fim);
     return fim;
   }

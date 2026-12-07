@@ -1,6 +1,7 @@
   // ---------- livros da mesa: o mestre envia o PDF pra sessão; só quem está nela consegue baixar ----------
   const PARTE = 600000; // bytes por pedaço (cada documento do banco aceita até 1 MB)
   const paraB64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+  const deB64 = (s) => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
   function avisarLivros() {
     window.__cmLivrosLista = S.sess ? (S.d.livrosMesa || []).map((l) => ({ ...l, gm: S.sess.gm, sid: S.sess.id })) : (window.__cmLivrosLista || []);
     dispatchEvent(new Event('livros-mesa'));

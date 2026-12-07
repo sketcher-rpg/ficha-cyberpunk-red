@@ -140,7 +140,9 @@ function pode(op, path, novo) {
   return false;
 }
 function checar(op, path, novo) {
-  if (!pode(op, path, novo)) {
+  // F.bloquear = ['chat']: simula regras antigas publicadas, que ainda não conhecem essa coleção
+  const bloq = (F.bloquear || []).some((c) => path.includes('/' + c + '/'));
+  if (bloq || !pode(op, path, novo)) {
     F.negados.push(op + ' ' + path + ' as ' + uidAtual());
     const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e;
   }

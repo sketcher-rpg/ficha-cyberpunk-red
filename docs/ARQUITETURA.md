@@ -85,7 +85,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   e a escolha de RPG usam as mesmas.
 - **Comunidade** (`src/scripts/comunidade/`): é uma função só, cortada em arquivos por recurso —
   `estado.js` abre a função e declara o estado `S`; `combate-menu.js` fecha. Usa as globais acima e
-  expõe pontes `window.__cm*`.
+  expõe pontes `window.__cm*`. Todo ouvinte do banco passa por `sub()` (`assinaturas.js`): se o servidor
+  recusar (regras novas ainda não publicadas, acesso recém-liberado), ele liga de novo sozinho algumas vezes
+  (5 s, 15 s… até 5 min) enquanto a tela ainda precisar.
 - **Pontes `window.__*`**: a ficha expõe `__fichaColetar`, `__fichaAplicar`, `__fichaLocal`,
   `__fichaRemota`, `__fichaVoltarLocal`; anotações e quadro expõem `__notes*`/`__board*`; o leitor expõe
   `__livro*`; o modo escuro, `__cprEscuro`; o Firebase, `__cmLogin`, `__cmLogout`, `__cmConta`.
