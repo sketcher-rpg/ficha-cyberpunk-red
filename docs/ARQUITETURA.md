@@ -70,7 +70,10 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   é vidro transparente tingido com a cor do site (dá pra ver a página atrás, só levemente borrada): bordas
   acesas e texto claro com sombra nos dois modos; o canto de baixo à direita é cortado (com uma lasquinha) e o
   vidro tem trincas finas só no espaço vazio no fim da lista (a lista é uma coluna e o `::after` ocupa a sobra)
-  e na beirada direita, nunca atrás do texto. As cores neutras ficam em variáveis `--vd-*`
+  e na beirada direita, nunca atrás do texto. Abrindo, o menu se monta em triângulos (cacos vindo da esquerda,
+  de cima pra baixo) e, no fim, o caco do canto quebrado fica preto e cai; fechando, os cacos se soltam de baixo
+  pra cima (`nucleo/menu-triangulos.js`, chamado pelo `openMenu()`; o desenho do canto lá tem que bater com o
+  clip-path do CSS). As cores neutras ficam em variáveis `--vd-*`
   pro gerador do modo escuro não inverter os reflexos.
 - **Peças de tela do núcleo**: `criarMoldura()` (`nucleo/moldura.js`, a moldura de folha com cantos
   cortados) e o cartão de escolha `.sk-escolha` / `.sk-esc-*` (`estilos/nucleo/escolha.css`). A Comunidade

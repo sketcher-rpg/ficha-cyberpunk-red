@@ -92,3 +92,10 @@ body.land #menu .m-body::after{display:none}
   filter:drop-shadow(0 0 3px color-mix(in srgb,var(--red) 70%,transparent))}
 body.land #menu#menu{clip-path:none}
 body.land #menu::after{display:none}
+
+/* ----- abrir/fechar em triângulos (scripts/nucleo/menu-triangulos.js): sem o deslizar enquanto o efeito roda;
+   fechando, o painel fica parado (e sem clique) até os cacos saírem ----- */
+#menu.mt-anim{transition:none}
+#menu.mt-segura{transform:translateX(0);transition:none;pointer-events:none}
+.mt-cacos{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
+@media print{.mt-cacos{display:none}}

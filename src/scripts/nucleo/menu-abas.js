@@ -29,7 +29,9 @@ function rotularAbas() {
   });
 }
 function openMenu(o) {
-  $('#menu').classList.toggle('open', o);
+  const m = $('#menu'), antes = m.classList.contains('open');
+  m.classList.toggle('open', o);
+  if (antes !== !!o) menuTriangulos(m, !!o); // monta/desmonta em triângulos (nucleo/menu-triangulos.js)
   $('#backdrop').classList.toggle('open', o);
   $('#zoom-fab').classList.toggle('hide', !o); // a lupa só aparece com o menu aberto
   if (!o) $('#zoom-pop').classList.remove('open');
