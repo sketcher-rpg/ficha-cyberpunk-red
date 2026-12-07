@@ -36,4 +36,7 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 .cm-cores-tit small{display:block;font:500 11px var(--font);letter-spacing:0;text-transform:none;opacity:.7;margin-top:2px}
 .cm-dot{background:var(--acc2)!important;color:var(--acc2-ink)!important}
 .cm-ml-vez-tit b::before,.cm-cb-vezbar .cm-ml-vez-tit b::before,.cm-ml-vez-tit b::after,.cm-cb-vezbar .cm-ml-vez-tit b::after{color:var(--acc2)}
-
+/* detalhes na cor secundária onde o fundo é escuro (amarelo em fundo branco não dá pra ler; no modo escuro, ver escuro-ajustes.css) */
+#menu .m-sec .chev,.cm-conta .cm-conta-seta{background:var(--acc2)}
+.cm-tit small{color:var(--acc2)}
+.cm-conta:not(:hover):not(.on) .cm-conta-papel{color:var(--acc2)}

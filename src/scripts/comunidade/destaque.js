@@ -35,6 +35,7 @@
         h('label', { class: 'cm-cor cm-cor-mais', title: 'Outra cor' }, outra)),
       btn('Voltar ao padrão', () => escolher(COR_PADRAO), 'cm-mini'));
   }
+  const dica = (b, t) => { b.title = t; b.setAttribute('aria-label', t); return b; };
   function pintarConta() {
     pintarChips();
     if (contaPainel.hidden) return;
@@ -71,8 +72,8 @@
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini cm-largo')));
     out.push(sec('Aparência', chaveEscuro(), coresConta(), destaqueConta()));
     if (S.me && window.__cmLogout) out.push(sec(null, h('div', { class: 'cm-row' },
-      btn('Trocar de conta', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'),
-      btn('Sair da conta', () => window.__cmLogout(), 'cm-mini cm-perigo'))));
+      dica(btn('Trocar', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'), 'Trocar de conta'),
+      dica(btn('Sair', () => window.__cmLogout(), 'cm-mini cm-perigo'), 'Sair da conta'))));
     if (S.me && window.__cmExcluirConta) out.push(sec(null, btn('Excluir minha conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo')));
     out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
       h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));

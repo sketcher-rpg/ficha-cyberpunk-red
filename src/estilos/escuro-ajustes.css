@@ -27,4 +27,9 @@ html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri){background:var(--paper)}
 html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri):hover{background:var(--tint2)}
 html.cpr-escuro .cm-sino-painel .cm-btn.cm-perigo:hover{background:#000}
 html.cpr-escuro .cm-conta-atual small,html.cpr-escuro #menu .m-status{color:#b4b7bd}
-html.cpr-escuro #menu .m-rpg small,html.cpr-escuro #menu .m-item.danger{color:var(--dark-text)}
+html.cpr-escuro #menu .m-item.danger{color:var(--dark-text)}
+/* no escuro a cor secundária (destaque) aparece mais: "Trocar" do RPG, títulos do menu da conta, o losango dos
+   títulos, o nome da sessão no rodapé e um a cada três números do glitch */
+html.cpr-escuro #menu .m-rpg small,html.cpr-escuro .cm-conta-rot,html.cpr-escuro .cm-rodape small{color:var(--acc2)}
+html.cpr-escuro .cm-h h2::before,html.cpr-escuro .cm-conta-seta{background:var(--acc2)}
+html.cpr-escuro .gl-fx i:nth-child(3n),html.cpr-escuro .gl-nums i:nth-child(3n){color:var(--acc2)}

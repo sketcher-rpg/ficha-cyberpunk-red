@@ -758,10 +758,11 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-conta-papel{font:600 11px var(--font);letter-spacing:.06em;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .cm-conta:hover .cm-conta-papel,.cm-conta.on .cm-conta-papel{color:#fff}
 .cm-conta-seta{font-style:normal;font-size:11px;opacity:.8}
-.cm-av{flex:0 0 auto;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;background:#2b2b2b;border:2px solid var(--red);color:#fff;font:800 14px var(--font);overflow:hidden;
+.cm-av{flex:0 0 auto;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;background:#2b2b2b;border:2px solid var(--red);color:#fff;font:800 14px var(--font);overflow:hidden;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
 .cm-av img{width:100%;height:100%;object-fit:cover;display:block}
-.cm-av-g{width:46px;height:46px;font-size:20px}
+.cm-conta .cm-av{width:34px;height:34px}
+.cm-av-g{width:64px;height:64px;font-size:26px}
 
 /* painel da conta */
 .cm-conta-painel{width:min(340px,calc(100vw - 16px));max-height:min(80vh,640px);overflow-y:auto}
@@ -808,7 +809,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 @media (max-width:640px){
   .cm-conta{padding:0 4px;gap:4px;height:36px}
   .cm-conta-txt,.cm-conta-seta{display:none}
-  .cm-av{width:26px;height:26px;font-size:13px}
+  .cm-conta .cm-av{width:30px;height:30px;font-size:14px}
   .toolbar .cm-sino{height:36px;width:38px}
   .toolbar .savestatus{display:none}
   .cm-tb{gap:8px}
@@ -817,7 +818,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 body.land .cm-tb{flex-direction:column;gap:8px}
 body.land .toolbar .cm-conta{padding:0 3px;height:34px}
 body.land .toolbar .cm-conta-txt,body.land .toolbar .cm-conta-seta{display:none}
-body.land .toolbar .cm-av{width:24px;height:24px;font-size:12px}
+body.land .toolbar .cm-av{width:28px;height:28px;font-size:13px}
 body.land .toolbar .cm-sino{width:34px;height:32px}
 body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 /* cores do site no menu da conta */
@@ -1037,7 +1038,10 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 .cm-cores-tit small{display:block;font:500 11px var(--font);letter-spacing:0;text-transform:none;opacity:.7;margin-top:2px}
 .cm-dot{background:var(--acc2)!important;color:var(--acc2-ink)!important}
 .cm-ml-vez-tit b::before,.cm-cb-vezbar .cm-ml-vez-tit b::before,.cm-ml-vez-tit b::after,.cm-cb-vezbar .cm-ml-vez-tit b::after{color:var(--acc2)}
-
+/* detalhes na cor secundária onde o fundo é escuro (amarelo em fundo branco não dá pra ler; no modo escuro, ver escuro-ajustes.css) */
+#menu .m-sec .chev,.cm-conta .cm-conta-seta{background:var(--acc2)}
+.cm-tit small{color:var(--acc2)}
+.cm-conta:not(:hover):not(.on) .cm-conta-papel{color:var(--acc2)}
 /* ===== seta pra baixo: o emblema do artista (divisa dupla) no lugar do ▾ ===== */
 :root{--seta-cpr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23000' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")}
 .chev,.cm-conta-seta{display:inline-block;width:11px;height:13px;font-size:0!important;line-height:0;vertical-align:middle;background:currentColor;

@@ -18,10 +18,11 @@
 .cm-conta-papel{font:600 11px var(--font);letter-spacing:.06em;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .cm-conta:hover .cm-conta-papel,.cm-conta.on .cm-conta-papel{color:#fff}
 .cm-conta-seta{font-style:normal;font-size:11px;opacity:.8}
-.cm-av{flex:0 0 auto;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;background:#2b2b2b;border:2px solid var(--red);color:#fff;font:800 14px var(--font);overflow:hidden;
+.cm-av{flex:0 0 auto;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;background:#2b2b2b;border:2px solid var(--red);color:#fff;font:800 14px var(--font);overflow:hidden;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
 .cm-av img{width:100%;height:100%;object-fit:cover;display:block}
-.cm-av-g{width:46px;height:46px;font-size:20px}
+.cm-conta .cm-av{width:34px;height:34px}
+.cm-av-g{width:64px;height:64px;font-size:26px}
 
 /* painel da conta */
 .cm-conta-painel{width:min(340px,calc(100vw - 16px));max-height:min(80vh,640px);overflow-y:auto}
@@ -68,7 +69,7 @@
 @media (max-width:640px){
   .cm-conta{padding:0 4px;gap:4px;height:36px}
   .cm-conta-txt,.cm-conta-seta{display:none}
-  .cm-av{width:26px;height:26px;font-size:13px}
+  .cm-conta .cm-av{width:30px;height:30px;font-size:14px}
   .toolbar .cm-sino{height:36px;width:38px}
   .toolbar .savestatus{display:none}
   .cm-tb{gap:8px}
@@ -77,7 +78,7 @@
 body.land .cm-tb{flex-direction:column;gap:8px}
 body.land .toolbar .cm-conta{padding:0 3px;height:34px}
 body.land .toolbar .cm-conta-txt,body.land .toolbar .cm-conta-seta{display:none}
-body.land .toolbar .cm-av{width:24px;height:24px;font-size:12px}
+body.land .toolbar .cm-av{width:28px;height:28px;font-size:13px}
 body.land .toolbar .cm-sino{width:34px;height:32px}
 body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 /* cores do site no menu da conta */
