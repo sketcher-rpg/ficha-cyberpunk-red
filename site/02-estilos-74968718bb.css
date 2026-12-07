@@ -1212,5 +1212,58 @@ body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}
   .gl-on .gl-txt::before,.gl-on .gl-txt::after,.gl-on>.ic::before,.gl-on>.ic::after,.gl-fx i,.gl-nums i{animation:none}
   .gl-fx path,.gl-fx path.gl-entra{animation:none;stroke-dashoffset:0}
 }
+/* abrir e fechar as seções do menu ☰ (scripts/nucleo/dobra.js): glitch só durante a troca.
+   O corpo cresce/desaba aos trancos (degraus de altura + tremido), com a linha de varredura na borda de baixo;
+   os itens entram/saem tremendo com a cor dividida; o cabeçalho dá duas piscadas na cor do site. */
+#menu .fold-body.fx-abre,#menu .fold-body.fx-fecha{overflow:hidden}
+#menu .fold-body.fx-abre{animation:fxDobraAbre .42s steps(3,end) both}
+#menu .fold-body.fx-fecha{animation:fxDobraFecha .3s steps(2,end) both}
+@keyframes fxDobraAbre{
+  0%{height:0;transform:translateX(-6px)}
+  14%{height:calc(var(--fh) * .3);transform:translateX(5px)}
+  26%{height:calc(var(--fh) * .3);transform:translateX(-3px)}
+  44%{height:calc(var(--fh) * .68);transform:translateX(2px)}
+  56%{height:calc(var(--fh) * .68);transform:none}
+  78%,100%{height:var(--fh);transform:none}
+}
+@keyframes fxDobraFecha{
+  0%{height:var(--fh);transform:none}
+  30%{height:var(--fh);transform:translateX(4px)}
+  48%{height:calc(var(--fh) * .5);transform:translateX(-4px)}
+  64%{height:calc(var(--fh) * .5);transform:translateX(2px)}
+  100%{height:0;transform:none}
+}
+/* linha de varredura: presa na borda de baixo, acompanha o corpo crescendo ou desabando */
+#menu .fold-body.fx-abre::before,#menu .fold-body.fx-fecha::before{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;z-index:3;
+  pointer-events:none;background:var(--red);box-shadow:0 0 8px var(--red);animation:fxVarre .42s steps(1,end) both}
+#menu .fold-body.fx-fecha::before{animation-duration:.3s}
+html.cpr-escuro #menu .fold-body.fx-abre::before,html.cpr-escuro #menu .fold-body.fx-fecha::before{background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
+@keyframes fxVarre{0%,20%,34%,100%{opacity:1}10%,28%{opacity:.25}96%{opacity:0}}
+/* itens: entram um atrás do outro, tremendo com a cor dividida; saindo, vão tremendo pro lado */
+#menu .fx-abre>.m-item{animation:fxItemAbre .32s steps(1,end) both;animation-delay:calc(var(--i,0) * 45ms + 60ms)}
+#menu .fx-fecha>.m-item{animation:fxItemFecha .22s steps(1,end) both;animation-delay:calc(var(--i,0) * 20ms)}
+@keyframes fxItemAbre{
+  0%{opacity:0;transform:translateX(-12px)}
+  18%{opacity:1;transform:translateX(7px);text-shadow:2px 0 var(--acc2),-2px 0 var(--red)}
+  36%{opacity:.35;transform:translateX(-4px);text-shadow:-3px 0 var(--acc2),3px 0 var(--red)}
+  54%{opacity:1;transform:translateX(2px);text-shadow:1px 0 var(--acc2),-1px 0 var(--red)}
+  72%,100%{opacity:1;transform:none;text-shadow:none}
+}
+@keyframes fxItemFecha{
+  0%{opacity:1;transform:none}
+  25%{transform:translateX(5px);text-shadow:2px 0 var(--acc2),-2px 0 var(--red)}
+  50%{opacity:.55;transform:translateX(-4px);text-shadow:-2px 0 var(--acc2),2px 0 var(--red)}
+  75%{opacity:.3;transform:translateX(9px)}
+  100%{opacity:0;transform:translateX(16px)}
+}
+/* cabeçalho: duas piscadas (por baixo do texto) e um tranco */
+#menu .m-sec.fold.fx-cab{animation:fxCab .3s steps(1,end)}
+@keyframes fxCab{
+  0%{box-shadow:inset 0 0 0 40px var(--red);transform:translateX(2px)}
+  16%{box-shadow:none;transform:translateX(-2px);text-shadow:2px 0 var(--acc2),-2px 0 var(--red)}
+  32%{box-shadow:inset 0 0 0 40px var(--red);transform:none;text-shadow:none}
+  48%,100%{box-shadow:none;transform:none}
+}
+@media (prefers-reduced-motion:reduce){#menu .fx-abre,#menu .fx-fecha,#menu .fx-abre>.m-item,#menu .fx-fecha>.m-item,#menu .fx-cab{animation:none}}
 /* letras da ficha como texto de verdade (nítidas em qualquer tamanho) */
 .pdfart text{font-family:var(--font);letter-spacing:0;font-kerning:none;-webkit-user-select:none;user-select:none}

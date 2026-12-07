@@ -6,7 +6,7 @@
     // Sessões e Perfil ficam no menu da conta (botão do nome, no alto)
     const corpoM = h('div', { class: 'fold-body', id: 'fold-comu' }, SECS.filter(([k]) => k !== 'perfil').map(([k, n]) => h('button', { class: 'm-item cm-go', type: 'button', 'data-sec': k, onclick: () => abrir(k) }, n, k === 'novidades' ? null : h('b', { class: 'cm-n', 'data-n': k }))));
     fichaSec.before(secBtn, corpoM);
-    secBtn.addEventListener('click', () => { const fechado = corpoM.classList.toggle('closed'); secBtn.classList.toggle('closed', fechado); secBtn.setAttribute('aria-expanded', String(!fechado)); });
+    secBtn.addEventListener('click', () => dobrar(secBtn, corpoM, !secBtn.classList.contains('closed'))); // com o glitch (nucleo/dobra.js)
     // contador no botão ☰ da ficha e no ☰ do leitor de livros
     ['#btn-menu', '#lvb-app'].forEach((s) => { const b = document.querySelector(s); if (b) b.append(h('b', { class: 'cm-dot', 'data-total': '' })); });
     // trocar de página da ficha fecha a comunidade

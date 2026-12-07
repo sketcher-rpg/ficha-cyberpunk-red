@@ -59,7 +59,10 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   fichas de `src/sistemas/` que entram no mesmo `<script>` dividem o escopo global. Funções globais usadas
   pelo resto: `$()`, `el()`, `showPage(i)`, `applyScale()`, `openMenu(abrir)`, `save()`, `load()`,
   `lerCampos()`, `recalc()`, `setMob()`, `setLand()`,
-  `aoEsc()`, `abrirEscolhaRpg()`, `applyTheme(cor)` / `corDaFicha()` (cor do site, `nucleo/cores.js`).
+  `aoEsc()`, `abrirEscolhaRpg()`, `applyTheme(cor)` / `corDaFicha()` (cor do site, `nucleo/cores.js`),
+  `dobrar(cabeçalho, corpo, fechar, animar)` (abre/fecha uma seção do menu ☰ com o glitch, `nucleo/dobra.js`).
+- **Efeitos**: glitch ao passar o mouse em itens do menu e botões (`nucleo/glitch.js` + `glitch.css`) e glitch
+  ao abrir/fechar as seções do menu (`nucleo/dobra.js` + `dobra.css`); os dois respeitam "menos movimento".
 - **Peças de tela do núcleo**: `criarMoldura()` (`nucleo/moldura.js`, a moldura de folha com cantos
   cortados) e o cartão de escolha `.sk-escolha` / `.sk-esc-*` (`estilos/nucleo/escolha.css`). A Comunidade
   e a escolha de RPG usam as mesmas.

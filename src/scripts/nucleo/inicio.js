@@ -30,15 +30,10 @@ let folds = {};
 try { folds = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}'); } catch { /* ok */ }
 document.querySelectorAll('.m-sec.fold').forEach(h => {
   const body = document.getElementById(h.dataset.fold);
-  const setClosed = (c) => {
-    h.classList.toggle('closed', c);
-    body.classList.toggle('closed', c);
-    h.setAttribute('aria-expanded', String(!c));
-  };
-  setClosed(!!folds[h.dataset.fold]);
+  dobrar(h, body, !!folds[h.dataset.fold], false);
   h.addEventListener('click', () => {
-    const c = !body.classList.contains('closed');
-    setClosed(c);
+    const c = !h.classList.contains('closed'); // o cabeçalho muda na hora; o corpo pode estar no meio da animação
+    dobrar(h, body, c);
     folds[h.dataset.fold] = c;
     try { localStorage.setItem(FOLD_KEY, JSON.stringify(folds)); } catch { /* ok */ }
   });

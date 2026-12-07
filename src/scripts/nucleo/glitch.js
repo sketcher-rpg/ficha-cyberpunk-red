@@ -215,6 +215,7 @@
     if (el === atual) return;
     desligar();
     if (!el || el.disabled) return;
+    if (el.closest('.fx-abre, .fx-fecha')) return; // seção do menu abrindo/fechando: o nome está embaralhado (nucleo/dobra.js)
     ligar(el, !!item);
   });
   document.addEventListener('pointerout', (e) => { if (atual && !atual.contains(e.relatedTarget)) desligar(); });
