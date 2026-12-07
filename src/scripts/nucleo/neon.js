@@ -34,7 +34,7 @@
         cor.append(copia); bg.append(cor);
         fim.push(() => cor.remove());
       } else {
-        // páginas em HTML (Anotações, História, ficha do Sistema livre): a luz corre pelas bordas dos botões,
+        // páginas em HTML (Anotações, História): a luz corre pelas bordas dos botões,
         // do texto, do quadro e de quem pedir com data-neon
         acender(sheet.querySelectorAll('.notepad,.board,.btool,.pgsel,.pgtitle,[data-neon]'), 0.9, 0.6);
       }

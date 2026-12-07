@@ -1,5 +1,5 @@
 """Termos de Uso e Privacidade: aceite obrigatório na primeira visita, comprovante na conta, páginas próprias,
-links fixos e "Excluir minha conta" apagando os dados da pessoa (e as sessões, se for mestre)."""
+links fixos e "Excluir conta" apagando os dados da pessoa (e as sessões, se for mestre)."""
 import asyncio
 import os
 import sys
@@ -95,6 +95,7 @@ async def main():
         sid = await p1.evaluate("__comuEstado.sess && __comuEstado.sess.id")
         await p1.evaluate("__comuEstado.db.doc('perfis/p1').set({ apelido: 'Ana', ts: 1 })")
         await p1.evaluate("__comuEstado.db.collection('sessoes/%s/quadro').add({ autor: 'p1', tipo: 'texto', texto: 'oi', x: 10, y: 10, ts: 1 })" % sid)
+        await p1.evaluate("__comuEstado.db.collection('sessoes/%s/chat').add({ autor: 'p1', texto: 'oi mesa', ts: 2 })" % sid)
         # recado do mural antigo (de antes da História): também é apagado com a conta
         await p1.evaluate("__FAKE.store['sessoes/%s/mural/velho-p1'] = { autor: 'p1', texto: 'oi', ts: 1 }; __FAKE.save()" % sid)
         await p1.wait_for_timeout(500)
@@ -103,8 +104,8 @@ async def main():
             pg.on('dialog', lambda d: d.accept())
             await pg.evaluate("document.querySelector('.cm-conta') && document.querySelector('.cm-conta').click()")
             await pg.wait_for_timeout(300)
-            bt = pg.locator('button:has-text("Excluir minha conta")')
-            checar(await bt.count() >= 1, 'botão "Excluir minha conta" no menu da conta')
+            bt = pg.locator('button:has-text("Excluir conta")')
+            checar(await bt.count() >= 1, 'botão "Excluir conta" no menu da conta')
             await bt.first.click()
             for _ in range(2):
                 await pg.wait_for_timeout(300)

@@ -1,13 +1,12 @@
 
 /* ================= COMUNIDADE =================
    Sessões no Firebase (Firestore) entre o mestre e os jogadores.
-   O mestre cria o conteúdo (cidade, lugares, NPCs, pistas, missões); a mesa escreve e desenha no quadro
-   da História, conversa com NPCs (o mestre responde), resolve pistas e aceita missões. */
+   O mestre cria o conteúdo (cidade, lugares, NPCs, missões); a mesa escreve e desenha no quadro da
+   História, conversa no chat da mesa e com os NPCs (o mestre responde) e aceita missões. */
 (function () {
   'use strict';
-  const SECS = [['historia', 'História'], ['npcs', 'NPCs'], ['pistas', 'Pistas'], ['missoes', 'Missões'], ['perfil', 'Perfis'], ['ferramentas', 'Ferramentas']];
+  const SECS = [['historia', 'História'], ['npcs', 'NPCs'], ['chat', 'Chat'], ['missoes', 'Missões'], ['perfil', 'Perfis'], ['ferramentas', 'Ferramentas']];
   const NOME_SEC = Object.fromEntries(SECS.map((s) => [s[0], s[1]]));
-  const TIPOS_PISTA = { documento: 'Documento', cifrada: 'Mensagem cifrada', enigma: 'Enigma', arquivo: 'Arquivo', transmissao: 'Transmissão' };
   const TIPOS_LOCAL = { distrito: 'Distrito', local: 'Ponto de interesse', evento: 'Evento' };
   const TIPOS_MISSAO = { individual: 'Individual', comunidade: 'Comunitária', evento: 'Evento temporário' };
   const CORES = ['#ff2a6d', '#05d9e8', '#f2a900', '#3fae5a', '#9b59cf', '#e06c1f', '#ffffff'];
@@ -16,11 +15,11 @@
 
   const S = {
     db: null, user: null, assets: null, me: null, mestre: false, escreve: true, erro: null, lento: false,
-    d: { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], pistas: [], rasc: [], missoes: [], aceites: [], rep: {}, perfis: {}, muralAntigo: null, desc: [], conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null },
+    d: { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null },
     visto: null, nomes: {}, sec: 'historia', aberto: false, carregou: new Set(), conhecidos: null,
-    ui: {}, abertosDesc: new Set(), rascCom: {}, rascDesc: {}, npcAberto: null, chatNpc: null, threadDe: null, subThread: null,
+    ui: {}, rascCom: {}, npcAberto: null, chatNpc: null, threadDe: null, subThread: null,
     sess: null, subsSala: [], lob: { pedFB: {}, papel: null, minhas: [], membrosDe: {}, pedidosTodos: {}, meusPedidos: {}, sessDe: {}, meuMembro: {}, ger: null, busca: null, criando: false, conhecidosLob: null }, subsLob: {}, 
-    pistasVer: 'pub', missoesVer: 'abertas', filtroLocal: '', perfilAberto: null,
+    missoesVer: 'abertas', perfilAberto: null,
   };
 
   // ---------- utilidades ----------
@@ -154,26 +153,6 @@
     return { el, valor: () => id };
   }
 
-  // ---------- cifra das pistas (AES-GCM com chave tirada da resposta) ----------
-  const b64 = (u8) => btoa(String.fromCharCode(...u8));
-  const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  async function chaveDe(resp, sal) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(resp)), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  }
-  async function cifrar(txt, resp) {
-    const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveDe(resp, sal), new TextEncoder().encode(txt));
-    return { cifra: b64(new Uint8Array(ct)), iv: b64(iv), sal: b64(sal) };
-  }
-  async function decifrar(p, resp) {
-    const ct = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(p.iv) }, await chaveDe(resp, deB64(p.sal)), deB64(p.cifra));
-    return new TextDecoder().decode(ct);
-  }
-  const RESP_KEY = 'cpr-com-respostas';
-  const respSalvas = () => { try { return JSON.parse(localStorage.getItem(RESP_KEY) || '{}'); } catch { return {}; } };
-  const decifradas = {};
-
   // ---------- painel e menu ----------
   const painel = h('section', { id: 'comu', hidden: true, 'aria-label': 'Comunidade' });
   const appBtn = h('button', { type: 'button', class: 'cm-app', 'aria-label': 'Menu principal', title: 'Menu principal', onclick: () => openMenu(true) }, icone('menu', 'so'), h('b', { class: 'cm-dot', 'data-total': '' }));
@@ -215,6 +194,7 @@
   function abrir(sec) {
     if (sec && sec !== S.sec) { S.npcAberto = null; S.chatNpc = null; fecharThread(); S.perfilAberto = null; }
     if (sec === 'mural' || sec === 'mapa') sec = 'historia'; // nomes de antes (links e avisos guardados)
+    if (sec === 'pistas') sec = 'chat'; // as Pistas deram lugar ao Chat da mesa
     S.sec = (sec && SECOES[sec] && NOME_SEC[sec]) ? sec : (SECOES[S.sec] && NOME_SEC[S.sec] ? S.sec : 'historia');
     if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
     S.aberto = true; S.verLobby = false;
@@ -291,7 +271,7 @@
     const lin = (txt, sub, fn) => h('button', { type: 'button', class: 'cm-linha', onclick: fn }, h('span', { class: 'cm-linha-txt' }, h('b', { text: txt }), sub ? h('small', { text: sub }) : null));
     const out = [];
     if (S.sec !== 'missoes') out.push(bloco('Missões abertas', 'missoes', S.d.missoes.filter((m) => m.status !== 'concluida').slice(0, 4).map((m) => lin(m.titulo, TIPOS_MISSAO[m.tipo], () => abrir('missoes'))), 'Nenhuma aberta.'));
-    if (S.sec !== 'pistas') out.push(bloco('Pistas', 'pistas', S.d.pistas.slice(0, 4).map((p) => lin(p.titulo, TIPOS_PISTA[p.tipo], () => abrir('pistas'))), 'Nenhuma ainda.'));
+    if (S.sec !== 'chat') out.push(bloco('Chat da mesa', 'chat', S.d.chat.slice(-3).map((m) => lin(corte(m.texto, 80), `${m.autor === S.me ? 'Você' : m.autor === S.sess.gm ? 'Mestre' : nome(m.autor)} · ${quando(m.ts)}`, () => abrir('chat'))), 'Nenhuma mensagem ainda.'));
     if (S.sec !== 'npcs') {
       const vis = S.d.npcs.filter((n) => S.mestre || !n.oculto).slice(0, 6);
       out.push(h('div', { class: 'cm-bloco' }, h('button', { type: 'button', class: 'cm-faixa cm-faixa-link', onclick: () => abrir('npcs') }, 'NPCs', h('b', { class: 'cm-n', 'data-n': 'npcs' })),
@@ -334,8 +314,7 @@
     S.d.npcs.filter((n) => S.mestre || !n.oculto).forEach((n) => add('npcs', 'n' + n.id, n.ts, `NPC: ${n.nome}`, n.autor, () => { S.npcAberto = n.id; }));
     if (S.mestre) S.d.conversas.forEach((c) => { if (c.ultimoDe === 'jogador') add('npcs', 'cv' + c.id + c.ultimoTs, c.ultimoTs, `${nome(c.id)} → ${npcNome(c.ultimoNpc)}: “${corte(c.ultimoTexto, 50)}”`, null, () => { abrirThread(c.id); }); });
     else S.d.msgs.forEach((m) => { if (m.de === 'npc') add('npcs', 'm' + m.id, m.ts, `${npcNome(m.npc)} respondeu: “${corte(m.texto, 50)}”`, null, () => { S.chatNpc = m.npc; S.npcAberto = m.npc; }); });
-    S.d.pistas.forEach((p) => add('pistas', 'p' + p.id, p.ts, `Pista nova: ${p.titulo}`, p.autor));
-    S.d.desc.forEach((d) => add('pistas', 'd' + d.id, d.ts, d.tipo === 'resolveu' ? `${nome(d.autor)} decifrou uma pista` : `${nome(d.autor)} compartilhou uma descoberta`, d.autor, () => { S.abertosDesc.add(d.pista); }));
+    S.d.chat.forEach((m) => add('chat', 'c' + m.id, m.ts, `${m.autor === S.sess.gm ? 'Mestre' : nome(m.autor)}: “${corte(m.texto, 60)}”`, m.autor));
     S.d.missoes.forEach((m) => add('missoes', 'ms' + m.id, m.ts, `Missão${m.status === 'concluida' ? ' concluída' : ''}: ${m.titulo}`, m.autor));
     if (S.mestre) S.d.aceites.forEach((a) => add('missoes', 'a' + a.id + a.ts, a.ts, `${nome(a.autor)} ${a.estado === 'entregue' ? 'entregou' : 'aceitou'} uma missão`, a.autor));
     const r = S.me && S.d.rep[S.me];
@@ -566,7 +545,7 @@
       dica(com(btn('Trocar', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'),
         h('span', { class: 'cm-emoji', 'aria-hidden': 'true', text: '🔄' })), 'Trocar de conta'),
       dica(com(btn('Sair', () => window.__cmLogout(), 'cm-mini cm-perigo'), icone('sair')), 'Sair da conta')),
-      window.__cmExcluirConta ? btn('Excluir minha conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo') : null));
+      window.__cmExcluirConta ? btn('Excluir conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo') : null));
     out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
       h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));
     rc(contaPainel, out);
@@ -667,11 +646,12 @@
       S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), S.ui.qDoca, S.ui.qOpc, S.ui.qSelB, S.ui.qZoomB);
       w.append(S.ui.qCena);
       qEventos(S.ui.qVista);
-      // lugares da cidade: NPCs, pistas e missões continuam ligados a eles
+      // lugares da cidade: NPCs e missões continuam ligados a eles
       S.ui.lugares = h('div', { class: 'cm-lista' });
       S.ui.lugAcoes = h('span', { class: 'cm-row' });
       w.append(h('div', { class: 'cm-row cm-qlug' }, h('span', { class: 'cm-faixa', text: 'Lugares' }), h('span', { style: 'flex:1' }), S.ui.lugAcoes), S.ui.lugares);
       if (S.mestre && S.d.muralAntigo === null) procurarMuralAntigo();
+      if (S.mestre && S.d.pistasAntigas === null) procurarPistasAntigas();
       pintarBarraQ();
       requestAnimationFrame(() => { if (!S.qz) qAjustar(); else pintarQuadro(); });
     },
@@ -682,14 +662,16 @@
       rc(S.ui.lugares, ...(ord.length ? ord.map((l) => h('button', { type: 'button', class: 'cm-linha cm-lugar', style: `--pc:${l.cor || 'var(--red)'}`, onclick: () => verLocal(l.id) },
         h('span', { class: 'cm-rot', text: TIPOS_LOCAL[l.tipo] || 'Local' }),
         h('span', { class: 'cm-linha-txt' }, h('b', { text: l.nome }), l.descricao ? h('small', { text: corte(l.descricao, 140) }) : null),
-        h('span', { class: 'cm-quando', text: [conta(npcsEm(l.id).length, 'NPC', 'NPCs'), conta(pistasEm(l.id).length, 'pista', 'pistas')].filter(Boolean).join(' · ') })))
+        h('span', { class: 'cm-quando', text: conta(npcsEm(l.id).length, 'NPC', 'NPCs') || '' })))
         : [h('div', { class: 'cm-vazio', text: S.mestre ? 'Nenhum lugar ainda. Use “＋ Lugar”.' : 'Nenhum lugar marcado.' })]));
-      // mestre: a cidade, lugar novo e o que sobrou das versões antigas (o mapa e os recados do mural) pra levar pro quadro
+      // mestre: a cidade, lugar novo e o que sobrou das versões antigas (o mapa e os recados do mural vão pro
+      // quadro; as pistas, que podem ter segredo, vão pra um arquivo só do mestre)
       if (S.mestre) {
-        const ma = S.d.muralAntigo || [];
+        const ma = S.d.muralAntigo || [], pa = S.d.pistasAntigas || [];
         rc(S.ui.lugAcoes, btn('Editar cidade', editarCidade, 'cm-mini'), btn('＋ Lugar', () => formLocal(null), 'cm-mini'),
           S.d.mapa && S.d.mapa.img ? btn('Pôr o mapa antigo no quadro', mapaProQuadro, 'cm-mini') : null,
-          ma.length ? btn(`Pôr os recados antigos no quadro (${ma.length})`, muralProQuadro, 'cm-mini') : null);
+          ma.length ? btn(`Pôr os recados antigos no quadro (${ma.length})`, muralProQuadro, 'cm-mini') : null,
+          pa.length ? btn(`Baixar as pistas antigas (${pa.length})`, baixarPistasAntigas, 'cm-mini') : null);
       }
     },
   };
@@ -735,6 +717,51 @@
       for (const d of (await col('denuncias').get()).docs) await dok('denuncias', d.id).delete(); // as denúncias eram dos recados do mural
     });
     if (ok) { S.d.muralAntigo = []; toast('História', 'Recados colocados no quadro.'); atualizar(); }
+  }
+  // as Pistas saíram (o Chat da mesa ficou no lugar). O que o mestre tinha (publicadas e rascunhos, com
+  // respostas e as teorias da mesa) vira um arquivo de texto pra ele guardar, e sai do banco.
+  async function procurarPistasAntigas() {
+    S.d.pistasAntigas = [];
+    try {
+      const [pub, ras] = await Promise.all([col('pistas').get(), col('rascunhos').get()]);
+      const m = new Map();
+      pub.docs.forEach((d) => m.set(d.id, { ...d.data(), id: d.id, publicada: true }));
+      ras.docs.forEach((d) => m.set(d.id, { ...(m.get(d.id) || {}), ...d.data(), id: d.id }));
+      S.d.pistasAntigas = [...m.values()].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    } catch { /* sem permissão ou sem conexão: fica sem o botão */ }
+    if (S.d.pistasAntigas.length) atualizar();
+  }
+  async function baixarPistasAntigas() {
+    const ps = S.d.pistasAntigas || []; if (!ps.length) return;
+    if (!(await confirmar(`As Pistas saíram do Sketcher (no lugar entrou o Chat da mesa). Baixar as ${ps.length} pistas desta sessão num arquivo de texto (com as respostas e as teorias da mesa) e apagar do servidor?\n\nO arquivo fica só com você: o que era rascunho ou resposta continua em segredo.`, 'Baixar e apagar'))) return;
+    let desc = [];
+    try { desc = (await col('descobertas').get()).docs.map((d) => ({ ...d.data(), id: d.id })); } catch { /* sem as teorias */ }
+    const falta = [...new Set(desc.map((d) => d.autor))].filter((u) => u && !(u in S.nomes));
+    if (falta.length) { try { const ps2 = await S.user.profiles(falta); falta.forEach((u) => { S.nomes[u] = (ps2 && ps2[u] && ps2[u].name) || ''; }); } catch { /* fica "Alguém" */ } }
+    const TIPOS = { documento: 'Documento', cifrada: 'Mensagem cifrada', enigma: 'Enigma', arquivo: 'Arquivo', transmissao: 'Transmissão' };
+    const linhas = [`Pistas da sessão “${S.sess.nome || 'Sessão'}” — salvas em ${new Date().toLocaleString('pt-BR')}`, ''];
+    for (const p of ps) {
+      linhas.push('='.repeat(60), `${(p.titulo || 'Sem título').toUpperCase()}`, `${TIPOS[p.tipo] || 'Pista'} · ${p.publicada ? 'publicada' : 'rascunho'}${p.ts ? ' · ' + new Date(p.ts).toLocaleDateString('pt-BR') : ''}`);
+      const lugar = p.local && localDe(p.local), npc = p.npc && npcDe(p.npc);
+      if (lugar) linhas.push(`Lugar: ${lugar.nome}`);
+      if (npc) linhas.push(`NPC: ${npc.nome}`);
+      if (p.pergunta) linhas.push(`Pergunta: ${p.pergunta}`);
+      if (p.resposta) linhas.push(`Resposta: ${p.resposta}`);
+      linhas.push('', p.texto || (p.cifra ? '(conteúdo cifrado — o texto original estava no rascunho, que não existe mais)' : '(sem texto)'));
+      const rs = [...new Set(desc.filter((d) => d.pista === p.id && d.tipo === 'resolveu').map((d) => nome(d.autor)))];
+      if (rs.length) linhas.push('', `Decifrada por: ${rs.join(', ')}`);
+      const ts = desc.filter((d) => d.pista === p.id && d.tipo === 'nota').sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (ts.length) linhas.push('', 'Teorias da mesa:', ...ts.map((d) => `— ${nome(d.autor)}: ${d.texto || ''}`));
+      linhas.push('');
+    }
+    const a = h('a', { href: URL.createObjectURL(new Blob([linhas.join('\n')], { type: 'text/plain;charset=utf-8' })), download: `pistas-${(S.sess.nome || 'sessao').trim().replace(/[\\/:*?"<>|]+/g, '-')}.txt` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const ok = await salvar(async () => {
+      for (const d of desc) await dok('descobertas', d.id).delete();
+      for (const p of ps) { if (p.publicada) await dok('pistas', p.id).delete(); await dok('rascunhos', p.id).delete(); }
+    });
+    if (ok) { S.d.pistasAntigas = []; toast('Pistas', 'Arquivo baixado e pistas antigas apagadas.'); atualizar(); }
   }
   // desenha o quadro inteiro (é rápido: poucas dezenas de coisas)
   function pintarQuadro() {
@@ -885,7 +912,6 @@
 
   // ---------- LUGARES da cidade (distritos, pontos, eventos): usados pela História ----------
   const npcsEm = (lid) => S.d.npcs.filter((n) => n.local === lid && (S.mestre || !n.oculto));
-  const pistasEm = (lid) => S.d.pistas.filter((p) => p.local === lid);
   const missoesEm = (lid) => S.d.missoes.filter((m) => m.local === lid && m.status !== 'concluida');
   function editarCidade() {
     const m = S.d.mapa || {};
@@ -926,7 +952,6 @@
     const lista = (tit, arr, rot, fn) => { if (arr.length) c.append(h('b', { text: tit }), h('div', { class: 'cm-row' }, arr.map((x) => h('button', { type: 'button', class: 'cm-btn cm-mini', text: rot(x), onclick: () => { j.fechar(); fn(x); } })))); };
     const j = janela(l.nome, c);
     lista('Quem está aqui', npcsEm(l.id), (n) => n.nome, (n) => { abrir('npcs'); S.npcAberto = n.id; atualizar(); });
-    lista('Pistas daqui', pistasEm(l.id), (p) => p.titulo, () => { S.filtroLocal = l.id; abrir('pistas'); });
     lista('Missões daqui', missoesEm(l.id), (m) => m.titulo, () => abrir('missoes'));
     if (S.mestre) c.append(h('div', { class: 'cm-row' },
       btn('Editar', () => { j.fechar(); formLocal(l); }, 'cm-mini'),
@@ -1094,138 +1119,62 @@
     await salvar(() => dok('reputacao', uid).set({ ...r, npcs: { ...(r.npcs || {}), [npc]: v }, hist: [{ txt: `Relação com ${npcNome(npc)}: ${(REL.find((x) => x[0] === v) || [0, ''])[1]}`, pts: 0, ts: agora() }, ...(r.hist || [])].slice(0, 40), autor: S.me, ts: agora() }));
   }
 
-  // ---------- PISTAS ----------
-  SECOES.pistas = {
+  // ---------- CHAT DA MESA ----------
+  // Todo mundo da sessão (mestre e players) conversa junto. Só as últimas CHAT_LIM mensagens vêm do banco;
+  // cada um apaga as suas e o mestre apaga qualquer uma. Enter manda; Shift+Enter pula linha.
+  const CHAT_MAX = 1000, CHAT_LIM = 100;
+  SECOES.chat = {
     montar(w) {
-      const top = h('div', { class: 'cm-h' }, h('h2', { text: 'Pistas' }));
-      if (S.mestre) top.append(btn('＋ Nova pista', () => formPista(), 'cm-mini'), S.ui.verBtn = btn('', () => { S.pistasVer = S.pistasVer === 'pub' ? 'rasc' : 'pub'; atualizar(); }, 'cm-mini'));
-      w.append(top);
-      S.ui.filtro = h('select', { class: 'cm-sel', style: 'width:auto', 'aria-label': 'Filtrar por lugar', onchange: (e) => { S.filtroLocal = e.target.value; atualizar(); } });
-      w.append(h('div', { class: 'cm-row' }, S.ui.filtro));
-      S.ui.area = h('div', { class: 'cm-docs', 'data-vivo': '' });
-      w.append(S.ui.area);
+      w.append(h('div', { class: 'cm-h' }, h('h2', { text: 'Chat da mesa' })));
+      S.ui.chat = h('div', { class: 'cm-chat cm-chat-mesa', role: 'log', 'aria-live': 'polite', 'aria-label': 'Mensagens da mesa' });
+      w.append(S.ui.chat);
+      S.ui.chatN = -1;
+      if (!S.escreve) return;
+      // fora do [data-vivo] de propósito: mensagem nova chega enquanto a pessoa escreve
+      const ta = h('textarea', { class: 'cm-ta cm-chat-in', rows: 1, maxlength: CHAT_MAX, placeholder: 'Mensagem pra mesa…', 'aria-label': 'Mensagem pra mesa' });
+      ta.value = S.rascCom.chat || '';
+      const crescer = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 4, 180) + 'px'; };
+      ta.addEventListener('input', () => { S.rascCom.chat = ta.value; crescer(); });
+      const env = btn('Enviar', async () => {
+        const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+        env.disabled = true;
+        const ok = await salvar(() => col('chat').add({ autor: S.me, texto: t.slice(0, CHAT_MAX), ts: agora() }));
+        env.disabled = false;
+        if (ok) { ta.value = ''; S.rascCom.chat = ''; crescer(); S.ui.chatFim = true; }
+        ta.focus();
+      }, 'cm-pri');
+      ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); env.click(); } });
+      w.append(h('div', { class: 'cm-chat-envio' }, ta, env));
+      requestAnimationFrame(crescer);
     },
     atualizar() {
-      rc(S.ui.filtro, h('option', { value: '', text: 'Todos os lugares' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome })));
-      S.ui.filtro.hidden = !S.d.locais.length;
-      S.ui.filtro.value = S.filtroLocal;
-      if (S.ui.verBtn) S.ui.verBtn.textContent = S.pistasVer === 'pub' ? 'Rascunhos' : 'Publicadas';
-      if (S.mestre && S.pistasVer === 'rasc') { rc(S.ui.area, ...listaRascunhos()); return; }
-      const lst = S.d.pistas.filter((p) => !S.filtroLocal || p.local === S.filtroLocal);
-      if (!lst.length) { rc(S.ui.area, h('div', { class: 'cm-vazio', text: S.mestre ? 'Nenhuma pista publicada. As novas ficam em rascunho até você publicar.' : 'Nenhuma pista ainda.' })); return; }
-      rc(S.ui.area, ...lst.map(cartaoPista));
+      const box = S.ui.chat; if (!box) return;
+      const msgs = S.d.chat || [];
+      // segue a conversa quando já estava no fim (ou acabou de mandar); quem subiu pra ler fica onde está
+      const rol = corpo, perto = S.ui.chatN < 0 || S.ui.chatFim || rol.scrollHeight - rol.scrollTop - rol.clientHeight < 120;
+      S.ui.chatFim = false;
+      if (!msgs.length) rc(box, h('div', { class: 'cm-vazio', text: S.escreve ? 'Nenhuma mensagem ainda. Escreva a primeira aí embaixo.' : 'Nenhuma mensagem ainda.' }));
+      else {
+        let ant = null;
+        rc(box, msgs.length >= CHAT_LIM ? h('div', { class: 'cm-sub cm-chat-topo', text: `Mostrando as últimas ${CHAT_LIM} mensagens.` }) : null,
+          ...msgs.map((m) => { const b = bolhaMesa(m, ant); ant = m; return b; }));
+      }
+      if (perto) requestAnimationFrame(() => { rol.scrollTop = rol.scrollHeight; });
+      S.ui.chatN = msgs.length;
     },
   };
-  function cartaoPista(p) {
-    const tn = TIPOS_PISTA[p.tipo] || 'Pista';
-    const card = h('article', { class: 'cm-doc' },
-      h('div', { class: 'cm-doc-hd' }, h('span', { text: tn }), h('span', { text: quando(p.ts) })),
-      h('div', { class: 'cm-doc-tit', text: p.titulo }),
-      (p.local && localDe(p.local)) || (p.npc && npcDe(p.npc) && !npcDe(p.npc).oculto) ? h('div', { class: 'cm-meta' }, p.local && localDe(p.local) ? localDe(p.local).nome : null, p.npc && npcDe(p.npc) && !npcDe(p.npc).oculto ? `NPC: ${npcNome(p.npc)}` : null) : null);
-    if (p.img) card.append(h('img', { class: 'cm-img', src: imgSrc(p.img), alt: '' }));
-    const resolveram = [...new Set(S.d.desc.filter((d) => d.pista === p.id && d.tipo === 'resolveu').map((d) => d.autor))];
-    if (p.cifra) {
-      const aberto = decifradas[p.id];
-      if (aberto != null) card.append(h('div', { class: 'cm-ok' }, icone('concluido'), ' Decifrada'), h('div', { class: 'cm-txt', text: aberto }));
-      else {
-        if (p.pergunta) card.append(h('div', { class: 'cm-txt', style: 'font-weight:700', text: p.pergunta }));
-        card.append(h('div', { class: 'cm-cifra', 'aria-label': 'Conteúdo cifrado', text: p.cifra.slice(0, 220).replace(/(.{4})/g, '$1 ') }));
-        const inp = h('input', { class: 'cm-in', placeholder: 'Sua resposta', 'aria-label': 'Resposta', maxlength: 200, value: S.rascDesc['r' + p.id] || '', oninput: () => { S.rascDesc['r' + p.id] = inp.value; } });
-        const st = h('span', { class: S.rascDesc['e' + p.id] ? 'cm-err' : 'cm-sub', text: S.rascDesc['e' + p.id] ? 'Resposta errada.' : '' });
-        const tentar = async () => {
-          const r = inp.value; if (!r.trim()) return;
-          st.textContent = 'Testando…'; st.className = 'cm-sub';
-          try {
-            decifradas[p.id] = await decifrar(p, r); S.rascDesc['e' + p.id] = 0;
-            const rs = respSalvas(); rs[p.id] = r; try { localStorage.setItem(RESP_KEY, JSON.stringify(rs)); } catch { /* ok */ }
-            if (S.me && S.escreve && !resolveram.includes(S.me)) salvar(() => col('descobertas').add({ pista: p.id, autor: S.me, tipo: 'resolveu', ts: agora() }));
-            atualizar();
-          } catch { st.textContent = 'Resposta errada.'; st.className = 'cm-err'; S.rascDesc['e' + p.id] = 1; }
-        };
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') tentar(); });
-        card.append(h('div', { class: 'cm-row', style: 'flex-wrap:nowrap' }, inp, btn('Decifrar', tentar, 'cm-mini')), st);
-      }
-    } else if (p.texto) card.append(h('div', { class: 'cm-txt', text: p.texto }));
-    if (resolveram.length) card.append(h('div', { class: 'cm-meta' }, 'Decifrada por', resolveram.map((u) => spanNome(u))));
-    const ligadas = (p.liga || []).map((id) => byId(S.d.pistas, id)).filter(Boolean);
-    if (ligadas.length) card.append(h('div', { class: 'cm-meta' }, 'Ligada a', ligadas.map((x) => h('button', { type: 'button', class: 'cm-link', text: x.titulo, onclick: () => { S.filtroLocal = ''; atualizar(); setTimeout(() => { const alvo = [...wrap.querySelectorAll('article')].find((a) => a.querySelector('.cm-doc-tit') && a.querySelector('.cm-doc-tit').textContent === x.titulo); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); } }))));
-    // descobertas coletivas
-    const notas = S.d.desc.filter((d) => d.pista === p.id && d.tipo === 'nota').sort((a, b) => a.ts - b.ts);
-    const aberto = S.abertosDesc.has(p.id);
-    card.append(h('div', { class: 'cm-acoes' }, h('button', { type: 'button', class: 'cm-link', text: notas.length ? `Teorias da mesa (${notas.length})` : 'Teorias da mesa', onclick: () => { aberto ? S.abertosDesc.delete(p.id) : S.abertosDesc.add(p.id); atualizar(); } }),
-      S.mestre ? h('button', { type: 'button', class: 'cm-link', text: 'Editar', onclick: () => { const r = byId(S.d.rasc, p.id); if (r) formPista(r); } }) : null));
-    if (aberto) {
-      const box = h('div', { class: 'cm-coms' }, notas.map((d) => h('div', { class: 'cm-com' }, h('div', { class: 'cm-meta' }, spanNome(d.autor), quando(d.ts), (d.autor === S.me || S.mestre) ? h('button', { type: 'button', class: 'cm-link', text: 'Apagar', onclick: () => apagar(dok('descobertas', d.id), 'Apagar esta descoberta?') }) : null), h('div', { class: 'cm-txt', text: d.texto }))));
-      if (S.me && S.escreve) {
-        const inp = h('input', { class: 'cm-in', placeholder: 'Sua teoria…', maxlength: 800, value: S.rascDesc[p.id] || '', oninput: () => { S.rascDesc[p.id] = inp.value; } });
-        const env = async () => { const t = inp.value.trim(); if (!t) return; if (await salvar(() => col('descobertas').add({ pista: p.id, autor: S.me, tipo: 'nota', texto: t, ts: agora() }))) { inp.value = ''; S.rascDesc[p.id] = ''; } };
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') env(); });
-        box.append(h('div', { class: 'cm-row', style: 'flex-wrap:nowrap' }, inp, btn('Enviar', env, 'cm-mini')));
-      }
-      card.append(box);
-    }
-    return card;
+  function bolhaMesa(m, ant) {
+    const eu = m.autor === S.me, gm = S.sess && m.autor === S.sess.gm;
+    // a mesma pessoa mandando em seguida (até 5 min) não repete foto e nome
+    const segue = ant && ant.autor === m.autor && (m.ts || 0) - (ant.ts || 0) < 5 * 60000;
+    const apaga = (eu || S.mestre) ? h('button', { type: 'button', class: 'cm-chat-apagar', title: 'Apagar mensagem', 'aria-label': 'Apagar mensagem', onclick: () => apagar(dok('chat', m.id), 'Apagar esta mensagem do chat?') }, icone('remover')) : null;
+    const bolha = h('div', { class: 'cm-msg' + (eu ? ' eu' : '') + (gm ? ' cm-msg-mestre' : '') },
+      segue ? null : h('div', { class: 'cm-meta' }, eu ? h('b', { text: 'Você' }) : h('b', null, spanNome(m.autor)), gm ? h('span', { class: 'cm-tag cm-red', text: 'Mestre' }) : null, h('span', { text: quando(m.ts) })),
+      h('div', { class: 'cm-txt', text: m.texto || '' }));
+    // o X de apagar fica do lado da bolha (aparece passando o mouse), pra não ocupar espaço dentro dela
+    return h('div', { class: 'cm-cmsg' + (eu ? ' eu' : '') + (segue ? ' cm-segue' : '') },
+      eu ? apaga : (segue ? h('span', { class: 'cm-av-vago', 'aria-hidden': 'true' }) : avatarDe(m.autor)), bolha, eu ? null : apaga);
   }
-  function listaRascunhos() {
-    const lst = [...S.d.rasc].sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    if (!lst.length) return [h('div', { class: 'cm-vazio', text: 'Nenhuma pista criada.' })];
-    return lst.map((r) => {
-      const tn = TIPOS_PISTA[r.tipo] || 'Pista';
-      const pub = !!byId(S.d.pistas, r.id);
-      return h('div', { class: 'cm-doc' + (pub ? '' : ' cm-rascunho') },
-        h('div', { class: 'cm-doc-hd' }, h('span', { text: `${tn} · ${pub ? 'publicada' : 'rascunho'}` }), h('span', { text: quando(r.ts) })),
-        h('div', { class: 'cm-doc-tit', text: r.titulo }),
-        r.resposta ? h('div', { class: 'cm-sub', text: `Resposta: ${r.resposta}` }) : null,
-        h('div', { class: 'cm-sub', text: corte(r.texto, 200) }),
-        h('div', { class: 'cm-row' }, btn('Editar', () => formPista(r), 'cm-mini'), btn(pub ? 'Atualizar publicação' : 'Publicar', () => publicar(r), 'cm-mini cm-pri'),
-          pub ? btn('Esconder', () => salvar(() => dok('pistas', r.id).delete()), 'cm-mini') : null,
-          btn('Apagar', async () => { if (await confirmar(`Apagar a pista “${r.titulo}”?`, 'Apagar')) { await salvar(async () => { await dok('pistas', r.id).delete(); await dok('rascunhos', r.id).delete(); }); } }, 'cm-mini cm-perigo')));
-    });
-  }
-  async function publicar(r) {
-    await salvar(async () => {
-      const base = { titulo: r.titulo, tipo: r.tipo, local: r.local || null, npc: r.npc || null, img: r.img || null, liga: r.liga || [], pergunta: r.pergunta || '', autor: S.me, ts: agora() };
-      const precisa = (r.tipo === 'cifrada' || r.tipo === 'enigma') && r.resposta;
-      const dados = precisa ? { ...base, ...(await cifrar(r.texto || '', r.resposta)) } : { ...base, texto: r.texto || '' };
-      await dok('pistas', r.id).set(dados);
-      toast('Pistas', `“${r.titulo}” publicada.`);
-    });
-  }
-  function formPista(r) {
-    r = r || {};
-    const tit = h('input', { class: 'cm-in', value: r.titulo || '', maxlength: 80 });
-    const tipo = h('select', { class: 'cm-sel' }, Object.entries(TIPOS_PISTA).map(([k, n]) => h('option', { value: k, text: n })));
-    tipo.value = r.tipo || 'documento';
-    const texto = h('textarea', { class: 'cm-ta', style: 'min-height:120px', maxlength: 8000, placeholder: 'O conteúdo da pista (documento, transcrição, mensagem…)' }); texto.value = r.texto || '';
-    const perg = h('input', { class: 'cm-in', value: r.pergunta || '', maxlength: 300, placeholder: 'Enigma ou dica que os jogadores veem' });
-    const resp = h('input', { class: 'cm-in', value: r.resposta || '', maxlength: 120, placeholder: 'A resposta destrava o conteúdo (sem diferença de acento/maiúscula)' });
-    const local = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome }))); local.value = r.local || '';
-    const npc = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem NPC' }), S.d.npcs.map((n) => h('option', { value: n.id, text: n.nome }))); npc.value = r.npc || '';
-    const outras = S.d.rasc.filter((x) => x.id !== r.id);
-    const liga = new Set(r.liga || []);
-    const ligaBox = h('div', { style: 'display:flex;flex-direction:column;gap:4px;max-height:140px;overflow:auto' }, outras.map((x) => { const c = h('input', { type: 'checkbox' }); c.checked = liga.has(x.id); c.addEventListener('change', () => { c.checked ? liga.add(x.id) : liga.delete(x.id); }); return h('label', { class: 'cm-row', style: 'font-weight:600;gap:6px' }, c, x.titulo); }));
-    const img = campoImagem(r.img); 
-    const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
-    const cif = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, lbl('Pergunta / dica', perg), lbl('Resposta (os jogadores precisam acertar)', resp));
-    const mostraCif = () => { cif.hidden = !(tipo.value === 'cifrada' || tipo.value === 'enigma'); };
-    tipo.addEventListener('change', mostraCif); mostraCif();
-    const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, lbl('Título', tit), lbl('Tipo', tipo), lbl('Conteúdo', texto), cif, lbl('Lugar', local), lbl('NPC ligado', npc), img.el, outras.length ? h('div', { class: 'cm-lbl' }, 'Conectada a outras pistas', ligaBox) : null,
-      h('div', { class: 'cm-sub', text: 'Cifrada e enigma: o conteúdo só abre com a resposta certa.' }));
-    const j = janela(r.id ? 'Editar pista' : 'Nova pista', c);
-    const juntar = () => ({ titulo: tit.value.trim(), tipo: tipo.value, texto: texto.value, pergunta: perg.value.trim(), resposta: resp.value.trim(), local: local.value || null, npc: npc.value || null, img: img.valor(), liga: [...liga], autor: S.me, ts: agora() });
-    const valida = (d) => { if (!d.titulo) { tit.focus(); return false; } if ((d.tipo === 'cifrada' || d.tipo === 'enigma') && !d.resposta) { resp.focus(); toast('Pistas', 'Coloque a resposta que destrava a pista.'); return false; } return true; };
-    const gravar = async (pub) => {
-      const d = juntar(); if (!valida(d)) return;
-      let id = r.id;
-      const ok = await salvar(async () => { if (id) await dok('rascunhos', id).set(d); else id = (await col('rascunhos').add(d)).id; });
-      if (!ok) return;
-      if (pub || byId(S.d.pistas, id)) await publicar({ ...d, id });
-      j.fechar();
-    };
-    c.append(h('div', { class: 'cm-row' }, btn('Salvar rascunho', () => gravar(false)), btn(byId(S.d.pistas, r.id) ? 'Salvar e atualizar' : 'Salvar e publicar', () => gravar(true), 'cm-pri')));
-    tit.focus();
-  }
-
   // ---------- MISSÕES ----------
   SECOES.missoes = {
     montar(w) {
@@ -1524,7 +1473,7 @@
   async function preNomes() {
     if (buscandoNomes || !S.user || !S.user.profiles) return;
     const ids = new Set();
-    S.d.desc.forEach((x) => ids.add(x.autor)); S.d.aceites.forEach((x) => ids.add(x.autor)); S.d.conversas.forEach((x) => ids.add(x.id));
+    S.d.chat.forEach((x) => ids.add(x.autor)); S.d.aceites.forEach((x) => ids.add(x.autor)); S.d.conversas.forEach((x) => ids.add(x.id));
     Object.keys(S.d.rep).forEach((x) => ids.add(x)); Object.keys(S.lob.pedidosTodos).forEach((x) => ids.add(x));
     S.lob.minhas.forEach((x) => ids.add(x.gm)); Object.values(S.lob.sessDe).forEach((x) => x && ids.add(x.gm));
     const falta = [...ids].filter((id) => id && !(id in S.nomes)).slice(0, 100);
@@ -1543,7 +1492,7 @@
     if (S.sess) { ids.add(S.sess.gm); Object.keys(S.lob.membrosSala || {}).forEach((u) => ids.add(u)); }
     Object.values(S.lob.membrosDe || {}).forEach((m) => Object.keys(m || {}).forEach((u) => ids.add(u)));
     Object.keys(S.lob.pedidosTodos || {}).forEach((u) => ids.add(u)); Object.keys(S.d.rep || {}).forEach((u) => ids.add(u));
-    for (const l of [S.d.quadro, S.d.desc, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
+    for (const l of [S.d.quadro, S.d.chat, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
     (S.d.conversas || []).forEach((x) => ids.add(x.id));
     for (const u of ids) {
       if (!u || typeof u !== 'string' || perfisAssinados.has(u) || perfisAssinados.size > 400) continue;
@@ -1557,7 +1506,7 @@
     // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
     clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
     if (tMudou) return;
-    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); if (S.mestre) pintarFerr(); });
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); if (S.mestre) pintarFerr(); });
   }
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto);
@@ -1587,10 +1536,9 @@
   function limparSala() {
     S.subsSala.splice(0).forEach((f) => f());
     fecharThread();
-    S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], pistas: [], rasc: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, muralAntigo: null, desc: [], conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
+    S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
     S.visto = null; S.conhecidos = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
-    S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.filtroLocal = ''; S.ui = {};
-    for (const k in decifradas) delete decifradas[k];
+    S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.ui = {};
   }
   function assinarSala() {
     const g = S.sess;
@@ -1612,14 +1560,12 @@
     sub(col('quadro').orderBy('ts').limit(800), (s) => { S.d.quadro = lista(s); }, 'quadro');
     sub(col('locais'), (s) => { S.d.locais = lista(s); }, 'locais');
     sub(col('npcs'), (s) => { S.d.npcs = lista(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); }, 'npcs');
-    sub(col('pistas').orderBy('ts', 'desc'), (s) => { S.d.pistas = lista(s); }, 'pistas');
     sub(col('missoes').orderBy('ts', 'desc'), (s) => { S.d.missoes = lista(s); }, 'missoes');
     sub(col('aceites'), (s) => { S.d.aceites = lista(s); }, 'aceites');
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
-    sub(col('descobertas').orderBy('ts', 'desc').limit(400), (s) => { S.d.desc = lista(s); }, 'desc');
+    sub(col('chat').orderBy('ts', 'desc').limit(CHAT_LIM), (s) => { S.d.chat = lista(s).reverse(); }, 'chat');
     sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
     if (S.mestre) {
-      sub(col('rascunhos'), (s) => { S.d.rasc = lista(s); }, 'rasc');
       sub(col('fichas'), (s) => { S.d.fichas = lista(s); if (R.id) pintarRemota(); }, 'fichas');
       sub(col('fichasMestre'), (s) => { S.d.fichasM = lista(s); if (R.id) pintarRemota(); }, 'fichasM');
       sub(col('ataques'), (s) => { S.d.ataques = lista(s).sort((a, b) => (b.ts || 0) - (a.ts || 0)); checarContestados(); if (R.id) pintarRemota(); }, 'ataques');
@@ -1630,8 +1576,6 @@
       sub(dok('conversas', S.me).collection('msgs').orderBy('ts'), (s) => { S.d.msgs = lista(s); }, 'msgs');
     }
     sub(S.db.doc(`data/users/${S.me}/visto-${g.id}`), (s) => { if (!S.visto || !s.metadata || !s.metadata.hasPendingWrites) S.visto = s.exists ? { ...s.data() } : {}; }, 'visto');
-    // respostas já acertadas neste aparelho abrem sozinhas
-    setTimeout(async () => { const rs = respSalvas(); for (const p of S.d.pistas) if (p.cifra && rs[p.id] && decifradas[p.id] == null) { try { decifradas[p.id] = await decifrar(p, rs[p.id]); } catch { /* resposta mudou */ } } mudou(); }, 2500);
   }
   // ---------- livros da mesa: o mestre envia o PDF pra sessão; só quem está nela consegue baixar ----------
   const PARTE = 600000; // bytes por pedaço (cada documento do banco aceita até 1 MB)
@@ -2029,11 +1973,10 @@
       ['ex-bar', 'Bar Curto-Circuito', 'local', '#ff2a6d', 'Balcão de metal, música alta e a melhor rede de fofoca do distrito.']];
     for (const [id, nomeL, tipo, cor, descricao] of L) await w('locais/' + id, { nome: nomeL, tipo, cor, descricao, img: null, ts: t });
     await w('npcs/ex-kira', { nome: 'Kira Volt', papel: 'Informante', personalidade: 'Desconfiada, fala rápido, cobra adiantado.', bio: 'Vende informação nos fundos do Bar Curto-Circuito e sabe quem entra e sai do cais.', local: 'ex-bar', img: '1a34a15bc70349e8ef3f881527c06630', oculto: false, ts: t });
-    const rasc = { titulo: 'Transmissão interceptada', tipo: 'cifrada', texto: 'Carga troca de mãos no Píer 7, quarta-feira, 3h da manhã.', pergunta: 'A senha é o nome do lugar onde Kira atende (sem a palavra “Bar”).', resposta: 'curto-circuito', local: 'ex-sub', npc: 'ex-kira', img: null, liga: [], autor: S.me, ts: t };
-    await S.db.doc(`data/users/${S.me}/s-${sid}/rascunhos/ex-transmissao`).set(rasc);
-    await w('pistas/ex-transmissao', { titulo: rasc.titulo, tipo: rasc.tipo, pergunta: rasc.pergunta, local: rasc.local, npc: rasc.npc, img: null, liga: [], ts: t, ...(await cifrar(rasc.texto, rasc.resposta)) });
     await criarDemos(`data/users/${S.me}/s-${sid}/`);
     await w('missoes/ex-m1', { titulo: 'Rastrear a carga', tipo: 'comunidade', desc: 'Descubram de onde vem e pra onde vai a carga do Píer 7.', pontos: 5, premio: '', meta: 3, prazo: null, local: 'ex-ind', npc: 'ex-kira', status: 'aberta', ts: t });
+    // primeira mensagem do chat da mesa, pra mesa ver onde se conversa
+    await S.db.doc(`sessoes/${sid}/chat/ex-oi`).set({ autor: S.me, texto: 'Bem-vindos a Porto Sombrio! Aqui é o chat da mesa: todo mundo da sessão conversa junto.', ts: t });
   }
 
   async function iniciar() {
@@ -2123,13 +2066,13 @@
   }
 
 
-  // ===================== EXCLUIR MINHA CONTA (LGPD, art. 18) =====================
+  // ===================== EXCLUIR CONTA (LGPD, art. 18) =====================
   // Apaga o que é da pessoa no banco e depois a conta do login. Mestre: as sessões dele vão junto, com tudo
   // dentro. Player: a ficha, a conversa, a denúncia e o que ele escreveu nas sessões em que entrou. A ficha e
   // as anotações deste aparelho continuam (não são da conta; o backup e o "Limpar ficha" cuidam delas).
   // Cada passo é "tenta e segue": um documento que já não existe ou sem permissão não trava o resto.
   const COLS_MESTRE = ['conteudo', 'locais', 'npcs', 'pistas', 'missoes', 'reputacao', 'membros', 'livros', 'livrosPartes', 'pedidos'];
-  const COLS_SALA = ['mural', 'quadro', 'comentarios', 'descobertas', 'aceites', 'fichas', 'alertas', 'ataques', 'denuncias'];
+  const COLS_SALA = ['mural', 'quadro', 'chat', 'comentarios', 'descobertas', 'aceites', 'fichas', 'alertas', 'ataques', 'denuncias'];
   const COLS_RASCUNHO = ['rascunhos', 'fichasMestre', 'mestreEstado'];
   async function apagarColecao(c, filtro) {
     let q = S.db.collection(c); if (filtro) q = q.where(filtro[0], '==', filtro[1]);
@@ -2157,7 +2100,7 @@
     await apagarDoc(`sessoes/${sid}/fichas/${me}`);
     await apagarDoc(`sessoes/${sid}/denuncias/${me}`);
     await apagarConversa(sid, me);
-    for (const c of ['mural', 'quadro', 'comentarios', 'descobertas', 'aceites']) await apagarColecao(`sessoes/${sid}/${c}`, ['autor', me]);
+    for (const c of ['mural', 'quadro', 'chat', 'comentarios', 'descobertas', 'aceites']) await apagarColecao(`sessoes/${sid}/${c}`, ['autor', me]);
     await apagarDoc(`mestres/${gm}/sessoes/${sid}/pedidos/${me}`);
   }
   async function excluirConta() {
@@ -2385,23 +2328,68 @@
     focoLimpar();
     if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
   }
-  // o mestre não tem ficha própria: no lugar das páginas da ficha aparece um aviso
+  // o mestre não tem ficha própria: no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
+  // jogador ou, numa parte separada, de um NPC/monstro
   function estadoFicha() {
     const sem = S.lob.papel === 'mestre' && !R.id;
     document.body.classList.toggle('cm-semficha', sem);
-    // os campos ficam fora de alcance (o aviso, não)
+    // os campos ficam fora de alcance
     document.querySelectorAll('.sheet.sk-ficha > :not(.cm-semficha-box)').forEach((l) => { l.inert = sem; });
+    pintarSemFicha();
   }
+  const escolhaF = h('section', { id: 'cm-escolha-ficha', class: 'cm-escolha-ficha', hidden: true, 'aria-label': 'Escolher uma ficha' });
   function caixasSemFicha() {
+    // a folha some por baixo (só o fundo); a escolha fica numa camada no tamanho da tela, legível até no celular
     document.querySelectorAll('.sheet.sk-ficha').forEach((sh) => {
-      if (sh.querySelector(':scope > .cm-semficha-box')) return;
-      sh.append(h('div', { class: 'cm-semficha-box' },
-        h('div', { class: 'cm-sf-faixa', text: 'Mestre' }),
-        h('b', { text: 'O mestre não tem ficha própria' }),
-        h('p', { text: 'Pra ver ou mexer na ficha de um player, abra a sala da sessão e vá em Ferramentas.' }),
-        h('button', { type: 'button', class: 'cm-btn cm-pri', text: 'Abrir as Ferramentas', onclick: () => (S.sess && S.mestre ? abrir('ferramentas') : abrir()) })));
+      if (!sh.querySelector(':scope > .cm-semficha-box')) sh.append(h('div', { class: 'cm-semficha-box' }));
     });
+    if (!escolhaF.isConnected) document.body.append(escolhaF);
+    addEventListener('sk:pagina', pintarSemFicha);
+    addEventListener('resize', posEscolha);
   }
+  // fica entre a barra de cima (ou a coluna da esquerda, com o celular deitado) e o fim da tela
+  function posEscolha() {
+    if (escolhaF.hidden) return;
+    const tb = document.querySelector('.toolbar'), r = tb ? tb.getBoundingClientRect() : { bottom: 0, right: 0 };
+    const deitado = document.body.classList.contains('land');
+    escolhaF.style.top = (deitado ? 0 : Math.max(0, r.bottom)) + 'px';
+    escolhaF.style.left = (deitado ? Math.max(0, r.right) : 0) + 'px';
+  }
+  let chaveEscolha = '';
+  function pintarSemFicha() {
+    const ativa = document.querySelector('.sheet.active');
+    escolhaF.hidden = !(document.body.classList.contains('cm-semficha') && ativa && ativa.classList.contains('sk-ficha'));
+    if (escolhaF.hidden) return;
+    posEscolha();
+    const naSala = !!(S.sess && S.mestre);
+    const players = naSala ? [...membrosSala().map((u) => ['player', u]), ...(S.d.fichasM || []).filter((f) => f.tipo === 'demo').map((f) => ['demo', f.id])] : [];
+    const outros = naSala ? (S.d.fichasM || []).filter((f) => f.tipo === 'npc' || f.tipo === 'monstro')
+      .sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'npc' ? -1 : 1) || (a.nome || '').localeCompare(b.nome || '')).map((f) => [f.tipo, f.id]) : [];
+    const chave = JSON.stringify([naSala, S.sess && S.sess.nome, [...players, ...outros].map(([t, i]) => [t, i, tituloFicha(t, i), !!registroDe(t, i), morta(t, i)])]);
+    if (chave === chaveEscolha && escolhaF.childElementCount) return;
+    chaveEscolha = chave;
+    const op = ([tipo, id]) => {
+      const tem = !!registroDe(tipo, id), d = ((registroDe(tipo, id) || {}).dados) || {};
+      const sub = tipo === 'player' ? (d.NOME ? nome(id) : 'ficha do jogador') : TIPOS_FICHA[tipo] + (d.PAPEL ? ' · ' + d.PAPEL : '');
+      return h('button', { type: 'button', class: 'cm-sf-op cm-sf-' + tipo + (morta(tipo, id) ? ' cm-sf-morta' : ''), disabled: !tem,
+        title: tem ? 'Abrir esta ficha' : 'A ficha ainda não chegou: peça pro jogador abrir o site de novo', onclick: () => abrirFicha(tipo, id) },
+      h('b', { text: tipo === 'player' ? (d.NOME || nome(id)) : (d.NOME || `${TIPOS_FICHA[tipo]} sem nome`) }),
+      h('small', { text: tem ? sub : 'a ficha ainda não chegou' }));
+    };
+    const parte = (tit, itens, vazio, extra) => h('div', { class: 'cm-sf-parte' }, h('div', { class: 'cm-faixa', text: tit }),
+      h('div', { class: 'cm-sf-lista' }, itens.length ? itens.map(op) : h('div', { class: 'cm-vazio', text: vazio }), extra || null));
+    rc(escolhaF, h('div', { class: 'cm-sf-caixa' },
+      h('div', { class: 'cm-sf-topo' }, h('span', { class: 'cm-sf-faixa', text: 'Mestre' }), h('h2', { text: 'Escolha uma ficha' })),
+      naSala
+        ? [h('p', { class: 'cm-sub', text: `Fichas da sessão ${S.sess.nome || ''}. O que você muda na de um jogador chega na ficha dele na hora; as de NPC e monstro só você vê.` }),
+          h('div', { class: 'cm-sf-partes' },
+            parte(`Jogadores (${players.length})`, players, 'Ninguém na mesa ainda.'),
+            parte(`NPCs e monstros (${outros.length})`, outros, 'Nenhuma ficha de NPC ou monstro ainda.',
+              h('div', { class: 'cm-row cm-sf-novos' }, btn('＋ Ficha de NPC', () => novaFicha('npc'), 'cm-mini'), btn('＋ Ficha de monstro', () => novaFicha('monstro'), 'cm-mini'))))]
+        : [h('p', { class: 'cm-sub', text: 'Abra a sala de uma sessão pra escolher a ficha de um jogador ou de um NPC.' }),
+          h('div', { class: 'cm-row' }, btn('Sessões', () => abrir(), 'cm-pri'))]));
+  }
+
 
   // ===================== MESA EM JOGO: painel do mestre, ataques, alertas, ordem de jogada =====================
   const SIGLA = { player: 'PJ', demo: 'PJ', npc: 'NPC', monstro: 'MON' };
@@ -2605,7 +2593,7 @@
   }
   // ----- o holofote: uma camada fixa na tela que segue o campo a cada quadro -----
   // ao aparecer, o escuro fecha devagar das bordas da tela até o campo (com zoom ou no celular, o player acha onde ir)
-  // o campo numa folha de ficha de qualquer sistema; a caixa dele é quem tem data-label (CPR: .fx; Sistema livre: .sl-campo)
+  // o campo numa folha de ficha de qualquer sistema; a caixa dele é quem tem data-label (CPR: .fx)
   const FOCO_SEL = (c) => `.sheet.sk-ficha [data-f="${CSS.escape(c)}"]`;
   const naFicha = (t) => t instanceof HTMLElement && !!t.dataset.f && !!t.closest('.sheet.sk-ficha');
   const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -3088,7 +3076,7 @@
         h('div', { class: 'cm-faixa', text: tit }),
         h('div', { class: 'cm-fb-grade' }, itens.length ? itens : h('div', { class: 'cm-vazio', text: vazio })));
       rc(S.ui.area,
-        nota('Fichas na mesa', 'Toque numa ficha pra abrir e mexer à vontade. A de player muda na ficha dele na hora; as de NPC e monstro só você vê. ' + (SISTEMA.id === 'livre' ? 'Cada ficha tem as suas seções: abra e use “Editar ficha”.' : 'Por enquanto todas usam o mesmo modelo de ficha.')),
+        nota('Fichas na mesa', 'Toque numa ficha pra abrir e mexer à vontade. A de player muda na ficha dele na hora; as de NPC e monstro só você vê. ' + 'Por enquanto todas usam o mesmo modelo de ficha.'),
         !SISTEMA.recursos.demonstracao ? null : h('div', { class: 'cm-row' }, (S.d.fichasM || []).some((f) => f.demo)
           ? btn('Apagar as fichas de demonstração', async () => { if (await confirmar('Apagar as 9 fichas de demonstração?', 'Apagar')) await salvar(async () => { for (const f of S.d.fichasM.filter((x) => x.demo)) { if (R.id === f.id) sairRemota(true); await dok('fichasMestre', f.id).delete(); } }); }, 'cm-mini')
           : btn('Criar fichas de demonstração', async () => { if (await salvar(() => criarDemos(baseDe('fichasMestre')))) toast('Fichas', '3 players, 3 NPCs e 3 monstros de demonstração criados.'); }, 'cm-mini cm-pri')),

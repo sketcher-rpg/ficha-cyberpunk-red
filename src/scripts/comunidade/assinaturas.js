@@ -16,7 +16,7 @@
   async function preNomes() {
     if (buscandoNomes || !S.user || !S.user.profiles) return;
     const ids = new Set();
-    S.d.desc.forEach((x) => ids.add(x.autor)); S.d.aceites.forEach((x) => ids.add(x.autor)); S.d.conversas.forEach((x) => ids.add(x.id));
+    S.d.chat.forEach((x) => ids.add(x.autor)); S.d.aceites.forEach((x) => ids.add(x.autor)); S.d.conversas.forEach((x) => ids.add(x.id));
     Object.keys(S.d.rep).forEach((x) => ids.add(x)); Object.keys(S.lob.pedidosTodos).forEach((x) => ids.add(x));
     S.lob.minhas.forEach((x) => ids.add(x.gm)); Object.values(S.lob.sessDe).forEach((x) => x && ids.add(x.gm));
     const falta = [...ids].filter((id) => id && !(id in S.nomes)).slice(0, 100);
@@ -35,7 +35,7 @@
     if (S.sess) { ids.add(S.sess.gm); Object.keys(S.lob.membrosSala || {}).forEach((u) => ids.add(u)); }
     Object.values(S.lob.membrosDe || {}).forEach((m) => Object.keys(m || {}).forEach((u) => ids.add(u)));
     Object.keys(S.lob.pedidosTodos || {}).forEach((u) => ids.add(u)); Object.keys(S.d.rep || {}).forEach((u) => ids.add(u));
-    for (const l of [S.d.quadro, S.d.desc, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
+    for (const l of [S.d.quadro, S.d.chat, S.d.aceites]) (l || []).forEach((x) => x && ids.add(x.autor));
     (S.d.conversas || []).forEach((x) => ids.add(x.id));
     for (const u of ids) {
       if (!u || typeof u !== 'string' || perfisAssinados.has(u) || perfisAssinados.size > 400) continue;
@@ -49,7 +49,7 @@
     // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
     clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
     if (tMudou) return;
-    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); if (S.mestre) pintarFerr(); });
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); if (S.mestre) pintarFerr(); });
   }
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto);
@@ -79,10 +79,9 @@
   function limparSala() {
     S.subsSala.splice(0).forEach((f) => f());
     fecharThread();
-    S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], pistas: [], rasc: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, muralAntigo: null, desc: [], conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
+    S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
     S.visto = null; S.conhecidos = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
-    S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.filtroLocal = ''; S.ui = {};
-    for (const k in decifradas) delete decifradas[k];
+    S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.ui = {};
   }
   function assinarSala() {
     const g = S.sess;
@@ -104,14 +103,12 @@
     sub(col('quadro').orderBy('ts').limit(800), (s) => { S.d.quadro = lista(s); }, 'quadro');
     sub(col('locais'), (s) => { S.d.locais = lista(s); }, 'locais');
     sub(col('npcs'), (s) => { S.d.npcs = lista(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); }, 'npcs');
-    sub(col('pistas').orderBy('ts', 'desc'), (s) => { S.d.pistas = lista(s); }, 'pistas');
     sub(col('missoes').orderBy('ts', 'desc'), (s) => { S.d.missoes = lista(s); }, 'missoes');
     sub(col('aceites'), (s) => { S.d.aceites = lista(s); }, 'aceites');
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
-    sub(col('descobertas').orderBy('ts', 'desc').limit(400), (s) => { S.d.desc = lista(s); }, 'desc');
+    sub(col('chat').orderBy('ts', 'desc').limit(CHAT_LIM), (s) => { S.d.chat = lista(s).reverse(); }, 'chat');
     sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
     if (S.mestre) {
-      sub(col('rascunhos'), (s) => { S.d.rasc = lista(s); }, 'rasc');
       sub(col('fichas'), (s) => { S.d.fichas = lista(s); if (R.id) pintarRemota(); }, 'fichas');
       sub(col('fichasMestre'), (s) => { S.d.fichasM = lista(s); if (R.id) pintarRemota(); }, 'fichasM');
       sub(col('ataques'), (s) => { S.d.ataques = lista(s).sort((a, b) => (b.ts || 0) - (a.ts || 0)); checarContestados(); if (R.id) pintarRemota(); }, 'ataques');
@@ -122,6 +119,4 @@
       sub(dok('conversas', S.me).collection('msgs').orderBy('ts'), (s) => { S.d.msgs = lista(s); }, 'msgs');
     }
     sub(S.db.doc(`data/users/${S.me}/visto-${g.id}`), (s) => { if (!S.visto || !s.metadata || !s.metadata.hasPendingWrites) S.visto = s.exists ? { ...s.data() } : {}; }, 'visto');
-    // respostas já acertadas neste aparelho abrem sozinhas
-    setTimeout(async () => { const rs = respSalvas(); for (const p of S.d.pistas) if (p.cifra && rs[p.id] && decifradas[p.id] == null) { try { decifradas[p.id] = await decifrar(p, rs[p.id]); } catch { /* resposta mudou */ } } mudou(); }, 2500);
   }

@@ -78,7 +78,7 @@
       dica(com(btn('Trocar', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'),
         h('span', { class: 'cm-emoji', 'aria-hidden': 'true', text: '🔄' })), 'Trocar de conta'),
       dica(com(btn('Sair', () => window.__cmLogout(), 'cm-mini cm-perigo'), icone('sair')), 'Sair da conta')),
-      window.__cmExcluirConta ? btn('Excluir minha conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo') : null));
+      window.__cmExcluirConta ? btn('Excluir conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo') : null));
     out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
       h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));
     rc(contaPainel, out);

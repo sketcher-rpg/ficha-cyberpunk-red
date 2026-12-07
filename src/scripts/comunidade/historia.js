@@ -92,11 +92,12 @@
       S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), S.ui.qDoca, S.ui.qOpc, S.ui.qSelB, S.ui.qZoomB);
       w.append(S.ui.qCena);
       qEventos(S.ui.qVista);
-      // lugares da cidade: NPCs, pistas e missões continuam ligados a eles
+      // lugares da cidade: NPCs e missões continuam ligados a eles
       S.ui.lugares = h('div', { class: 'cm-lista' });
       S.ui.lugAcoes = h('span', { class: 'cm-row' });
       w.append(h('div', { class: 'cm-row cm-qlug' }, h('span', { class: 'cm-faixa', text: 'Lugares' }), h('span', { style: 'flex:1' }), S.ui.lugAcoes), S.ui.lugares);
       if (S.mestre && S.d.muralAntigo === null) procurarMuralAntigo();
+      if (S.mestre && S.d.pistasAntigas === null) procurarPistasAntigas();
       pintarBarraQ();
       requestAnimationFrame(() => { if (!S.qz) qAjustar(); else pintarQuadro(); });
     },
@@ -107,14 +108,16 @@
       rc(S.ui.lugares, ...(ord.length ? ord.map((l) => h('button', { type: 'button', class: 'cm-linha cm-lugar', style: `--pc:${l.cor || 'var(--red)'}`, onclick: () => verLocal(l.id) },
         h('span', { class: 'cm-rot', text: TIPOS_LOCAL[l.tipo] || 'Local' }),
         h('span', { class: 'cm-linha-txt' }, h('b', { text: l.nome }), l.descricao ? h('small', { text: corte(l.descricao, 140) }) : null),
-        h('span', { class: 'cm-quando', text: [conta(npcsEm(l.id).length, 'NPC', 'NPCs'), conta(pistasEm(l.id).length, 'pista', 'pistas')].filter(Boolean).join(' · ') })))
+        h('span', { class: 'cm-quando', text: conta(npcsEm(l.id).length, 'NPC', 'NPCs') || '' })))
         : [h('div', { class: 'cm-vazio', text: S.mestre ? 'Nenhum lugar ainda. Use “＋ Lugar”.' : 'Nenhum lugar marcado.' })]));
-      // mestre: a cidade, lugar novo e o que sobrou das versões antigas (o mapa e os recados do mural) pra levar pro quadro
+      // mestre: a cidade, lugar novo e o que sobrou das versões antigas (o mapa e os recados do mural vão pro
+      // quadro; as pistas, que podem ter segredo, vão pra um arquivo só do mestre)
       if (S.mestre) {
-        const ma = S.d.muralAntigo || [];
+        const ma = S.d.muralAntigo || [], pa = S.d.pistasAntigas || [];
         rc(S.ui.lugAcoes, btn('Editar cidade', editarCidade, 'cm-mini'), btn('＋ Lugar', () => formLocal(null), 'cm-mini'),
           S.d.mapa && S.d.mapa.img ? btn('Pôr o mapa antigo no quadro', mapaProQuadro, 'cm-mini') : null,
-          ma.length ? btn(`Pôr os recados antigos no quadro (${ma.length})`, muralProQuadro, 'cm-mini') : null);
+          ma.length ? btn(`Pôr os recados antigos no quadro (${ma.length})`, muralProQuadro, 'cm-mini') : null,
+          pa.length ? btn(`Baixar as pistas antigas (${pa.length})`, baixarPistasAntigas, 'cm-mini') : null);
       }
     },
   };
@@ -160,6 +163,51 @@
       for (const d of (await col('denuncias').get()).docs) await dok('denuncias', d.id).delete(); // as denúncias eram dos recados do mural
     });
     if (ok) { S.d.muralAntigo = []; toast('História', 'Recados colocados no quadro.'); atualizar(); }
+  }
+  // as Pistas saíram (o Chat da mesa ficou no lugar). O que o mestre tinha (publicadas e rascunhos, com
+  // respostas e as teorias da mesa) vira um arquivo de texto pra ele guardar, e sai do banco.
+  async function procurarPistasAntigas() {
+    S.d.pistasAntigas = [];
+    try {
+      const [pub, ras] = await Promise.all([col('pistas').get(), col('rascunhos').get()]);
+      const m = new Map();
+      pub.docs.forEach((d) => m.set(d.id, { ...d.data(), id: d.id, publicada: true }));
+      ras.docs.forEach((d) => m.set(d.id, { ...(m.get(d.id) || {}), ...d.data(), id: d.id }));
+      S.d.pistasAntigas = [...m.values()].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    } catch { /* sem permissão ou sem conexão: fica sem o botão */ }
+    if (S.d.pistasAntigas.length) atualizar();
+  }
+  async function baixarPistasAntigas() {
+    const ps = S.d.pistasAntigas || []; if (!ps.length) return;
+    if (!(await confirmar(`As Pistas saíram do Sketcher (no lugar entrou o Chat da mesa). Baixar as ${ps.length} pistas desta sessão num arquivo de texto (com as respostas e as teorias da mesa) e apagar do servidor?\n\nO arquivo fica só com você: o que era rascunho ou resposta continua em segredo.`, 'Baixar e apagar'))) return;
+    let desc = [];
+    try { desc = (await col('descobertas').get()).docs.map((d) => ({ ...d.data(), id: d.id })); } catch { /* sem as teorias */ }
+    const falta = [...new Set(desc.map((d) => d.autor))].filter((u) => u && !(u in S.nomes));
+    if (falta.length) { try { const ps2 = await S.user.profiles(falta); falta.forEach((u) => { S.nomes[u] = (ps2 && ps2[u] && ps2[u].name) || ''; }); } catch { /* fica "Alguém" */ } }
+    const TIPOS = { documento: 'Documento', cifrada: 'Mensagem cifrada', enigma: 'Enigma', arquivo: 'Arquivo', transmissao: 'Transmissão' };
+    const linhas = [`Pistas da sessão “${S.sess.nome || 'Sessão'}” — salvas em ${new Date().toLocaleString('pt-BR')}`, ''];
+    for (const p of ps) {
+      linhas.push('='.repeat(60), `${(p.titulo || 'Sem título').toUpperCase()}`, `${TIPOS[p.tipo] || 'Pista'} · ${p.publicada ? 'publicada' : 'rascunho'}${p.ts ? ' · ' + new Date(p.ts).toLocaleDateString('pt-BR') : ''}`);
+      const lugar = p.local && localDe(p.local), npc = p.npc && npcDe(p.npc);
+      if (lugar) linhas.push(`Lugar: ${lugar.nome}`);
+      if (npc) linhas.push(`NPC: ${npc.nome}`);
+      if (p.pergunta) linhas.push(`Pergunta: ${p.pergunta}`);
+      if (p.resposta) linhas.push(`Resposta: ${p.resposta}`);
+      linhas.push('', p.texto || (p.cifra ? '(conteúdo cifrado — o texto original estava no rascunho, que não existe mais)' : '(sem texto)'));
+      const rs = [...new Set(desc.filter((d) => d.pista === p.id && d.tipo === 'resolveu').map((d) => nome(d.autor)))];
+      if (rs.length) linhas.push('', `Decifrada por: ${rs.join(', ')}`);
+      const ts = desc.filter((d) => d.pista === p.id && d.tipo === 'nota').sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (ts.length) linhas.push('', 'Teorias da mesa:', ...ts.map((d) => `— ${nome(d.autor)}: ${d.texto || ''}`));
+      linhas.push('');
+    }
+    const a = h('a', { href: URL.createObjectURL(new Blob([linhas.join('\n')], { type: 'text/plain;charset=utf-8' })), download: `pistas-${(S.sess.nome || 'sessao').trim().replace(/[\\/:*?"<>|]+/g, '-')}.txt` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const ok = await salvar(async () => {
+      for (const d of desc) await dok('descobertas', d.id).delete();
+      for (const p of ps) { if (p.publicada) await dok('pistas', p.id).delete(); await dok('rascunhos', p.id).delete(); }
+    });
+    if (ok) { S.d.pistasAntigas = []; toast('Pistas', 'Arquivo baixado e pistas antigas apagadas.'); atualizar(); }
   }
   // desenha o quadro inteiro (é rápido: poucas dezenas de coisas)
   function pintarQuadro() {

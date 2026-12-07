@@ -33,7 +33,7 @@
     const lin = (txt, sub, fn) => h('button', { type: 'button', class: 'cm-linha', onclick: fn }, h('span', { class: 'cm-linha-txt' }, h('b', { text: txt }), sub ? h('small', { text: sub }) : null));
     const out = [];
     if (S.sec !== 'missoes') out.push(bloco('Missões abertas', 'missoes', S.d.missoes.filter((m) => m.status !== 'concluida').slice(0, 4).map((m) => lin(m.titulo, TIPOS_MISSAO[m.tipo], () => abrir('missoes'))), 'Nenhuma aberta.'));
-    if (S.sec !== 'pistas') out.push(bloco('Pistas', 'pistas', S.d.pistas.slice(0, 4).map((p) => lin(p.titulo, TIPOS_PISTA[p.tipo], () => abrir('pistas'))), 'Nenhuma ainda.'));
+    if (S.sec !== 'chat') out.push(bloco('Chat da mesa', 'chat', S.d.chat.slice(-3).map((m) => lin(corte(m.texto, 80), `${m.autor === S.me ? 'Você' : m.autor === S.sess.gm ? 'Mestre' : nome(m.autor)} · ${quando(m.ts)}`, () => abrir('chat'))), 'Nenhuma mensagem ainda.'));
     if (S.sec !== 'npcs') {
       const vis = S.d.npcs.filter((n) => S.mestre || !n.oculto).slice(0, 6);
       out.push(h('div', { class: 'cm-bloco' }, h('button', { type: 'button', class: 'cm-faixa cm-faixa-link', onclick: () => abrir('npcs') }, 'NPCs', h('b', { class: 'cm-n', 'data-n': 'npcs' })),

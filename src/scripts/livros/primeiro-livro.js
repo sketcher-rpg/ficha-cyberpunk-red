@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!f || !t) return;
   t.addEventListener('click', () => {
     if (f.dataset.init) return; f.dataset.init = '1';
-    const b = Object.keys(LIVROS)[0]; // o primeiro livro do sistema (a estante do Sistema livre começa vazia)
+    const b = Object.keys(LIVROS)[0]; // o primeiro livro do sistema
     if (b) window.__livroLoad(b, 1).then(u => { if (!f.getAttribute('src')) f.src = u; }).catch(() => {});
   });
 });

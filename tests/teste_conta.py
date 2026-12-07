@@ -65,7 +65,7 @@ async def main():
         await p1.screenshot(path='tests/saida/c_escuro_historia.png', full_page=True)
         await p1.evaluate("__comuAbrir('npcs')"); await p1.wait_for_timeout(500); await p1.screenshot(path='tests/saida/c_escuro_npcs.png')
         await p1.evaluate("__comuAbrir('missoes')"); await p1.wait_for_timeout(500); await p1.screenshot(path='tests/saida/c_escuro_missoes.png')
-        await p1.evaluate("__comuAbrir('pistas')"); await p1.wait_for_timeout(500); await p1.screenshot(path='tests/saida/c_escuro_pistas.png')
+        await p1.evaluate("__comuAbrir('chat')"); await p1.wait_for_timeout(500); await p1.screenshot(path='tests/saida/c_escuro_chat.png')
         await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(1200)
         await p1.fill('[data-f="NOME"]', 'Kira Navalha'); await p1.wait_for_timeout(300)
         await p1.screenshot(path='tests/saida/c_escuro_ficha.png')

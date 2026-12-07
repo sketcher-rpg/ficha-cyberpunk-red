@@ -102,7 +102,8 @@ service cloud.firestore {
         allow read: if logado();
         allow write: if logado() && uid == eu() && uid != gm;
       }
-      // cidade (conteudo/mapa), lugares, NPCs, pistas, missões, reputação: o mestre escreve, a mesa lê
+      // cidade (conteudo/mapa), lugares, NPCs, missões, reputação (e as pistas antigas, até o mestre baixar e
+      // apagar): o mestre escreve, a mesa lê
       match /{col}/{id} {
         allow read: if liberado(gm, sid);
         allow write: if mestreOk() && gm == eu();
@@ -133,9 +134,19 @@ service cloud.firestore {
         allow read: if membroSala(sid);
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
+      // teorias das pistas antigas (as Pistas viraram o Chat da mesa): só ler e apagar
       match /descobertas/{id} {
         allow read: if membroSala(sid);
-        allow create: if membroSala(sid) && autorNovo();
+        allow delete: if logado() && (autorAtual() || gmSala(sid));
+      }
+      // chat da mesa: todo mundo da sessão lê e escreve (só texto, até 1000 letras); cada um apaga o que é
+      // seu e o mestre apaga qualquer mensagem
+      match /chat/{id} {
+        allow read: if membroSala(sid);
+        allow create: if membroSala(sid) && autorNovo()
+          && request.resource.data.keys().hasOnly(['autor', 'texto', 'ts'])
+          && request.resource.data.texto is string && request.resource.data.texto.size() > 0
+          && request.resource.data.texto.size() <= 1000 && request.resource.data.ts is number;
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
       match /aceites/{id} {

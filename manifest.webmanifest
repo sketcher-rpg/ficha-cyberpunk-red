@@ -1,7 +1,7 @@
 {
   "name": "Sketcher",
   "short_name": "Sketcher",
-  "description": "Fichas, livros e sessões de RPG: Cyberpunk RED e Sistema livre.",
+  "description": "Fichas, livros e sessões de RPG: Cyberpunk RED.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

@@ -36,6 +36,6 @@
 .hamb .ic,#lvb-app .ic,#lvb-menu .ic,.cm-app .ic{width:30px;height:30px;vertical-align:middle}
 body.land .hamb .ic,body.land #lvb-app .ic{width:24px;height:24px}
 /* em fundo escuro o corpo preto do desenho some: inverte (corpo branco, contorno preto) */
-.toolbar .ic,.m-head .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.sl-sec-ed .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,.jn-hd .ic,html.cpr-escuro .ic{filter:invert(1)}
+.toolbar .ic,.m-head .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,.jn-hd .ic,html.cpr-escuro .ic{filter:invert(1)}
 .cm-fb-x .ic{width:18px;height:18px}.cm-ml-recolher .ic{width:22px;height:22px}#cm-aba-lado .ic{width:20px;height:20px}
 /* "fechar" usa o X limpo (remover); o X na porta (sair.svg) o artista fez pra "Sair" da conta */

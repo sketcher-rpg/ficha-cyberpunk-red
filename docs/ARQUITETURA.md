@@ -104,14 +104,12 @@ Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos
 (o `<head>` roda antes do registro) e o conteúdo próprio em `src/sistemas/<id>/` (`ficha.js`, `ficha.css`,
 `ficha/paginas.html`), incluído em `src/pagina.html` ao lado dos outros.
 
-**Sistema livre** (`src/sistemas/livre/`): a ficha é HTML. O modelo (seções e campos) fica no campo
-escondido `__layout` dentro dos próprios dados da ficha — por isso salvar, backup e a Comunidade levam o
-modelo junto sem saber que ele existe. Cada campo guarda o valor na sua chave (`id`, que não muda quando o
-rótulo muda; o recurso guarda o máximo em `<id>:max`); o nome é o campo fixo `NOME`. Modelo vindo de fora
-passa por `ler()`, que só aceita ids `[a-z0-9-]`, tipos conhecidos e sem repetição.
+Hoje só existe o Cyberpunk RED (o Sistema livre foi apagado em dez/2026): com um sistema só, quem não
+escolheu nada cai direto nele e `#rpg=` desconhecido também. A escolha de RPG continua existindo
+(`abrirEscolhaRpg()`) pra quando entrar o próximo. Dados `sk-livre-*` que ficaram no aparelho não são
+apagados, só não aparecem mais.
 
-**Livros por sistema**: os livros que o sistema já conhece ficam no registro (`livros`; no Sistema livre a
-estante começa vazia). PDFs guardados no aparelho levam o sistema (`sistema` no IndexedDB); os de antes do
+**Livros por sistema**: os livros que o sistema já conhece ficam no registro (`livros`). PDFs guardados no aparelho levam o sistema (`sistema` no IndexedDB); os de antes do
 Sketcher são do Cyberpunk RED.
 
 ## Dados
@@ -128,11 +126,14 @@ do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde sa
 - `chaves/{uid}` — contas com acesso de mestre (criado só no console do Firebase; ver `FIREBASE.md`).
 - `convites/{código}` — código da sessão → sessão.
 - `mestres/{gm}/sessoes/{sid}` — a sessão (só o mestre grava), com `membros`, `pedidos` e o conteúdo
-  do mestre (NPCs, pistas, missões, locais…).
-- `sessoes/{sid}/…` — o que a mesa escreve: `quadro` (História), `descobertas`, `aceites`, `conversas`,
-  `fichas` (cópia da ficha de cada player, pro mestre ver/editar), `alertas`, `ataques`. Das versões antigas
-  ficam só pra ler e apagar: `mural`, `comentarios` e `denuncias` (o mestre leva os recados pro quadro com
-  "Pôr os recados antigos no quadro"; a conta excluída apaga os dela).
+  do mestre (NPCs, missões, locais…).
+- `sessoes/{sid}/…` — o que a mesa escreve: `quadro` (História), `chat` (Chat da mesa: `{autor, texto, ts}`,
+  até 1000 letras; a sala carrega só as últimas 100), `aceites`, `conversas` (com NPCs), `fichas` (cópia da
+  ficha de cada player, pro mestre ver/editar), `alertas`, `ataques`. Das versões antigas ficam só pra ler
+  e apagar: `mural`, `comentarios` e `denuncias` (o mestre leva os recados pro quadro com "Pôr os recados
+  antigos no quadro") e as Pistas — `pistas` do mestre, `rascunhos` (em `data/users/{gm}/s-{sid}/`) e
+  `descobertas` da mesa —, que o mestre baixa num .txt e apaga com "Baixar as pistas antigas" (na História).
+  A conta excluída apaga o que é dela em todas.
 - `assets` — imagens enviadas; `data/users/{uid}` — marcações pequenas de cada pessoa.
 
 ## Testes

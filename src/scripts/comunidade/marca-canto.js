@@ -94,21 +94,66 @@
     focoLimpar();
     if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
   }
-  // o mestre não tem ficha própria: no lugar das páginas da ficha aparece um aviso
+  // o mestre não tem ficha própria: no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
+  // jogador ou, numa parte separada, de um NPC/monstro
   function estadoFicha() {
     const sem = S.lob.papel === 'mestre' && !R.id;
     document.body.classList.toggle('cm-semficha', sem);
-    // os campos ficam fora de alcance (o aviso, não)
+    // os campos ficam fora de alcance
     document.querySelectorAll('.sheet.sk-ficha > :not(.cm-semficha-box)').forEach((l) => { l.inert = sem; });
+    pintarSemFicha();
   }
+  const escolhaF = h('section', { id: 'cm-escolha-ficha', class: 'cm-escolha-ficha', hidden: true, 'aria-label': 'Escolher uma ficha' });
   function caixasSemFicha() {
+    // a folha some por baixo (só o fundo); a escolha fica numa camada no tamanho da tela, legível até no celular
     document.querySelectorAll('.sheet.sk-ficha').forEach((sh) => {
-      if (sh.querySelector(':scope > .cm-semficha-box')) return;
-      sh.append(h('div', { class: 'cm-semficha-box' },
-        h('div', { class: 'cm-sf-faixa', text: 'Mestre' }),
-        h('b', { text: 'O mestre não tem ficha própria' }),
-        h('p', { text: 'Pra ver ou mexer na ficha de um player, abra a sala da sessão e vá em Ferramentas.' }),
-        h('button', { type: 'button', class: 'cm-btn cm-pri', text: 'Abrir as Ferramentas', onclick: () => (S.sess && S.mestre ? abrir('ferramentas') : abrir()) })));
+      if (!sh.querySelector(':scope > .cm-semficha-box')) sh.append(h('div', { class: 'cm-semficha-box' }));
     });
+    if (!escolhaF.isConnected) document.body.append(escolhaF);
+    addEventListener('sk:pagina', pintarSemFicha);
+    addEventListener('resize', posEscolha);
   }
+  // fica entre a barra de cima (ou a coluna da esquerda, com o celular deitado) e o fim da tela
+  function posEscolha() {
+    if (escolhaF.hidden) return;
+    const tb = document.querySelector('.toolbar'), r = tb ? tb.getBoundingClientRect() : { bottom: 0, right: 0 };
+    const deitado = document.body.classList.contains('land');
+    escolhaF.style.top = (deitado ? 0 : Math.max(0, r.bottom)) + 'px';
+    escolhaF.style.left = (deitado ? Math.max(0, r.right) : 0) + 'px';
+  }
+  let chaveEscolha = '';
+  function pintarSemFicha() {
+    const ativa = document.querySelector('.sheet.active');
+    escolhaF.hidden = !(document.body.classList.contains('cm-semficha') && ativa && ativa.classList.contains('sk-ficha'));
+    if (escolhaF.hidden) return;
+    posEscolha();
+    const naSala = !!(S.sess && S.mestre);
+    const players = naSala ? [...membrosSala().map((u) => ['player', u]), ...(S.d.fichasM || []).filter((f) => f.tipo === 'demo').map((f) => ['demo', f.id])] : [];
+    const outros = naSala ? (S.d.fichasM || []).filter((f) => f.tipo === 'npc' || f.tipo === 'monstro')
+      .sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'npc' ? -1 : 1) || (a.nome || '').localeCompare(b.nome || '')).map((f) => [f.tipo, f.id]) : [];
+    const chave = JSON.stringify([naSala, S.sess && S.sess.nome, [...players, ...outros].map(([t, i]) => [t, i, tituloFicha(t, i), !!registroDe(t, i), morta(t, i)])]);
+    if (chave === chaveEscolha && escolhaF.childElementCount) return;
+    chaveEscolha = chave;
+    const op = ([tipo, id]) => {
+      const tem = !!registroDe(tipo, id), d = ((registroDe(tipo, id) || {}).dados) || {};
+      const sub = tipo === 'player' ? (d.NOME ? nome(id) : 'ficha do jogador') : TIPOS_FICHA[tipo] + (d.PAPEL ? ' · ' + d.PAPEL : '');
+      return h('button', { type: 'button', class: 'cm-sf-op cm-sf-' + tipo + (morta(tipo, id) ? ' cm-sf-morta' : ''), disabled: !tem,
+        title: tem ? 'Abrir esta ficha' : 'A ficha ainda não chegou: peça pro jogador abrir o site de novo', onclick: () => abrirFicha(tipo, id) },
+      h('b', { text: tipo === 'player' ? (d.NOME || nome(id)) : (d.NOME || `${TIPOS_FICHA[tipo]} sem nome`) }),
+      h('small', { text: tem ? sub : 'a ficha ainda não chegou' }));
+    };
+    const parte = (tit, itens, vazio, extra) => h('div', { class: 'cm-sf-parte' }, h('div', { class: 'cm-faixa', text: tit }),
+      h('div', { class: 'cm-sf-lista' }, itens.length ? itens.map(op) : h('div', { class: 'cm-vazio', text: vazio }), extra || null));
+    rc(escolhaF, h('div', { class: 'cm-sf-caixa' },
+      h('div', { class: 'cm-sf-topo' }, h('span', { class: 'cm-sf-faixa', text: 'Mestre' }), h('h2', { text: 'Escolha uma ficha' })),
+      naSala
+        ? [h('p', { class: 'cm-sub', text: `Fichas da sessão ${S.sess.nome || ''}. O que você muda na de um jogador chega na ficha dele na hora; as de NPC e monstro só você vê.` }),
+          h('div', { class: 'cm-sf-partes' },
+            parte(`Jogadores (${players.length})`, players, 'Ninguém na mesa ainda.'),
+            parte(`NPCs e monstros (${outros.length})`, outros, 'Nenhuma ficha de NPC ou monstro ainda.',
+              h('div', { class: 'cm-row cm-sf-novos' }, btn('＋ Ficha de NPC', () => novaFicha('npc'), 'cm-mini'), btn('＋ Ficha de monstro', () => novaFicha('monstro'), 'cm-mini'))))]
+        : [h('p', { class: 'cm-sub', text: 'Abra a sala de uma sessão pra escolher a ficha de um jogador ou de um NPC.' }),
+          h('div', { class: 'cm-row' }, btn('Sessões', () => abrir(), 'cm-pri'))]));
+  }
+
 

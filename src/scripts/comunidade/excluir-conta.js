@@ -1,10 +1,10 @@
-  // ===================== EXCLUIR MINHA CONTA (LGPD, art. 18) =====================
+  // ===================== EXCLUIR CONTA (LGPD, art. 18) =====================
   // Apaga o que é da pessoa no banco e depois a conta do login. Mestre: as sessões dele vão junto, com tudo
   // dentro. Player: a ficha, a conversa, a denúncia e o que ele escreveu nas sessões em que entrou. A ficha e
   // as anotações deste aparelho continuam (não são da conta; o backup e o "Limpar ficha" cuidam delas).
   // Cada passo é "tenta e segue": um documento que já não existe ou sem permissão não trava o resto.
   const COLS_MESTRE = ['conteudo', 'locais', 'npcs', 'pistas', 'missoes', 'reputacao', 'membros', 'livros', 'livrosPartes', 'pedidos'];
-  const COLS_SALA = ['mural', 'quadro', 'comentarios', 'descobertas', 'aceites', 'fichas', 'alertas', 'ataques', 'denuncias'];
+  const COLS_SALA = ['mural', 'quadro', 'chat', 'comentarios', 'descobertas', 'aceites', 'fichas', 'alertas', 'ataques', 'denuncias'];
   const COLS_RASCUNHO = ['rascunhos', 'fichasMestre', 'mestreEstado'];
   async function apagarColecao(c, filtro) {
     let q = S.db.collection(c); if (filtro) q = q.where(filtro[0], '==', filtro[1]);
@@ -32,7 +32,7 @@
     await apagarDoc(`sessoes/${sid}/fichas/${me}`);
     await apagarDoc(`sessoes/${sid}/denuncias/${me}`);
     await apagarConversa(sid, me);
-    for (const c of ['mural', 'quadro', 'comentarios', 'descobertas', 'aceites']) await apagarColecao(`sessoes/${sid}/${c}`, ['autor', me]);
+    for (const c of ['mural', 'quadro', 'chat', 'comentarios', 'descobertas', 'aceites']) await apagarColecao(`sessoes/${sid}/${c}`, ['autor', me]);
     await apagarDoc(`mestres/${gm}/sessoes/${sid}/pedidos/${me}`);
   }
   async function excluirConta() {

@@ -1,7 +1,7 @@
 # Sketcher — instruções pro Claude
 
 Projeto do Matheus: **Sketcher**, plataforma de RPG no navegador (começou como Ficha Cyberpunk RED).
-Sistemas hoje: **Cyberpunk RED** (ficha igual ao PDF oficial) e **Sistema livre** (ficha que a pessoa monta).
+Sistemas hoje: **Cyberpunk RED** (ficha igual ao PDF oficial). O Sistema livre foi apagado em dez/2026; outros virão.
 Site: https://sketcher-rpg.github.io/ficha-cyberpunk-red/ — GitHub Pages servindo a raiz do `main`.
 Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr`).
 

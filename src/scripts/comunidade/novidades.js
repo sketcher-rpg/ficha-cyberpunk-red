@@ -9,8 +9,7 @@
     S.d.npcs.filter((n) => S.mestre || !n.oculto).forEach((n) => add('npcs', 'n' + n.id, n.ts, `NPC: ${n.nome}`, n.autor, () => { S.npcAberto = n.id; }));
     if (S.mestre) S.d.conversas.forEach((c) => { if (c.ultimoDe === 'jogador') add('npcs', 'cv' + c.id + c.ultimoTs, c.ultimoTs, `${nome(c.id)} → ${npcNome(c.ultimoNpc)}: “${corte(c.ultimoTexto, 50)}”`, null, () => { abrirThread(c.id); }); });
     else S.d.msgs.forEach((m) => { if (m.de === 'npc') add('npcs', 'm' + m.id, m.ts, `${npcNome(m.npc)} respondeu: “${corte(m.texto, 50)}”`, null, () => { S.chatNpc = m.npc; S.npcAberto = m.npc; }); });
-    S.d.pistas.forEach((p) => add('pistas', 'p' + p.id, p.ts, `Pista nova: ${p.titulo}`, p.autor));
-    S.d.desc.forEach((d) => add('pistas', 'd' + d.id, d.ts, d.tipo === 'resolveu' ? `${nome(d.autor)} decifrou uma pista` : `${nome(d.autor)} compartilhou uma descoberta`, d.autor, () => { S.abertosDesc.add(d.pista); }));
+    S.d.chat.forEach((m) => add('chat', 'c' + m.id, m.ts, `${m.autor === S.sess.gm ? 'Mestre' : nome(m.autor)}: “${corte(m.texto, 60)}”`, m.autor));
     S.d.missoes.forEach((m) => add('missoes', 'ms' + m.id, m.ts, `Missão${m.status === 'concluida' ? ' concluída' : ''}: ${m.titulo}`, m.autor));
     if (S.mestre) S.d.aceites.forEach((a) => add('missoes', 'a' + a.id + a.ts, a.ts, `${nome(a.autor)} ${a.estado === 'entregue' ? 'entregou' : 'aceitou'} uma missão`, a.autor));
     const r = S.me && S.d.rep[S.me];

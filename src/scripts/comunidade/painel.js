@@ -39,6 +39,7 @@
   function abrir(sec) {
     if (sec && sec !== S.sec) { S.npcAberto = null; S.chatNpc = null; fecharThread(); S.perfilAberto = null; }
     if (sec === 'mural' || sec === 'mapa') sec = 'historia'; // nomes de antes (links e avisos guardados)
+    if (sec === 'pistas') sec = 'chat'; // as Pistas deram lugar ao Chat da mesa
     S.sec = (sec && SECOES[sec] && NOME_SEC[sec]) ? sec : (SECOES[S.sec] && NOME_SEC[S.sec] ? S.sec : 'historia');
     if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
     S.aberto = true; S.verLobby = false;

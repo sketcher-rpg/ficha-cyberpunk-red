@@ -1,6 +1,6 @@
   // ----- o holofote: uma camada fixa na tela que segue o campo a cada quadro -----
   // ao aparecer, o escuro fecha devagar das bordas da tela até o campo (com zoom ou no celular, o player acha onde ir)
-  // o campo numa folha de ficha de qualquer sistema; a caixa dele é quem tem data-label (CPR: .fx; Sistema livre: .sl-campo)
+  // o campo numa folha de ficha de qualquer sistema; a caixa dele é quem tem data-label (CPR: .fx)
   const FOCO_SEL = (c) => `.sheet.sk-ficha [data-f="${CSS.escape(c)}"]`;
   const naFicha = (t) => t instanceof HTMLElement && !!t.dataset.f && !!t.closest('.sheet.sk-ficha');
   const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);

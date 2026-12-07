@@ -1,6 +1,5 @@
   // ---------- LUGARES da cidade (distritos, pontos, eventos): usados pela História ----------
   const npcsEm = (lid) => S.d.npcs.filter((n) => n.local === lid && (S.mestre || !n.oculto));
-  const pistasEm = (lid) => S.d.pistas.filter((p) => p.local === lid);
   const missoesEm = (lid) => S.d.missoes.filter((m) => m.local === lid && m.status !== 'concluida');
   function editarCidade() {
     const m = S.d.mapa || {};
@@ -41,7 +40,6 @@
     const lista = (tit, arr, rot, fn) => { if (arr.length) c.append(h('b', { text: tit }), h('div', { class: 'cm-row' }, arr.map((x) => h('button', { type: 'button', class: 'cm-btn cm-mini', text: rot(x), onclick: () => { j.fechar(); fn(x); } })))); };
     const j = janela(l.nome, c);
     lista('Quem está aqui', npcsEm(l.id), (n) => n.nome, (n) => { abrir('npcs'); S.npcAberto = n.id; atualizar(); });
-    lista('Pistas daqui', pistasEm(l.id), (p) => p.titulo, () => { S.filtroLocal = l.id; abrir('pistas'); });
     lista('Missões daqui', missoesEm(l.id), (m) => m.titulo, () => abrir('missoes'));
     if (S.mestre) c.append(h('div', { class: 'cm-row' },
       btn('Editar', () => { j.fechar(); formLocal(l); }, 'cm-mini'),

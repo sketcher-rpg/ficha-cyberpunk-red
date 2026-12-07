@@ -1,8 +1,8 @@
 # Sketcher
 
 Plataforma de RPG no navegador: você escolhe o RPG e tem a ficha, as anotações, a história, os livros e as
-sessões com o mestre daquele sistema. Hoje: **Cyberpunk RED** (a ficha oficial, igual ao PDF) e **Sistema
-livre** (a ficha que você monta, pra qualquer RPG). Começou como a Ficha Cyberpunk RED.
+sessões com o mestre daquele sistema. Hoje: **Cyberpunk RED** (a ficha oficial, igual ao PDF); outros sistemas
+entram depois. Começou como a Ficha Cyberpunk RED.
 
 - Site: https://sketcher-rpg.github.io/ficha-cyberpunk-red/ (o endereço antigo, `matheusbarraso.github.io`, volta
   a funcionar e devolve as fichas de quem usava ele com o kit de [`docs/endereco-antigo/`](docs/endereco-antigo/LEIA-ME.md))

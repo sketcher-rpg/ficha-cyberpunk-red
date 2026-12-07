@@ -85,9 +85,15 @@ function pode(op, path, novo) {
     if (s.length === 4 && ['mural', 'comentarios', 'descobertas', 'aceites'].includes(col)) {
       if (leitura) return membroSala(sid);
       if (op === 'delete') return autorAtual() || gmSala(sid);
-      if (col === 'mural' || col === 'comentarios') return false; // mural antigo: só ler e apagar (o mestre leva pro quadro)
+      if (col === 'mural' || col === 'comentarios' || col === 'descobertas') return false; // mural e pistas antigos: só ler e apagar
       if (col === 'aceites') return membroSala(sid) && autorNovo() && id === novo.missao + '_' + me;
       if (op === 'create') return membroSala(sid) && autorNovo();
+      return false;
+    }
+    if (col === 'chat' && s.length === 4) {
+      if (leitura) return membroSala(sid);
+      if (op === 'delete') return autorAtual() || gmSala(sid);
+      if (op === 'create') return membroSala(sid) && autorNovo() && so(novo, ['autor', 'texto', 'ts']) && typeof novo.texto === 'string' && novo.texto.length > 0 && novo.texto.length <= 1000 && typeof novo.ts === 'number';
       return false;
     }
     if (col === 'conversas') {

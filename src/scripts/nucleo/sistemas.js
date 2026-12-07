@@ -22,15 +22,6 @@ const SISTEMAS = {
     // demonstração e a cidade de exemplo (Night City)
     recursos: { ataque: true, demonstracao: true, exemplo: true },
   },
-  livre: {
-    id: 'livre',
-    nome: 'Sistema livre',
-    descricao: 'Pra qualquer RPG: você monta a ficha com as seções e os campos que o seu jogo usa.',
-    itens: ['Ficha que você monta', 'Anotações e história', 'Sessões com o mestre'],
-    paginas: ['Ficha'],
-    livros: {}, // a estante começa vazia: o mestre adiciona os PDFs do jogo
-    recursos: { ataque: false, demonstracao: false, exemplo: false },
-  },
 };
 const SISTEMA = SISTEMAS[document.documentElement.getAttribute('data-sistema')] || SISTEMAS.cpr;
 

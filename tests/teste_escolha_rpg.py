@@ -1,5 +1,5 @@
-"""Tela de escolha de RPG: primeira visita (obrigatória, por cima da entrada da Comunidade), "Trocar de RPG"
-pelo menu ☰, pelo menu da conta e pela entrada, troca de sistema recarregando e o nome do RPG na tela."""
+"""Tela de escolha de RPG. Com um RPG só (o Sistema livre saiu) a primeira visita vai direto; a tela continua pelo
+"Trocar de RPG" (menu ☰, menu da conta e entrada) e o nome do RPG aparece na tela."""
 import asyncio
 import os
 import sys
@@ -32,30 +32,27 @@ async def main():
             await pg.goto(endereco); await pg.wait_for_timeout(1500)
             return pg
 
-        # 1) primeira visita: a escolha cobre tudo e não fecha sem escolher
+        # 1) primeira visita: com um RPG só (o Sistema livre saiu) não pergunta, vai direto pra entrada
         ctx = await b.new_context(primeira_visita=True, viewport={'width': 1280, 'height': 800}); await ctx.route('**/*', handler)
         pg = await abrir(ctx)
-        checar(await pg.evaluate(ABERTA), 'primeira visita abre a escolha de RPG')
+        checar(not await pg.evaluate(ABERTA), 'primeira visita não abre a escolha (só tem um RPG)')
+        checar(await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'o Cyberpunk RED fica anotado')
+        checar(await pg.locator('#comu .sk-escolha.mestre').is_visible(), 'vem direto a entrada (Mestre / Player)')
+        # a tela (pelo "Trocar") continua: um cartão por sistema, Tab não sai dela
+        await pg.evaluate("abrirEscolhaRpg()"); await pg.wait_for_timeout(300)
         checar(await pg.evaluate(NO_TOPO), 'a escolha fica por cima da entrada da Comunidade')
-        checar(await pg.locator('#sk-rpg .sk-rpg-x').count() == 0, 'na primeira visita não tem botão de fechar')
-        checar(await pg.locator('#sk-rpg .sk-rpg-cartao').count() == await pg.evaluate("Object.keys(SK.SISTEMAS).length"), 'um cartão por sistema do registro')
-        checar(await pg.locator('#sk-rpg .sk-rpg-cartao.atual').count() == 0, 'nenhum marcado como atual antes de escolher')
+        checar(await pg.locator('#sk-rpg .sk-rpg-cartao').count() == await pg.evaluate("Object.keys(SK.SISTEMAS).length") == 1, 'um cartão por sistema do registro (só o CPR)')
         await pg.screenshot(path=os.path.join(SAIDA, 'rpg_primeira.png'))
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        checar(await pg.evaluate(ABERTA), 'Esc não fecha a escolha obrigatória')
-        # Tab não sai da tela
         await pg.evaluate("document.querySelector('#sk-rpg .sk-rpg-cartao:last-of-type').focus()")
         await pg.keyboard.press('Tab')
         checar(await pg.evaluate("!!document.activeElement.closest('#sk-rpg')"), 'Tab continua dentro da tela')
-        # escolher o Cyberpunk RED (já carregado por baixo) só fecha, sem recarregar
+        # escolher o RPG aberto só fecha, sem recarregar
         await pg.evaluate("window.__semRecarga = 1")
         await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]'); await pg.wait_for_timeout(300)
-        checar(not await pg.evaluate(ABERTA), 'escolher o RPG carregado fecha a tela')
+        checar(not await pg.evaluate(ABERTA), 'escolher o RPG aberto fecha a tela')
         checar(await pg.evaluate("window.__semRecarga === 1"), 'e não recarrega a página')
-        checar(await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'a escolha fica anotada')
-        checar(await pg.locator('#comu .sk-escolha.mestre').is_visible(), 'depois vem a entrada (Mestre / Player)')
         await pg.reload(); await pg.wait_for_timeout(1500)
-        checar(not await pg.evaluate(ABERTA), 'na volta não pergunta de novo')
+        checar(not await pg.evaluate(ABERTA), 'na volta não pergunta')
 
         # 2) o RPG aberto na tela
         checar(await pg.evaluate("document.title") == 'Sketcher · Cyberpunk RED', 'título da aba com o RPG')
@@ -84,35 +81,22 @@ async def main():
         await pg.click('#sk-rpg .sk-rpg-x'); await pg.wait_for_timeout(200)
         checar(not await pg.evaluate(ABERTA), 'o ✕ fecha')
 
-        # 5) pela entrada da Comunidade, trocando pro Sistema livre (recarrega)
+        # 5) pela entrada da Comunidade
         await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.click('#comu .cm-esc-topo button:has-text("Trocar de RPG")'); await pg.wait_for_timeout(300)
         checar(await pg.evaluate(ABERTA), 'entrada → Trocar de RPG abre a escolha')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         checar(await pg.evaluate("!!document.activeElement.closest('.cm-esc-topo')"), 'Esc fecha e o foco volta pra quem abriu')
-        await pg.click('#comu .cm-esc-topo button:has-text("Trocar de RPG")'); await pg.wait_for_timeout(300)
-        async with pg.expect_navigation():
-            await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="livre"]')
-        await pg.wait_for_timeout(1500)
-        checar(await pg.evaluate("SK.SISTEMA.id") == 'livre', 'escolher outro RPG troca o sistema')
-        checar(await pg.evaluate("location.hash") == '#solo=1', 'o resto do endereço continua')
-        checar(await pg.evaluate("document.title") == 'Sketcher · Sistema livre', 'título da aba com o Sistema livre')
-        checar(await txt(pg, '#marca-rpg') == 'Sistema livre', 'barra com o Sistema livre')
-        checar(await txt(pg, '#comu .sk-esc-logo') == 'SketcherSistema livre', 'entrada com o Sistema livre')
-        await pg.evaluate("abrirEscolhaRpg()"); await pg.wait_for_timeout(300)
-        checar(await pg.locator('#sk-rpg .sk-rpg-cartao.atual[data-rpg="livre"]').count() == 1, 'no Sistema livre o atual é ele')
-        async with pg.expect_navigation():
-            await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]')
-        await pg.wait_for_timeout(1500)
-        checar(await pg.evaluate("SK.SISTEMA.id") == 'cpr', 'e volta pro Cyberpunk RED')
+        checar(await pg.evaluate("location.hash") == '#solo=1', 'o endereço continua o mesmo')
         await ctx.close()
 
         # 6) celular em pé: cartões um embaixo do outro, tudo dentro da largura
         ctx = await b.new_context(primeira_visita=True, viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
         await ctx.route('**/*', handler)
         pg = await abrir(ctx)
+        await pg.evaluate("abrirEscolhaRpg()"); await pg.wait_for_timeout(300)
         caixas = await pg.evaluate("[...document.querySelectorAll('#sk-rpg .sk-rpg-cartao')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right]})")
-        checar(len(caixas) >= 2 and abs(caixas[0][0] - caixas[1][0]) < 1 and caixas[1][1] > caixas[0][1], 'celular: um cartão embaixo do outro')
+        checar(len(caixas) == 1 and caixas[0][0] >= 0, 'celular: o cartão aparece')
         checar(all(c[2] <= 390 for c in caixas), 'celular: nada passa da largura da tela')
         await pg.screenshot(path=os.path.join(SAIDA, 'rpg_celular.png'), full_page=False)
         await ctx.close()

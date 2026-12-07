@@ -12,7 +12,7 @@
     '.hamb', '.m-head button', '.cm-app', '.cm-sino', '.cm-conta', '.cm-tab',
     // Comunidade
     '.cm-btn', '.cm-seg-b', '.cm-ferr-troca', '.cm-qdb', '.cm-qzb', '.cm-qsb', '.cm-fb-x', '.cm-ml-recolher',
-    // páginas (Anotações, História, Livros, ficha livre), leitor de livro, diálogos e zoom
+    // páginas (Anotações, História, Livros), leitor de livro, diálogos e zoom
     '.btool:not(.swatch)', '.lv-tab', '.lvbar button', '.bkbox button', '.cfm button',
     '.zoomfab', '.zoompop button', '.qe-nav', '.qe-ok',
   ].join(',');

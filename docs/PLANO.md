@@ -7,7 +7,8 @@ visual) e publicada separadamente.
 Decisões do Matheus (28/11/2026):
 - O endereço muda pra `/sketcher` no fim (etapa 3).
 - Sistemas agora: **Cyberpunk RED** e **Sistema livre** (ficha genérica). Outros virão depois — sem
-  cartões "em breve" por enquanto, mas a estrutura fica pronta pra eles.
+  cartões "em breve" por enquanto, mas a estrutura fica pronta pra eles. (Dez/2026: o Sistema livre foi
+  apagado; fica só o Cyberpunk RED até o próximo sistema.)
 - Acesso de mestre vai virar um sistema de compra (por conta). A senha atual fica até lá; a arquitetura
   prepara "acesso de mestre" como permissão por conta. (Dez/2026: a senha saiu; a conta é liberada no console.)
 
@@ -120,3 +121,8 @@ Passos:
       mural; o mapa da cidade de exemplo vai direto pro quadro (e "Pôr o mapa antigo no quadro" some depois de
       usado); restos do modo antigo dentro do Claude (Colaborador, "conta do Claude", ramos sem Firebase);
       ícones de reação sem uso; tela sem internet do app do Windows apontando pro endereço velho (1.2.1).
+- [x] Dezembro (fim): o mestre sem ficha própria escolhe na mesma tela a ficha de um jogador ou de um NPC/monstro
+      (`pintarSemFicha` em `marca-canto.js`). **Sistema livre apagado** (código, testes e telas; com um RPG só,
+      quem chega cai direto no Cyberpunk RED). **Pistas viraram o Chat da mesa** (`comunidade/chat.js`,
+      coleção `sessoes/{sid}/chat`); as pistas antigas o mestre baixa num arquivo e apaga do banco. "Excluir
+      minha conta" virou "Excluir conta".

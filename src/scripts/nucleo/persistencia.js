@@ -60,7 +60,7 @@ window.__fichaColetar = () => collect();
 window.__fichaAplicar = (data, chaves) => {
   data = data || {};
   const so = chaves ? new Set(chaves) : null;
-  // fichas montadas a partir dos próprios dados (Sistema livre) refazem os campos antes
+  // ficha de sistema que monta os campos a partir dos próprios dados (FICHA.remontar) refaz os campos antes
   if (FICHA.remontar && (!so || so.has('__layout'))) { FICHA.remontar(data); lerCampos(); }
   if (!so) savedExtra = Object.assign({}, data);
   else for (const k of so) { if (data[k] === undefined) delete savedExtra[k]; else savedExtra[k] = data[k]; }
