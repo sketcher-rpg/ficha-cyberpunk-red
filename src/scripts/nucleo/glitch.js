@@ -1,0 +1,192 @@
+/* ================= glitch ao passar o mouse =================
+   O nome (e o ícone) ficam "fatiados" no meio das maiúsculas, as duas metades deslocadas, com um tremido
+   rápido na entrada; o corte continua como uma linha na cor do site, com dentes e números piscando onde
+   sobra espaço.
+   - itens do menu ☰: a linha entra pela esquerda e sai pela direita do nome até a ponta do item;
+   - botões menores (lista BOTOES): a linha só nas sobras de cada lado do conteúdo.
+   Só com mouse/caneta (no toque não tem "passar por cima"); o texto dos botões não muda (os números vêm
+   do CSS) e o nome volta a ser texto solto quando o mouse sai. */
+(() => {
+  const BOTOES = [
+    // barra de cima, menu e sala
+    '.hamb', '.m-head button', '.cm-app', '.cm-sino', '.cm-conta', '.cm-tab',
+    // Comunidade
+    '.cm-btn', '.cm-seg-b', '.cm-ferr-troca', '.cm-qdb', '.cm-qzb', '.cm-qsb', '.cm-fb-x', '.cm-ml-recolher',
+    // páginas (Anotações, História, Livros, ficha livre), leitor de livro, diálogos e zoom
+    '.btool:not(.swatch)', '.lv-tab', '.lvbar button', '.bkbox button', '.cfm button',
+    '.zoomfab', '.zoompop button', '.qe-nav', '.qe-ok',
+  ].join(',');
+  const ITEM_MENU = '#menu .m-item';
+  const NS = 'http://www.w3.org/2000/svg';
+  let atual = null;
+
+  // ---------- o que é fatiado: o texto (vira <span class="gl-txt">) e os ícones ----------
+  function rotuloDe(el) {
+    const nome = el.querySelector('.cm-conta-nome'); // botão da conta: só o nome
+    if (nome) { nome.classList.add('gl-txt'); return nome; }
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3 && n.textContent.trim()) {
+        const s = document.createElement('span');
+        s.className = 'gl-txt'; s.dataset.glSolto = '1';
+        n.replaceWith(s); s.append(n);
+        return s;
+      }
+      if (n.nodeType === 1 && n.tagName === 'SPAN' && !n.children.length && n.textContent.trim() && !n.classList.contains('cm-av')) {
+        n.classList.add('gl-txt');
+        return n;
+      }
+    }
+    return null;
+  }
+  function soltar(el) {
+    el.querySelectorAll('.gl-txt').forEach((s) => {
+      if (s.dataset.glSolto) s.replaceWith(...s.childNodes);
+      else { s.classList.remove('gl-txt'); s.style.removeProperty('--corte'); delete s.dataset.txt; }
+    });
+  }
+
+  // onde cortar: no meio das maiúsculas (não no meio da linha, que inclui o espaço das letras que descem)
+  const tela = document.createElement('canvas').getContext('2d');
+  function meioDasMaiusculas(el, alturaLinha) {
+    tela.font = getComputedStyle(el).font;
+    const m = tela.measureText('H');
+    if (!m.fontBoundingBoxAscent) return alturaLinha / 2;
+    const meia = (alturaLinha - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2; // meia-entrelinha
+    return meia + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent / 2;
+  }
+
+  const numero = () => {
+    const r = Math.random();
+    return String(Math.floor(r < 0.6 ? Math.random() * 10 : r < 0.85 ? Math.random() * 90 + 10 : Math.random() * 900 + 100));
+  };
+  // cor da linha: a do site; num botão já pintado com ela (principal, ou no hover), a do texto
+  function corDaLinha(el) {
+    const fundo = getComputedStyle(el).backgroundColor;
+    const sonda = document.createElement('i');
+    sonda.style.color = 'var(--red)'; el.append(sonda);
+    const red = getComputedStyle(sonda).color; sonda.remove();
+    return fundo === red ? 'currentColor' : 'var(--red)';
+  }
+
+  // um trecho de linha de x0 a x1 na altura y, com dentes pra baixo e pra cima se couber
+  function trecho(x0, x1, y, alto) {
+    const larg = x1 - x0, pts = [[x0, y]];
+    const dentes = larg > 130 ? 3 : larg > 60 ? 2 : larg > 26 ? 1 : 0;
+    const a0 = Math.min(9, Math.max(3, Math.min(y, alto - y) - 2));
+    for (let i = 0; i < dentes; i++) {
+      const passo = larg / dentes;
+      const x = x0 + passo * i + passo * (0.3 + Math.random() * 0.4);
+      const a = Math.min(a0, 5 + Math.random() * 4);
+      const s = (i % 2 ? -1 : 1) * (Math.random() < 0.3 ? -1 : 1);
+      pts.push([x - a, y], [x, y + s * a], [x + a, y]);
+    }
+    pts.push([x1, y]);
+    return pts;
+  }
+
+  function ligar(el, menu) {
+    const caixa = el.getBoundingClientRect();
+    const W = el.clientWidth, H = el.clientHeight;
+    if (!W || !H || !caixa.width) return;
+    // as páginas da ficha podem estar com zoom (transform): mede tudo na escala do próprio elemento
+    const esc = caixa.width / el.offsetWidth || 1;
+    const lx = (x) => (x - caixa.left) / esc - el.clientLeft, ly = (y) => (y - caixa.top) / esc - el.clientTop;
+    const rot = rotuloDe(el);
+    const icones = [...el.querySelectorAll(':scope > .ic')].filter((i) => i.getClientRects().length);
+    if (!rot && !icones.length) return;
+    let y = H / 2;
+    if (rot) {
+      rot.dataset.txt = rot.textContent;
+      const b = rot.getBoundingClientRect();
+      const corte = meioDasMaiusculas(rot, b.height / esc);
+      rot.style.setProperty('--corte', corte.toFixed(1) + 'px');
+      y = ly(b.top) + corte;
+    } else {
+      const b = icones[0].getBoundingClientRect();
+      y = ly(b.top) + b.height / esc / 2;
+    }
+
+    // onde tem conteúdo: o nome/ícones (o que é fatiado) e o resto (contador, "Trocar", foto…)
+    const fatiados = [rot, ...icones].filter(Boolean).map((e) => e.getBoundingClientRect());
+    const ini = lx(Math.min(...fatiados.map((r) => r.left))), fim = lx(Math.max(...fatiados.map((r) => r.right)));
+    const outros = [...el.children].filter((c) => c !== rot && !icones.includes(c) && !c.contains(rot) && getComputedStyle(c).position !== 'absolute')
+      .map((c) => c.getBoundingClientRect()).filter((r) => r.width && r.height);
+    const antes = Math.min(ini, ...outros.map((r) => lx(r.left))), depois = Math.max(fim, ...outros.map((r) => lx(r.right)));
+    // até onde vão os dentes e números à direita do nome: antes do próximo conteúdo
+    const prox = Math.min(W, ...outros.filter((r) => lx(r.left) >= fim - 1).map((r) => lx(r.left)));
+
+    const fx = document.createElement('span');
+    fx.className = 'gl-fx';
+    fx.setAttribute('aria-hidden', 'true');
+    if (!menu) fx.style.color = corDaLinha(el);
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    const caminho = (ps, cls) => {
+      const c = document.createElementNS(NS, 'path');
+      c.setAttribute('d', 'M' + ps.map(([a, b]) => a.toFixed(1) + ' ' + b.toFixed(1)).join('L'));
+      c.setAttribute('pathLength', '1');
+      if (cls) c.setAttribute('class', cls);
+      svg.append(c);
+    };
+    const faixas = []; // onde vão os números
+    if (menu) {
+      // menu: entra pela esquerda até o nome e sai do outro lado até a ponta do item
+      if (ini > 8) caminho([[0, y], [ini - 5, y]], 'gl-entra');
+      const l0 = Math.min(W - 30, fim + 14), l1 = Math.max(l0 + 16, prox - 12); // dentes e números só no espaço livre
+      caminho([[fim + 5, y], ...trecho(l0, l1, y, H), [W, y]]);
+      faixas.push([l0, l1, Math.max(5, (l1 - l0) / 8)]);
+    } else {
+      // botão: a linha só nas sobras dos dois lados
+      // (em botão só de ícone sobra pouco: vira um risquinho de cada lado, o corte chegando na borda)
+      const e1 = antes - 2, d0 = depois + 2;
+      if (e1 >= 2) { caminho(trecho(0, e1, y, H).reverse(), 'gl-entra'); if (e1 > 40) faixas.push([4, e1 - 4, e1 / 14]); }
+      if (W - d0 >= 2) { caminho(trecho(d0, W, y, H)); if (W - d0 > 40) faixas.push([d0 + 4, W - 4, (W - d0) / 14]); }
+    }
+    fx.append(svg);
+
+    // números em volta da linha, aparecendo conforme a linha passa
+    for (const [a, b, qtd] of faixas) {
+      for (let i = 0; i < Math.round(qtd); i++) {
+        const d = document.createElement('i');
+        d.dataset.n = numero(); // pelo CSS: o texto do elemento (textContent) não muda
+        const x = a - 6 + Math.random() * (b - a + 6);
+        const yy = Math.min(H - 4, Math.max(4, y + (Math.random() * 2 - 1) * 12));
+        d.style.left = x.toFixed(1) + 'px';
+        d.style.top = yy.toFixed(1) + 'px';
+        d.style.opacity = (0.3 + Math.random() * 0.65).toFixed(2);
+        d.style.setProperty('--atraso', Math.round(100 + Math.max(0, (x - a) / Math.max(1, b - a)) * 300 + Math.random() * 100) + 'ms');
+        d.style.setProperty('--dur', Math.round(700 + Math.random() * 900) + 'ms');
+        fx.append(d);
+      }
+    }
+    if (getComputedStyle(el).position === 'static') el.classList.add('gl-pos');
+    el.append(fx);
+    el.classList.add('gl-on');
+    atual = el;
+  }
+
+  function desligar() {
+    if (!atual) return;
+    atual.classList.remove('gl-on', 'gl-pos');
+    atual.querySelectorAll(':scope > .gl-fx').forEach((f) => f.remove());
+    soltar(atual);
+    atual = null;
+  }
+
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    if (!e.target.closest) return;
+    const item = e.target.closest(ITEM_MENU);
+    const el = item || e.target.closest(BOTOES);
+    if (el === atual) return;
+    desligar();
+    if (!el || el.disabled) return;
+    ligar(el, !!item);
+  });
+  document.addEventListener('pointerout', (e) => { if (atual && !atual.contains(e.relatedTarget)) desligar(); });
+  // clicar: no menu (que fecha) tira o efeito; num botão, só se ele sumiu (a tela foi redesenhada)
+  document.addEventListener('click', () => setTimeout(() => {
+    if (atual && (atual.matches(ITEM_MENU) || !atual.isConnected || !atual.getClientRects().length)) desligar();
+  }, 0));
+})();

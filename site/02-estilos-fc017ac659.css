@@ -1135,34 +1135,39 @@ body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}
 
 /* páginas 1–3: o branco da folha acompanha a moldura (degraus e cantos), fora dela aparece o fundo */
 .sheet.pdfpage{clip-path:polygon(1905px 533px,1905px 20px,1895px 10px,960px 10px,953px 15px,20px 15px,10px 25px,10px 540px,15px 547px,15px 1060px,25px 1070px,960px 1070px,967px 1065px,1900px 1065px,1910px 1055px,1910px 540px)}
-/* menu ☰: passar o mouse num item (scripts/nucleo/menu-efeito.js) — o nome "fatiado" por uma linha,
-   e a linha vira um pulso com dentes e números em volta, na cor do site */
+/* glitch ao passar o mouse (scripts/nucleo/glitch.js): o nome e o ícone "fatiados" no meio, as metades
+   deslocadas, e a linha do corte na cor do site com dentes e números onde sobra espaço */
 #menu .m-item{position:relative;overflow:hidden}
-#menu .m-txt{position:relative}
 #menu .m-item .cm-n,#menu .m-rpg small{position:relative;z-index:1}
-/* o nome some e voltam as duas metades, separadas pelo corte e deslocadas uma da outra */
-#menu .m-corte .m-txt{-webkit-text-fill-color:transparent}
-#menu .m-corte .m-txt::before,#menu .m-corte .m-txt::after{content:attr(data-txt);content:attr(data-txt) / "";position:absolute;left:0;top:0;
+.gl-pos{position:relative}
+/* texto: some e voltam as duas metades, separadas pelo corte e deslocadas uma da outra */
+.gl-on .gl-txt{position:relative;-webkit-text-fill-color:transparent}
+.gl-on .gl-txt::before,.gl-on .gl-txt::after{content:attr(data-txt);content:attr(data-txt) / "";position:absolute;left:0;top:0;
   white-space:nowrap;-webkit-text-fill-color:currentColor;pointer-events:none}
-#menu .m-corte .m-txt::before{clip-path:inset(0 0 calc(100% - var(--corte,50%) + 1px) 0);transform:translateX(-2px);animation:mCorteCima .28s steps(1,end)}
-#menu .m-corte .m-txt::after{clip-path:inset(calc(var(--corte,50%) + 1px) 0 0 0);transform:translateX(2px);animation:mCorteBaixo .28s steps(1,end)}
-@keyframes mCorteCima{0%{transform:translateX(-7px)}30%{transform:translateX(4px)}55%{transform:translateX(-4px)}80%{transform:translateX(1px)}100%{transform:translateX(-2px)}}
-@keyframes mCorteBaixo{0%{transform:translateX(6px)}30%{transform:translateX(-4px)}55%{transform:translateX(3px)}80%{transform:translateX(-1px)}100%{transform:translateX(2px)}}
-/* a linha e os números */
-#menu .m-fx{position:absolute;inset:0;pointer-events:none;color:var(--red)}
-#menu .m-item.active .m-fx{color:#fff}
-#menu .m-fx svg{position:absolute;left:0;top:0;overflow:visible}
-#menu .m-fx path{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:miter;stroke-dasharray:1;stroke-dashoffset:1;
-  animation:mLinha .34s cubic-bezier(.2,.7,.2,1) .1s forwards}
-#menu .m-fx path.m-fx-entra{animation-duration:.1s;animation-delay:0s}
-#menu .m-fx i{position:absolute;transform:translate(-50%,-50%);font:700 8px/1 var(--font);font-style:normal;letter-spacing:0;
-  animation:mNum var(--dur,1s) steps(1,end) var(--atraso,0s) infinite backwards}
-#menu .m-fx i::before{content:attr(data-n)}
-@keyframes mLinha{to{stroke-dashoffset:0}}
-@keyframes mNum{0%{visibility:hidden}12%,64%{visibility:visible}78%,100%{visibility:hidden}}
+.gl-on .gl-txt::before{clip-path:inset(0 0 calc(100% - var(--corte,50%) + 1px) 0);transform:translateX(-2px);animation:glCima .28s steps(1,end)}
+.gl-on .gl-txt::after{clip-path:inset(calc(var(--corte,50%) + 1px) 0 0 0);transform:translateX(2px);animation:glBaixo .28s steps(1,end)}
+/* ícone: o desenho sai do próprio ícone e vai pras duas metades */
+.gl-on>.ic{position:relative;background-image:none}
+.gl-on>.ic::before,.gl-on>.ic::after{content:'';position:absolute;inset:0;background:var(--ic) center/contain no-repeat;pointer-events:none}
+.gl-on>.ic::before{clip-path:inset(0 0 calc(50% + 1px) 0);transform:translateX(-1.5px);animation:glCima .28s steps(1,end)}
+.gl-on>.ic::after{clip-path:inset(calc(50% + 1px) 0 0 0);transform:translateX(1.5px);animation:glBaixo .28s steps(1,end)}
+@keyframes glCima{0%{transform:translateX(-7px)}30%{transform:translateX(4px)}55%{transform:translateX(-4px)}80%{transform:translateX(1px)}100%{transform:translateX(-2px)}}
+@keyframes glBaixo{0%{transform:translateX(6px)}30%{transform:translateX(-4px)}55%{transform:translateX(3px)}80%{transform:translateX(-1px)}100%{transform:translateX(2px)}}
+/* a linha e os números (no menu na cor do site; nos botões o JS escolhe: a do site ou, em botão pintado, a do texto) */
+.gl-fx{position:absolute;inset:0;pointer-events:none;color:var(--red);z-index:0}
+#menu .m-item.active .gl-fx{color:#fff}
+.gl-fx svg{position:absolute;left:0;top:0;overflow:visible}
+.gl-fx path{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:miter;stroke-dasharray:1;stroke-dashoffset:1;
+  animation:glLinha .34s cubic-bezier(.2,.7,.2,1) .1s forwards}
+.gl-fx path.gl-entra{animation-duration:.1s;animation-delay:0s}
+.gl-fx i{position:absolute;transform:translate(-50%,-50%);font:700 8px/1 var(--font);font-style:normal;letter-spacing:0;
+  animation:glNum var(--dur,1s) steps(1,end) var(--atraso,0s) infinite backwards}
+.gl-fx i::before{content:attr(data-n)}
+@keyframes glLinha{to{stroke-dashoffset:0}}
+@keyframes glNum{0%{visibility:hidden}12%,64%{visibility:visible}78%,100%{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){
-  #menu .m-corte .m-txt::before,#menu .m-corte .m-txt::after,#menu .m-fx i{animation:none}
-  #menu .m-fx path,#menu .m-fx path.m-fx-entra{animation:none;stroke-dashoffset:0}
+  .gl-on .gl-txt::before,.gl-on .gl-txt::after,.gl-on>.ic::before,.gl-on>.ic::after,.gl-fx i{animation:none}
+  .gl-fx path,.gl-fx path.gl-entra{animation:none;stroke-dashoffset:0}
 }
 /* letras da ficha como texto de verdade (nítidas em qualquer tamanho) */
 .pdfart text{font-family:var(--font);letter-spacing:0;font-kerning:none;-webkit-user-select:none;user-select:none}
