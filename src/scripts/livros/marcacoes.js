@@ -250,7 +250,7 @@ function setupLivros() {
   $('#lvb-menu').addEventListener('click', () => setDrawer(!drawer.classList.contains('aberta')));
   $('#lv-book').addEventListener('change', () => { if (lendo) irPara(1); });
   // tocar na página esconde/mostra a barra (mais espaço pra ler)
-  view.addEventListener('click', () => { if (!lendo || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; $('#lvbar').classList.toggle('oculta'); });
+  view.addEventListener('click', () => { if (!lendo || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
   // a aba Livros agora é sempre o modo leitura (celular e PC); sair da aba sai da leitura
   addEventListener('sk:trocando-pagina', (e) => { if (e.detail.pagina !== 5) sairLeitura(); });
   addEventListener('sk:pagina', (e) => { if (e.detail.pagina === 5) entrarLeitura(); });

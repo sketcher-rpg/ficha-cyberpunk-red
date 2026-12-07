@@ -598,6 +598,11 @@ body.mob .bkbadge{top:-8px!important;right:-8px!important;width:21px;height:21px
 body.mob .bkbadge svg{width:11px;height:11px}
 @media print{.lvbar,.lvdrawer{display:none!important}}
 
+/* barra do leitor sumindo/voltando em cubos (scripts/livros/barra-cubos.js): durante o efeito a barra fica
+   visível e só recortada (clip-path), sem a transição de opacidade; os cubos vão num canvas por cima */
+body.reading .lvbar.lvb-cubos{opacity:1;transition:none}
+.lv-cubos{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:152}
+@media print{.lv-cubos{display:none}}
 /* ---------- livros: adicionar / tirar PDF, enviar pra mesa e o aviso de livro que falta (publico/livros_local.js) ---------- */
 
 .lv-addrow{display:flex;gap:6px;margin-top:6px}
