@@ -15,10 +15,10 @@ def checar(cond, msg):
 
 
 ESTADO = """(s) => { const it = document.querySelector(s); const t = it.querySelector('.gl-txt'), ic = it.querySelector(':scope > .ic');
-  return { on: it.classList.contains('gl-on'), linha: !!it.querySelector('.gl-fx path'), nums: it.querySelectorAll('.gl-fx i').length,
+  return { on: it.classList.contains('gl-on'), linha: !!it.querySelector('.gl-fx path'), nums: it.querySelectorAll('.gl-fx i').length + document.querySelectorAll('.gl-nums i').length,
            txt: t ? t.dataset.txt : null, texto: it.textContent,
            icone: ic ? getComputedStyle(ic, '::before').backgroundImage.startsWith('url') && getComputedStyle(ic).backgroundImage === 'none' : null }; }"""
-LIMPO = "(s) => { const it = document.querySelector(s); return !it.classList.contains('gl-on') && !it.querySelector('.gl-fx, .gl-txt'); }"
+LIMPO = "(s) => { const it = document.querySelector(s); return !it.classList.contains('gl-on') && !it.querySelector('.gl-fx, .gl-txt') && !document.querySelector('.gl-nums'); }"
 
 
 async def main():
@@ -61,7 +61,11 @@ async def main():
             # ----- botão só de ícone: ☰ da barra -----
             await pg.hover('#btn-menu'); await pg.wait_for_timeout(500)
             e = await pg.evaluate(ESTADO, '#btn-menu')
-            checar(e['on'] and e['icone'] and e['linha'], 'botão ☰: ícone fatiado e a linha dos lados')
+            checar(e['on'] and e['icone'] and e['linha'] and e['nums'] > 0, f'botão ☰: ícone fatiado, a linha dos lados e números ({e["nums"]})')
+            capa = await pg.evaluate("""(() => { const b = document.querySelector('#btn-menu .ic').getBoundingClientRect();
+              return [...document.querySelectorAll('.gl-nums i')].every((d) => { const r = d.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+                return !(x > b.left && x < b.right && y > b.top && y < b.bottom); }); })()""")
+            checar(capa, 'botão ☰: os números não cobrem o ícone')
             await pg.screenshot(path=f'tests/saida/glitch_hamb_{escuro}.png', clip={'x': 0, 'y': 0, 'width': 420, 'height': 70})
             await pg.mouse.move(700, 600); await pg.wait_for_timeout(200)
             checar(await pg.evaluate(LIMPO, '#btn-menu'), 'botão ☰: tirar o mouse volta ao normal')
@@ -72,7 +76,7 @@ async def main():
             antes = await pg.evaluate("(s) => document.querySelector(s).textContent", bt)
             await pg.hover(bt); await pg.wait_for_timeout(500)
             e = await pg.evaluate(ESTADO, bt)
-            checar(e['on'] and (e['txt'] or e['icone']), 'barra de Anotações: botão fatiado')
+            checar(e['on'] and (e['txt'] or e['icone']) and e['nums'] > 0, 'barra de Anotações: botão fatiado, com números')
             checar(e['texto'] == antes, 'barra de Anotações: o texto do botão não muda')
             await pg.mouse.move(700, 700); await pg.wait_for_timeout(200)
             checar(await pg.evaluate(LIMPO, bt) and await pg.evaluate("(s) => document.querySelector(s).textContent", bt) == antes, 'barra de Anotações: volta igual')

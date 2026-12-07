@@ -3,7 +3,7 @@
    rápido na entrada; o corte continua como uma linha na cor do site, com dentes e números piscando onde
    sobra espaço.
    - itens do menu ☰: a linha entra pela esquerda e sai pela direita do nome até a ponta do item;
-   - botões menores (lista BOTOES): a linha só nas sobras de cada lado do conteúdo.
+   - botões menores (lista BOTOES): a linha nas sobras de cada lado do conteúdo e os números em volta do botão.
    Só com mouse/caneta (no toque não tem "passar por cima"); o texto dos botões não muda (os números vêm
    do CSS) e o nome volta a ser texto solto quando o mouse sai. */
 (() => {
@@ -140,8 +140,8 @@
       // botão: a linha só nas sobras dos dois lados
       // (em botão só de ícone sobra pouco: vira um risquinho de cada lado, o corte chegando na borda)
       const e1 = antes - 2, d0 = depois + 2;
-      if (e1 >= 2) { caminho(trecho(0, e1, y, H).reverse(), 'gl-entra'); if (e1 > 40) faixas.push([4, e1 - 4, e1 / 14]); }
-      if (W - d0 >= 2) { caminho(trecho(d0, W, y, H)); if (W - d0 > 40) faixas.push([d0 + 4, W - 4, (W - d0) / 14]); }
+      if (e1 >= 2) caminho(trecho(0, e1, y, H).reverse(), 'gl-entra');
+      if (W - d0 >= 2) caminho(trecho(d0, W, y, H));
     }
     fx.append(svg);
 
@@ -160,16 +160,48 @@
         fx.append(d);
       }
     }
+    if (!menu) numerosEmVolta(el, caixa, caixa.top + (el.clientTop + y) * esc, [...fatiados, ...outros],
+      /currentcolor/i.test(fx.style.color) ? getComputedStyle(el).color : null);
     if (getComputedStyle(el).position === 'static') el.classList.add('gl-pos');
     el.append(fx);
     el.classList.add('gl-on');
     atual = el;
   }
 
+  // botão: os números ficam numa camada por cima da página, em volta do botão e da linha (até um pouco pra fora),
+  // sem cobrir o nome; assim não somem em botão pequeno nem são cortados pelos cantos do botão
+  let camada = null;
+  // corDentro: num botão pintado na cor do site, os números de dentro dele vão na cor do texto
+  function numerosEmVolta(el, caixa, yTela, conteudo, corDentro) {
+    const M = 22, ALT = 13;
+    camada = document.createElement('div');
+    camada.className = 'gl-nums';
+    camada.setAttribute('aria-hidden', 'true');
+    const x0 = caixa.left - M, x1 = caixa.right + M;
+    const cobre = (x, y) => conteudo.some((r) => x > r.left - 3 && x < r.right + 3 && y > r.top - 3 && y < r.bottom + 3);
+    const qtd = Math.min(18, Math.max(6, Math.round(6 + caixa.width / 16)));
+    for (let i = 0; i < qtd; i++) {
+      let x, y, n = 0;
+      do { x = x0 + Math.random() * (x1 - x0); y = yTela + (Math.random() * 2 - 1) * ALT; } while (cobre(x, y) && ++n < 15);
+      if (n >= 15) continue;
+      const d = document.createElement('i');
+      d.dataset.n = numero();
+      d.style.left = x.toFixed(1) + 'px';
+      d.style.top = y.toFixed(1) + 'px';
+      d.style.opacity = (0.3 + Math.random() * 0.65).toFixed(2);
+      if (corDentro && x > caixa.left && x < caixa.right && y > caixa.top && y < caixa.bottom) d.style.color = corDentro;
+      d.style.setProperty('--atraso', Math.round(60 + ((x - x0) / (x1 - x0)) * 320 + Math.random() * 100) + 'ms');
+      d.style.setProperty('--dur', Math.round(700 + Math.random() * 900) + 'ms');
+      camada.append(d);
+    }
+    document.body.append(camada);
+  }
+
   function desligar() {
     if (!atual) return;
     atual.classList.remove('gl-on', 'gl-pos');
     atual.querySelectorAll(':scope > .gl-fx').forEach((f) => f.remove());
+    if (camada) { camada.remove(); camada = null; }
     soltar(atual);
     atual = null;
   }
@@ -185,6 +217,7 @@
     ligar(el, !!item);
   });
   document.addEventListener('pointerout', (e) => { if (atual && !atual.contains(e.relatedTarget)) desligar(); });
+  addEventListener('scroll', () => { if (camada) desligar(); }, true); // a camada dos números não acompanha a rolagem
   // clicar: no menu (que fecha) tira o efeito; num botão, só se ele sumiu (a tela foi redesenhada)
   document.addEventListener('click', () => setTimeout(() => {
     if (atual && (atual.matches(ITEM_MENU) || !atual.isConnected || !atual.getClientRects().length)) desligar();

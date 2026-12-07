@@ -1160,13 +1160,14 @@ body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}
 .gl-fx path{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:miter;stroke-dasharray:1;stroke-dashoffset:1;
   animation:glLinha .34s cubic-bezier(.2,.7,.2,1) .1s forwards}
 .gl-fx path.gl-entra{animation-duration:.1s;animation-delay:0s}
-.gl-fx i{position:absolute;transform:translate(-50%,-50%);font:700 8px/1 var(--font);font-style:normal;letter-spacing:0;
+.gl-nums{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:1200;color:var(--red)}
+.gl-fx i,.gl-nums i{position:absolute;transform:translate(-50%,-50%);font:700 8px/1 var(--font);font-style:normal;letter-spacing:0;
   animation:glNum var(--dur,1s) steps(1,end) var(--atraso,0s) infinite backwards}
-.gl-fx i::before{content:attr(data-n)}
+.gl-fx i::before,.gl-nums i::before{content:attr(data-n)}
 @keyframes glLinha{to{stroke-dashoffset:0}}
 @keyframes glNum{0%{visibility:hidden}12%,64%{visibility:visible}78%,100%{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){
-  .gl-on .gl-txt::before,.gl-on .gl-txt::after,.gl-on>.ic::before,.gl-on>.ic::after,.gl-fx i{animation:none}
+  .gl-on .gl-txt::before,.gl-on .gl-txt::after,.gl-on>.ic::before,.gl-on>.ic::after,.gl-fx i,.gl-nums i{animation:none}
   .gl-fx path,.gl-fx path.gl-entra{animation:none;stroke-dashoffset:0}
 }
 /* letras da ficha como texto de verdade (nítidas em qualquer tamanho) */
