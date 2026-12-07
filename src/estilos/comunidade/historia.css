@@ -82,6 +82,5 @@
 .cm-qlug{margin-top:18px;align-items:center}
 @media (max-width:640px){.cm-qcena{aspect-ratio:auto;height:68vh}.cm-qdoca{left:6px}.cm-qdb{width:40px;height:40px}.cm-qopc{left:60px}.cm-qdl{display:none}}
 
-/* a História usa a tela inteira: sem a margem dos lados e com o quadro mais alto */
-.cm-folha:has(.cm-qcena){max-width:none}
+/* a História usa a tela inteira (a largura vem da sala, em sala.css) e o quadro vai até o fim da janela */
 @media (min-width:900px){.cm-qcena{aspect-ratio:auto;height:calc(100vh - 190px);max-height:none;min-height:420px}}

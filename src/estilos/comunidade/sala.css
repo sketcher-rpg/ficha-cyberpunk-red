@@ -19,4 +19,8 @@
 .cm-mini-npc span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-mini-npc .cm-av{width:46px;height:46px;flex-basis:46px}
 @media (max-width:1000px){.cm-wrap.cm-com-lado{grid-template-columns:minmax(0,1fr)}.cm-lado{display:none}}
-
+/* a sala (todas as seções) usa a tela inteira: sem o limite dos lados e a folha vai até o fim da janela,
+   com o rodapé (número e nome da sessão) lá embaixo */
+.cm-body:has(>.cm-folha>.cm-com-lado){display:flex;flex-direction:column}
+.cm-folha:has(>.cm-com-lado){max-width:none;margin:0;width:100%;flex:1 0 auto;display:flex;flex-direction:column}
+.cm-wrap.cm-com-lado{flex:1 0 auto;grid-template-rows:1fr auto}

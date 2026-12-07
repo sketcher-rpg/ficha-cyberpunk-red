@@ -383,7 +383,11 @@ html.cm-gate .cm-tabs{display:none}
 .cm-mini-npc span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-mini-npc .cm-av{width:46px;height:46px;flex-basis:46px}
 @media (max-width:1000px){.cm-wrap.cm-com-lado{grid-template-columns:minmax(0,1fr)}.cm-lado{display:none}}
-
+/* a sala (todas as seções) usa a tela inteira: sem o limite dos lados e a folha vai até o fim da janela,
+   com o rodapé (número e nome da sessão) lá embaixo */
+.cm-body:has(>.cm-folha>.cm-com-lado){display:flex;flex-direction:column}
+.cm-folha:has(>.cm-com-lado){max-width:none;margin:0;width:100%;flex:1 0 auto;display:flex;flex-direction:column}
+.cm-wrap.cm-com-lado{flex:1 0 auto;grid-template-rows:1fr auto}
 /* ---------- sino de novidades ---------- */
 .cm-sino{position:relative;width:40px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:var(--ln) solid var(--red);color:#fff;flex:0 0 auto}
 .cm-sino .ic{width:26px;height:26px}
@@ -977,8 +981,7 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qlug{margin-top:18px;align-items:center}
 @media (max-width:640px){.cm-qcena{aspect-ratio:auto;height:68vh}.cm-qdoca{left:6px}.cm-qdb{width:40px;height:40px}.cm-qopc{left:60px}.cm-qdl{display:none}}
 
-/* a História usa a tela inteira: sem a margem dos lados e com o quadro mais alto */
-.cm-folha:has(.cm-qcena){max-width:none}
+/* a História usa a tela inteira (a largura vem da sala, em sala.css) e o quadro vai até o fim da janela */
 @media (min-width:900px){.cm-qcena{aspect-ratio:auto;height:calc(100vh - 190px);max-height:none;min-height:420px}}
 /* =================================================================
    MODO AJUDA: a ficha escurece e só o campo aberto fica aceso
