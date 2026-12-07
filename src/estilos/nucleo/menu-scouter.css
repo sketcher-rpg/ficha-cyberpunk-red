@@ -42,23 +42,35 @@ html.cpr-escuro #menu{box-shadow:inset -16px 0 26px -20px var(--red)}
 body.land #menu .m-sec.fold::before{display:none}
 body.land #menu .m-head>span::after{width:10px;height:10px;margin-left:8px}
 
-/* ----- vidro do visor: o painel fica meio transparente, tingido com a cor que a pessoa escolheu ----- */
-/* (#menu#menu: passa por cima das cópias do modo escuro geradas das regras antigas do menu; as cores ficam
-   em variáveis, uma conta pra cada modo, e o fundo atrás aparece borrado pra não atrapalhar a leitura) */
-#menu{--vd-fundo:rgba(246,247,249,.72);--vd-cab:rgba(10,10,12,.82);--vd-faixa:rgba(8,8,10,.74);--vd-corpo:rgba(255,255,255,.4)}
-html.cpr-escuro #menu{--vd-fundo:rgba(12,14,18,.66);--vd-cab:rgba(6,7,9,.8);--vd-faixa:rgba(4,5,7,.7);--vd-corpo:rgba(20,22,27,.36)}
-#menu#menu{
+/* ----- vidro transparente do visor, tingido com a cor que a pessoa escolheu -----
+   Dá pra ver a página atrás (só um borrão bem leve); o que faz parecer vidro são os reflexos na diagonal, as
+   bordas acesas e o tom mais forte nas pontas, como uma lente. Como atrás fica a página escurecida, o texto é
+   claro nos dois modos, com sombra e um brilho na cor do site pra continuar fácil de ler.
+   (#menu#menu passa por cima das cópias do modo escuro geradas das regras antigas; as cores neutras ficam em
+   variáveis pro gerador do modo escuro não inverter os reflexos) */
+#menu{--vd-luz:rgba(255,255,255,.2);--vd-luz2:rgba(255,255,255,.07);--vd-borda:rgba(255,255,255,.32);--vd-fio:rgba(255,255,255,.16);
+  --vd-escuro:rgba(0,0,0,.34);--vd-faixa:rgba(0,0,0,.42);--vd-cab:rgba(0,0,0,.5);--vd-sombra:rgba(0,0,0,.9);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78)}
+#menu#menu{color:var(--vd-texto);
   background:
-    repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 7%,transparent) 3px 4px),
-    linear-gradient(100deg,color-mix(in srgb,var(--red) 24%,transparent),transparent 55%,color-mix(in srgb,var(--red) 16%,transparent)),
-    color-mix(in srgb,var(--red) 14%,var(--vd-fundo));
-  -webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
-#menu#menu .m-head{background:color-mix(in srgb,var(--red) 20%,var(--vd-cab))}
+    linear-gradient(118deg,transparent 14%,var(--vd-luz) 19%,var(--vd-luz2) 27%,transparent 31%,transparent 62%,var(--vd-luz2) 65%,transparent 70%),
+    linear-gradient(100deg,color-mix(in srgb,var(--red) 30%,transparent),color-mix(in srgb,var(--red) 6%,transparent) 45%,color-mix(in srgb,var(--red) 8%,transparent) 70%,color-mix(in srgb,var(--red) 26%,transparent)),
+    repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 6%,transparent) 3px 4px);
+  box-shadow:inset 1px 0 0 var(--vd-fio),inset -1px 0 0 var(--vd-borda),inset -18px 0 34px -22px var(--red);
+  -webkit-backdrop-filter:blur(2px) saturate(1.5);backdrop-filter:blur(2px) saturate(1.5)}
+#menu#menu .m-head{background:linear-gradient(180deg,var(--vd-fio),transparent 45%),color-mix(in srgb,var(--red) 24%,var(--vd-cab))}
 #menu#menu .m-body,#menu#menu .m-status{background:transparent}
-#menu#menu .m-sec.fold{background:color-mix(in srgb,var(--red) 32%,var(--vd-faixa));color:#fff}
-#menu#menu .m-sec.fold:hover{background:color-mix(in srgb,var(--red) 48%,var(--vd-faixa))}
-#menu#menu .fold-body{background:color-mix(in srgb,var(--red) 9%,var(--vd-corpo));
-  box-shadow:inset 0 0 22px color-mix(in srgb,var(--red) 24%,transparent)}
-#menu#menu .m-item{background:transparent}
-#menu#menu .m-item:hover{background:color-mix(in srgb,var(--red) 20%,transparent)}
-#menu#menu .m-item.active{background:color-mix(in srgb,var(--red) 84%,transparent);color:#fff}
+#menu#menu .m-status,#menu#menu .m-status a{color:var(--vd-texto2);text-shadow:0 1px 2px var(--vd-sombra)}
+/* faixas: vidro mais tingido, com a beirada de cima acesa */
+#menu#menu .m-sec.fold{color:var(--vd-texto);text-shadow:0 1px 2px var(--vd-sombra);
+  background:linear-gradient(180deg,var(--vd-borda),transparent 30%),color-mix(in srgb,var(--red) 42%,var(--vd-faixa))}
+#menu#menu .m-sec.fold:hover{background:linear-gradient(180deg,var(--vd-borda),transparent 30%),color-mix(in srgb,var(--red) 58%,var(--vd-faixa))}
+/* corpos: vidro com um reflexo no canto e as bordas brilhando por dentro */
+#menu#menu .fold-body{
+  background:linear-gradient(155deg,var(--vd-luz2),transparent 35%),color-mix(in srgb,var(--red) 12%,var(--vd-escuro));
+  box-shadow:inset 0 0 20px color-mix(in srgb,var(--red) 32%,transparent),inset 1px 0 0 var(--vd-fio)}
+#menu#menu .m-item{background:transparent;color:var(--vd-texto);
+  text-shadow:0 1px 2px var(--vd-sombra),0 0 10px color-mix(in srgb,var(--red) 50%,transparent)}
+#menu#menu .m-item:hover{background:color-mix(in srgb,var(--red) 26%,transparent)}
+#menu#menu .m-item.active{background:color-mix(in srgb,var(--red) 72%,transparent)}
+#menu#menu .m-item.danger{color:color-mix(in srgb,var(--red) 45%,#fff)}
+#menu#menu .m-rpg small{color:var(--acc2)}
