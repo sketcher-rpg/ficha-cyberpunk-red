@@ -72,12 +72,13 @@
     out.push(sec('RPG', h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini cm-largo')));
     out.push(sec('Aparência', chaveEscuro(), coresConta(), destaqueConta()));
-    if (S.me && window.__cmLogout) out.push(sec(null, h('div', { class: 'cm-row' },
+    // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
+    if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },
       // "Trocar" com emoji até o artista mandar o ícone; "Sair" com o X na porta que ele fez pra isso
       dica(com(btn('Trocar', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'),
         h('span', { class: 'cm-emoji', 'aria-hidden': 'true', text: '🔄' })), 'Trocar de conta'),
-      dica(com(btn('Sair', () => window.__cmLogout(), 'cm-mini cm-perigo'), icone('sair')), 'Sair da conta'))));
-    if (S.me && window.__cmExcluirConta) out.push(sec(null, btn('Excluir minha conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo')));
+      dica(com(btn('Sair', () => window.__cmLogout(), 'cm-mini cm-perigo'), icone('sair')), 'Sair da conta')),
+      window.__cmExcluirConta ? btn('Excluir minha conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo') : null));
     out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),
       h('a', { href: 'privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' })));
     rc(contaPainel, out);
