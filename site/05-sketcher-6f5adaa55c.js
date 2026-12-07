@@ -89,7 +89,7 @@
         n.replaceWith(s); s.append(n);
         return s;
       }
-      if (n.nodeType === 1 && n.tagName === 'SPAN' && !n.children.length && n.textContent.trim() && !n.classList.contains('cm-av')) {
+      if (n.nodeType === 1 && n.tagName === 'SPAN' && !n.children.length && n.textContent.trim() && !n.classList.contains('cm-av') && !n.hasAttribute('aria-hidden')) {
         n.classList.add('gl-txt');
         return n;
       }

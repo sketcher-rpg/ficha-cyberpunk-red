@@ -1,5 +1,5 @@
 /* ===== ícones do artista (src/icones/*.svg, embutidos pelo build) =====
-   Uso: <i class="ic ic-fechar" aria-hidden="true"></i> — no JS, icone('fechar').
+   Uso: <i class="ic ic-fechar" aria-hidden="true"></i> — no JS, icone('fechar'). (fechar = o X limpo; sair = o X na porta)
    O desenho tem corpo preto e contorno branco: aparece no papel, no vermelho e no modo escuro sem recolorir. */
 :root{
   --ic-alfinete:url("{{svg icones/alfinete.svg}}");
@@ -10,7 +10,6 @@
   --ic-concluido:url("{{svg icones/concluido.svg}}");
   --ic-desfazer:url("{{svg icones/desfazer.svg}}");
   --ic-estrela:url("{{svg icones/estrela.svg}}");
-  --ic-fechar:url("{{svg icones/fechar.svg}}");
   --ic-imagem:url("{{svg icones/imagem.svg}}");
   --ic-limpar-formato:url("{{svg icones/limpar-formato.svg}}");
   --ic-lista:url("{{svg icones/lista.svg}}");
@@ -21,6 +20,7 @@
   --ic-menu:url("{{svg icones/menu.svg}}");
   --ic-proximo:url("{{svg icones/proximo.svg}}");
   --ic-remover:url("{{svg icones/remover.svg}}");
+  --ic-sair:url("{{svg icones/sair.svg}}");
   --ic-seta-baixo:url("{{svg icones/seta-baixo.svg}}");
   --ic-sino:url("{{svg icones/sino.svg}}");
   --ic-tela-cheia:url("{{svg icones/tela-cheia.svg}}");
@@ -30,7 +30,7 @@
 .ic{display:inline-block;width:1.25em;height:1.25em;flex:0 0 auto;vertical-align:-.28em;background:var(--ic) center/contain no-repeat;pointer-events:none}
 .ic+.lg,.ic+span:not(:empty){margin-left:.3em}
 .ic.so{width:1.45em;height:1.45em}
-.ic-alfinete{--ic:var(--ic-alfinete)} .ic-anterior{--ic:var(--ic-anterior)} .ic-arrastar{--ic:var(--ic-arrastar)} .ic-busca{--ic:var(--ic-busca)} .ic-calendario{--ic:var(--ic-calendario)} .ic-concluido{--ic:var(--ic-concluido)} .ic-desfazer{--ic:var(--ic-desfazer)} .ic-estrela{--ic:var(--ic-estrela)} .ic-fechar{--ic:var(--ic-fechar)} .ic-imagem{--ic:var(--ic-imagem)} .ic-limpar-formato{--ic:var(--ic-limpar-formato)} .ic-lista{--ic:var(--ic-lista)} .ic-livro{--ic:var(--ic-livro)} .ic-lixeira{--ic:var(--ic-lixeira)} .ic-mais{--ic:var(--ic-mais)} .ic-menos{--ic:var(--ic-menos)} .ic-menu{--ic:var(--ic-menu)} .ic-proximo{--ic:var(--ic-proximo)} .ic-remover{--ic:var(--ic-remover)} .ic-seta-baixo{--ic:var(--ic-seta-baixo)} .ic-sino{--ic:var(--ic-sino)} .ic-tela-cheia{--ic:var(--ic-tela-cheia)} .ic-voltar{--ic:var(--ic-voltar)} .ic-zoom{--ic:var(--ic-zoom)}
+.ic-alfinete{--ic:var(--ic-alfinete)} .ic-anterior{--ic:var(--ic-anterior)} .ic-arrastar{--ic:var(--ic-arrastar)} .ic-busca{--ic:var(--ic-busca)} .ic-calendario{--ic:var(--ic-calendario)} .ic-concluido{--ic:var(--ic-concluido)} .ic-desfazer{--ic:var(--ic-desfazer)} .ic-estrela{--ic:var(--ic-estrela)} .ic-fechar{--ic:var(--ic-remover)} .ic-sair{--ic:var(--ic-sair)} .ic-imagem{--ic:var(--ic-imagem)} .ic-limpar-formato{--ic:var(--ic-limpar-formato)} .ic-lista{--ic:var(--ic-lista)} .ic-livro{--ic:var(--ic-livro)} .ic-lixeira{--ic:var(--ic-lixeira)} .ic-mais{--ic:var(--ic-mais)} .ic-menos{--ic:var(--ic-menos)} .ic-menu{--ic:var(--ic-menu)} .ic-proximo{--ic:var(--ic-proximo)} .ic-remover{--ic:var(--ic-remover)} .ic-seta-baixo{--ic:var(--ic-seta-baixo)} .ic-sino{--ic:var(--ic-sino)} .ic-tela-cheia{--ic:var(--ic-tela-cheia)} .ic-voltar{--ic:var(--ic-voltar)} .ic-zoom{--ic:var(--ic-zoom)}
 .btool .ic{width:18px;height:18px;vertical-align:-4px}
 .btool .ic-lista{width:22px;height:22px;margin:-2px -2px}
 .hamb .ic,#lvb-app .ic,#lvb-menu .ic,.cm-app .ic{width:30px;height:30px;vertical-align:middle}
@@ -38,3 +38,4 @@ body.land .hamb .ic,body.land #lvb-app .ic{width:24px;height:24px}
 /* em fundo escuro o corpo preto do desenho some: inverte (corpo branco, contorno preto) */
 .toolbar .ic,.m-head .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.sl-sec-ed .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,.jn-hd .ic,html.cpr-escuro .ic{filter:invert(1)}
 .cm-fb-x .ic{width:18px;height:18px}.cm-ml-recolher .ic{width:22px;height:22px}#cm-aba-lado .ic{width:20px;height:20px}
+/* "fechar" usa o X limpo (remover); o X na porta (sair.svg) o artista fez pra "Sair" da conta */

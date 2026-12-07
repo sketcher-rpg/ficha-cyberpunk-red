@@ -101,3 +101,7 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 .cm-perfil-foto{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .cm-perfil-foto .cm-npc-big{width:96px;height:96px;flex:0 0 96px;font-size:34px}
 .cm-perfil-foto-bts{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+/* Trocar (emoji até o artista mandar o ícone) e Sair (X na porta) no menu da conta */
+.cm-conta-painel .cm-btn .ic{width:18px;height:18px}
+.cm-emoji{font-size:15px;line-height:1;margin-right:.35em}
+html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}
