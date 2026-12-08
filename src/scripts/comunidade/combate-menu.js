@@ -45,7 +45,7 @@
     const f = registroDe(tipo, id), d = (f && f.dados) || {};
     const tit = d.NOME || (tipo === 'player' ? nome(id) : `${TIPOS_FICHA[tipo]} sem nome`);
     const linhas = [tipo === 'player' && d.NOME ? nome(id) : null, d.PAPEL || null].filter(Boolean);
-    const stats = [['REF', d.REF], ['DES', d.DES], ['TCO', d.TCO], ['PB', d['PB 1']]].filter(([, v]) => v !== undefined && v !== '');
+    const stats = [['REF', d.REF], ['DES', d.DES], ['BODY', d.TCO], ['PB', d['PB 1']]].filter(([, v]) => v !== undefined && v !== '');
     const pv = d['PONTOS DE VIDA'];
     const abrirEste = () => { if (f) abrirFicha(tipo, id); };
     const morreu = morta(tipo, id);
