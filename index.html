@@ -18,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="4ab90f54893c">
+<meta name="cpr-build" content="8b02accc326d">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = '4ab90f54893c', avisou = false;
+  var atual = '8b02accc326d', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -47,7 +47,7 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
 <link rel="stylesheet" href="site/01-estilos-90b5a00424.css">
-<link rel="stylesheet" href="site/02-estilos-b7efab8eb1.css">
+<link rel="stylesheet" href="site/02-estilos-539851c698.css">
 <script>// confirmar(mensagem, sim, não): janela de confirmação no visual do site, no lugar do confirm() do navegador.
 // Devolve uma Promise<boolean>; Esc ou clicar fora = não.
 
@@ -278,7 +278,7 @@ window.confirmar = function (msg, sim = 'Sim', nao = 'Cancelar') {
   <button type="button" id="lvb-next" aria-label="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
   <button type="button" id="lvb-menos" aria-label="Diminuir letra">A−</button>
   <button type="button" id="lvb-mais" aria-label="Aumentar letra">A+</button>
-  <button type="button" id="lvb-add" aria-label="Adicionar PDF" title="Adicionar PDF" hidden><i class="ic ic-mais so" aria-hidden="true"></i><span class="lvb-rot">PDF</span></button>
+  <button type="button" id="lvb-add" aria-label="Adicionar PDF" title="Adicionar PDF"><i class="ic ic-mais so" aria-hidden="true"></i><span class="lvb-rot">PDF</span></button>
   <button type="button" id="lvb-menu" aria-label="Livros, páginas salvas e busca" title="Livros, páginas salvas e busca"><i class="ic ic-livro so" aria-hidden="true"></i></button>
   <button type="button" class="lvb-x" id="lvb-sair" aria-label="Sair da leitura"><i class="ic ic-fechar" aria-hidden="true"></i></button>
 </div>
@@ -338,8 +338,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/05-sketcher-64640687b0.js"></script>
+<script src="site/05-sketcher-d176b4b11f.js"></script>
 <script src="site/06-sketcher-a5a4ed7d2b.js"></script>
-<script src="site/07-comunidade-de3fd7ee6d.js"></script>
+<script src="site/07-comunidade-6f4c18e7bc.js"></script>
 </body>
 </html>

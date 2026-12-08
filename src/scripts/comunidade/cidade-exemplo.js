@@ -21,6 +21,7 @@
   async function iniciar() {
     document.body.append(painel, toasts, barraR, abaLado, sinoPainel, contaPainel, marca, legenda);
     { const tb = document.querySelector('.toolbar'); if (tb) { tb.append(barraT); const br = tb.querySelector('.brand'); if (br) br.after(tituloT); } }
+    { const lvb = document.getElementById('lvbar'); if (lvb) lvb.insertBefore(contaBtnL, document.getElementById('lvb-sair')); }
     addEventListener('cpr-escuro', () => pintarConta()); // o modo escuro também muda por fora do menu da conta
     caixasSemFicha();
     pintarConta();

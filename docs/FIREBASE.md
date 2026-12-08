@@ -99,13 +99,14 @@ Cada pessoa usa a própria conta Google, de qualquer computador ou celular.
 ## Livros
 
 Os PDFs dos livros **não vão pro GitHub**: o repositório é público e os livros têm direitos autorais.
-Só o **mestre** carrega livros. Os players veem os que o mestre compartilhou com a sessão.
+Cada pessoa pode adicionar os próprios PDFs (ficam só no aparelho dela). Só o **mestre** manda livro pra
+sessão; os players veem e baixam os que o mestre compartilhou.
 
 **Mestre:** Livros → 📖 (menu do leitor) → **＋ Adicionar PDF**, depois **Enviar pra mesa** (precisa estar dentro da sala da sessão).
 **Player:** entra na sessão e abre Livros. O livro da mesa baixa sozinho na primeira vez e fica guardado no aparelho.
 
 - O *Livro de Regras* e o *The Jacket* (CEMK) e o *Livro Básico* do Cyberpunk RED são reconhecidos sozinhos, e as páginas marcadas na ficha continuam funcionando.
-- Qualquer outro PDF também pode ser adicionado pelo mestre.
+- Qualquer outro PDF também pode ser adicionado (pelo mestre ou pelo player, só no próprio aparelho).
 - Só quem está na sessão consegue baixar (as regras do banco bloqueiam o resto).
 - **Tirar da mesa** para de compartilhar. **Tirar** / **Apagar cópia** remove o livro do aparelho (as marcações continuam).
 

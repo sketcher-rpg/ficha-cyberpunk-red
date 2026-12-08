@@ -1513,3 +1513,8 @@ button:not(.sk-escolha){zoom:var(--zb)}
 .lvdrawer{top:calc(22px + 40px * var(--zb))!important}
 .lv-view.reading .lv-stack{padding-top:calc(22px + 40px * var(--zb))}
 body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:calc(38px * var(--zb))}
+/* conta (perfil) na barra da leitura (comunidade/painel.js): só a foto, do tamanho dos outros botões da barra */
+.lvbar .cm-conta{zoom:1;height:calc(40px * var(--zb));padding:0 calc(4px * var(--zb));gap:0;justify-content:center;max-width:none}
+.lvbar .cm-conta .cm-conta-txt,.lvbar .cm-conta .cm-conta-seta{display:none}
+.lvbar .cm-conta .cm-av{width:calc(30px * var(--zb));height:calc(30px * var(--zb));font-size:calc(13px * var(--zb))}
+@media (min-width:700px){.lvbar .cm-conta{min-width:calc(44px * var(--zb))}}

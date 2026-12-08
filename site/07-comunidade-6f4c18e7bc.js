@@ -177,6 +177,8 @@
   }
   const sinoBtn = novoSino(), contaBtn = novaConta();
   const sinoBtnT = novoSino(), contaBtnT = novaConta();
+  // na barra da leitura de livros (que cobre a barra da ficha) a conta também aparece, só com a foto
+  const contaBtnL = novaConta(); contaBtnL.classList.add('cm-conta-leitura');
   // na barra da ficha a conta aparece sempre (antes só depois de escolher Mestre/Player ou entrar numa sessão)
   sinoBtnT.hidden = true;
   const barraT = h('span', { class: 'cm-tb' }, sinoBtnT, contaBtnT);
@@ -2065,6 +2067,7 @@
   async function iniciar() {
     document.body.append(painel, toasts, barraR, abaLado, sinoPainel, contaPainel, marca, legenda);
     { const tb = document.querySelector('.toolbar'); if (tb) { tb.append(barraT); const br = tb.querySelector('.brand'); if (br) br.after(tituloT); } }
+    { const lvb = document.getElementById('lvbar'); if (lvb) lvb.insertBefore(contaBtnL, document.getElementById('lvb-sair')); }
     addEventListener('cpr-escuro', () => pintarConta()); // o modo escuro também muda por fora do menu da conta
     caixasSemFicha();
     pintarConta();

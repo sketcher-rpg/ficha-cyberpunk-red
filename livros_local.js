@@ -1,4 +1,5 @@
-// livros: o mestre adiciona os PDFs e compartilha com a mesa; o player vê os da mesa. Ficam guardados só no aparelho (IndexedDB).
+// livros: cada um adiciona os próprios PDFs (ficam só no aparelho, IndexedDB); o mestre também manda pra mesa e o
+// player vê e baixa os da mesa.
 // As páginas são desenhadas na hora (letra nítida em qualquer zoom), com texto selecionável e busca.
 try {
   const pdfjsLib = await import('./lib/pdf.js');
@@ -147,7 +148,6 @@ try {
     return meta;
   }
   async function adicionar(files) {
-    if (!ehMestre()) { aviso('Só o mestre carrega livros. Os que ele compartilhar com a mesa aparecem aqui.'); return; }
     const feitos = [];
     for (const f of files) {
       if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { aviso(`“${f.name}” não é PDF.`); continue; }
@@ -183,8 +183,9 @@ try {
   if (bAdd) bAdd.addEventListener('click', () => window.__livroEscolher());
   function botoesPapel() {
     const m = ehMestre();
-    if (bAdd) bAdd.hidden = !m;
-    const bAddLeitura = document.getElementById('lvb-add'); if (bAddLeitura) bAddLeitura.hidden = !m;
+    // Adicionar PDF vale pra todo mundo (o PDF fica só neste aparelho); mandar pra mesa é só do mestre
+    if (bAdd) bAdd.hidden = false;
+    const bAddLeitura = document.getElementById('lvb-add'); if (bAddLeitura) bAddLeitura.hidden = false;
     if (bRem) bRem.textContent = m ? 'Tirar' : 'Apagar cópia';
   }
   if (bRem) bRem.addEventListener('click', async () => {
@@ -221,15 +222,15 @@ try {
     const sala = window.__cmLivros && window.__cmLivros.sala();
     const nenhum = !mestre && !Object.keys(LIVROS).some(visivel);
     c.dataset.livro = b || '';
-    c.querySelector('b').textContent = nenhum ? 'Livros da mesa' : l ? l.nome : 'Livros';
+    c.querySelector('b').textContent = nenhum ? 'Livros' : l ? l.nome : 'Livros';
     c.querySelector('p').textContent = !l && mestre ? 'Nenhum livro ainda. Adicione o PDF de um livro do jogo pra ler aqui e, se quiser, mandar pra mesa.'
       : mesa
       ? `O mestre compartilhou este livro com a mesa (${mb(mesa.tamanho)}). Depois de baixar, ele fica guardado neste aparelho.`
       : mestre ? 'Este livro não está neste aparelho. Adicione o PDF e use “Enviar pra mesa” pros jogadores verem.'
-        : sala ? (nenhum ? 'O mestre ainda não compartilhou nenhum livro com a mesa.' : 'O mestre ainda não compartilhou este livro com a mesa.')
-          : 'Os livros são carregados pelo mestre. Entre na sessão dele pela Comunidade pra ver.';
+        : sala ? (nenhum ? 'O mestre ainda não compartilhou nenhum livro com a mesa. Você também pode adicionar um PDF seu (fica só neste aparelho).' : 'O mestre ainda não compartilhou este livro com a mesa.')
+          : 'Adicione um PDF seu (fica só neste aparelho) ou entre na sessão do mestre pela Comunidade pra ver os livros da mesa.';
     c.querySelector('.lv-baixar').hidden = !mesa;
-    c.querySelector('.lv-addpdf').hidden = !mestre;
+    c.querySelector('.lv-addpdf').hidden = false;
     c.hidden = !falta;
     // o player não precisa clicar: o livro da mesa baixa sozinho na primeira vez que ele abre
     if (falta && mesa && !mestre && !tentados.has(b)) { tentados.add(b); baixarDaMesa(b); }

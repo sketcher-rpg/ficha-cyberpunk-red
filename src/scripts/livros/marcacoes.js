@@ -251,7 +251,7 @@ function setupLivros() {
   $('#lvb-pg').addEventListener('change', () => { const v = parseInt($('#lvb-pg').value, 10); if (v) { $('#lvb-pg').blur(); passo(v - curPage); } });
   $('#lvb-pg').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lvb-pg').blur(); });
   $('#lvb-menu').addEventListener('click', () => setDrawer(!drawer.classList.contains('aberta')));
-  // Adicionar PDF fica na barra de cima da leitura (só o mestre vê: publico/livros_local.js, botoesPapel)
+  // Adicionar PDF fica na barra de cima da leitura, pra todo mundo (o PDF fica só no aparelho)
   $('#lvb-add').addEventListener('click', () => { if (window.__livroEscolher) window.__livroEscolher(); });
   $('#lv-book').addEventListener('change', () => { if (lendo) irPara(1); });
   // tocar na página esconde/mostra a barra (mais espaço pra ler)
