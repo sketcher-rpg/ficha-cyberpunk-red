@@ -169,8 +169,9 @@ do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde sa
 - `assets` — imagens enviadas; `data/users/{uid}` — marcações pequenas de cada pessoa.
 
 **No servidor da sala** (`servidor/`, Cloudflare, uma sala por sessão com SQLite): o chat da mesa (últimas 2000
-mensagens). O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
-confere no Firestore se a pessoa está na mesa. `salaUrl` vazio no `firebase-config.js` = chat no Firestore.
+mensagens) e o quadro da História (até 1000 coisas e o fundo). O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
+confere no Firestore se a pessoa está na mesa. `salaUrl` vazio no `firebase-config.js` = chat e quadro no Firestore
+(`sessoes/{sid}/quadro` e `conteudo/quadro`, que com o servidor ligado só são lidos uma vez, pra levar pra lá).
 
 ## Testes
 

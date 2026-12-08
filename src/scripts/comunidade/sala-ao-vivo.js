@@ -1,18 +1,19 @@
   // ---------- SALA AO VIVO (servidor da sala, na Cloudflare: pasta servidor/) ----------
-  // Com FIREBASE_CONFIG.salaUrl preenchido, o chat da mesa passa por uma conexão só com o servidor da sala, em vez de
-  // ler e gravar no Firestore: chega na hora pra todo mundo e não gasta leitura do banco. Vazio = tudo no Firestore.
+  // Com FIREBASE_CONFIG.salaUrl preenchido, o chat da mesa e o quadro da História passam por uma conexão só com o
+  // servidor da sala, em vez de ler e gravar no Firestore: chega na hora pra todo mundo e não gasta leitura do banco.
+  // Vazio = tudo no Firestore.
   // O servidor confere o login (token do Firebase) e se a pessoa está liberada na mesa, igual às regras do banco.
   const salaAoVivo = (() => {
     const RELIGAR_S = [1, 2, 5, 10, 20, 30, 60];
     const PING_MS = 45000, RENOVAR_MS = 40 * 60000, ESPERA_MS = 8000;
     let ws = null, sid = null, pronto = false, parado = false, tent = 0, semAcesso = 0;
-    let tRe = 0, tPing = 0, tRen = 0, refN = 0;
+    let tRe = 0, tPing = 0, tRen = 0, refN = 0, chegando = null; // chegando: o quadro vindo em pedaços
     const pendentes = new Map(); // ref → { ok, falha, t }
     const esperando = []; // quem quer mandar enquanto a conexão volta
 
     const base = () => String((window.FIREBASE_CONFIG || {}).salaUrl || '').trim().replace(/\/+$/, '');
     const ativo = () => !!base() && !!(S.user && S.user.token);
-    const erroDe = (codigo) => ({ code: codigo === 'sem-permissao' || codigo === 'sem-acesso' ? 'invalid_argument' : codigo === 'devagar' ? 'resource_exhausted' : 'unavailable', sala: codigo });
+    const erroDe = (codigo) => ({ code: codigo === 'sem-permissao' || codigo === 'sem-acesso' ? 'invalid_argument' : codigo === 'devagar' ? 'resource_exhausted' : codigo === 'cheio' ? 'quota_exceeded' : 'unavailable', sala: codigo });
     const token = async (forcar) => { try { return await S.user.token(forcar); } catch { return null; } };
     const mandar = (obj) => { try { ws.send(JSON.stringify(obj)); return true; } catch { return false; } };
 
@@ -44,7 +45,7 @@
       w.onmessage = (ev) => { if (ws === w) receber(ev.data); };
       w.onclose = (ev) => {
         if (ws !== w) return;
-        ws = null; pronto = false; limparTimers();
+        ws = null; pronto = false; chegando = null; limparTimers();
         falharTudo('conexao');
         if (ev.code === 4004) { parado = true; return; } // a sala foi apagada
         if (ev.code === 4003) { if (semAcesso++ < 3) religar(65); return; } // ainda sem acesso: o mestre pode aprovar já já
@@ -59,7 +60,9 @@
         case 'ok':
           pronto = true; tent = 0; semAcesso = 0;
           S.d.chat = Array.isArray(d.chat) ? d.chat : [];
-          S.carregou.add('chat'); S.lento = false;
+          S.d.quadroConf = d.quadroConf || null;
+          S.carregou.add('chat'); S.carregou.add('quadroConf'); S.lento = false;
+          chegando = [];
           clearInterval(tPing); tPing = setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, PING_MS);
           clearInterval(tRen); tRen = setInterval(renovar, RENOVAR_MS);
           esperando.splice(0).forEach((w) => w(true));
@@ -76,6 +79,24 @@
         case 'chat-':
           S.d.chat = (S.d.chat || []).filter((x) => x.id !== d.id);
           mudou();
+          break;
+        // quadro da História: chega em pedaços ao entrar; depois, cada coisa nova, mexida ou apagada
+        case 'quadro':
+          if (!chegando) chegando = [];
+          chegando.push(...(Array.isArray(d.itens) ? d.itens : []));
+          if (d.fim) { S.d.quadro = chegando; chegando = null; S.carregou.add('quadro'); mudou(); }
+          break;
+        case 'quadro+':
+          if (d.item && d.item.id) { S.d.quadro = (S.d.quadro || []).filter((x) => x.id !== d.item.id).concat(d.item); mudou(); }
+          break;
+        case 'quadro~':
+          S.d.quadro = (S.d.quadro || []).map((x) => (x.id === d.id ? { ...x, ...(d.campos || {}) } : x)); mudou();
+          break;
+        case 'quadro-':
+          S.d.quadro = (S.d.quadro || []).filter((x) => x.id !== d.id); mudou();
+          break;
+        case 'quadro-conf':
+          S.d.quadroConf = d.conf || null; mudou();
           break;
         case 'feito': {
           const p = pendentes.get(d.ref); if (!p) return;
@@ -131,7 +152,7 @@
       return true;
     }
     function sair() {
-      sid = null; pronto = false; limparTimers(); falharTudo('conexao');
+      sid = null; pronto = false; chegando = null; limparTimers(); falharTudo('conexao');
       if (ws) { const w = ws; ws = null; try { w.onclose = null; w.close(1000, 'saiu'); } catch { /* ok */ } }
     }
 

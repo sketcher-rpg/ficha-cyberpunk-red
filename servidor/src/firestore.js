@@ -56,18 +56,32 @@ export async function conferirAcesso(projeto, token, sid, uid, buscar = fetch) {
   return { ok: false };
 }
 
-// as últimas mensagens do chat que ficaram no Firestore (antes do servidor da sala)
-export async function lerChatAntigo(projeto, token, sid, buscar = fetch, limite = 200) {
-  if (!idOk(sid)) return [];
+// uma coleção de dentro da sessão (sessoes/{sid}/<colecao>), ordenada pelo ts
+async function consultar(projeto, token, sid, colecao, direcao, limite, buscar) {
   const r = await buscar(`${base(projeto)}/sessoes/${sid}:runQuery`, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'chat' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: limite } }),
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: colecao }], orderBy: [{ field: { fieldPath: 'ts' }, direction: direcao }], limit: limite } }),
   });
   if (!r.ok) throw new Error('firestore ' + r.status);
   const linhas = await r.json();
-  return (Array.isArray(linhas) ? linhas : []).filter((l) => l && l.document).map((l) => {
-    const d = campos(l.document.fields);
-    return { id: l.document.name.split('/').pop(), autor: d.autor, texto: d.texto, ts: d.ts };
-  }).reverse();
+  return (Array.isArray(linhas) ? linhas : []).filter((l) => l && l.document).map((l) => ({ ...campos(l.document.fields), id: l.document.name.split('/').pop() }));
+}
+
+// as últimas mensagens do chat que ficaram no Firestore (antes do servidor da sala), da mais velha pra mais nova
+export async function lerChatAntigo(projeto, token, sid, buscar = fetch, limite = 200) {
+  if (!idOk(sid)) return [];
+  const l = await consultar(projeto, token, sid, 'chat', 'DESCENDING', limite, buscar);
+  return l.map((d) => ({ id: d.id, autor: d.autor, texto: d.texto, ts: d.ts })).reverse();
+}
+
+// o quadro da História que ficou no Firestore: as coisas (sessoes/{sid}/quadro) e o fundo escolhido pelo mestre
+// (mestres/{gm}/sessoes/{sid}/conteudo/quadro)
+export async function lerQuadroAntigo(projeto, token, sid, gm, buscar = fetch, limite = 1000) {
+  if (!idOk(sid) || !idOk(gm)) return { itens: [], conf: null };
+  const [itens, conf] = await Promise.all([
+    consultar(projeto, token, sid, 'quadro', 'ASCENDING', limite, buscar),
+    lerDoc(projeto, token, `mestres/${gm}/sessoes/${sid}/conteudo/quadro`, buscar),
+  ]);
+  return { itens, conf };
 }

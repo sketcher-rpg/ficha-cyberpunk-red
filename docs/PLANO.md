@@ -131,7 +131,7 @@ Passos:
       imagens pro R2; o resto do Firestore passa a ser lido uma vez por entrada.
   - [x] 1. Servidor da sala (login pelo token do Firebase + conferência de quem é da mesa) e o **chat** por ele.
         Chat antigo importado na primeira vez. No ar em `wss://sketcher-sala.matheus95533.workers.dev` (8/12).
-  - [ ] 2. Quadro (História).
+  - [x] 2. Quadro (História): coisas e fundo no servidor, importados do Firestore na primeira vez.
   - [ ] 3. Alertas, ordem de combate, ataques, modo ajuda.
   - [ ] 4. Livros da mesa e imagens no R2.
   - [ ] 5. Resto do Firestore (NPCs, lugares, missões) lido uma vez por entrada; App Check ligado.

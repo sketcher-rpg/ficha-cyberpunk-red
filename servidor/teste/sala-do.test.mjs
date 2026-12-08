@@ -19,9 +19,14 @@ const docs = {
 };
 const env = { PROJETO: 'ficha-cpr', ORIGENS: 'https://sketcher-rpg.github.io' };
 const antigo = [{ id: 'old1', autor: 'gm', texto: 'mensagem antiga', ts: 10 }];
+const quadroAntigo = [
+  { id: 'ex-mapa', tipo: 'imagem', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', x: 0, y: 0, w: 3200, h: 2000, autor: 'gm', ts: 3 },
+  { id: 'trAntigo1', tipo: 'traco', pts: [1, 2, 30, 40, 50.5, 60], cor: 'auto', esp: 9, autor: 'p1', ts: 4 },
+];
+docs['mestres/gm/sessoes/s1/conteudo/quadro'] = { fundo: '#15161a', grade: '#3a3d46', autor: 'gm', ts: 2 };
 
 async function montar(op = {}) {
-  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs: op.docs || docs, chat: { s1: antigo }, falhar: op.falhar });
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs: op.docs || docs, chat: { s1: antigo }, quadro: { s1: quadroAntigo }, falhar: op.falhar });
   const ctx = ctxFalso();
   const sala = new Sala(ctx, env);
   const conectar = async (uid) => {
@@ -38,7 +43,7 @@ test('entra, importa o chat antigo e conversa com a mesa', async () => {
   const { conectar, falar, ctx } = await montar();
   assert.equal(ctx.auto.req, '{"t":"ping"}');
   const gm = await conectar('gm'), p1 = await conectar('p1');
-  assert.deepEqual(gm.recebidas[0], { t: 'ok', uid: 'gm', mestre: true, chat: [{ id: 'old1', autor: 'gm', texto: 'mensagem antiga', ts: 10 }] });
+  assert.deepEqual(gm.recebidas[0], { t: 'ok', uid: 'gm', mestre: true, chat: [{ id: 'old1', autor: 'gm', texto: 'mensagem antiga', ts: 10 }], quadroConf: { fundo: '#15161a', grade: '#3a3d46' } });
   assert.equal(p1.recebidas[0].mestre, false);
   await falar(p1, { t: 'chat', texto: 'oi', ref: 'r1' });
   const msg = gm.ultima();
@@ -84,7 +89,7 @@ test('Firestore fora do ar: quem já foi conferido continua entrando; quem não 
 test('rajada de mensagens é freada', async () => {
   const { conectar, falar } = await montar();
   const p1 = await conectar('p1');
-  for (let i = 0; i < 25; i++) await falar(p1, { t: 'chat', texto: 'spam ' + i, ref: 'r' + i });
+  for (let i = 0; i < 45; i++) await falar(p1, { t: 'chat', texto: 'spam ' + i, ref: 'r' + i });
   assert.ok(p1.recebidas.some((x) => x.t === 'erro' && x.codigo === 'devagar'));
 });
 
@@ -92,8 +97,8 @@ test('excluir conta apaga as mensagens da pessoa; o mestre apaga a sala inteira'
   const { sala, conectar, falar } = await montar();
   const gm = await conectar('gm'), p1 = await conectar('p1');
   await falar(p1, { t: 'chat', texto: 'minha' }); await falar(gm, { t: 'chat', texto: 'do mestre' });
-  assert.equal(await sala.apagarDe('p1'), 1);
-  assert.equal(gm.ultima().t, 'chat-');
+  assert.equal(await sala.apagarDe('p1'), 2); // a mensagem e o traço antigo dele no quadro
+  assert.deepEqual(gm.recebidas.slice(-2).map((x) => x.t).sort(), ['chat-', 'quadro-']);
   await sala.apagarTudo();
   assert.equal(gm.fechou.codigo, 4004);
   const de = await conectar('gm');
@@ -119,4 +124,31 @@ test('o Worker: rotas, origem e as chamadas de apagar', async () => {
   assert.equal((await pedir('/sala/s1/apagar-sala', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(k, { sub: 'p1' }) } })).status, 403);
   assert.equal((await pedir('/sala/s1/apagar-sala', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(k, { sub: 'gm' }) } })).status, 200);
   assert.deepEqual(chamadas, [['apagarDe', 'p1'], ['apagarTudo']]);
+});
+
+test('quadro: importa do Firestore (coisas e fundo), guarda no SQLite e chega pra todos', async () => {
+  const { ctx, sala, conectar, falar } = await montar();
+  const gm = await conectar('gm');
+  const pedacos = gm.recebidas.filter((x) => x.t === 'quadro');
+  assert.deepEqual(gm.recebidas[0].quadroConf, { fundo: '#15161a', grade: '#3a3d46' });
+  assert.deepEqual(pedacos.flatMap((x) => x.itens).map((x) => x.id), ['ex-mapa', 'trAntigo1']);
+  assert.equal(pedacos.at(-1).fim, true);
+  const p1 = await conectar('p1');
+  await falar(p1, { t: 'quadro+', item: { id: 'novoTexto1', tipo: 'texto', texto: 'Arasaka no cais', x: 100, y: 200 }, ref: 'q1' });
+  assert.deepEqual(gm.ultima(), { t: 'quadro+', item: { id: 'novoTexto1', tipo: 'texto', autor: 'p1', ts: gm.ultima().item.ts, texto: 'Arasaka no cais', x: 100, y: 200 } });
+  await falar(p1, { t: 'quadro~', id: 'novoTexto1', campos: { x: 400 } });
+  await falar(p1, { t: 'quadro-', id: 'ex-mapa', ref: 'q2' });
+  assert.deepEqual(p1.ultima(), { t: 'erro', codigo: 'sem-permissao', ref: 'q2' });
+  await falar(gm, { t: 'quadro-conf', conf: { fundo: '#f4f1ea', grade: '#c9c3b6' } });
+  // a sala dorme (a memória some) e acorda: tudo continua no SQLite
+  const acordada = new Sala(ctx, env);
+  const r = acordada.logica.entrar({ uid: 'p2', mestre: false });
+  const it = r.filter((x) => x.t === 'quadro').flatMap((x) => x.itens);
+  assert.deepEqual(it.map((x) => x.id), ['ex-mapa', 'trAntigo1', 'novoTexto1']);
+  assert.equal(it[2].x, 400);
+  assert.deepEqual(it[1].pts, [1, 2, 30, 40, 51, 60]);
+  assert.deepEqual(r[0].quadroConf, { fundo: '#f4f1ea', grade: '#c9c3b6' });
+  // excluir conta: o traço do p1 sai pra todo mundo
+  assert.equal(await sala.apagarDe('p1'), 2);
+  assert.deepEqual(gm.recebidas.slice(-2).map((x) => x.t + ':' + x.id).sort(), ['quadro-:novoTexto1', 'quadro-:trAntigo1']);
 });

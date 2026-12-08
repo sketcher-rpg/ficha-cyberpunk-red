@@ -1,4 +1,4 @@
-"""Chat da mesa pelo servidor da sala (scripts/comunidade/sala-ao-vivo.js + servidor/): com salaUrl configurado,
+"""Chat da mesa e quadro da História pelo servidor da sala (scripts/comunidade/sala-ao-vivo.js + servidor/): com salaUrl configurado,
 mestre e player conversam por WebSocket, sem gravar nem ler o chat no Firestore. A lógica do servidor roda de
 verdade (tests/ponte_sala.mjs usa servidor/src/sala.js); o Playwright liga as conexões do navegador nela.
 Confere: chat antigo importado, mensagem chegando na hora, quem pode apagar, conexão que cai e volta sozinha,
@@ -22,8 +22,11 @@ def checar(ok, msg):
 
 CHAT = "[...document.querySelectorAll('#comu .cm-chat-mesa .cm-cmsg')].map(m=>m.innerText.replace(/\\s+/g,' ').trim())"
 CHAT_FS = "Object.keys(JSON.parse(localStorage.getItem('fakefs')||'{}')).filter(k=>/^sessoes\\/[^/]+\\/chat\\//.test(k))"
-LER_CHAT = """(sid) => { const s = JSON.parse(localStorage.getItem('fakefs') || '{}');
-  return Object.entries(s).filter(([k]) => k.startsWith('sessoes/' + sid + '/chat/')).map(([k, v]) => ({ id: k.split('/').pop(), ...v })); }"""
+QUADRO_FS = "Object.keys(JSON.parse(localStorage.getItem('fakefs')||'{}')).filter(k=>/^sessoes\\/[^/]+\\/quadro\\//.test(k)||/conteudo\\/quadro$/.test(k)).sort()"
+# o que o servidor de verdade lê do Firestore na primeira vez (com o token de quem entrou): chat, quadro e o fundo
+LER_ANTIGO = """(sid) => { const s = JSON.parse(localStorage.getItem('fakefs') || '{}');
+  const de = (c) => Object.entries(s).filter(([k]) => k.startsWith('sessoes/' + sid + '/' + c + '/')).map(([k, v]) => ({ id: k.split('/').pop(), ...v }));
+  return { chat: de('chat'), quadro: { itens: de('quadro'), conf: s['mestres/gm/sessoes/' + sid + '/conteudo/quadro'] || null } }; }"""
 
 
 class Ponte:
@@ -77,8 +80,9 @@ class Ponte:
             async def tratar(m, antes):
                 if antes:
                     await antes
-                if '"oi"' in m:  # o servidor de verdade importa o chat antigo do Firestore com o token de quem entrou
-                    self.mandar({'op': 'importar', 'sid': sid, 'chat': await pg.evaluate(LER_CHAT, sid)})
+                if '"oi"' in m:  # o servidor de verdade importa o que ficou no Firestore com o token de quem entrou
+                    antigo = await pg.evaluate(LER_ANTIGO, sid)
+                    self.mandar({'op': 'importar', 'sid': sid, 'chat': antigo['chat'], 'quadro': antigo['quadro']})
                 self.mandar({'op': 'msg', 'c': c, 'dado': m})
 
             def ao_receber(m):
@@ -148,11 +152,13 @@ async def main():
         fs0 = await gm.evaluate(CHAT_FS)
         await p1.fill('#comu .cm-chat-in', 'Oi do player')
         await p1.click('#comu .cm-chat-envio button'); await p1.wait_for_timeout(500)
+        await gm.bring_to_front(); await gm.wait_for_timeout(300)  # aba em segundo plano não redesenha
         m = await gm.evaluate(CHAT)
         checar(any('Oi do player' in x for x in m), f'a mensagem do player chega no mestre na hora: {m}')
         checar(await p1.evaluate("document.querySelector('#comu .cm-chat-in').value") == '', 'a caixa limpa depois de enviar')
         await gm.fill('#comu .cm-chat-in', 'Resposta do mestre')
         await gm.click('#comu .cm-chat-envio button'); await gm.wait_for_timeout(500)
+        await p1.bring_to_front(); await p1.wait_for_timeout(300)
         m = await p1.evaluate(CHAT)
         checar(any('Resposta do mestre' in x for x in m), f'a do mestre chega no player: {m}')
         checar(await gm.evaluate(CHAT_FS) == fs0, 'nada do chat foi gravado no Firestore')
@@ -162,12 +168,65 @@ async def main():
         checar(r == 'invalid_argument', f'o servidor recusa o player apagando a mensagem do mestre: {r}')
         botoes = await p1.evaluate("[...document.querySelectorAll('#comu .cm-chat-mesa .cm-chat-apagar')].length")
         checar(botoes == 1, f'o player só tem o botão de apagar na mensagem dele: {botoes}')
+        await gm.bring_to_front(); await gm.wait_for_timeout(300)
         msg_p1 = gm.locator('#comu .cm-chat-mesa .cm-cmsg', has_text='Oi do player')
         await msg_p1.hover()
         await msg_p1.locator('.cm-chat-apagar').click(); await gm.wait_for_timeout(200)
         await gm.click('.cfm button:has-text("Apagar")'); await gm.wait_for_timeout(500)
+        await p1.bring_to_front(); await p1.wait_for_timeout(300)
         m = await p1.evaluate(CHAT)
         checar(not any('Oi do player' in x for x in m) and any('Resposta' in x for x in m), f'o mestre apagou a mensagem do player e sumiu pra todos: {m}')
+
+        # ---------- quadro da História pelo servidor ----------
+        await gm.evaluate("__comuAbrir('historia')"); await gm.wait_for_timeout(700)
+        q = await gm.evaluate("__comuEstado.d.quadro.map(q=>q.id+':'+q.tipo)")
+        checar('ex-mapa:imagem' in q, f'o quadro antigo (mapa da cidade de exemplo) foi importado: {q}')
+        checar(await gm.evaluate("document.querySelectorAll('.cm-qtabua .cm-q-imagem').length") == 1, 'o mapa aparece no quadro')
+        qfs0 = await gm.evaluate(QUADRO_FS)
+        await p1.evaluate("__comuAbrir('historia')"); await p1.wait_for_timeout(700)
+        v2 = await p1.evaluate("(()=>{const r=document.querySelector('.cm-qvista').getBoundingClientRect();return [r.x,r.y]})()")
+        await p1.click('.cm-qdb[data-f="texto"]'); await p1.mouse.click(v2[0] + 500, v2[1] + 80); await p1.wait_for_timeout(300)
+        await p1.keyboard.type('Kira: eu não confio no fixer.'); await p1.keyboard.press('Control+Enter'); await p1.wait_for_timeout(700)
+        t = await gm.evaluate("(__comuEstado.d.quadro.find(q=>q.texto&&q.texto.includes('fixer'))||{}).autor")
+        checar(t == 'p1', f'o texto do player chega no quadro do mestre: {t}')
+        await gm.bring_to_front(); await gm.wait_for_timeout(300)  # aba em segundo plano não redesenha
+        checar(await gm.evaluate("[...document.querySelectorAll('.cm-qtexto')].some(e=>e.textContent.includes('fixer'))"), 'e aparece desenhado')
+        # o mestre desenha: o traço chega no player
+        v = await gm.evaluate("(()=>{const r=document.querySelector('.cm-qvista').getBoundingClientRect();return [r.x,r.y]})()")
+        await gm.click('.cm-qdb[data-f="lapis"]'); await gm.wait_for_timeout(200)
+        await gm.mouse.move(v[0] + 300, v[1] + 330); await gm.mouse.down()
+        for i in range(20):
+            await gm.mouse.move(v[0] + 300 + i * 15, v[1] + 330 + (i % 5) * 8)
+        await gm.mouse.up(); await gm.wait_for_timeout(700)
+        await p1.bring_to_front(); await p1.wait_for_timeout(300)
+        n = await p1.evaluate("__comuEstado.d.quadro.filter(q=>q.tipo==='traco').length")
+        checar(n == 1 and await p1.evaluate("document.querySelectorAll('.cm-qtracos path').length") == 1, f'o traço do mestre chega no player: {n}')
+        # o player não apaga o mapa do mestre; o mestre move o texto do player
+        r = await p1.evaluate("__cmSala.enviar({t:'quadro-', id:'ex-mapa'}).then(()=>'apagou', e=>e.code)")
+        checar(r == 'invalid_argument', f'o servidor recusa o player apagando o mapa do mestre: {r}')
+        await gm.bring_to_front(); await gm.wait_for_timeout(300)
+        await gm.click('.cm-qdb[data-f="mover"]'); await gm.wait_for_timeout(200)
+        el = await gm.evaluate("(()=>{const e=[...document.querySelectorAll('.cm-q-texto')].find(x=>x.textContent.includes('fixer'));const r=e.getBoundingClientRect();return [r.x+20,r.y+10]})()")
+        antes = await p1.evaluate("__comuEstado.d.quadro.find(q=>q.texto&&q.texto.includes('fixer')).x")
+        await gm.mouse.move(el[0], el[1]); await gm.mouse.down(); await gm.mouse.move(el[0] + 100, el[1] + 60, steps=5); await gm.mouse.up(); await gm.wait_for_timeout(700)
+        depois = await p1.evaluate("__comuEstado.d.quadro.find(q=>q.texto&&q.texto.includes('fixer')).x")
+        checar(depois > antes, f'o mestre moveu o texto do player e o player viu: {antes} → {depois}')
+        # o fundo do mestre chega no player
+        await gm.click('.cm-qzfundo'); await gm.wait_for_timeout(300)
+        await gm.click('.jn .cm-qfp:has-text("Claro")'); await gm.click('.jn button:has-text("Salvar")'); await gm.wait_for_timeout(700)
+        f = await p1.evaluate("getComputedStyle(document.querySelector('.cm-qtabua')).getPropertyValue('--q-fundo').trim()")
+        checar(f == '#f4f1ea', f'o fundo que o mestre escolheu chega no player: {f}')
+        # a borracha do mestre apaga o traço pra todos
+        await gm.click('.cm-qdb[data-f="borracha"]'); await gm.wait_for_timeout(200)
+        await gm.mouse.move(v[0] + 280, v[1] + 300); await gm.mouse.down()
+        for i in range(30):
+            await gm.mouse.move(v[0] + 280 + i * 12, v[1] + 330 + (i % 5) * 8)
+        await gm.mouse.up(); await gm.wait_for_timeout(700)
+        n = await p1.evaluate("__comuEstado.d.quadro.filter(q=>q.tipo==='traco').length")
+        checar(n == 0, f'a borracha apagou o traço pra todo mundo: {n}')
+        await gm.click('.cm-qdb[data-f="mover"]')
+        checar(await gm.evaluate(QUADRO_FS) == qfs0, 'nada do quadro foi gravado no Firestore')
+        await gm.evaluate("__comuAbrir('chat')"); await p1.evaluate("__comuAbrir('chat')"); await gm.wait_for_timeout(300)
 
         # a conexão do player cai (servidor reiniciou): volta sozinha e continua recebendo
         for c in ponte.de('p1'):
@@ -176,8 +235,11 @@ async def main():
         checar(len(ponte.de('p1')) == 1, f'o player reconectou sozinho ({ponte.abertas})')
         await gm.fill('#comu .cm-chat-in', 'Depois de cair')
         await gm.click('#comu .cm-chat-envio button'); await gm.wait_for_timeout(500)
+        await p1.bring_to_front(); await p1.wait_for_timeout(300)
         m = await p1.evaluate(CHAT)
         checar(any('Depois de cair' in x for x in m), f'depois de reconectar a mensagem chega: {m}')
+        q = await p1.evaluate("__comuEstado.d.quadro.map(q=>q.tipo).sort().join()")
+        checar(q == 'imagem,texto', f'depois de reconectar o quadro volta inteiro: {q}')
 
         # sem conexão com o servidor: enviar avisa e a mensagem fica na caixa
         await p1.evaluate("__cmSala.sair()")

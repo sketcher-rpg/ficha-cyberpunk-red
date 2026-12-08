@@ -27,7 +27,7 @@ export function docRest(caminho, dados) {
 }
 
 // fetch falso: chaves do Google + documentos (caminho → dados) + chat antigo de cada sessão
-export function fetchFalso({ jwks = [], docs = {}, chat = {}, falhar = false } = {}) {
+export function fetchFalso({ jwks = [], docs = {}, chat = {}, quadro = {}, falhar = false } = {}) {
   const pedidos = [];
   const f = async (url, op = {}) => {
     pedidos.push({ url, op });
@@ -38,7 +38,12 @@ export function fetchFalso({ jwks = [], docs = {}, chat = {}, falhar = false } =
     if (!m) return resp(404, {});
     const caminho = decodeURIComponent(m[1]);
     const q = /^sessoes\/([^/]+):runQuery$/.exec(caminho);
-    if (q) return resp(200, (chat[q[1]] || []).slice().sort((a, b) => b.ts - a.ts).map((x) => ({ document: docRest(`sessoes/${q[1]}/chat/${x.id}`, { autor: x.autor, texto: x.texto, ts: x.ts }) })));
+    if (q) {
+      const sq = JSON.parse(op.body).structuredQuery, colecao = sq.from[0].collectionId, desc = sq.orderBy[0].direction === 'DESCENDING';
+      const fonte = colecao === 'chat' ? chat : quadro;
+      return resp(200, (fonte[q[1]] || []).slice().sort((a, b) => (desc ? b.ts - a.ts : a.ts - b.ts)).slice(0, sq.limit)
+        .map(({ id, ...x }) => ({ document: docRest(`sessoes/${q[1]}/${colecao}/${id}`, x) })));
+    }
     if (!(caminho in docs)) return resp(404, { error: { code: 404 } });
     return resp(200, docRest(caminho, docs[caminho]));
   };
