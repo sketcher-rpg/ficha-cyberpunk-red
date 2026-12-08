@@ -4,12 +4,12 @@ verdade (tests/ponte_sala.mjs usa servidor/src/sala.js); o Playwright liga as co
 Confere: chat antigo importado, mensagem chegando na hora, quem pode apagar, conexão que cai e volta sozinha,
 sair da sala fecha a conexão e o "excluir conta" chamando o servidor."""
 import asyncio
-import json
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import *  # noqa: E402,F401,F403
+from sala_teste import Ponte, ligar_sala  # noqa: E402
 
 falhas = []
 
@@ -23,81 +23,6 @@ def checar(ok, msg):
 CHAT = "[...document.querySelectorAll('#comu .cm-chat-mesa .cm-cmsg')].map(m=>m.innerText.replace(/\\s+/g,' ').trim())"
 CHAT_FS = "Object.keys(JSON.parse(localStorage.getItem('fakefs')||'{}')).filter(k=>/^sessoes\\/[^/]+\\/chat\\//.test(k))"
 QUADRO_FS = "Object.keys(JSON.parse(localStorage.getItem('fakefs')||'{}')).filter(k=>/^sessoes\\/[^/]+\\/quadro\\//.test(k)||/conteudo\\/quadro$/.test(k)).sort()"
-# o que o servidor de verdade lê do Firestore na primeira vez (com o token de quem entrou): chat, quadro e o fundo
-LER_ANTIGO = """(sid) => { const s = JSON.parse(localStorage.getItem('fakefs') || '{}');
-  const de = (c) => Object.entries(s).filter(([k]) => k.startsWith('sessoes/' + sid + '/' + c + '/')).map(([k, v]) => ({ id: k.split('/').pop(), ...v }));
-  return { chat: de('chat'), quadro: { itens: de('quadro'), conf: s['mestres/gm/sessoes/' + sid + '/conteudo/quadro'] || null } }; }"""
-
-
-class Ponte:
-    """Liga as conexões WebSocket das abas ao servidor da sala rodando no Node."""
-
-    def __init__(self):
-        self.rotas, self.fila, self.n, self.fechadas, self.abertas = {}, {}, 0, [], []
-
-    async def iniciar(self):
-        self.proc = await asyncio.create_subprocess_exec('node', os.path.join(AQUI, 'ponte_sala.mjs'),
-                                                         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
-        self.tarefa = asyncio.create_task(self.ler())
-
-    def mandar(self, o):
-        self.proc.stdin.write((json.dumps(o) + '\n').encode())
-
-    async def ler(self):
-        while True:
-            linha = await self.proc.stdout.readline()
-            if not linha:
-                return
-            o = json.loads(linha)
-            ws = self.rotas.get(o['c'])
-            if not ws:
-                continue
-            if 'envia' in o:
-                try:
-                    ws.send(o['envia'])
-                except Exception:
-                    pass
-            else:
-                await self.derrubar(o['c'], o['fecha'], o['motivo'])
-
-    async def derrubar(self, c, codigo=1012, motivo='reiniciando'):
-        ws = self.rotas.pop(c, None)
-        self.mandar({'op': 'fechar', 'c': c})
-        if ws:
-            try:
-                await ws.close(code=codigo, reason=motivo)
-            except Exception:
-                pass
-
-    def rota(self, pg, quem):
-        async def h(ws):
-            self.n += 1
-            c, sid = self.n, ws.url.rsplit('/sala/', 1)[1]
-            self.rotas[c] = ws
-            self.abertas.append((c, quem, sid))
-            self.mandar({'op': 'abrir', 'c': c, 'sid': sid})
-
-            async def tratar(m, antes):
-                if antes:
-                    await antes
-                if '"oi"' in m:  # o servidor de verdade importa o que ficou no Firestore com o token de quem entrou
-                    antigo = await pg.evaluate(LER_ANTIGO, sid)
-                    self.mandar({'op': 'importar', 'sid': sid, 'chat': antigo['chat'], 'quadro': antigo['quadro']})
-                self.mandar({'op': 'msg', 'c': c, 'dado': m})
-
-            def ao_receber(m):
-                self.fila[c] = asyncio.ensure_future(tratar(m, self.fila.get(c)))
-
-            def ao_fechar(codigo, motivo):
-                if self.rotas.pop(c, None):
-                    self.mandar({'op': 'fechar', 'c': c})
-                self.fechadas.append((c, quem))
-            ws.on_message(ao_receber)
-            ws.on_close(ao_fechar)
-        return h
-
-    def de(self, quem):
-        return [c for c, q, _ in self.abertas if q == quem and c in self.rotas]
 
 
 async def main():
@@ -107,14 +32,8 @@ async def main():
         b = await lancar(p)
         ctx = await b.new_context(viewport={'width': 1300, 'height': 860})
         await ctx.route('**/*', handler)
-        await ctx.route('**/firebase-config.js', lambda r: r.fulfill(
-            body='window.FIREBASE_CONFIG={apiKey:"teste",projectId:"x",salaUrl:"wss://sala.test/"};', content_type='text/javascript'))
         posts = []
-
-        async def servidor_http(r):
-            posts.append((r.request.method, r.request.url, r.request.headers.get('authorization')))
-            await r.fulfill(status=200, body='{"ok":true}', content_type='application/json', headers={'access-control-allow-origin': '*'})
-        await ctx.route('https://sala.test/**', servidor_http)
+        await ligar_sala(ctx, posts)
         erros = []
 
         async def nova(u):

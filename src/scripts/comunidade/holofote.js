@@ -82,7 +82,7 @@
       const rot = (fx && fx.dataset && fx.dataset.label) || t.dataset.f;
       if (!ajudaEnviada || ajudaEnviada.campo !== t.dataset.f || ajudaEnviada.uid !== R.id) {
         ajudaEnviada = { uid: R.id, campo: t.dataset.f, rotulo: rot, ts: agora() };
-        sessRef(S.sess.gm, S.sess.id).update({ ajuda: ajudaEnviada }).catch(() => {});
+        vivoGravar({ ajuda: ajudaEnviada }).catch(() => {});
       }
     }
   });
@@ -93,14 +93,14 @@
       const a = document.activeElement;
       if (naFicha(a)) return; // foi pra outro campo: o focusin cuida
       focoLimpar();
-      if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
+      if (ajudaEnviada && S.sess) { ajudaEnviada = null; vivoGravar({ ajuda: null }).catch(() => {}); }
     }, 250);
   });
   // player: o mestre está apontando um campo da ficha dele
   let ajudaVista = null;
   function pintarAjuda() {
     if (S.mestre) return;
-    const a = S.sess && S.sess.ajuda;
+    const a = S.sess && vivo().ajuda;
     const vale = a && a.uid === S.me && a.campo && agora() - (a.ts || 0) < AJUDA_VALE;
     const chave = vale ? a.campo + '|' + a.ts : null;
     if (chave === ajudaVista) return;

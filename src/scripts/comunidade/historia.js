@@ -11,7 +11,7 @@
   // gravar no quadro: pelo servidor da sala quando ele está ligado (a tela muda na hora e volta atrás se ele
   // recusar); senão, no Firestore
   const qNovoId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  const qTrocar = (fn) => { S.d.quadro = fn(S.d.quadro || []); mudou(); };
+  const qTrocar = (fn) => salaAoVivo.mexerQuadro(fn);
   async function qPor(itens) {
     const lista = Array.isArray(itens) ? itens : [itens];
     if (!salaAoVivo.ativo()) { for (const d of lista) await col('quadro').add(d); return; }
@@ -34,8 +34,8 @@
   async function qConfSalvar(conf) {
     if (!salaAoVivo.ativo()) { await dok('conteudo', 'quadro').set({ ...conf, autor: S.me, ts: agora() }); return; }
     const antes = S.d.quadroConf;
-    S.d.quadroConf = { ...conf }; mudou();
-    try { await salaAoVivo.enviar({ t: 'quadro-conf', conf }); } catch (e) { S.d.quadroConf = antes; mudou(); throw e; }
+    salaAoVivo.quadroConfLocal({ ...conf });
+    try { await salaAoVivo.enviar({ t: 'quadro-conf', conf }); } catch (e) { salaAoVivo.quadroConfLocal(antes); throw e; }
   }
   const qConf = () => ({ fundo: '#0d1016', grade: 'tema', ...((S.d.quadroConf) || {}) });
   const qGrade = (g) => (!g || g === 'tema' ? 'color-mix(in srgb,var(--red) 45%,transparent)' : g);

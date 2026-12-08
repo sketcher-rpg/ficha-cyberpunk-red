@@ -2,10 +2,13 @@
 // ponte dos testes (tests/ponte_sala.mjs) usam esta mesma classe, cada um com o seu "banco".
 //
 // Quem fala com a sala já foi conferido antes (token do Firebase + está na mesa): aqui chega `quem` = { uid, mestre }.
-// mensagem(quem, dados) devolve { este: [...], todos: [...] }: o que vai só pra quem mandou e o que vai pra sala toda.
+// mensagem(quem, dados) devolve { este, todos, alguns }: o que vai só pra quem mandou, o que vai pra sala toda e o que
+// vai só pra quem pode ler ({ msg, pode(quem) }: a ficha de um player só pro mestre e pra ele, por exemplo).
 //
 // Etapa 1 da migração: o chat da mesa. Etapa 2: o quadro da História (textos, imagens, traços e o fundo).
-// As próximas (fichas, alertas, ordem…) entram aqui do mesmo jeito.
+// Etapa 3: os "documentos" da mesa que antes eram do Firestore, com as mesmas regras de quem lê e quem grava:
+// cópia da ficha de cada player, fichas e estado do mestre (ordem, ocultas, mortas, favoritas), alertas, ataques e
+// o "ao vivo" da sessão (em qual ficha o mestre está, o campo que ele aponta no modo ajuda).
 
 export const CHAT_MAX = 1000; // letras por mensagem (igual à regra antiga do Firestore)
 export const CHAT_MOSTRA = 100; // mensagens que vão pra quem entra
@@ -13,6 +16,28 @@ export const CHAT_GUARDA = 2000; // mensagens guardadas por sala (as mais antiga
 export const QUADRO_MAX = 1000; // coisas no quadro (passou disso, o quadro não aceita mais até apagarem algo)
 export const QUADRO_LOTE = 100; // coisas por mensagem (levar os recados antigos, apagar com a borracha)
 const QUADRO_ENVIO = 400000; // tamanho de cada pedaço do quadro mandado pra quem entra (letras de JSON)
+export const DOC_TAM = 1500000; // um documento (a ficha com retrato passa de 600 KB)
+
+// as coleções de documentos: quem lê, quem grava, quantos cabem. `autor` é o campo que o servidor preenche com
+// quem gravou (a ficha diz quem mexeu por último: o player sabe que foi o mestre). Mesmas regras do firestore.rules.
+const so = (q) => !!q.mestre;
+export const COLS = {
+  fichas: { ler: (q, id) => q.mestre || id === q.uid, gravar: (q, id) => q.mestre || id === q.uid, max: 200, autor: 'por' },
+  fichasMestre: { ler: so, gravar: so, max: 500 },
+  mestreEstado: { ler: so, gravar: so, max: 20 },
+  alertas: { ler: () => true, gravar: (q, id, antes, op) => q.mestre && (op === 'delete' || !antes), max: 1000, guarda: 20, autor: 'autor' },
+  ataques: {
+    ler: (q, id, d) => q.mestre || (!!d && d.alvo === q.uid),
+    // o atacado só responde (aceitar ou contestar) o que ainda está pendente, e só mexe nisso
+    gravar: (q, id, antes, op, d) => q.mestre || (op === 'update' && !!antes && antes.alvo === q.uid && antes.estado === 'pendente'
+      && ['aceito', 'contestado'].includes(d && d.estado) && Object.keys(d).every((k) => k === 'estado' || k === 'respTs')),
+    max: 300,
+  },
+  vivo: { ler: () => true, gravar: so, max: 2 },
+};
+const DOC_ENVIO = 400000;
+const docIdOk = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
+const simples = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const num = (v, min, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.max(min, Math.min(max, v))) : null);
@@ -40,6 +65,7 @@ function limparCampos(d, permitidos) {
 export function bancoNaMemoria() {
   const chat = new Map();
   const quadro = new Map();
+  const docs = new Map(); // "col/id" → { c, id, d, ts }
   const meta = new Map();
   return {
     chatInserir(m) { if (!chat.has(m.id)) chat.set(m.id, { ...m }); },
@@ -55,9 +81,15 @@ export function bancoNaMemoria() {
     quadroApagar(id) { quadro.delete(id); },
     quadroContar() { return quadro.size; },
     quadroIdsDe(uid) { return [...quadro.values()].filter((x) => x.autor === uid).map((x) => x.id); },
+    docsTodos() { return [...docs.values()].map((x) => JSON.parse(JSON.stringify(x))); },
+    docPegar(c, id) { const x = docs.get(c + '/' + id); return x ? JSON.parse(JSON.stringify(x.d)) : null; },
+    docPor(c, id, d, ts) { docs.set(c + '/' + id, JSON.parse(JSON.stringify({ c, id, d, ts }))); },
+    docApagar(c, id) { docs.delete(c + '/' + id); },
+    docContar(c) { return [...docs.values()].filter((x) => x.c === c).length; },
+    docsDe(c) { return [...docs.values()].filter((x) => x.c === c).map((x) => JSON.parse(JSON.stringify(x))); },
     metaPegar(k) { return meta.has(k) ? meta.get(k) : null; },
     metaPor(k, v) { meta.set(k, v); },
-    tudoApagar() { chat.clear(); quadro.clear(); meta.clear(); },
+    tudoApagar() { chat.clear(); quadro.clear(); docs.clear(); meta.clear(); },
   };
 }
 
@@ -124,8 +156,63 @@ export class SalaLogica {
     return JSON.stringify(it).length <= 40000 ? it : null;
   }
 
+  // ----- documentos -----
+  docsImportados() { return this.banco.metaPegar('docsImportados') === '1'; }
+
+  // o que estava no Firestore, uma vez só (lido com o token do mestre, que vê tudo): { fichas: [{id, ...}], ... }.
+  // Só entra o que ainda não existe aqui: um player pode ter mandado a ficha antes de o mestre chegar.
+  importarDocs(antigos, { marcar = true } = {}) {
+    let n = 0;
+    for (const [c, lista] of Object.entries(antigos || {})) {
+      if (!COLS[c] || !Array.isArray(lista)) continue;
+      for (const x of lista.slice(0, 1000)) {
+        if (!x || !docIdOk(x.id)) continue;
+        const { id, ...d } = x;
+        if (this.banco.docPegar(c, id) || JSON.stringify(d).length > DOC_TAM) continue;
+        this.banco.docPor(c, id, d, Number.isFinite(d.ts) ? d.ts : 0); n++;
+      }
+    }
+    if (marcar) this.banco.metaPor('docsImportados', '1');
+    return n;
+  }
+
+  // ler: pode(quem) de cada mudança vai junto, pra mandar só a quem pode ver
+  mudancaDoc(c, id, d, antes) {
+    const regra = COLS[c];
+    return { msg: { t: 'doc', c, id, d: d === undefined ? null : d }, pode: (q) => regra.ler(q, id, d || antes) };
+  }
+
+  // set (troca o documento todo; novo: true = não pode existir), merge (junta, cria se não existir), update (junta,
+  // precisa existir), delete
+  gravarDoc(quem, d) {
+    const regra = COLS[d.c], op = d.op;
+    if (!regra || !docIdOk(d.id) || !['set', 'merge', 'update', 'delete'].includes(op)) return { erro: 'formato' };
+    if (op !== 'delete' && !simples(d.d)) return { erro: 'formato' };
+    const antes = this.banco.docPegar(d.c, d.id);
+    if (!regra.gravar(quem, d.id, antes, op, d.d)) return { erro: 'sem-permissao' };
+    if (op === 'delete') {
+      if (!antes) return { feito: true };
+      this.banco.docApagar(d.c, d.id);
+      return { feito: true, mudou: this.mudancaDoc(d.c, d.id, null, antes) };
+    }
+    if (op === 'update' && !antes) return { erro: 'nao-existe' };
+    if (op === 'set' && d.novo && antes) return { erro: 'existe' };
+    if (!antes && this.banco.docContar(d.c) >= regra.max) return { erro: 'cheio' };
+    const novo = op === 'set' ? { ...d.d } : { ...(antes || {}), ...d.d };
+    if (regra.autor) novo[regra.autor] = quem.uid;
+    if (JSON.stringify(novo).length > DOC_TAM) return { erro: 'grande' };
+    const ts = this.agora();
+    this.banco.docPor(d.c, d.id, novo, ts);
+    const sai = [];
+    if (regra.guarda && !antes) {
+      const l = this.banco.docsDe(d.c).sort((a, b) => (a.d.ts || a.ts) - (b.d.ts || b.ts));
+      for (const x of l.slice(0, Math.max(0, l.length - regra.guarda))) { this.banco.docApagar(d.c, x.id); sai.push(this.mudancaDoc(d.c, x.id, null, x.d)); }
+    }
+    return { feito: true, mudou: this.mudancaDoc(d.c, d.id, novo, antes), sai };
+  }
+
   // quem acabou de entrar recebe a sala como ela está agora: o "ok" com o chat e o fundo do quadro, e o quadro
-  // em pedaços (um quadro cheio de desenhos passa de 1 MB)
+  // em pedaços (um quadro cheio de desenhos passa de 1 MB); depois, os documentos que a pessoa pode ler
   entrar(quem) {
     const out = [{ t: 'ok', uid: quem.uid, mestre: !!quem.mestre, chat: this.banco.chatUltimas(CHAT_MOSTRA), quadroConf: this.quadroConf() }];
     let lote = [], tam = 0;
@@ -135,12 +222,20 @@ export class SalaLogica {
       lote.push(it); tam += n;
     }
     out.push({ t: 'quadro', itens: lote, fim: true });
+    lote = []; tam = 0;
+    for (const x of this.banco.docsTodos()) {
+      if (!COLS[x.c] || !COLS[x.c].ler(quem, x.id, x.d)) continue;
+      const it = { c: x.c, id: x.id, d: x.d }, n = JSON.stringify(it).length;
+      if (lote.length && tam + n > DOC_ENVIO) { out.push({ t: 'docs', itens: lote }); lote = []; tam = 0; }
+      lote.push(it); tam += n;
+    }
+    out.push({ t: 'docs', itens: lote, fim: true });
     return out;
   }
 
   mensagem(quem, d) {
-    const este = [], todos = [];
-    const erro = (codigo, ref) => { este.push({ t: 'erro', codigo, ref }); return { este, todos }; };
+    const este = [], todos = [], alguns = [];
+    const erro = (codigo, ref) => { este.push({ t: 'erro', codigo, ref }); return { este, todos, alguns }; };
     if (!d || typeof d !== 'object' || typeof d.t !== 'string') return erro('formato');
     const ref = typeof d.ref === 'string' ? d.ref.slice(0, 40) : undefined;
     switch (d.t) {
@@ -215,20 +310,30 @@ export class SalaLogica {
         if (ref) este.push({ t: 'feito', ref });
         break;
       }
+      case 'doc': {
+        const r = this.gravarDoc(quem, d);
+        if (r.erro) return erro(r.erro, ref);
+        if (r.mudou) alguns.push(r.mudou);
+        if (r.sai) alguns.push(...r.sai);
+        if (ref) este.push({ t: 'feito', ref });
+        break;
+      }
       case 'ping':
         este.push({ t: 'pong' });
         break;
       default:
         return erro('desconhecido', ref);
     }
-    return { este, todos };
+    return { este, todos, alguns };
   }
 
-  // a pessoa excluiu a conta: sai tudo o que ela escreveu nesta sala (chat e quadro)
+  // a pessoa excluiu a conta: sai tudo o que ela escreveu nesta sala (chat, quadro e a cópia da ficha dela)
   apagarDe(uid) {
     const ids = this.banco.chatIdsDe(uid), qs = this.banco.quadroIdsDe(uid);
     for (const id of ids) this.banco.chatApagar(id);
     for (const id of qs) this.banco.quadroApagar(id);
-    return [...ids.map((id) => ({ t: 'chat-', id })), ...qs.map((id) => ({ t: 'quadro-', id }))];
+    const alguns = [], ficha = this.banco.docPegar('fichas', uid);
+    if (ficha) { this.banco.docApagar('fichas', uid); alguns.push(this.mudancaDoc('fichas', uid, null, ficha)); }
+    return { todos: [...ids.map((id) => ({ t: 'chat-', id })), ...qs.map((id) => ({ t: 'quadro-', id }))], alguns };
   }
 }

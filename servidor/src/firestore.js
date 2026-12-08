@@ -56,17 +56,20 @@ export async function conferirAcesso(projeto, token, sid, uid, buscar = fetch) {
   return { ok: false };
 }
 
-// uma coleção de dentro da sessão (sessoes/{sid}/<colecao>), ordenada pelo ts
-async function consultar(projeto, token, sid, colecao, direcao, limite, buscar) {
-  const r = await buscar(`${base(projeto)}/sessoes/${sid}:runQuery`, {
+// uma coleção de dentro de um documento (pai: sessoes/{sid}, por exemplo), ordenada pelo ts se direcao vier
+async function consultarEm(projeto, token, pai, colecao, direcao, limite, buscar) {
+  const q = { from: [{ collectionId: colecao }], limit: limite };
+  if (direcao) q.orderBy = [{ field: { fieldPath: 'ts' }, direction: direcao }];
+  const r = await buscar(`${base(projeto)}/${pai}:runQuery`, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: colecao }], orderBy: [{ field: { fieldPath: 'ts' }, direction: direcao }], limit: limite } }),
+    body: JSON.stringify({ structuredQuery: q }),
   });
   if (!r.ok) throw new Error('firestore ' + r.status);
   const linhas = await r.json();
   return (Array.isArray(linhas) ? linhas : []).filter((l) => l && l.document).map((l) => ({ ...campos(l.document.fields), id: l.document.name.split('/').pop() }));
 }
+const consultar = (projeto, token, sid, colecao, direcao, limite, buscar) => consultarEm(projeto, token, `sessoes/${sid}`, colecao, direcao, limite, buscar);
 
 // as últimas mensagens do chat que ficaram no Firestore (antes do servidor da sala), da mais velha pra mais nova
 export async function lerChatAntigo(projeto, token, sid, buscar = fetch, limite = 200) {
@@ -84,4 +87,29 @@ export async function lerQuadroAntigo(projeto, token, sid, gm, buscar = fetch, l
     lerDoc(projeto, token, `mestres/${gm}/sessoes/${sid}/conteudo/quadro`, buscar),
   ]);
   return { itens, conf };
+}
+
+// os documentos da mesa que ficaram no Firestore, lidos com o token do mestre (que vê tudo): fichas dos players,
+// alertas recentes e ataques da sessão; fichas e estado do mestre (no espaço particular dele)
+export async function lerDocsAntigos(projeto, token, sid, gm, buscar = fetch) {
+  if (!idOk(sid) || !idOk(gm)) return {};
+  const priv = `data/users/${gm}/s-${sid}`;
+  // sem permissão numa parte (mestre sem a chave não lista as fichas, por exemplo) = nada daquela parte;
+  // outra falha (rede, Firestore fora) sobe e a importação fica pra próxima vez
+  const ou = (p) => p.catch((e) => { if (/firestore 403/.test(e && e.message)) return []; throw e; });
+  const [fichas, alertas, ataques, fichasMestre, ...estado] = await Promise.all([
+    ou(consultar(projeto, token, sid, 'fichas', null, 200, buscar)),
+    ou(consultar(projeto, token, sid, 'alertas', 'DESCENDING', 3, buscar)),
+    ou(consultar(projeto, token, sid, 'ataques', null, 300, buscar)),
+    ou(consultarEm(projeto, token, priv, 'fichasMestre', null, 500, buscar)),
+    ...['ordem', 'ocultas', 'mortas', 'favoritas'].map((d) => lerDoc(projeto, token, `${priv}/mestreEstado/${d}`, buscar).then((x) => (x ? { ...x, id: d } : null))),
+  ]);
+  return { fichas, alertas, ataques, fichasMestre, mestreEstado: estado.filter(Boolean) };
+}
+
+// a cópia da ficha de um player (ele lê a dele): vem quando ele entra, se o mestre ainda não trouxe
+export async function lerFichaAntiga(projeto, token, sid, uid, buscar = fetch) {
+  if (!idOk(sid) || !idOk(uid)) return null;
+  const d = await lerDoc(projeto, token, `sessoes/${sid}/fichas/${uid}`, buscar);
+  return d ? { ...d, id: uid } : null;
 }

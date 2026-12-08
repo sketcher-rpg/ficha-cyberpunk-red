@@ -1,7 +1,8 @@
 # Servidor da sala ao vivo (Cloudflare)
 
-O que acontece **ao vivo** numa sessão passa por aqui, e não pelo Firestore. Hoje são o chat da mesa e o quadro
-da História. Fichas, alertas, ordem de combate e o resto entram nas próximas etapas (ver `docs/PLANO.md`). O motivo é o limite do
+O que acontece **ao vivo** numa sessão passa por aqui, e não pelo Firestore: o chat da mesa, o quadro da História e
+os "documentos" da mesa (cópia da ficha de cada player, fichas e estado do mestre, alertas, ataques e o "ao vivo":
+em qual ficha o mestre está e o campo que ele aponta no modo ajuda). Ver `docs/PLANO.md`. O motivo é o limite do
 plano grátis do Firestore: cada mensagem lida por cada pessoa conta como uma leitura (50 mil por dia). Aqui, uma
 conexão aberta recebe tudo sem custo por leitura.
 
@@ -10,13 +11,18 @@ conexão aberta recebe tudo sem custo por leitura.
 - **Worker** (`src/index.js`): recebe a conexão em `wss://<endereço>/sala/<id da sessão>` e manda pra sala certa.
 - **Durable Object `Sala`**: uma por sessão, com um banco SQLite próprio. Ela guarda as últimas 2000 mensagens
   (envia as 100 mais novas pra quem entra) e o quadro inteiro: até 1000 coisas, mais o fundo escolhido pelo
-  mestre. O quadro vai pra quem entra em pedaços de até 400 KB. Sem ninguém conectado, ela dorme e não gasta nada (hibernação).
+  mestre. O quadro vai pra quem entra em pedaços de até 400 KB. Também guarda os documentos da mesa (tabela
+  `docs`), cada um com a regra de quem lê e quem grava (`COLS` em `src/sala.js`, igual ao `firestore.rules`):
+  a ficha de um player só ele e o mestre veem, as fichas e o estado do mestre só o mestre, o ataque só o mestre e
+  o atacado (que só pode aceitar ou contestar o que está pendente), os alertas todos (só o mestre manda; ficam os
+  20 últimos). Sem ninguém conectado, ela dorme e não gasta nada (hibernação).
 - **Quem entra** manda `{ t:'oi', token }` com o token do login do Firebase. O servidor confere o token com as
   chaves públicas do Google (`src/token.js`). Depois lê no Firestore, com o próprio token da pessoa, se ela está
   liberada na mesa (`src/firestore.js`). A conta é a mesma das regras: mestre dono, aprovado ou entrada direta
   com código aceito. A conferência vale 15 minutos. Se o Firestore cair, vale a última conferência boa.
 - **O que ficou no Firestore**: na primeira vez que uma sala abre aqui, vêm as últimas 200 mensagens do chat e o
-  quadro (as coisas e o fundo). Isso acontece uma vez só, separado pra cada um.
+  quadro (as coisas e o fundo). Os documentos vêm quando o mestre entra (com o token dele, que lê tudo); um player
+  que chega antes traz só a cópia da ficha dele. Só entra o que ainda não existe aqui. Cada parte, uma vez só.
 - **Excluir conta**: o site chama `POST /sala/<id>/apagar-meus`, que apaga o que a pessoa escreveu, ou
   `/apagar-sala` (o mestre dono apaga a sala inteira). As duas chamadas vão com o token no `Authorization`.
 - A lógica da sala (`src/sala.js`) não depende da Cloudflare. Os testes do site usam ela pela ponte
@@ -26,17 +32,22 @@ Mensagens trocadas (JSON):
 
 | quem manda | mensagem | resposta |
 |---|---|---|
-| site | `{t:'oi', token}` | `{t:'ok', uid, mestre, chat:[…], quadroConf}` e o quadro em `{t:'quadro', itens, fim}` (ou `{t:'renovado'}` se já estava dentro) |
+| site | `{t:'oi', token}` | `{t:'ok', uid, mestre, chat:[…], quadroConf}`, o quadro em `{t:'quadro', itens, fim}` e os documentos que a pessoa pode ler em `{t:'docs', itens:[{c, id, d}], fim}` (ou `{t:'renovado'}` se já estava dentro) |
 | site | `{t:'chat', texto, ref}` | `{t:'feito', ref, id}` pra quem mandou e `{t:'chat', msg}` pra todos |
 | site | `{t:'chat-', id, ref}` | `{t:'feito', ref}` e `{t:'chat-', id}` pra todos (autor ou mestre) |
 | site | `{t:'quadro+', itens:[…], ref}` (ou `item`) | `{t:'feito', ref, ids}` e `{t:'quadro+', item}` pra todos, um por coisa |
 | site | `{t:'quadro~', id, campos, ref}` | `{t:'quadro~', id, campos}` pra todos (autor ou mestre; só posição, tamanho, texto, cor) |
 | site | `{t:'quadro-', ids:[…], ref}` (ou `id`) | `{t:'quadro-', id}` pra todos, um por coisa (autor ou mestre) |
 | site | `{t:'quadro-conf', conf:{fundo, grade}, ref}` | `{t:'quadro-conf', conf}` pra todos (só o mestre) |
+| site | `{t:'doc', op, c, id, d, novo, ref}` (op: `set`, `merge`, `update`, `delete`) | `{t:'feito', ref}` e `{t:'doc', c, id, d}` (`d: null` = apagado) só pra quem pode ler |
 | site | `{"t":"ping"}` | `{"t":"pong"}` (respondido sem acordar a sala) |
 | servidor | `{t:'erro', codigo, ref}` | `sem-permissao`, `sem-acesso`, `devagar`, `renovar`, `tente-depois`, `cheio` (quadro com 1000 coisas), `formato`… |
 
-No quadro, o site cria o id de cada coisa nova e já mostra na tela; se o servidor recusar, a tela volta atrás.
+No quadro e nos documentos, o site cria o id de cada coisa nova e já mostra na tela; se o servidor recusar, a tela
+volta atrás. No site, `sala-ao-vivo.js` abre uma conexão por sessão (a da sala aberta e, pro player, as das outras
+sessões dele: a ficha vai pra todas e alertas e ataques chegam de todas) e imita o jeito do Firestore pros
+documentos (`doc().onSnapshot/set/update/delete`, `where/orderBy/limit/add`). `dados.js` escolhe: com o servidor
+ligado, `col('fichas')`, `dok('ataques', id)`… vão pra ele.
 
 Fechamentos: `4001` token ruim ou sem `oi` · `4003` sem acesso à mesa · `4004` sala apagada · `4503` Firestore
 fora do ar (o site tenta de novo).

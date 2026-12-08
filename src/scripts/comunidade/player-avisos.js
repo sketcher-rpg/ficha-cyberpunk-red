@@ -33,7 +33,7 @@
   function mostrarAtaque(a) {
     irPraFicha();
     try { if (navigator.vibrate) navigator.vibrate(300); } catch { /* ok */ }
-    const ref = S.db.doc(`sessoes/${a.sid}/ataques/${a.id}`);
+    const ref = naSessao(a.sid, 'ataques').doc(a.id);
     const m = modal(`${a.de} ataca você`, [
       a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
       h('div', { class: 'cm-at-dano' }, h('small', { text: 'Dano' }), h('b', { text: String(a.dano) })),

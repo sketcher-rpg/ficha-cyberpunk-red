@@ -8,7 +8,7 @@ const gm = { uid: 'gm', mestre: true }, p1 = { uid: 'p1', mestre: false }, p2 = 
 
 test('quem entra recebe o chat; mensagem vai pra todos e confirma pra quem mandou', () => {
   const s = nova();
-  assert.deepEqual(s.entrar(p1), [{ t: 'ok', uid: 'p1', mestre: false, chat: [], quadroConf: null }, { t: 'quadro', itens: [], fim: true }]);
+  assert.deepEqual(s.entrar(p1), [{ t: 'ok', uid: 'p1', mestre: false, chat: [], quadroConf: null }, { t: 'quadro', itens: [], fim: true }, { t: 'docs', itens: [], fim: true }]);
   const r = s.mensagem(p1, { t: 'chat', texto: '  oi mesa  ', ref: 'a1' });
   assert.equal(r.todos.length, 1);
   assert.equal(r.todos[0].t, 'chat');
@@ -29,10 +29,10 @@ test('cada um apaga a sua; o mestre apaga qualquer uma', () => {
   const s = nova();
   const id1 = s.mensagem(p1, { t: 'chat', texto: 'um' }).todos[0].msg.id;
   const id2 = s.mensagem(p2, { t: 'chat', texto: 'dois' }).todos[0].msg.id;
-  assert.deepEqual(s.mensagem(p2, { t: 'chat-', id: id1, ref: 'r' }), { este: [{ t: 'erro', codigo: 'sem-permissao', ref: 'r' }], todos: [] });
-  assert.deepEqual(s.mensagem(p1, { t: 'chat-', id: id1, ref: 'r' }), { este: [{ t: 'feito', ref: 'r' }], todos: [{ t: 'chat-', id: id1 }] });
+  assert.deepEqual(s.mensagem(p2, { t: 'chat-', id: id1, ref: 'r' }), { este: [{ t: 'erro', codigo: 'sem-permissao', ref: 'r' }], todos: [], alguns: [] });
+  assert.deepEqual(s.mensagem(p1, { t: 'chat-', id: id1, ref: 'r' }), { este: [{ t: 'feito', ref: 'r' }], todos: [{ t: 'chat-', id: id1 }], alguns: [] });
   assert.deepEqual(s.mensagem(gm, { t: 'chat-', id: id2 }).todos, [{ t: 'chat-', id: id2 }]);
-  assert.deepEqual(s.mensagem(gm, { t: 'chat-', id: 'nao-existe', ref: 'z' }), { este: [{ t: 'feito', ref: 'z' }], todos: [] });
+  assert.deepEqual(s.mensagem(gm, { t: 'chat-', id: 'nao-existe', ref: 'z' }), { este: [{ t: 'feito', ref: 'z' }], todos: [], alguns: [] });
   assert.equal(ok(s, p1).chat.length, 0);
 });
 
@@ -65,7 +65,7 @@ test('quem entra recebe só as últimas; a sala guarda um máximo', () => {
 test('excluir conta tira tudo o que a pessoa escreveu', () => {
   const s = nova();
   s.mensagem(p1, { t: 'chat', texto: 'a' }); s.mensagem(p2, { t: 'chat', texto: 'b' }); s.mensagem(p1, { t: 'chat', texto: 'c' });
-  const saem = s.apagarDe('p1');
+  const saem = s.apagarDe('p1').todos;
   assert.equal(saem.length, 2);
   assert.ok(saem.every((x) => x.t === 'chat-'));
   assert.deepEqual(ok(s, p2).chat.map((m) => m.texto), ['b']);
@@ -159,7 +159,99 @@ test('quadro: importa do Firestore uma vez (coisas e fundo) e excluir conta tira
   assert.deepEqual(quadro(s).map((x) => x.id), ['ex-mapa', 'AbC123xyz']);
   assert.deepEqual(ok(s, p1).quadroConf, { fundo: '#15161a', grade: 'tema' });
   s.mensagem(p1, { t: 'chat', texto: 'oi' });
-  const saem = s.apagarDe('p1');
+  const saem = s.apagarDe('p1').todos;
   assert.deepEqual(saem.map((x) => x.t).sort(), ['chat-', 'quadro-']);
   assert.deepEqual(quadro(s).map((x) => x.id), ['ex-mapa']);
+});
+
+// ---------- documentos da mesa (fichas, alertas, ataques, estado do mestre, ao vivo) ----------
+const doc = (s, q, op, c, id, d, extra = {}) => s.mensagem(q, { t: 'doc', op, c, id, d, ref: 'r', ...extra });
+const docsDe = (s, q) => s.entrar(q).filter((x) => x.t === 'docs').flatMap((x) => x.itens);
+const para = (r, q) => r.alguns.filter((x) => x.pode(q)).map((x) => x.msg);
+
+test('fichas: o player grava a dele; só ele e o mestre veem; o "por" é de quem gravou', () => {
+  const s = nova();
+  const r = doc(s, p1, 'set', 'fichas', 'p1', { dados: { NOME: 'Kira' }, ts: 1, por: 'gm' });
+  assert.deepEqual(r.este, [{ t: 'feito', ref: 'r' }]);
+  assert.equal(para(r, gm).length, 1);
+  assert.equal(para(r, p1)[0].d.por, 'p1');
+  assert.equal(para(r, p2).length, 0, 'outro player não vê');
+  assert.equal(doc(s, p2, 'set', 'fichas', 'p1', { dados: {} }).este[0].codigo, 'sem-permissao');
+  // o mestre mexe na ficha do player: o player recebe, com por = mestre
+  const r2 = doc(s, gm, 'set', 'fichas', 'p1', { dados: { NOME: 'Kira', PV: '20' } });
+  assert.equal(para(r2, p1)[0].d.por, 'gm');
+  assert.deepEqual(docsDe(s, p2), []);
+  assert.deepEqual(docsDe(s, p1).map((x) => x.c + '/' + x.id), ['fichas/p1']);
+});
+
+test('fichas e estado do mestre: só o mestre', () => {
+  const s = nova();
+  assert.equal(doc(s, p1, 'set', 'fichasMestre', 'npc1', { tipo: 'npc', dados: {} }).este[0].codigo, 'sem-permissao');
+  assert.equal(doc(s, gm, 'set', 'fichasMestre', 'npc1', { tipo: 'npc', dados: {} }, { novo: true }).este[0].t, 'feito');
+  assert.equal(doc(s, gm, 'set', 'fichasMestre', 'npc1', { tipo: 'npc' }, { novo: true }).este[0].codigo, 'existe');
+  assert.equal(para(doc(s, gm, 'set', 'mestreEstado', 'ordem', { lista: ['a'], vez: 0 }), p1).length, 0);
+  assert.deepEqual(docsDe(s, gm).map((x) => x.c).sort(), ['fichasMestre', 'mestreEstado']);
+  assert.deepEqual(docsDe(s, p1), []);
+  assert.equal(doc(s, gm, 'delete', 'mestreEstado', 'ordem').este[0].t, 'feito');
+  assert.equal(doc(s, gm, 'update', 'mestreEstado', 'ordem', { vez: 1 }).este[0].codigo, 'nao-existe');
+});
+
+test('alertas: só o mestre manda, todos veem, guarda os 20 últimos', () => {
+  const s = nova();
+  assert.equal(doc(s, p1, 'set', 'alertas', 'a1', { texto: 'oi', ts: 1 }).este[0].codigo, 'sem-permissao');
+  const r = doc(s, gm, 'set', 'alertas', 'a1', { texto: 'Rolem iniciativa', ts: 1 });
+  assert.equal(para(r, p2)[0].d.autor, 'gm');
+  for (let i = 2; i <= 25; i++) doc(s, gm, 'set', 'alertas', 'a' + i, { texto: 't' + i, ts: i });
+  const l = docsDe(s, p1).filter((x) => x.c === 'alertas');
+  assert.equal(l.length, 20);
+  assert.ok(!l.some((x) => x.id === 'a1'), 'o mais velho saiu');
+  assert.equal(doc(s, gm, 'update', 'alertas', 'a25', { texto: 'mudado' }).este[0].codigo, 'sem-permissao');
+});
+
+test('ataques: o mestre cria; o atacado só aceita ou contesta o que está pendente', () => {
+  const s = nova();
+  assert.equal(doc(s, p1, 'set', 'ataques', 'at1', { alvo: 'p1', estado: 'pendente', dano: 5 }).este[0].codigo, 'sem-permissao');
+  const r = doc(s, gm, 'set', 'ataques', 'at1', { alvo: 'p1', de: 'Gangue', estado: 'pendente', dano: 5 });
+  assert.equal(para(r, p1).length, 1); assert.equal(para(r, p2).length, 0);
+  assert.equal(doc(s, p2, 'update', 'ataques', 'at1', { estado: 'aceito' }).este[0].codigo, 'sem-permissao');
+  assert.equal(doc(s, p1, 'update', 'ataques', 'at1', { estado: 'aceito', dano: 0 }).este[0].codigo, 'sem-permissao');
+  assert.equal(doc(s, p1, 'update', 'ataques', 'at1', { estado: 'falhou' }).este[0].codigo, 'sem-permissao');
+  assert.equal(doc(s, p1, 'update', 'ataques', 'at1', { estado: 'contestado', respTs: 9 }).este[0].t, 'feito');
+  assert.equal(doc(s, p1, 'update', 'ataques', 'at1', { estado: 'aceito' }).este[0].codigo, 'sem-permissao', 'já não está pendente');
+  assert.equal(doc(s, gm, 'update', 'ataques', 'at1', { estado: 'defendeu', danoFinal: 0 }).este[0].t, 'feito');
+  const sai = doc(s, gm, 'delete', 'ataques', 'at1');
+  assert.deepEqual(para(sai, p1), [{ t: 'doc', c: 'ataques', id: 'at1', d: null }], 'o atacado fica sabendo que sumiu');
+  assert.equal(para(sai, p2).length, 0);
+});
+
+test('ao vivo: o mestre junta campos (merge) e todos veem', () => {
+  const s = nova();
+  assert.equal(doc(s, p1, 'merge', 'vivo', 'sessao', { vendo: 'p1' }).este[0].codigo, 'sem-permissao');
+  doc(s, gm, 'merge', 'vivo', 'sessao', { vendo: 'p1', vendoTs: 5 });
+  const r = doc(s, gm, 'merge', 'vivo', 'sessao', { ajuda: { uid: 'p1', campo: 'NOME' } });
+  assert.deepEqual(para(r, p2)[0].d, { vendo: 'p1', vendoTs: 5, ajuda: { uid: 'p1', campo: 'NOME' } });
+});
+
+test('documentos: formato, tamanho e o que não existe', () => {
+  const s = nova();
+  assert.equal(doc(s, gm, 'set', 'nada', 'x', {}).este[0].codigo, 'formato');
+  assert.equal(doc(s, gm, 'set', 'fichas', '../x', {}).este[0].codigo, 'formato');
+  assert.equal(doc(s, gm, 'set', 'fichas', 'p1', 'texto').este[0].codigo, 'formato');
+  assert.equal(doc(s, gm, 'set', 'fichas', 'p1', [1]).este[0].codigo, 'formato');
+  assert.equal(doc(s, gm, 'apagar', 'fichas', 'p1').este[0].codigo, 'formato');
+  assert.equal(doc(s, gm, 'set', 'fichas', 'p1', { dados: { __img: 'x'.repeat(1600000) } }).este[0].codigo, 'grande');
+  assert.equal(doc(s, gm, 'set', 'fichas', 'p1', { dados: { __img: 'x'.repeat(600000) } }).este[0].t, 'feito', 'retrato de 600 KB cabe');
+  assert.deepEqual(doc(s, gm, 'delete', 'fichas', 'naoexiste'), { este: [{ t: 'feito', ref: 'r' }], todos: [], alguns: [] });
+});
+
+test('documentos: importa uma vez sem passar por cima do que já chegou; excluir conta tira a ficha', () => {
+  const s = nova();
+  doc(s, p1, 'set', 'fichas', 'p1', { dados: { NOME: 'Nova' } });
+  const n = s.importarDocs({ fichas: [{ id: 'p1', dados: { NOME: 'Velha' }, por: 'p1' }, { id: 'p2', dados: { NOME: 'Beto' }, por: 'p2' }], alertas: [{ id: 'al', texto: 'x', ts: 3 }], nada: [{ id: 'z' }], fichasMestre: [{ id: '../x' }] });
+  assert.equal(n, 2);
+  assert.ok(s.docsImportados());
+  assert.equal(docsDe(s, gm).find((x) => x.id === 'p1').d.dados.NOME, 'Nova');
+  const r = s.apagarDe('p2');
+  assert.deepEqual(r.alguns.filter((x) => x.pode(gm)).map((x) => x.msg), [{ t: 'doc', c: 'fichas', id: 'p2', d: null }]);
+  assert.equal(r.alguns.filter((x) => x.pode(p1)).length, 0);
 });

@@ -12,7 +12,7 @@
       ['ex-bar', 'Bar Curto-Circuito', 'local', '#ff2a6d', 'Balcão de metal, música alta e a melhor rede de fofoca do distrito.']];
     for (const [id, nomeL, tipo, cor, descricao] of L) await w('locais/' + id, { nome: nomeL, tipo, cor, descricao, img: null, ts: t });
     await w('npcs/ex-kira', { nome: 'Kira Volt', papel: 'Informante', personalidade: 'Desconfiada, fala rápido, cobra adiantado.', bio: 'Vende informação nos fundos do Bar Curto-Circuito e sabe quem entra e sai do cais.', local: 'ex-bar', img: '1a34a15bc70349e8ef3f881527c06630', oculto: false, ts: t });
-    await criarDemos(`data/users/${S.me}/s-${sid}/`);
+    await criarDemos(sid);
     await w('missoes/ex-m1', { titulo: 'Rastrear a carga', tipo: 'comunidade', desc: 'Descubram de onde vem e pra onde vai a carga do Píer 7.', pontos: 5, premio: '', meta: 3, prazo: null, local: 'ex-ind', npc: 'ex-kira', status: 'aberta', ts: t });
     // primeira mensagem do chat da mesa, pra mesa ver onde se conversa
     await S.db.doc(`sessoes/${sid}/chat/ex-oi`).set({ autor: S.me, texto: 'Bem-vindos a Porto Sombrio! Aqui é o chat da mesa: todo mundo da sessão conversa junto.', ts: t });

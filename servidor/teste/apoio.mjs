@@ -27,7 +27,7 @@ export function docRest(caminho, dados) {
 }
 
 // fetch falso: chaves do Google + documentos (caminho → dados) + chat antigo de cada sessão
-export function fetchFalso({ jwks = [], docs = {}, chat = {}, quadro = {}, falhar = false } = {}) {
+export function fetchFalso({ jwks = [], docs = {}, chat = {}, quadro = {}, colecoes = {}, negar = [], falhar = false } = {}) {
   const pedidos = [];
   const f = async (url, op = {}) => {
     pedidos.push({ url, op });
@@ -37,15 +37,21 @@ export function fetchFalso({ jwks = [], docs = {}, chat = {}, quadro = {}, falha
     const m = /\/documents\/(.+)$/.exec(url);
     if (!m) return resp(404, {});
     const caminho = decodeURIComponent(m[1]);
-    const q = /^sessoes\/([^/]+):runQuery$/.exec(caminho);
+    const q = /^(.+):runQuery$/.exec(caminho);
     if (q) {
-      const sq = JSON.parse(op.body).structuredQuery, colecao = sq.from[0].collectionId, desc = sq.orderBy[0].direction === 'DESCENDING';
-      const fonte = colecao === 'chat' ? chat : quadro;
-      return resp(200, (fonte[q[1]] || []).slice().sort((a, b) => (desc ? b.ts - a.ts : a.ts - b.ts)).slice(0, sq.limit)
-        .map(({ id, ...x }) => ({ document: docRest(`sessoes/${q[1]}/${colecao}/${id}`, x) })));
+      const sq = JSON.parse(op.body).structuredQuery, colecao = sq.from[0].collectionId, ord = sq.orderBy && sq.orderBy[0];
+      const sid = /^sessoes\/([^/]+)$/.exec(q[1]);
+      const fonte = sid && colecao === 'chat' ? chat[sid[1]] : sid && colecao === 'quadro' ? quadro[sid[1]] : colecoes[q[1] + '/' + colecao];
+      if (negar.includes(q[1] + '/' + colecao)) return resp(403, {});
+      let l = (fonte || []).slice();
+      if (ord) l.sort((a, b) => (ord.direction === 'DESCENDING' ? b.ts - a.ts : a.ts - b.ts));
+      return resp(200, l.slice(0, sq.limit).map(({ id, ...x }) => ({ document: docRest(`${q[1]}/${colecao}/${id}`, x) })));
     }
-    if (!(caminho in docs)) return resp(404, { error: { code: 404 } });
-    return resp(200, docRest(caminho, docs[caminho]));
+    if (caminho in docs) return resp(200, docRest(caminho, docs[caminho]));
+    // um documento de uma das coleções (colecoes['pai/col'] = [{ id, ... }])
+    const i = caminho.lastIndexOf('/'), achado = (colecoes[caminho.slice(0, i)] || []).find((x) => x.id === caminho.slice(i + 1));
+    if (achado) { const { id: _id, ...x } = achado; return resp(200, docRest(caminho, x)); }
+    return resp(404, { error: { code: 404 } });
   };
   f.pedidos = pedidos;
   return f;

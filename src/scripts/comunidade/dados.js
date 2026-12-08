@@ -7,9 +7,19 @@
     if (nomeCol === 'rascunhos' || nomeCol === 'fichasMestre' || nomeCol === 'mestreEstado') return `data/users/${S.me}/s-${S.sess.id}/`; // privado do mestre
     return `sessoes/${S.sess.id}/`; // o que a mesa escreve (quadro, conversas, aceites…)
   }
-  const col = (n) => S.db.collection(baseDe(n) + n);
+  // o que é ao vivo na mesa vai pelo servidor da sala quando ele está ligado (sala-ao-vivo.js), com o mesmo jeito de
+  // usar; o resto, no Firestore
+  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo']);
+  const naSala = (n) => NA_SALA.has(n) && salaAoVivo.ativo();
+  const col = (n) => (naSala(n) ? salaAoVivo.col(S.sess.id, n) : S.db.collection(baseDe(n) + n));
   const dok = (n, id) => col(n).doc(id);
-  const sessRef = (gm, sid) => S.db.doc(`mestres/${gm}/sessoes/${sid}`);
+  // a mesma coisa pra uma sessão que não é a aberta (o player manda a ficha pra todas as dele)
+  const naSessao = (sid, n) => (naSala(n) ? salaAoVivo.col(sid, n) : S.db.collection(`sessoes/${sid}/${n}`));
+  // em qual ficha o mestre está e o campo que ele aponta no modo ajuda: no servidor da sala quando ligado (todo mundo
+  // ouvindo o documento da sessão relia ele inteiro a cada troca); senão, no documento da sessão
+  const vivoGravar = (campos) => (salaAoVivo.ativo() ? dok('vivo', 'sessao').set(campos, { merge: true }) : sessRef(S.sess.gm, S.sess.id).update(campos));
+  const vivo = () => (salaAoVivo.ativo() ? S.vivo || {} : S.sess || {});
+  function sessRef(gm, sid) { return S.db.doc(`mestres/${gm}/sessoes/${sid}`); }
   const membroRef = (gm, sid, uid) => sessRef(gm, sid).collection('membros').doc(uid);
   function membrosSala() {
     if (!S.sess) return [];

@@ -132,6 +132,8 @@ Passos:
   - [x] 1. Servidor da sala (login pelo token do Firebase + conferência de quem é da mesa) e o **chat** por ele.
         Chat antigo importado na primeira vez. No ar em `wss://sketcher-sala.matheus95533.workers.dev` (8/12).
   - [x] 2. Quadro (História): coisas e fundo no servidor, importados do Firestore na primeira vez.
-  - [ ] 3. Alertas, ordem de combate, ataques, modo ajuda.
+  - [x] 3. Cópia das fichas dos players, fichas e estado do mestre (ordem, ocultas, mortas, favoritas), alertas,
+        ataques e o "ao vivo" (em qual ficha o mestre está e o campo do modo ajuda, que antes regravavam o documento
+        da sessão e faziam todo mundo reler).
   - [ ] 4. Livros da mesa e imagens no R2.
   - [ ] 5. Resto do Firestore (NPCs, lugares, missões) lido uma vez por entrada; App Check ligado.

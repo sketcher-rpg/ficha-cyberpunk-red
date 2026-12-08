@@ -1,5 +1,5 @@
   // ===================== FICHAS DOS PLAYERS =====================
-  // O player manda a ficha dele pra cada sessão em que está (sessoes/{sid}/fichas/{uid}).
+  // O player manda a ficha dele pra cada sessão em que está (sessoes/{sid}/fichas/{uid}, ou o servidor da sala).
   // O mestre abre a ficha de qualquer player pelas Ferramentas e mexe à vontade: a mudança chega no player na hora.
   const IMG_MAX = 600000; // retrato maior que isso não cabe no documento: fica só no aparelho
   const limparDados = (d) => { const o = { ...(d || {}) }; if (o.__img && o.__img.length > IMG_MAX) delete o.__img; return o; };
@@ -30,10 +30,10 @@
     for (const sid of quer) {
       if (PS[sid]) continue;
       let base = null; try { base = JSON.parse(localStorage.getItem(BASE_KEY(sid)) || 'null'); } catch { /* ok */ }
-      const st = PS[sid] = { ref: S.db.doc(`sessoes/${sid}/fichas/${S.me}`), base, unsub: () => {} };
+      const st = PS[sid] = { ref: naSessao(sid, 'fichas').doc(S.me), base, unsub: () => {} };
       const us = [st.ref.onSnapshot((s) => recebeuMinha(sid, s), () => {}),
-        S.db.collection(`sessoes/${sid}/alertas`).orderBy('ts', 'desc').limit(3).onSnapshot((q) => recebeuAlertas(sid, q), () => {}),
-        S.db.collection(`sessoes/${sid}/ataques`).where('alvo', '==', S.me).onSnapshot((q) => recebeuAtaques(sid, q), () => {})];
+        naSessao(sid, 'alertas').orderBy('ts', 'desc').limit(3).onSnapshot((q) => recebeuAlertas(sid, q), () => {}),
+        naSessao(sid, 'ataques').where('alvo', '==', S.me).onSnapshot((q) => recebeuAtaques(sid, q), () => {})];
       st.unsub = () => us.forEach((f) => f());
     }
   }
@@ -88,7 +88,7 @@
   const TIPOS_FICHA = { player: 'Player', demo: 'Player demo', npc: 'NPC', monstro: 'Monstro' };
   const fichaM = (id) => (S.d.fichasM || []).find((f) => f.id === id);
   const registroDe = (tipo, id) => (tipo === 'player' ? fichaDe(id) : fichaM(id));
-  const refFicha = (tipo, id) => (tipo === 'player' ? S.db.doc(`sessoes/${S.sess.id}/fichas/${id}`) : dok('fichasMestre', id));
+  const refFicha = (tipo, id) => (tipo === 'player' ? dok('fichas', id) : dok('fichasMestre', id));
   function tituloFicha(tipo, id) {
     const d = ((registroDe(tipo, id) || {}).dados) || {};
     if (tipo === 'player') return d.NOME ? `${d.NOME} (${nome(id)})` : nome(id);

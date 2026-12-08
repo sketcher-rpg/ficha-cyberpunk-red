@@ -634,7 +634,7 @@
   // gravar no quadro: pelo servidor da sala quando ele está ligado (a tela muda na hora e volta atrás se ele
   // recusar); senão, no Firestore
   const qNovoId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  const qTrocar = (fn) => { S.d.quadro = fn(S.d.quadro || []); mudou(); };
+  const qTrocar = (fn) => salaAoVivo.mexerQuadro(fn);
   async function qPor(itens) {
     const lista = Array.isArray(itens) ? itens : [itens];
     if (!salaAoVivo.ativo()) { for (const d of lista) await col('quadro').add(d); return; }
@@ -657,8 +657,8 @@
   async function qConfSalvar(conf) {
     if (!salaAoVivo.ativo()) { await dok('conteudo', 'quadro').set({ ...conf, autor: S.me, ts: agora() }); return; }
     const antes = S.d.quadroConf;
-    S.d.quadroConf = { ...conf }; mudou();
-    try { await salaAoVivo.enviar({ t: 'quadro-conf', conf }); } catch (e) { S.d.quadroConf = antes; mudou(); throw e; }
+    salaAoVivo.quadroConfLocal({ ...conf });
+    try { await salaAoVivo.enviar({ t: 'quadro-conf', conf }); } catch (e) { salaAoVivo.quadroConfLocal(antes); throw e; }
   }
   const qConf = () => ({ fundo: '#0d1016', grade: 'tema', ...((S.d.quadroConf) || {}) });
   const qGrade = (g) => (!g || g === 'tema' ? 'color-mix(in srgb,var(--red) 45%,transparent)' : g);
@@ -1494,9 +1494,19 @@
     if (nomeCol === 'rascunhos' || nomeCol === 'fichasMestre' || nomeCol === 'mestreEstado') return `data/users/${S.me}/s-${S.sess.id}/`; // privado do mestre
     return `sessoes/${S.sess.id}/`; // o que a mesa escreve (quadro, conversas, aceites…)
   }
-  const col = (n) => S.db.collection(baseDe(n) + n);
+  // o que é ao vivo na mesa vai pelo servidor da sala quando ele está ligado (sala-ao-vivo.js), com o mesmo jeito de
+  // usar; o resto, no Firestore
+  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo']);
+  const naSala = (n) => NA_SALA.has(n) && salaAoVivo.ativo();
+  const col = (n) => (naSala(n) ? salaAoVivo.col(S.sess.id, n) : S.db.collection(baseDe(n) + n));
   const dok = (n, id) => col(n).doc(id);
-  const sessRef = (gm, sid) => S.db.doc(`mestres/${gm}/sessoes/${sid}`);
+  // a mesma coisa pra uma sessão que não é a aberta (o player manda a ficha pra todas as dele)
+  const naSessao = (sid, n) => (naSala(n) ? salaAoVivo.col(sid, n) : S.db.collection(`sessoes/${sid}/${n}`));
+  // em qual ficha o mestre está e o campo que ele aponta no modo ajuda: no servidor da sala quando ligado (todo mundo
+  // ouvindo o documento da sessão relia ele inteiro a cada troca); senão, no documento da sessão
+  const vivoGravar = (campos) => (salaAoVivo.ativo() ? dok('vivo', 'sessao').set(campos, { merge: true }) : sessRef(S.sess.gm, S.sess.id).update(campos));
+  const vivo = () => (salaAoVivo.ativo() ? S.vivo || {} : S.sess || {});
+  function sessRef(gm, sid) { return S.db.doc(`mestres/${gm}/sessoes/${sid}`); }
   const membroRef = (gm, sid, uid) => sessRef(gm, sid).collection('membros').doc(uid);
   function membrosSala() {
     if (!S.sess) return [];
@@ -1559,162 +1569,279 @@
   }
 
   // ---------- SALA AO VIVO (servidor da sala, na Cloudflare: pasta servidor/) ----------
-  // Com FIREBASE_CONFIG.salaUrl preenchido, o chat da mesa e o quadro da História passam por uma conexão só com o
-  // servidor da sala, em vez de ler e gravar no Firestore: chega na hora pra todo mundo e não gasta leitura do banco.
-  // Vazio = tudo no Firestore.
+  // Com FIREBASE_CONFIG.salaUrl preenchido, o que é ao vivo na sessão passa pelo servidor da sala, em vez de ler e
+  // gravar no Firestore: o chat da mesa, o quadro da História e os "documentos" da mesa (cópia da ficha de cada
+  // player, fichas e estado do mestre, alertas, ataques e o "ao vivo": em qual ficha o mestre está, o campo que ele
+  // aponta). Chega na hora pra todo mundo e não gasta leitura do banco. Vazio = tudo no Firestore.
   // O servidor confere o login (token do Firebase) e se a pessoa está liberada na mesa, igual às regras do banco.
+  //
+  // Uma conexão por sessão: a da sala aberta e, pro player, as das outras sessões em que ele está (a ficha dele vai
+  // pra todas, e alertas e ataques chegam de todas). Uma conexão fica aberta enquanto alguém usa (a sala aberta ou
+  // um ouvinte). Os documentos imitam o jeito do Firestore — doc(id).onSnapshot/get/set/update/delete e
+  // where/orderBy/limit/add na coleção —, então o resto do site usa igual (dados.js escolhe um ou outro).
   const salaAoVivo = (() => {
     const RELIGAR_S = [1, 2, 5, 10, 20, 30, 60];
     const PING_MS = 45000, RENOVAR_MS = 40 * 60000, ESPERA_MS = 8000;
-    let ws = null, sid = null, pronto = false, parado = false, tent = 0, semAcesso = 0;
-    let tRe = 0, tPing = 0, tRen = 0, refN = 0, chegando = null; // chegando: o quadro vindo em pedaços
-    const pendentes = new Map(); // ref → { ok, falha, t }
-    const esperando = []; // quem quer mandar enquanto a conexão volta
-
     const base = () => String((window.FIREBASE_CONFIG || {}).salaUrl || '').trim().replace(/\/+$/, '');
     const ativo = () => !!base() && !!(S.user && S.user.token);
     const erroDe = (codigo) => ({ code: codigo === 'sem-permissao' || codigo === 'sem-acesso' ? 'invalid_argument' : codigo === 'devagar' ? 'resource_exhausted' : codigo === 'cheio' ? 'quota_exceeded' : 'unavailable', sala: codigo });
     const token = async (forcar) => { try { return await S.user.token(forcar); } catch { return null; } };
-    const mandar = (obj) => { try { ws.send(JSON.stringify(obj)); return true; } catch { return false; } };
+    const copia = (x) => (x === undefined || x === null ? x : typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
+    const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    const conexoes = new Map(); // sid → Conexao
+    let salaSid = null; // a sessão aberta: o chat e o quadro dela vão pro S.d
+    let refN = 0;
 
-    function limparTimers() { clearTimeout(tRe); clearInterval(tPing); clearInterval(tRen); tRe = tPing = tRen = 0; }
-    function falharTudo(codigo) {
-      for (const p of pendentes.values()) { clearTimeout(p.t); p.falha(erroDe(codigo)); }
-      pendentes.clear();
-      esperando.splice(0).forEach((w) => w(false));
+    // ---------- leitura dos documentos, no formato do Firestore ----------
+    const snapDoc = (id, d) => ({ id, exists: d !== undefined, data: () => copia(d), metadata: { hasPendingWrites: false, fromCache: false } });
+    function snapCol(cx, c, q) {
+      const pre = c + '/';
+      let l = [];
+      for (const [k, d] of cx.docs) if (k.startsWith(pre)) l.push([k.slice(pre.length), d]);
+      for (const [campo, v] of q.filtros || []) l = l.filter(([, d]) => d && d[campo] === v);
+      if (q.ordem) {
+        const [campo, s] = q.ordem, val = (x) => (x[1] && x[1][campo] !== undefined ? x[1][campo] : 0);
+        l.sort((a, b) => (val(a) > val(b) ? s : val(a) < val(b) ? -s : 0));
+      }
+      if (q.limite) l = l.slice(0, q.limite);
+      const docs = l.map(([id, d]) => snapDoc(id, d));
+      return { docs, size: docs.length, empty: !docs.length, forEach: (f) => docs.forEach(f) };
     }
-    function religar(espera) {
-      clearTimeout(tRe);
-      if (parado || !sid) return;
-      tRe = setTimeout(conectar, (espera !== undefined ? espera : RELIGAR_S[Math.min(tent++, RELIGAR_S.length - 1)]) * 1000);
-    }
+    const disparar = (cx, o) => { try { o.fn(o.id !== undefined ? snapDoc(o.id, cx.docs.get(o.c + '/' + o.id)) : snapCol(cx, o.c, o.q || {})); } catch (e) { console.error('sala', e); } };
 
-    function conectar() {
-      if (parado || !sid || !ativo()) return;
-      if (ws) { try { ws.onclose = null; ws.close(1000, 'religar'); } catch { /* ok */ } }
-      const meu = sid;
-      let w;
-      try { w = new WebSocket(base() + '/sala/' + encodeURIComponent(meu)); } catch { religar(); return; }
-      ws = w; pronto = false;
-      w.onopen = async () => {
-        const tk = await token(tent > 2);
-        if (ws !== w) return;
-        if (!tk) { try { w.close(1000, 'sem-login'); } catch { /* ok */ } return; }
-        mandar({ t: 'oi', token: tk });
-      };
-      w.onmessage = (ev) => { if (ws === w) receber(ev.data); };
-      w.onclose = (ev) => {
-        if (ws !== w) return;
-        ws = null; pronto = false; chegando = null; limparTimers();
-        falharTudo('conexao');
-        if (ev.code === 4004) { parado = true; return; } // a sala foi apagada
-        if (ev.code === 4003) { if (semAcesso++ < 3) religar(65); return; } // ainda sem acesso: o mestre pode aprovar já já
-        religar();
-      };
-    }
-
-    function receber(bruto) {
-      let d; try { d = JSON.parse(bruto); } catch { return; }
-      if (!d || typeof d.t !== 'string') return;
-      switch (d.t) {
-        case 'ok':
-          pronto = true; tent = 0; semAcesso = 0;
-          S.d.chat = Array.isArray(d.chat) ? d.chat : [];
-          S.d.quadroConf = d.quadroConf || null;
-          S.carregou.add('chat'); S.carregou.add('quadroConf'); S.lento = false;
-          chegando = [];
-          clearInterval(tPing); tPing = setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, PING_MS);
-          clearInterval(tRen); tRen = setInterval(renovar, RENOVAR_MS);
-          esperando.splice(0).forEach((w) => w(true));
-          mudou();
-          break;
-        case 'chat': {
-          const m = d.msg; if (!m || !m.id) return;
-          const l = (S.d.chat || []).filter((x) => x.id !== m.id);
-          l.push(m); l.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-          S.d.chat = l.slice(-CHAT_LIM);
-          mudou();
-          break;
+    class Conexao {
+      constructor(sid) {
+        Object.assign(this, { sid, ws: null, pronto: false, parado: false, tent: 0, semAcesso: 0, usos: 0, tRe: 0, tPing: 0, tRen: 0 });
+        this.pendentes = new Map(); // ref → { ok, falha, t }
+        this.esperando = []; // quem quer mandar enquanto a conexão volta
+        this.chat = []; this.quadro = []; this.quadroConf = null; this.carregou = false; this.chegando = null;
+        this.docs = new Map(); this.docsProntos = false; this.chegandoDocs = null; // "col/id" → dados
+        this.ouvintes = new Set();
+      }
+      ehSala() { return this.sid === salaSid; }
+      usar() { this.usos++; this.parado = false; if (!this.ws) { clearTimeout(this.tRe); this.conectar(); } }
+      soltar() { this.usos = Math.max(0, this.usos - 1); if (!this.usos) this.fechar(); }
+      fechar() {
+        this.parado = true; this.limparTimers(); this.falharTudo('conexao');
+        if (this.ws) { const w = this.ws; this.ws = null; try { w.onclose = null; w.close(1000, 'saiu'); } catch { /* ok */ } }
+        if (conexoes.get(this.sid) === this) conexoes.delete(this.sid);
+      }
+      limparTimers() { clearTimeout(this.tRe); clearInterval(this.tPing); clearInterval(this.tRen); this.tRe = this.tPing = this.tRen = 0; }
+      falharTudo(codigo) {
+        for (const p of this.pendentes.values()) { clearTimeout(p.t); p.falha(erroDe(codigo)); }
+        this.pendentes.clear();
+        this.esperando.splice(0).forEach((w) => w(false));
+      }
+      religar(espera) {
+        clearTimeout(this.tRe);
+        if (this.parado) return;
+        this.tRe = setTimeout(() => this.conectar(), (espera !== undefined ? espera : RELIGAR_S[Math.min(this.tent++, RELIGAR_S.length - 1)]) * 1000);
+      }
+      mandar(obj) { try { this.ws.send(JSON.stringify(obj)); return true; } catch { return false; } }
+      conectar() {
+        if (this.parado || !ativo()) return;
+        if (this.ws) { try { this.ws.onclose = null; this.ws.close(1000, 'religar'); } catch { /* ok */ } }
+        let w;
+        try { w = new WebSocket(base() + '/sala/' + encodeURIComponent(this.sid)); } catch { this.religar(); return; }
+        this.ws = w; this.pronto = false;
+        w.onopen = async () => {
+          const tk = await token(this.tent > 2);
+          if (this.ws !== w) return;
+          if (!tk) { try { w.close(1000, 'sem-login'); } catch { /* ok */ } return; }
+          this.mandar({ t: 'oi', token: tk });
+        };
+        w.onmessage = (ev) => { if (this.ws === w) this.receber(ev.data); };
+        w.onclose = (ev) => {
+          if (this.ws !== w) return;
+          this.ws = null; this.pronto = false; this.chegando = null; this.chegandoDocs = null; this.limparTimers();
+          this.falharTudo('conexao');
+          if (ev.code === 4004) { this.parado = true; return; } // a sala foi apagada
+          if (ev.code === 4003) { if (this.semAcesso++ < 3) this.religar(65); return; } // ainda sem acesso: o mestre pode aprovar já já
+          this.religar();
+        };
+      }
+      // o chat e o quadro da sala aberta vão pro S.d (os de uma conexão de fundo ficam guardados aqui)
+      publicar() {
+        if (!this.ehSala() || !this.carregou) return;
+        S.d.chat = this.chat; S.d.quadro = this.quadro; S.d.quadroConf = this.quadroConf;
+        ['chat', 'quadro', 'quadroConf'].forEach((k) => S.carregou.add(k));
+        S.lento = false;
+        mudou();
+      }
+      avisarDocs(c, id) {
+        if (!this.docsProntos) return;
+        for (const o of this.ouvintes) if (o.c === c && (o.id === undefined || o.id === id)) disparar(this, o);
+      }
+      receber(bruto) {
+        let d; try { d = JSON.parse(bruto); } catch { return; }
+        if (!d || typeof d.t !== 'string') return;
+        switch (d.t) {
+          case 'ok':
+            this.pronto = true; this.tent = 0; this.semAcesso = 0;
+            this.chat = Array.isArray(d.chat) ? d.chat : [];
+            this.quadroConf = d.quadroConf || null;
+            this.chegando = []; this.chegandoDocs = [];
+            clearInterval(this.tPing); this.tPing = setInterval(() => { if (this.ws && this.ws.readyState === 1) this.ws.send('{"t":"ping"}'); }, PING_MS);
+            clearInterval(this.tRen); this.tRen = setInterval(() => this.renovar(), RENOVAR_MS);
+            this.esperando.splice(0).forEach((w) => w(true));
+            break;
+          case 'chat': {
+            const m = d.msg; if (!m || !m.id) return;
+            const l = this.chat.filter((x) => x.id !== m.id);
+            l.push(m); l.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+            this.chat = l.slice(-CHAT_LIM); this.publicar();
+            break;
+          }
+          case 'chat-':
+            this.chat = this.chat.filter((x) => x.id !== d.id); this.publicar();
+            break;
+          // quadro da História: chega em pedaços ao entrar; depois, cada coisa nova, mexida ou apagada
+          case 'quadro':
+            if (!this.chegando) this.chegando = [];
+            this.chegando.push(...(Array.isArray(d.itens) ? d.itens : []));
+            if (d.fim) { this.quadro = this.chegando; this.chegando = null; this.carregou = true; this.publicar(); }
+            break;
+          case 'quadro+':
+            if (d.item && d.item.id) { this.quadro = this.quadro.filter((x) => x.id !== d.item.id).concat(d.item); this.publicar(); }
+            break;
+          case 'quadro~':
+            this.quadro = this.quadro.map((x) => (x.id === d.id ? { ...x, ...(d.campos || {}) } : x)); this.publicar();
+            break;
+          case 'quadro-':
+            this.quadro = this.quadro.filter((x) => x.id !== d.id); this.publicar();
+            break;
+          case 'quadro-conf':
+            this.quadroConf = d.conf || null; this.publicar();
+            break;
+          // documentos: chegam em pedaços ao entrar (só o que a pessoa pode ler); depois, cada mudança
+          case 'docs':
+            if (!this.chegandoDocs) this.chegandoDocs = [];
+            this.chegandoDocs.push(...(Array.isArray(d.itens) ? d.itens : []));
+            if (d.fim) {
+              this.docs = new Map(this.chegandoDocs.map((x) => [x.c + '/' + x.id, x.d]));
+              this.chegandoDocs = null; this.docsProntos = true;
+              for (const o of this.ouvintes) disparar(this, o);
+            }
+            break;
+          case 'doc':
+            if (!d.c || !d.id) return;
+            if (d.d === null || d.d === undefined) this.docs.delete(d.c + '/' + d.id); else this.docs.set(d.c + '/' + d.id, d.d);
+            this.avisarDocs(d.c, d.id);
+            break;
+          case 'feito': {
+            const p = this.pendentes.get(d.ref); if (!p) return;
+            this.pendentes.delete(d.ref); clearTimeout(p.t); p.ok(d);
+            break;
+          }
+          case 'erro': {
+            if (d.codigo === 'renovar') this.renovar();
+            const p = d.ref && this.pendentes.get(d.ref);
+            if (p) { this.pendentes.delete(d.ref); clearTimeout(p.t); p.falha(erroDe(d.codigo)); }
+            break;
+          }
+          case 'sala-apagada': this.parado = true; break;
+          default: break;
         }
-        case 'chat-':
-          S.d.chat = (S.d.chat || []).filter((x) => x.id !== d.id);
-          mudou();
-          break;
-        // quadro da História: chega em pedaços ao entrar; depois, cada coisa nova, mexida ou apagada
-        case 'quadro':
-          if (!chegando) chegando = [];
-          chegando.push(...(Array.isArray(d.itens) ? d.itens : []));
-          if (d.fim) { S.d.quadro = chegando; chegando = null; S.carregou.add('quadro'); mudou(); }
-          break;
-        case 'quadro+':
-          if (d.item && d.item.id) { S.d.quadro = (S.d.quadro || []).filter((x) => x.id !== d.item.id).concat(d.item); mudou(); }
-          break;
-        case 'quadro~':
-          S.d.quadro = (S.d.quadro || []).map((x) => (x.id === d.id ? { ...x, ...(d.campos || {}) } : x)); mudou();
-          break;
-        case 'quadro-':
-          S.d.quadro = (S.d.quadro || []).filter((x) => x.id !== d.id); mudou();
-          break;
-        case 'quadro-conf':
-          S.d.quadroConf = d.conf || null; mudou();
-          break;
-        case 'feito': {
-          const p = pendentes.get(d.ref); if (!p) return;
-          pendentes.delete(d.ref); clearTimeout(p.t); p.ok(d);
-          break;
-        }
-        case 'erro': {
-          if (d.codigo === 'renovar') { renovar(); }
-          const p = d.ref && pendentes.get(d.ref);
-          if (p) { pendentes.delete(d.ref); clearTimeout(p.t); p.falha(erroDe(d.codigo)); }
-          break;
-        }
-        case 'sala-apagada': parado = true; break;
-        default: break;
+      }
+      // o token do login vale 1 hora: manda um novo antes de vencer
+      async renovar() {
+        const tk = await token(false);
+        if (tk && this.ws && this.pronto) this.mandar({ t: 'oi', token: tk });
+      }
+      // espera a conexão (que pode estar voltando) por alguns segundos
+      conectada() {
+        if (this.pronto && this.ws && this.ws.readyState === 1) return Promise.resolve(true);
+        if (this.parado) return Promise.resolve(false);
+        if (!this.ws) { clearTimeout(this.tRe); this.conectar(); }
+        return new Promise((res) => {
+          const t = setTimeout(() => { const i = this.esperando.indexOf(f); if (i >= 0) this.esperando.splice(i, 1); res(false); }, ESPERA_MS);
+          const f = (ok) => { clearTimeout(t); res(ok); };
+          this.esperando.push(f);
+        });
+      }
+      // manda e espera a confirmação; falha vira o mesmo erro do Firestore (o salvar() mostra o aviso certo)
+      async enviar(d) {
+        if (!(await this.conectada())) throw erroDe('conexao');
+        const ref = 'r' + (++refN);
+        return new Promise((ok, falha) => {
+          const t = setTimeout(() => { this.pendentes.delete(ref); falha(erroDe('conexao')); }, ESPERA_MS);
+          this.pendentes.set(ref, { ok, falha, t });
+          if (!this.mandar({ ...d, ref })) { this.pendentes.delete(ref); clearTimeout(t); falha(erroDe('conexao')); }
+        });
+      }
+      // grava um documento: a tela muda na hora e volta atrás se o servidor recusar
+      async gravar(op, c, id, d, novo) {
+        const k = c + '/' + id, antes = this.docs.get(k);
+        if (op === 'update' && antes === undefined && this.docsProntos) throw { code: 'not-found' };
+        const depois = op === 'delete' ? undefined : op === 'set' ? copia(d) : { ...(antes || {}), ...copia(d) };
+        const por = (v) => { if (v === undefined) this.docs.delete(k); else this.docs.set(k, v); this.avisarDocs(c, id); };
+        por(depois);
+        try { await this.enviar({ t: 'doc', op, c, id, d: op === 'delete' ? undefined : d, novo: novo || undefined }); } catch (e) { por(antes); throw e; }
       }
     }
+    const conexao = (sid) => { let cx = conexoes.get(sid); if (!cx) { cx = new Conexao(sid); conexoes.set(sid, cx); } return cx; };
 
-    // o token do login vale 1 hora: manda um novo antes de vencer
-    async function renovar() {
-      const tk = await token(false);
-      if (tk && ws && pronto) mandar({ t: 'oi', token: tk });
+    // ---------- documentos: o mesmo jeito do Firestore ----------
+    function ouvir(sid, o) {
+      const cx = conexao(sid);
+      cx.ouvintes.add(o); cx.usar();
+      if (cx.docsProntos) disparar(cx, o);
+      let ativoOuv = true;
+      return () => { if (!ativoOuv) return; ativoOuv = false; cx.ouvintes.delete(o); cx.soltar(); };
     }
-
-    // espera a conexão (que pode estar voltando) por alguns segundos
-    function conectada() {
-      if (pronto && ws && ws.readyState === 1) return Promise.resolve(true);
-      if (parado || !sid) return Promise.resolve(false);
-      if (!ws) { clearTimeout(tRe); conectar(); }
-      return new Promise((res) => {
-        const t = setTimeout(() => { const i = esperando.indexOf(f); if (i >= 0) esperando.splice(i, 1); res(false); }, ESPERA_MS);
-        const f = (ok) => { clearTimeout(t); res(ok); };
-        esperando.push(f);
-      });
-    }
-
-    // manda e espera a confirmação; falha vira o mesmo erro do Firestore (o salvar() mostra o aviso certo)
-    async function enviar(d) {
-      if (!(await conectada())) throw erroDe('conexao');
-      const ref = 'r' + (++refN);
+    function lerUmaVez(sid, o) {
       return new Promise((ok, falha) => {
-        const t = setTimeout(() => { pendentes.delete(ref); falha(erroDe('conexao')); }, ESPERA_MS);
-        pendentes.set(ref, { ok, falha, t });
-        if (!mandar({ ...d, ref })) { pendentes.delete(ref); clearTimeout(t); falha(erroDe('conexao')); }
+        let un = null;
+        const t = setTimeout(() => { if (un) un(); falha(erroDe('conexao')); }, ESPERA_MS);
+        un = ouvir(sid, { ...o, fn: (s) => { clearTimeout(t); setTimeout(() => un && un(), 0); ok(s); } });
       });
     }
+    async function gravar(sid, op, c, id, d, novo) {
+      const cx = conexao(sid); cx.usar();
+      try { await cx.gravar(op, c, id, d, novo); } finally { cx.soltar(); }
+    }
+    function doc(sid, c, id) {
+      return {
+        id,
+        onSnapshot: (fn, erro) => ouvir(sid, { c, id, fn, erro }),
+        get: () => lerUmaVez(sid, { c, id }),
+        set: (d, op) => gravar(sid, op && op.merge ? 'merge' : 'set', c, id, d),
+        update: (d) => gravar(sid, 'update', c, id, d),
+        delete: () => gravar(sid, 'delete', c, id),
+      };
+    }
+    function col(sid, c, q = {}) {
+      return {
+        // só "==" (é o que o site usa)
+        where: (campo, _op, v) => col(sid, c, { ...q, filtros: [...(q.filtros || []), [campo, v]] }),
+        orderBy: (campo, dir) => col(sid, c, { ...q, ordem: [campo, dir === 'desc' ? -1 : 1] }),
+        limit: (n) => col(sid, c, { ...q, limite: n }),
+        doc: (id) => doc(sid, c, id),
+        onSnapshot: (fn, erro) => ouvir(sid, { c, q, fn, erro }),
+        get: () => lerUmaVez(sid, { c, q }),
+        add: async (d) => { const id = novoId(); await gravar(sid, 'set', c, id, d, true); return doc(sid, c, id); },
+      };
+    }
 
+    // ---------- a sala aberta ----------
     function entrar(id) {
       if (!ativo()) return false;
-      if (sid === id && ws) return true;
+      if (salaSid === id) return true;
       sair();
-      sid = id; parado = false; tent = 0; semAcesso = 0;
-      conectar();
+      salaSid = id;
+      const cx = conexao(id); cx.usar(); cx.publicar();
       return true;
     }
     function sair() {
-      sid = null; pronto = false; chegando = null; limparTimers(); falharTudo('conexao');
-      if (ws) { const w = ws; ws = null; try { w.onclose = null; w.close(1000, 'saiu'); } catch { /* ok */ } }
+      const cx = salaSid && conexoes.get(salaSid);
+      salaSid = null;
+      if (cx) cx.soltar();
     }
+    const daSala = () => (salaSid ? conexao(salaSid) : null);
+    async function enviar(d) { const cx = daSala(); if (!cx) throw erroDe('conexao'); return cx.enviar(d); }
+    // o quadro mexido aqui na tela (antes de o servidor confirmar)
+    function mexerQuadro(fn) { const cx = daSala(); if (cx) { cx.quadro = fn(cx.quadro); cx.publicar(); } }
+    function quadroConfLocal(conf) { const cx = daSala(); if (cx) { cx.quadroConf = conf; cx.publicar(); } }
 
     // excluir conta: o servidor apaga o que a pessoa escreveu (ou a sala inteira, se for o mestre dono)
     async function apagar(qual, id) {
@@ -1724,11 +1851,17 @@
       try { await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }); } catch { /* segue */ }
     }
 
-    // a aba volta do segundo plano (celular dormiu): reconecta na hora
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && sid && !parado && !ws) { clearTimeout(tRe); conectar(); } });
-    addEventListener('online', () => { if (sid && !parado && !ws) { clearTimeout(tRe); conectar(); } });
+    // a aba volta do segundo plano (celular dormiu) ou a internet volta: reconecta na hora
+    const reconectar = () => { for (const cx of conexoes.values()) if (!cx.parado && !cx.ws) { clearTimeout(cx.tRe); cx.conectar(); } };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reconectar(); });
+    addEventListener('online', reconectar);
 
-    return { ativo, entrar, sair, enviar, apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id), pronto: () => pronto };
+    return {
+      ativo, entrar, sair, enviar, doc, col, mexerQuadro, quadroConfLocal,
+      apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
+      pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
+      conexoes: () => [...conexoes.keys()],
+    };
   })();
   window.__cmSala = salaAoVivo; // testes
   // ---------- assinaturas ----------
@@ -1826,7 +1959,7 @@
     salaAoVivo.sair();
     fecharThread();
     S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
-    S.visto = null; S.conhecidos = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
+    S.visto = null; S.conhecidos = null; S.vivo = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
     S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.ui = {};
   }
   function assinarSala() {
@@ -1856,6 +1989,8 @@
     sub(col('missoes').orderBy('ts', 'desc'), (s) => { S.d.missoes = lista(s); }, 'missoes');
     sub(col('aceites'), (s) => { S.d.aceites = lista(s); }, 'aceites');
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
+    // em qual ficha o mestre está e o campo do modo ajuda (no servidor; sem ele, vêm no documento da sessão)
+    if (aoVivo) sub(dok('vivo', 'sessao'), (s) => { S.vivo = s.exists ? s.data() : {}; }, 'vivo');
     if (!aoVivo) sub(col('chat').orderBy('ts', 'desc').limit(CHAT_LIM), (s) => { S.d.chat = lista(s).reverse(); }, 'chat');
     sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
     if (S.mestre) {
@@ -2270,7 +2405,7 @@
       ['ex-bar', 'Bar Curto-Circuito', 'local', '#ff2a6d', 'Balcão de metal, música alta e a melhor rede de fofoca do distrito.']];
     for (const [id, nomeL, tipo, cor, descricao] of L) await w('locais/' + id, { nome: nomeL, tipo, cor, descricao, img: null, ts: t });
     await w('npcs/ex-kira', { nome: 'Kira Volt', papel: 'Informante', personalidade: 'Desconfiada, fala rápido, cobra adiantado.', bio: 'Vende informação nos fundos do Bar Curto-Circuito e sabe quem entra e sai do cais.', local: 'ex-bar', img: '1a34a15bc70349e8ef3f881527c06630', oculto: false, ts: t });
-    await criarDemos(`data/users/${S.me}/s-${sid}/`);
+    await criarDemos(sid);
     await w('missoes/ex-m1', { titulo: 'Rastrear a carga', tipo: 'comunidade', desc: 'Descubram de onde vem e pra onde vai a carga do Píer 7.', pontos: 5, premio: '', meta: 3, prazo: null, local: 'ex-ind', npc: 'ex-kira', status: 'aberta', ts: t });
     // primeira mensagem do chat da mesa, pra mesa ver onde se conversa
     await S.db.doc(`sessoes/${sid}/chat/ex-oi`).set({ autor: S.me, texto: 'Bem-vindos a Porto Sombrio! Aqui é o chat da mesa: todo mundo da sessão conversa junto.', ts: t });
@@ -2437,7 +2572,7 @@
   // depois de recarregar, avisa que deu certo
   try { if (sessionStorage.getItem('sk-conta-excluida') === '1') { sessionStorage.removeItem('sk-conta-excluida'); setTimeout(() => toast('Conta', 'Sua conta e os seus dados foram excluídos.'), 1200); } } catch { /* ok */ }
   // ===================== FICHAS DOS PLAYERS =====================
-  // O player manda a ficha dele pra cada sessão em que está (sessoes/{sid}/fichas/{uid}).
+  // O player manda a ficha dele pra cada sessão em que está (sessoes/{sid}/fichas/{uid}, ou o servidor da sala).
   // O mestre abre a ficha de qualquer player pelas Ferramentas e mexe à vontade: a mudança chega no player na hora.
   const IMG_MAX = 600000; // retrato maior que isso não cabe no documento: fica só no aparelho
   const limparDados = (d) => { const o = { ...(d || {}) }; if (o.__img && o.__img.length > IMG_MAX) delete o.__img; return o; };
@@ -2468,10 +2603,10 @@
     for (const sid of quer) {
       if (PS[sid]) continue;
       let base = null; try { base = JSON.parse(localStorage.getItem(BASE_KEY(sid)) || 'null'); } catch { /* ok */ }
-      const st = PS[sid] = { ref: S.db.doc(`sessoes/${sid}/fichas/${S.me}`), base, unsub: () => {} };
+      const st = PS[sid] = { ref: naSessao(sid, 'fichas').doc(S.me), base, unsub: () => {} };
       const us = [st.ref.onSnapshot((s) => recebeuMinha(sid, s), () => {}),
-        S.db.collection(`sessoes/${sid}/alertas`).orderBy('ts', 'desc').limit(3).onSnapshot((q) => recebeuAlertas(sid, q), () => {}),
-        S.db.collection(`sessoes/${sid}/ataques`).where('alvo', '==', S.me).onSnapshot((q) => recebeuAtaques(sid, q), () => {})];
+        naSessao(sid, 'alertas').orderBy('ts', 'desc').limit(3).onSnapshot((q) => recebeuAlertas(sid, q), () => {}),
+        naSessao(sid, 'ataques').where('alvo', '==', S.me).onSnapshot((q) => recebeuAtaques(sid, q), () => {})];
       st.unsub = () => us.forEach((f) => f());
     }
   }
@@ -2526,7 +2661,7 @@
   const TIPOS_FICHA = { player: 'Player', demo: 'Player demo', npc: 'NPC', monstro: 'Monstro' };
   const fichaM = (id) => (S.d.fichasM || []).find((f) => f.id === id);
   const registroDe = (tipo, id) => (tipo === 'player' ? fichaDe(id) : fichaM(id));
-  const refFicha = (tipo, id) => (tipo === 'player' ? S.db.doc(`sessoes/${S.sess.id}/fichas/${id}`) : dok('fichasMestre', id));
+  const refFicha = (tipo, id) => (tipo === 'player' ? dok('fichas', id) : dok('fichasMestre', id));
   function tituloFicha(tipo, id) {
     const d = ((registroDe(tipo, id) || {}).dados) || {};
     if (tipo === 'player') return d.NOME ? `${d.NOME} (${nome(id)})` : nome(id);
@@ -2544,18 +2679,18 @@
     clearTimeout(tVendo);
     if (!S.sess || !S.mestre || !S.db) return;
     const v = R.id && R.tipo === 'player' ? R.id : null;
-    if (v || vendoEnviado) sessRef(S.sess.gm, S.sess.id).update({ vendo: v, vendoTs: v ? agora() : 0 }).catch(() => {});
+    if (v || vendoEnviado) vivoGravar({ vendo: v, vendoTs: v ? agora() : 0 }).catch(() => {});
     vendoEnviado = v;
     if (v) tVendo = setTimeout(avisarVendo, 60000);
   }
-  addEventListener('pagehide', () => { if (vendoEnviado && S.sess && S.mestre) { try { sessRef(S.sess.gm, S.sess.id).update({ vendo: null, vendoTs: 0 }); } catch { /* ok */ } } });
+  addEventListener('pagehide', () => { if (vendoEnviado && S.sess && S.mestre) { try { vivoGravar({ vendo: null, vendoTs: 0 }).catch(() => {}); } catch { /* ok */ } } });
   function pintarMarca() {
     let conteudo = null, cls = '';
     if (R.id && S.mestre && !S.aberto) {
       cls = 'cm-marca-mestre';
       conteudo = [h('span', { class: 'cm-marca-tag cm-ml-' + R.tipo, text: SIGLA[R.tipo] }),
         h('span', { class: 'cm-marca-txt' }, h('small', { text: R.tipo === 'player' ? 'Você está na ficha do player' : 'Você está na ficha de ' + TIPOS_FICHA[R.tipo].toLowerCase() }), h('b', { text: tituloFicha(R.tipo, R.id) }))];
-    } else if (S.sess && !S.mestre && S.sess.vendo === S.me && agora() - (S.sess.vendoTs || 0) < VENDO_VALE) {
+    } else if (S.sess && !S.mestre && vivo().vendo === S.me && agora() - (vivo().vendoTs || 0) < VENDO_VALE) {
       cls = 'cm-marca-player';
       conteudo = [(() => { const o = h('span', { class: 'cm-marca-olho' }); o.innerHTML = OLHO_MARCA; return o; })(), h('span', { class: 'cm-marca-txt' }, h('small', { text: 'Ao vivo' }), h('b', { text: 'O mestre está na sua ficha' }))];
     }
@@ -2627,7 +2762,7 @@
     if (restaurar !== false) avisarVendo();
     pintarMarca();
     focoLimpar();
-    if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
+    if (ajudaEnviada && S.sess) { ajudaEnviada = null; vivoGravar({ ajuda: null }).catch(() => {}); }
   }
   // o mestre não tem ficha própria: no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
   // jogador ou, numa parte separada, de um NPC/monstro
@@ -2976,7 +3111,7 @@
       const rot = (fx && fx.dataset && fx.dataset.label) || t.dataset.f;
       if (!ajudaEnviada || ajudaEnviada.campo !== t.dataset.f || ajudaEnviada.uid !== R.id) {
         ajudaEnviada = { uid: R.id, campo: t.dataset.f, rotulo: rot, ts: agora() };
-        sessRef(S.sess.gm, S.sess.id).update({ ajuda: ajudaEnviada }).catch(() => {});
+        vivoGravar({ ajuda: ajudaEnviada }).catch(() => {});
       }
     }
   });
@@ -2987,14 +3122,14 @@
       const a = document.activeElement;
       if (naFicha(a)) return; // foi pra outro campo: o focusin cuida
       focoLimpar();
-      if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
+      if (ajudaEnviada && S.sess) { ajudaEnviada = null; vivoGravar({ ajuda: null }).catch(() => {}); }
     }, 250);
   });
   // player: o mestre está apontando um campo da ficha dele
   let ajudaVista = null;
   function pintarAjuda() {
     if (S.mestre) return;
-    const a = S.sess && S.sess.ajuda;
+    const a = S.sess && vivo().ajuda;
     const vale = a && a.uid === S.me && a.campo && agora() - (a.ts || 0) < AJUDA_VALE;
     const chave = vale ? a.campo + '|' + a.ts : null;
     if (chave === ajudaVista) return;
@@ -3138,7 +3273,7 @@
     if (isNaN(pv)) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return; }
     dados[PV] = String(Math.max(0, pv - n));
     if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, [PV]); R.base = assinatura(dados); }
-    await salvar(() => S.db.doc(`sessoes/${S.sess.id}/fichas/${uid}`).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
+    await salvar(() => dok('fichas', uid).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
   }
 
   // ----- alerta pra mesa -----
@@ -3231,7 +3366,7 @@
   function mostrarAtaque(a) {
     irPraFicha();
     try { if (navigator.vibrate) navigator.vibrate(300); } catch { /* ok */ }
-    const ref = S.db.doc(`sessoes/${a.sid}/ataques/${a.id}`);
+    const ref = naSessao(a.sid, 'ataques').doc(a.id);
     const m = modal(`${a.de} ataca você`, [
       a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
       h('div', { class: 'cm-at-dano' }, h('small', { text: 'Dano' }), h('b', { text: String(a.dano) })),
@@ -3345,12 +3480,14 @@
       pericias: { percepcao: 6, evasao: 4, automatica: 6 },
       armas: [['Submetralhadora acoplada', '2d6', '30', '1', 'Rajada 3d6']], armadura: [['Carcaça', 11, '0']], extra: { 'PONTOS DE VIDA 1': '25' } }],
   ];
-  async function criarDemos(base) {
-    // base: o começo do caminho das fichas do mestre (data/users/{me}/s-{sid}/); ids fixos, então criar de novo só refaz as fichas de demonstração
+  async function criarDemos(sidNova) {
+    // ids fixos: criar de novo só refaz as fichas de demonstração. Na sessão que acabou de ser criada (sidNova, ainda
+    // no lobby) elas vão pro Firestore e o servidor da sala traz quando o mestre abrir; dentro da sala, pelo dok()
+    const ref = (id) => (sidNova ? S.db.doc(`data/users/${S.me}/s-${sidNova}/fichasMestre/${id}`) : dok('fichasMestre', id));
     const t = agora();
     for (const [i, [tipo, lado, b]] of DEMOS.entries()) {
       const dados = fichaDemo(b);
-      await S.db.doc(`${base}fichasMestre/demo-${i + 1}`).set({ tipo, lado, demo: true, dados, ts: t + i, por: S.me, nome: dados.NOME });
+      await ref(`demo-${i + 1}`).set({ tipo, lado, demo: true, dados, ts: t + i, por: S.me, nome: dados.NOME });
     }
   }
 
@@ -3380,7 +3517,7 @@
         nota('Fichas na mesa', 'Toque numa ficha pra abrir e mexer à vontade. A de player muda na ficha dele na hora; as de NPC e monstro só você vê. ' + 'Por enquanto todas usam o mesmo modelo de ficha.'),
         !SISTEMA.recursos.demonstracao ? null : h('div', { class: 'cm-row' }, (S.d.fichasM || []).some((f) => f.demo)
           ? btn('Apagar as fichas de demonstração', async () => { if (await confirmar('Apagar as 9 fichas de demonstração?', 'Apagar')) await salvar(async () => { for (const f of S.d.fichasM.filter((x) => x.demo)) { if (R.id === f.id) sairRemota(true); await dok('fichasMestre', f.id).delete(); } }); }, 'cm-mini')
-          : btn('Criar fichas de demonstração', async () => { if (await salvar(() => criarDemos(baseDe('fichasMestre')))) toast('Fichas', '3 players, 3 NPCs e 3 monstros de demonstração criados.'); }, 'cm-mini cm-pri')),
+          : btn('Criar fichas de demonstração', async () => { if (await salvar(() => criarDemos())) toast('Fichas', '3 players, 3 NPCs e 3 monstros de demonstração criados.'); }, 'cm-mini cm-pri')),
         grupo(`Players (${players.filter((u) => !morta('player', u)).length + vivos('demo')})`, blocos([...players.map((u) => ['player', u]), ...doTipo('demo').map((f) => ['demo', f.id])], true), 'Ninguém na mesa ainda.'),
         grupo(`NPCs (${vivos('npc')})`, [...blocos(doTipo('npc').map((f) => ['npc', f.id])), blocoNovo('npc')]),
         grupo(`Monstros (${vivos('monstro')})`, [...blocos(doTipo('monstro').map((f) => ['monstro', f.id])), blocoNovo('monstro')]),

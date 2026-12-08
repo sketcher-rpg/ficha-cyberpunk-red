@@ -13,14 +13,14 @@
 import { DurableObject } from 'cloudflare:workers';
 import { SalaLogica } from './sala.js';
 import { verificarToken } from './token.js';
-import { conferirAcesso, lerChatAntigo, lerQuadroAntigo } from './firestore.js';
+import { conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga } from './firestore.js';
 
 const ACESSO_VALE = 15 * 60e3; // a conferência de acesso vale isso (depois confere de novo no Firestore)
 const ACESSO_NEGADO_VALE = 60e3; // recusa guardada por pouco tempo: o mestre pode aprovar já já
 const ACESSO_RESERVA = 7 * 24 * 3600e3; // se o Firestore falhar, vale a última conferência boa até isso
 const RENOVAR = 55 * 60e3; // o token do Firebase dura 1 hora: o site manda outro antes disso
-const RAJADA_N = 40, RAJADA_MS = 10e3; // até 40 mensagens a cada 10 segundos por conexão
-const MAX_BYTES = 64000; // um traço comprido do quadro tem uns 20 mil
+const RAJADA_N = 80, RAJADA_MS = 10e3; // até 80 mensagens a cada 10 segundos por conexão (limpar ataques resolvidos manda vários)
+const MAX_BYTES = 2000000; // a ficha com retrato passa de 600 mil; um traço comprido do quadro tem uns 20 mil
 const MAX_CONEXOES = 300;
 
 const sidOk = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
@@ -72,7 +72,19 @@ function bancoSql(sql) {
     return qMem;
   };
   const copia = (x) => (x ? JSON.parse(JSON.stringify(x)) : null);
+  // os documentos (fichas, alertas…) também ficam na memória enquanto a sala está acordada
+  let dMem = null;
+  const docs = () => {
+    if (!dMem) dMem = new Map(sql.exec('SELECT col, id, dados, ts FROM docs').toArray().map((r) => [r.col + '/' + r.id, { c: r.col, id: r.id, d: JSON.parse(r.dados), ts: r.ts }]));
+    return dMem;
+  };
   return {
+    docsTodos() { return [...docs().values()].map(copia); },
+    docPegar(c, id) { const x = docs().get(c + '/' + id); return x ? copia(x.d) : null; },
+    docPor(c, id, d, ts) { sql.exec('INSERT OR REPLACE INTO docs (col, id, dados, ts) VALUES (?, ?, ?, ?)', c, id, JSON.stringify(d), ts); docs().set(c + '/' + id, copia({ c, id, d, ts })); },
+    docApagar(c, id) { sql.exec('DELETE FROM docs WHERE col = ? AND id = ?', c, id); docs().delete(c + '/' + id); },
+    docContar(c) { let n = 0; for (const x of docs().values()) if (x.c === c) n++; return n; },
+    docsDe(c) { return [...docs().values()].filter((x) => x.c === c).map(copia); },
     quadroTodos() { return [...quadro().values()].sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1)).map(copia); },
     quadroPegar(id) { return copia(quadro().get(id)); },
     quadroPor(it) { sql.exec('INSERT OR REPLACE INTO quadro (id, autor, ts, dados) VALUES (?, ?, ?, ?)', it.id, it.autor, it.ts, JSON.stringify(it)); quadro().set(it.id, copia(it)); },
@@ -88,7 +100,7 @@ function bancoSql(sql) {
     chatIdsDe(uid) { return sql.exec('SELECT id FROM chat WHERE autor = ?', uid).toArray().map((r) => r.id); },
     metaPegar(k) { const r = um(sql.exec('SELECT v FROM meta WHERE k = ?', k)); return r ? r.v : null; },
     metaPor(k, v) { sql.exec('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', k, String(v)); },
-    tudoApagar() { for (const t of ['chat', 'quadro', 'meta', 'acesso']) sql.exec('DELETE FROM ' + t); qMem = null; },
+    tudoApagar() { for (const t of ['chat', 'quadro', 'docs', 'meta', 'acesso']) sql.exec('DELETE FROM ' + t); qMem = null; dMem = null; },
   };
 }
 
@@ -107,6 +119,7 @@ export class Sala extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS chat (id TEXT PRIMARY KEY, autor TEXT NOT NULL, texto TEXT NOT NULL, ts INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS chat_ts ON chat (ts, id)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS quadro (id TEXT PRIMARY KEY, autor TEXT NOT NULL, ts INTEGER NOT NULL, dados TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS docs (col TEXT NOT NULL, id TEXT NOT NULL, dados TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (col, id))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS acesso (uid TEXT PRIMARY KEY, ok INTEGER NOT NULL, mestre INTEGER NOT NULL, ate INTEGER NOT NULL)');
   }
@@ -123,11 +136,13 @@ export class Sala extends DurableObject {
 
   mandar(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch { /* já fechou */ } }
   fechar(ws, codigo, motivo) { try { ws.close(codigo, motivo); } catch { /* já fechou */ } }
-  espalhar(obj) {
+  // pra todo mundo que já entrou; com pode(quem), só pra quem pode ler (a ficha do player, os ataques dele…)
+  espalhar(obj, pode) {
     const txt = JSON.stringify(obj);
     for (const ws of this.ctx.getWebSockets()) {
       const at = ws.deserializeAttachment();
-      if (at && at.uid) { try { ws.send(txt); } catch { /* já fechou */ } }
+      if (!at || !at.uid || (pode && !pode({ uid: at.uid, mestre: !!at.mestre }))) continue;
+      try { ws.send(txt); } catch { /* já fechou */ }
     }
   }
   excedeu(ws) {
@@ -151,8 +166,19 @@ export class Sala extends DurableObject {
     return { ok: !!a.ok, mestre: !!a.mestre };
   }
 
-  // o que ainda estava no Firestore vem uma vez só, com o token de quem entrou (as regras do banco valem)
-  async importar(sid, gm, token) {
+  // o que ainda estava no Firestore vem uma vez só, com o token de quem entrou (as regras do banco valem). Os
+  // documentos da mesa, com o do mestre (o player só lê a própria ficha: essa vem quando ele entra)
+  async importar(sid, gm, token, uid) {
+    const b = this.logica.banco;
+    if (gm && uid === gm && !this.logica.docsImportados()) {
+      try { this.logica.importarDocs(await lerDocsAntigos(this.env.PROJETO, token, sid, gm)); } catch (e) { console.warn('importar docs', e && e.message); }
+    } else if (uid && uid !== gm && !this.logica.docsImportados() && b.metaPegar('ficha:' + uid) !== '1') {
+      try {
+        const f = await lerFichaAntiga(this.env.PROJETO, token, sid, uid);
+        this.logica.importarDocs({ fichas: f ? [f] : [] }, { marcar: false });
+        b.metaPor('ficha:' + uid, '1');
+      } catch (e) { console.warn('importar ficha', e && e.message); }
+    }
     if (!this.logica.importado()) {
       try { this.logica.importar(await lerChatAntigo(this.env.PROJETO, token, sid)); } catch (e) { console.warn('importar chat', e && e.message); }
     }
@@ -173,7 +199,7 @@ export class Sala extends DurableObject {
       this.mandar(ws, { t: 'erro', codigo: a.falhou ? 'tente-depois' : 'sem-acesso' });
       return this.fechar(ws, a.falhou ? 4503 : 4003, a.falhou ? 'tente-depois' : 'sem-acesso');
     }
-    await this.importar(at.sid, this.logica.banco.metaPegar('gm'), d.token);
+    await this.importar(at.sid, this.logica.banco.metaPegar('gm'), d.token, uid);
     ws.serializeAttachment({ ...at, uid, mestre: !!a.mestre, conf: Date.now() });
     if (at.uid) this.mandar(ws, { t: 'renovado', ref: d.ref });
     else for (const x of this.logica.entrar({ uid, mestre: a.mestre })) this.mandar(ws, x);
@@ -192,6 +218,7 @@ export class Sala extends DurableObject {
     const r = this.logica.mensagem({ uid: at.uid, mestre: at.mestre }, d);
     for (const x of r.este) this.mandar(ws, x);
     for (const x of r.todos) this.espalhar(x);
+    for (const x of r.alguns || []) this.espalhar(x.msg, x.pode);
   }
 
   async webSocketClose(ws) { this.rajadas.delete(ws); this.fechar(ws, 1000, 'tchau'); }
@@ -199,10 +226,11 @@ export class Sala extends DurableObject {
 
   // excluir conta: o que a pessoa escreveu aqui some pra todo mundo na hora
   async apagarDe(uid) {
-    const saem = this.logica.apagarDe(uid);
-    for (const x of saem) this.espalhar(x);
+    const { todos, alguns } = this.logica.apagarDe(uid);
+    for (const x of todos) this.espalhar(x);
+    for (const x of alguns) this.espalhar(x.msg, x.pode);
     this.sql.exec('DELETE FROM acesso WHERE uid = ?', uid);
-    return saem.length;
+    return todos.length + alguns.length;
   }
 
   // o mestre excluiu a conta (e as sessões dele): fecha as conexões e apaga tudo

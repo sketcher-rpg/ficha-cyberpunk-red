@@ -1,7 +1,8 @@
 // Ponte dos testes: o servidor da sala (a mesma lógica de servidor/src/sala.js) rodando em memória, falando por
 // linhas JSON na entrada/saída padrão com o teste em Python, que liga as conexões WebSocket do navegador aqui.
-// Token "fake:<uid>" (o do Firebase falso); mestre = 'gm'; quem estiver em "bloquear" fica sem acesso.
-//   entra: {op:'abrir',c,sid} {op:'msg',c,dado} {op:'fechar',c} {op:'importar',sid,chat,quadro} {op:'bloquear',uid}
+// Token "fake:<uid>" (o do Firebase falso); quem estiver em "bloquear" fica sem acesso.
+//   entra: {op:'abrir',c,sid} {op:'msg',c,dado} {op:'fechar',c} {op:'importar',sid,chat,quadro,docs}
+//          {op:'quem',c,mestre} (o teste diz se quem vai entrar é o mestre da sessão) {op:'bloquear',uid}
 //   sai:   {c,envia} {c,fecha,motivo}
 import { createInterface } from 'node:readline';
 import { SalaLogica } from '../servidor/src/sala.js';
@@ -16,7 +17,11 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
   if (e.op === 'abrir') conexoes.set(e.c, { sid: e.sid, uid: null, mestre: false });
   else if (e.op === 'fechar') conexoes.delete(e.c);
   else if (e.op === 'bloquear') bloqueados.add(e.uid);
-  else if (e.op === 'importar') { sala(e.sid).importar(e.chat); sala(e.sid).importarQuadro(e.quadro || {}); }
+  else if (e.op === 'importar') {
+    const s = sala(e.sid);
+    s.importar(e.chat); s.importarQuadro(e.quadro || {});
+    if (e.docs && !s.docsImportados()) s.importarDocs(e.docs);
+  } else if (e.op === 'quem') { const cx = conexoes.get(e.c); if (cx) cx.ehMestre = !!e.mestre; }
   else if (e.op === 'msg') {
     const cx = conexoes.get(e.c); if (!cx) return;
     if (e.dado === '{"t":"ping"}') return sai({ c: e.c, envia: '{"t":"pong"}' });
@@ -27,7 +32,7 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
       if (!uid) return sai({ c: e.c, fecha: 4001, motivo: 'token' });
       if (bloqueados.has(uid)) { envia(e.c, { t: 'erro', codigo: 'sem-acesso' }); return sai({ c: e.c, fecha: 4003, motivo: 'sem-acesso' }); }
       const novo = !cx.uid;
-      cx.uid = uid; cx.mestre = uid === 'gm';
+      cx.uid = uid; cx.mestre = cx.ehMestre !== undefined ? cx.ehMestre : uid === 'gm';
       if (!novo) return envia(e.c, { t: 'renovado' });
       for (const x of s.entrar(cx)) envia(e.c, x);
       return;
@@ -35,6 +40,10 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
     if (!cx.uid) return sai({ c: e.c, fecha: 4001, motivo: 'sem-oi' });
     const r = s.mensagem(cx, d);
     r.este.forEach((x) => envia(e.c, x));
-    for (const [c, o] of conexoes) if (o.sid === cx.sid && o.uid) r.todos.forEach((x) => envia(c, x));
+    for (const [c, o] of conexoes) {
+      if (o.sid !== cx.sid || !o.uid) continue;
+      r.todos.forEach((x) => envia(c, x));
+      (r.alguns || []).forEach((x) => { if (x.pode(o)) envia(c, x.msg); });
+    }
   }
 });

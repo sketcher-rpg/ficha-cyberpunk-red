@@ -9,18 +9,18 @@
     clearTimeout(tVendo);
     if (!S.sess || !S.mestre || !S.db) return;
     const v = R.id && R.tipo === 'player' ? R.id : null;
-    if (v || vendoEnviado) sessRef(S.sess.gm, S.sess.id).update({ vendo: v, vendoTs: v ? agora() : 0 }).catch(() => {});
+    if (v || vendoEnviado) vivoGravar({ vendo: v, vendoTs: v ? agora() : 0 }).catch(() => {});
     vendoEnviado = v;
     if (v) tVendo = setTimeout(avisarVendo, 60000);
   }
-  addEventListener('pagehide', () => { if (vendoEnviado && S.sess && S.mestre) { try { sessRef(S.sess.gm, S.sess.id).update({ vendo: null, vendoTs: 0 }); } catch { /* ok */ } } });
+  addEventListener('pagehide', () => { if (vendoEnviado && S.sess && S.mestre) { try { vivoGravar({ vendo: null, vendoTs: 0 }).catch(() => {}); } catch { /* ok */ } } });
   function pintarMarca() {
     let conteudo = null, cls = '';
     if (R.id && S.mestre && !S.aberto) {
       cls = 'cm-marca-mestre';
       conteudo = [h('span', { class: 'cm-marca-tag cm-ml-' + R.tipo, text: SIGLA[R.tipo] }),
         h('span', { class: 'cm-marca-txt' }, h('small', { text: R.tipo === 'player' ? 'Você está na ficha do player' : 'Você está na ficha de ' + TIPOS_FICHA[R.tipo].toLowerCase() }), h('b', { text: tituloFicha(R.tipo, R.id) }))];
-    } else if (S.sess && !S.mestre && S.sess.vendo === S.me && agora() - (S.sess.vendoTs || 0) < VENDO_VALE) {
+    } else if (S.sess && !S.mestre && vivo().vendo === S.me && agora() - (vivo().vendoTs || 0) < VENDO_VALE) {
       cls = 'cm-marca-player';
       conteudo = [(() => { const o = h('span', { class: 'cm-marca-olho' }); o.innerHTML = OLHO_MARCA; return o; })(), h('span', { class: 'cm-marca-txt' }, h('small', { text: 'Ao vivo' }), h('b', { text: 'O mestre está na sua ficha' }))];
     }
@@ -92,7 +92,7 @@
     if (restaurar !== false) avisarVendo();
     pintarMarca();
     focoLimpar();
-    if (ajudaEnviada && S.sess) { ajudaEnviada = null; sessRef(S.sess.gm, S.sess.id).update({ ajuda: null }).catch(() => {}); }
+    if (ajudaEnviada && S.sess) { ajudaEnviada = null; vivoGravar({ ajuda: null }).catch(() => {}); }
   }
   // o mestre não tem ficha própria: no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
   // jogador ou, numa parte separada, de um NPC/monstro

@@ -26,7 +26,7 @@ const quadroAntigo = [
 docs['mestres/gm/sessoes/s1/conteudo/quadro'] = { fundo: '#15161a', grade: '#3a3d46', autor: 'gm', ts: 2 };
 
 async function montar(op = {}) {
-  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs: op.docs || docs, chat: { s1: antigo }, quadro: { s1: quadroAntigo }, falhar: op.falhar });
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs: op.docs || docs, chat: { s1: antigo }, quadro: { s1: quadroAntigo }, colecoes: op.colecoes || {}, falhar: op.falhar });
   const ctx = ctxFalso();
   const sala = new Sala(ctx, env);
   const conectar = async (uid) => {
@@ -89,7 +89,7 @@ test('Firestore fora do ar: quem já foi conferido continua entrando; quem não 
 test('rajada de mensagens é freada', async () => {
   const { conectar, falar } = await montar();
   const p1 = await conectar('p1');
-  for (let i = 0; i < 45; i++) await falar(p1, { t: 'chat', texto: 'spam ' + i, ref: 'r' + i });
+  for (let i = 0; i < 85; i++) await falar(p1, { t: 'chat', texto: 'spam ' + i, ref: 'r' + i });
   assert.ok(p1.recebidas.some((x) => x.t === 'erro' && x.codigo === 'devagar'));
 });
 
@@ -151,4 +151,42 @@ test('quadro: importa do Firestore (coisas e fundo), guarda no SQLite e chega pr
   // excluir conta: o traço do p1 sai pra todo mundo
   assert.equal(await sala.apagarDe('p1'), 2);
   assert.deepEqual(gm.recebidas.slice(-2).map((x) => x.t + ':' + x.id).sort(), ['quadro-:novoTexto1', 'quadro-:trAntigo1']);
+});
+
+test('documentos: o mestre traz do Firestore (fichas, alertas, ataques, fichas e estado dele); cada um recebe o que pode ler', async () => {
+  const colecoes = {
+    'sessoes/s1/fichas': [{ id: 'p1', dados: { NOME: 'Kira' }, por: 'p1', ts: 5 }, { id: 'p2', dados: { NOME: 'Beto' }, por: 'gm', ts: 6 }],
+    'sessoes/s1/alertas': [{ id: 'al1', texto: 'velho', ts: 1, autor: 'gm' }, { id: 'al2', texto: 'Rolem iniciativa', ts: 9, autor: 'gm' }],
+    'sessoes/s1/ataques': [{ id: 'at1', alvo: 'p1', de: 'Gangue', dano: 6, estado: 'pendente', ts: 7 }],
+    'data/users/gm/s-s1/fichasMestre': [{ id: 'npc1', tipo: 'npc', dados: { NOME: 'Rogue' }, ts: 3 }],
+  };
+  const d2 = { ...docs, 'data/users/gm/s-s1/mestreEstado/ordem': { lista: ['player:p1'], vez: 0, rodada: 2 } };
+  const { conectar, falar } = await montar({ colecoes, docs: d2 });
+  // o player chega antes do mestre: traz só a ficha dele
+  const p1 = await conectar('p1');
+  const dp1 = () => p1.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).map((x) => x.c + '/' + x.id);
+  assert.deepEqual(dp1(), ['fichas/p1']);
+  const gm = await conectar('gm');
+  const dgm = gm.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).map((x) => x.c + '/' + x.id).sort();
+  assert.deepEqual(dgm, ['alertas/al1', 'alertas/al2', 'ataques/at1', 'fichas/p1', 'fichas/p2', 'fichasMestre/npc1', 'mestreEstado/ordem']);
+  const p1b = await conectar('p1');
+  const vistos = p1b.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).map((x) => x.c + '/' + x.id).sort();
+  assert.deepEqual(vistos, ['alertas/al1', 'alertas/al2', 'ataques/at1', 'fichas/p1'], 'o player não vê a ficha do outro nem as do mestre');
+  // o player aceita o ataque; o mestre fica sabendo
+  await falar(p1b, { t: 'doc', op: 'update', c: 'ataques', id: 'at1', d: { estado: 'aceito', respTs: 10 }, ref: 'x' });
+  assert.deepEqual(gm.ultima(), { t: 'doc', c: 'ataques', id: 'at1', d: { alvo: 'p1', de: 'Gangue', dano: 6, estado: 'aceito', ts: 7, respTs: 10 } });
+  // a ficha do mestre (NPC) não chega pro player
+  const n = p1b.recebidas.length;
+  await falar(gm, { t: 'doc', op: 'set', c: 'fichasMestre', id: 'npc2', d: { tipo: 'monstro', dados: {} } });
+  assert.equal(p1b.recebidas.length, n);
+  assert.equal(gm.ultima().id, 'npc2');
+});
+
+test('documentos: sem permissão numa coleção no Firestore, o resto vem do mesmo jeito', async () => {
+  globalThis.fetch = null;
+  const colecoes = { 'sessoes/s1/alertas': [{ id: 'al9', texto: 'oi', ts: 1, autor: 'gm' }] };
+  const { conectar } = await montar({ colecoes });
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs, chat: { s1: antigo }, quadro: { s1: quadroAntigo }, colecoes, negar: ['sessoes/s1/fichas'] });
+  const gm = await conectar('gm');
+  assert.deepEqual(gm.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).map((x) => x.id), ['al9']);
 });

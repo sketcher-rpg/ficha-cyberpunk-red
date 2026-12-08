@@ -94,6 +94,6 @@
     if (isNaN(pv)) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return; }
     dados[PV] = String(Math.max(0, pv - n));
     if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, [PV]); R.base = assinatura(dados); }
-    await salvar(() => S.db.doc(`sessoes/${S.sess.id}/fichas/${uid}`).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
+    await salvar(() => dok('fichas', uid).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
   }
 

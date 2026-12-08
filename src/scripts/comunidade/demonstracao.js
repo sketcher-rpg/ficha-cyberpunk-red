@@ -90,12 +90,14 @@
       pericias: { percepcao: 6, evasao: 4, automatica: 6 },
       armas: [['Submetralhadora acoplada', '2d6', '30', '1', 'Rajada 3d6']], armadura: [['Carcaça', 11, '0']], extra: { 'PONTOS DE VIDA 1': '25' } }],
   ];
-  async function criarDemos(base) {
-    // base: o começo do caminho das fichas do mestre (data/users/{me}/s-{sid}/); ids fixos, então criar de novo só refaz as fichas de demonstração
+  async function criarDemos(sidNova) {
+    // ids fixos: criar de novo só refaz as fichas de demonstração. Na sessão que acabou de ser criada (sidNova, ainda
+    // no lobby) elas vão pro Firestore e o servidor da sala traz quando o mestre abrir; dentro da sala, pelo dok()
+    const ref = (id) => (sidNova ? S.db.doc(`data/users/${S.me}/s-${sidNova}/fichasMestre/${id}`) : dok('fichasMestre', id));
     const t = agora();
     for (const [i, [tipo, lado, b]] of DEMOS.entries()) {
       const dados = fichaDemo(b);
-      await S.db.doc(`${base}fichasMestre/demo-${i + 1}`).set({ tipo, lado, demo: true, dados, ts: t + i, por: S.me, nome: dados.NOME });
+      await ref(`demo-${i + 1}`).set({ tipo, lado, demo: true, dados, ts: t + i, por: S.me, nome: dados.NOME });
     }
   }
 
@@ -125,7 +127,7 @@
         nota('Fichas na mesa', 'Toque numa ficha pra abrir e mexer à vontade. A de player muda na ficha dele na hora; as de NPC e monstro só você vê. ' + 'Por enquanto todas usam o mesmo modelo de ficha.'),
         !SISTEMA.recursos.demonstracao ? null : h('div', { class: 'cm-row' }, (S.d.fichasM || []).some((f) => f.demo)
           ? btn('Apagar as fichas de demonstração', async () => { if (await confirmar('Apagar as 9 fichas de demonstração?', 'Apagar')) await salvar(async () => { for (const f of S.d.fichasM.filter((x) => x.demo)) { if (R.id === f.id) sairRemota(true); await dok('fichasMestre', f.id).delete(); } }); }, 'cm-mini')
-          : btn('Criar fichas de demonstração', async () => { if (await salvar(() => criarDemos(baseDe('fichasMestre')))) toast('Fichas', '3 players, 3 NPCs e 3 monstros de demonstração criados.'); }, 'cm-mini cm-pri')),
+          : btn('Criar fichas de demonstração', async () => { if (await salvar(() => criarDemos())) toast('Fichas', '3 players, 3 NPCs e 3 monstros de demonstração criados.'); }, 'cm-mini cm-pri')),
         grupo(`Players (${players.filter((u) => !morta('player', u)).length + vivos('demo')})`, blocos([...players.map((u) => ['player', u]), ...doTipo('demo').map((f) => ['demo', f.id])], true), 'Ninguém na mesa ainda.'),
         grupo(`NPCs (${vivos('npc')})`, [...blocos(doTipo('npc').map((f) => ['npc', f.id])), blocoNovo('npc')]),
         grupo(`Monstros (${vivos('monstro')})`, [...blocos(doTipo('monstro').map((f) => ['monstro', f.id])), blocoNovo('monstro')]),
