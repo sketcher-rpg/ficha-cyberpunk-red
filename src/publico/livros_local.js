@@ -9,7 +9,9 @@ try {
   const CONHECIDOS = Object.fromEntries(Object.entries(FIXOS).map(([id, l]) => [l.paginas, id]));
   const fixo = (id) => Object.prototype.hasOwnProperty.call(FIXOS, id);
   // cada sistema tem a sua estante; os PDFs guardados antes do Sketcher são do Cyberpunk RED
-  const doSistema = (m) => (m.sistema || 'cpr') === SISTEMA.id;
+  // (PDFs guardados num sistema que não existe mais, como o Sistema livre, voltam pra estante do Cyberpunk RED)
+  const sistemaDoLivro = (m) => (m.sistema && typeof SISTEMAS !== 'undefined' && SISTEMAS[m.sistema] ? m.sistema : 'cpr');
+  const doSistema = (m) => sistemaDoLivro(m) === SISTEMA.id;
   const prefixo = SISTEMA.id === 'cpr' ? 'pdf' : `pdf-${SISTEMA.id}`; // o CPR mantém os ids de antes
   const LARGURA = 1600;
 
@@ -132,6 +134,8 @@ try {
     const doc = await pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise;
     const n = doc.numPages;
     const v = (await doc.getPage(1)).getViewport({ scale: 1 });
+    // seNaoConhecer: o livro escolhido no aviso só vale se o número de páginas não for de outro livro conhecido
+    if (forca && forca.seNaoConhecer && CONHECIDOS[n] && CONHECIDOS[n] !== forca.id) forca = null;
     const id = (forca && forca.id) || CONHECIDOS[n] || `${prefixo}-${n}-${hash(nomeArq)}`;
     const nome = (forca && forca.nome) || ((LIVROS[id] && CONHECIDOS[n]) ? LIVROS[id].nome : nomeArq.replace(/\.pdf$/i, '').slice(0, 60));
     const meta = { id, nome, paginas: n, dim: [Math.round(v.width), Math.round(v.height)], sistema: SISTEMA.id };
@@ -147,13 +151,17 @@ try {
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* ok */ }
     return meta;
   }
+  // livro conhecido que a pessoa escolheu adicionar pelo aviso "Este livro não está neste aparelho": o PDF vira
+  // esse livro (as marcações da ficha continuam valendo) mesmo que a edição tenha outro número de páginas
+  let alvo = null;
   async function adicionar(files) {
-    const feitos = [];
+    const feitos = [], quer = alvo; alvo = null;
     for (const f of files) {
       if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { aviso(`“${f.name}” não é PDF.`); continue; }
       aviso(`Lendo “${f.name}”…`, true);
       try {
-        feitos.push(await guardar(await f.arrayBuffer(), f.name));
+        const forca = quer && !feitos.length && fixo(quer) && !(LIVROS[quer] && LIVROS[quer].local) ? { id: quer, nome: FIXOS[quer].nome, seNaoConhecer: true } : null;
+        feitos.push(await guardar(await f.arrayBuffer(), f.name, forca));
       } catch (e) {
         console.error(e);
         aviso(e && e.name === 'QuotaExceededError' ? 'Sem espaço no aparelho pra guardar esse PDF.' : `Não deu pra abrir “${f.name}”.`);
@@ -175,7 +183,8 @@ try {
     dispatchEvent(new CustomEvent('livros-mudaram', { detail: { ids: [id] } }));
   };
   arquivo.addEventListener('change', () => { const fs = [...arquivo.files]; arquivo.value = ''; adicionar(fs); });
-  window.__livroEscolher = () => arquivo.click();
+  // quer: o livro conhecido do aviso (só o botão do aviso passa; os outros "Adicionar PDF" limpam)
+  window.__livroEscolher = (quer = null) => { alvo = quer; arquivo.click(); };
 
   // botões "Adicionar PDF" e "Tirar" ao lado da lista de livros
   const sel = document.getElementById('lv-book');
@@ -214,7 +223,7 @@ try {
     if (!c) {
       c = document.createElement('div'); c.id = 'lv-falta';
       c.innerHTML = '<b></b><p></p><div class="lv-falta-bts"><button type="button" class="btool lv-baixar">Baixar da mesa</button><button type="button" class="btool lv-addpdf"><i class="ic ic-mais" aria-hidden="true"></i><span>Adicionar PDF</span></button></div>';
-      c.querySelector('.lv-addpdf').addEventListener('click', () => window.__livroEscolher());
+      c.querySelector('.lv-addpdf').addEventListener('click', () => window.__livroEscolher(c.dataset.livro || null));
       c.querySelector('.lv-baixar').addEventListener('click', () => baixarDaMesa(c.dataset.livro));
       v.prepend(c);
     }
