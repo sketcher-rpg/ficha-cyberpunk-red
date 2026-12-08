@@ -1969,7 +1969,8 @@ function setupLivros() {
     view.scrollTop = im.offsetTop - 4;
   }
 
-  function openBook(book, page) {
+  // mostrar=false: só troca o livro (a lista mudou sozinha), sem ir pra página dos Livros
+  function openBook(book, page, mostrar = true) {
     if (!LIVROS[book]) book = temLivro() ? curBook : Object.keys(LIVROS)[0];
     if (!book) { syncPageUi(); if (window.__livroAviso) window.__livroAviso(null); return; } // estante vazia: fica onde está
     const trocou = book !== curBook;
@@ -1990,7 +1991,7 @@ function setupLivros() {
       };
     }
     if (window.__livroAviso) window.__livroAviso(curBook);
-    showPage(5);
+    if (mostrar) showPage(5);
   }
 
   // rolagem contínua: acompanha qual página está no meio da tela
@@ -2131,7 +2132,9 @@ function setupLivros() {
   aoEsc(30, () => { if (!lendo || !drawer.classList.contains('aberta')) return false; fecharDrawer(); return true; });
   aplicarZoom();
 
-  $('#lv-book').addEventListener('change', () => openBook($('#lv-book').value, 1));
+  // trocar de livro na lista leva pros Livros; quando a lista muda sozinha (papel, livros da mesa chegando:
+  // publico/livros_local.js manda o change com detail.semPagina), só troca o livro, sem tirar a pessoa de onde está
+  $('#lv-book').addEventListener('change', (e) => openBook($('#lv-book').value, 1, !(e.detail && e.detail.semPagina)));
   $('#lv-prev').addEventListener('click', () => openBook(curBook, curPage - 1));
   $('#lv-next').addEventListener('click', () => openBook(curBook, curPage + 1));
   $('#lv-go').addEventListener('click', () => openBook(curBook, parseInt($('#lv-page').value, 10) || 1));

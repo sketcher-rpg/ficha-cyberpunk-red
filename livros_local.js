@@ -265,7 +265,8 @@ try {
     }
     const antes = sel && sel.value;
     opcoes(); botaoMesa(); botoesPapel();
-    if (sel && sel.value !== antes) sel.dispatchEvent(new Event('change')); // o livro aberto sumiu da lista: troca
+    // o livro aberto sumiu da lista: troca, sem levar a pessoa pros Livros (ela pode estar nas sessões ou na ficha)
+    if (sel && sel.value !== antes) sel.dispatchEvent(new CustomEvent('change', { detail: { semPagina: true } }));
     if (sel && window.__livroAviso) window.__livroAviso(sel.value);
   });
   addEventListener('cm-papel', () => dispatchEvent(new Event('livros-mesa')));
