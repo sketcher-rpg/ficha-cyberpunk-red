@@ -74,8 +74,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   quebrado fica preto e cai (`nucleo/menu-quebra.js`, chamado pelo `openMenu()`; o desenho do canto lá tem que bater com o
   clip-path do CSS). As cores neutras ficam em variáveis `--vd-*`
   pro gerador do modo escuro não inverter os reflexos.
-  Botões 25% maiores: `estilos/nucleo/botoes.css` põe `zoom:1.25` em todo `<button>` (fora os cartões
-  `.sk-escolha`); a barra da leitura de livros cresce em altura (a gaveta e a página descem junto) e as barras do
+  Tamanho dos botões: `estilos/nucleo/botoes.css` põe `zoom:var(--zb)` em todo `<button>` (fora os cartões
+  `.sk-escolha`); `--zb` é 1,25 por padrão e a pessoa escolhe 100%, 125% ou 150% no menu da conta → Aparência
+  (`scripts/cabeca/botoes.js`, salvo em `sk-botoes`, aplicado já no `<head>`); a barra da leitura de livros cresce em altura (a gaveta e a página descem junto) e as barras do
   celular que já repartem a largura (anotações) ficam só mais altas. Quem mede posição dentro de um botão
   (ex.: `glitch.js`) tem que converter pela escala (`getBoundingClientRect().width / offsetWidth`).
   O menu da conta (`#cm-conta-painel`) é o mesmo vidro de visor (`estilos/comunidade/conta-visor.css`, cores em
