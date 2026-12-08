@@ -43,8 +43,8 @@ async def lancar(p, **kw):
     """Abre o Chrome do sistema (se houver) ou o Chromium do Playwright.
 
     Os contextos saem com o service worker bloqueado (ele buscaria o site de teste na internet de verdade)
-    e já com um RPG escolhido (Cyberpunk RED), pra tela de escolha da primeira visita não cobrir a página.
-    Pra testar a primeira visita: b.new_context(primeira_visita=True).
+    e já com um RPG escolhido (Cyberpunk RED), pra tela de escolha de RPG (que abre toda vez) não cobrir a página.
+    Pra testar a escolha (primeira visita ou abrir de novo): b.new_context(primeira_visita=True).
     Os Termos de Uso já vêm aceitos; pra testar a tela de aceite: b.new_context(termos=False).
     """
     if CHROME:
@@ -59,7 +59,8 @@ async def lancar(p, **kw):
         if termos:
             await ctx.add_init_script("try{if(!localStorage.getItem('sk-termos'))localStorage.setItem('sk-termos',JSON.stringify({v:%r,ts:1}))}catch(e){}" % TERMOS_VERSAO)
         if not primeira_visita:
-            await ctx.add_init_script("try{if(!localStorage.getItem('sk-sistema'))localStorage.setItem('sk-sistema','cpr')}catch(e){}")
+            # RPG já escolhido e sem a tela de escolha que abre toda vez (sk-pular-rpg vale uma carga; o script roda em todas)
+            await ctx.add_init_script("try{if(!localStorage.getItem('sk-sistema'))localStorage.setItem('sk-sistema','cpr');sessionStorage.setItem('sk-pular-rpg','1')}catch(e){}")
         return ctx
     b.new_context = novo_contexto
     return b

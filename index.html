@@ -5,36 +5,7 @@
 <link rel="apple-touch-icon" href="apple-touch.png">
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
 <script>(function(){var d=document.documentElement;function on(v){d.classList.toggle("cpr-escuro",!!v);try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=v?"#0b0b0b":"#0d0d0d";try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=on;try{if(localStorage.getItem("cpr-escuro")==="1")d.classList.add("cpr-escuro")}catch(e){}try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
-<script>// Sketcher: qual sistema de RPG esta página roda — decidido antes de tudo carregar.
-// Ordem: #rpg=<id> no endereço → última escolha (sk-sistema) → quem já tinha ficha do Cyberpunk RED
-// continua nele → ninguém escolheu ainda (mostra a tela de escolha de RPG; por baixo carrega o CPR).
-// A tela de escolha aparece na primeira visita mesmo com um RPG só (hoje: Cyberpunk RED): é a porta de entrada.
-(function () {
-  var conhecidos = ['cpr'], d = document.documentElement, s = null;
-  try { s = localStorage.getItem('sk-sistema'); } catch (e) { /* sem armazenamento */ }
-  var m = /(?:^#|[#&])rpg=([a-z0-9-]+)/.exec(location.hash);
-  if (m && conhecidos.indexOf(m[1]) >= 0) s = m[1];
-  if (conhecidos.indexOf(s) < 0) s = null;
-  if (!s) { try { if (localStorage.getItem('cpr-ficha-v1')) s = 'cpr'; } catch (e) { /* idem */ } }
-  if (s) { try { localStorage.setItem('sk-sistema', s); } catch (e) { /* idem */ } } else d.classList.add('sk-escolher');
-  d.setAttribute('data-sistema', s || 'cpr');
-})();
-// Tamanho dos botões (menu da conta → Aparência): o zoom vai na variável --zb, usada por estilos/nucleo/botoes.css.
-// Fica neste aparelho (sk-botoes); o padrão é 125%. Roda no <head> pra página já abrir no tamanho certo.
-(function () {
-  var d = document.documentElement, OK = ['1', '1.25', '1.5'];
-  function atual() { var v = null; try { v = localStorage.getItem('sk-botoes'); } catch (e) { /* sem armazenamento */ } return OK.indexOf(v) >= 0 ? v : '1.25'; }
-  function por(v) {
-    v = String(v); if (OK.indexOf(v) < 0) v = '1.25';
-    d.style.setProperty('--zb', v);
-    try { localStorage.setItem('sk-botoes', v); } catch (e) { /* idem */ }
-    try { dispatchEvent(new Event('sk-botoes')); } catch (e) { /* idem */ }
-  }
-  window.__skBotoes = por;
-  window.__skBotoesAtual = atual;
-  d.style.setProperty('--zb', atual());
-})();
-</script>
+<script src="site/04-sketcher-dade9a5726.js"></script>
 <script>document.documentElement.classList.add("cm-gate")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="0998f505ad9e">
+<meta name="cpr-build" content="b3dcf1fe9980">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = '0998f505ad9e', avisou = false;
+  var atual = 'b3dcf1fe9980', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -367,8 +338,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/04-sketcher-f4e4a88c99.js"></script>
-<script src="site/05-sketcher-a5a4ed7d2b.js"></script>
-<script src="site/06-comunidade-6c94f10423.js"></script>
+<script src="site/05-sketcher-f1377e3c99.js"></script>
+<script src="site/06-sketcher-a5a4ed7d2b.js"></script>
+<script src="site/07-comunidade-6c94f10423.js"></script>
 </body>
 </html>

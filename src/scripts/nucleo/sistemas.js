@@ -41,6 +41,7 @@ function registrarFicha(id, ficha) { if (SISTEMAS[id]) SISTEMAS[id].ficha = fich
 function trocarSistema(id) {
   if (!SISTEMAS[id]) return;
   try { localStorage.setItem('sk-sistema', id); } catch { /* sem armazenamento */ }
+  try { sessionStorage.setItem('sk-pular-rpg', '1'); } catch { /* idem */ } // acabou de escolher: não pergunta de novo
   const resto = location.hash.slice(1).split('&').filter((p) => p && !p.startsWith('rpg='));
   history.replaceState(null, '', location.pathname + location.search + (resto.length ? '#' + resto.join('&') : ''));
   location.reload();

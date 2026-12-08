@@ -1,5 +1,6 @@
-"""Tela de escolha de RPG. É a primeira tela da primeira visita, mesmo com um RPG só: depois dela vêm os Termos e a
-entrada da Comunidade (sessões). Ela continua pelo "Trocar de RPG" (menu ☰, menu da conta e entrada) e o nome do
+"""Tela de escolha de RPG. É a primeira tela toda vez que o site abre, mesmo com um RPG só: depois dela vêm os Termos
+(se faltar aceitar) e a entrada da Comunidade (sessões); só não pergunta no meio de um caminho (recarga pedida pelo
+site, link de convite). Ela continua pelo "Trocar de RPG" (menu ☰, menu da conta e entrada) e o nome do
 RPG aparece na tela."""
 import asyncio
 import os
@@ -55,8 +56,20 @@ async def main():
         checar(await pg.locator('#sk-termos').is_visible(), 'depois do RPG vêm os Termos')
         await pg.check('#sk-termos-ok'); await pg.click('.sk-termos-ir'); await pg.wait_for_timeout(400)
         checar(await pg.locator('#comu .sk-escolha.mestre').is_visible(), 'e depois a entrada das sessões (Mestre / Player)')
+        # abrindo de novo: a escolha do RPG vem primeiro de novo (os Termos já aceitos não voltam), depois as sessões
         await pg.reload(); await pg.wait_for_timeout(1500)
-        checar(not await pg.evaluate(ABERTA) and not await pg.evaluate("!!document.getElementById('sk-termos')"), 'na volta não pergunta nada')
+        checar(await pg.evaluate(ABERTA) and not await pg.evaluate("!!document.getElementById('sk-termos')"), 'abrindo de novo, a escolha do RPG vem primeiro (sem os Termos já aceitos)')
+        await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]'); await pg.wait_for_timeout(400)
+        checar(not await pg.evaluate(ABERTA) and await pg.locator('#comu .sk-escolha.mestre').is_visible(), 'escolhendo, vai pra entrada das sessões')
+        # no meio de um caminho não pergunta: recarga pedida pelo site (troca de RPG) e link de convite (#rpg=)
+        await pg.evaluate("sessionStorage.setItem('sk-pular-rpg', '1')"); await pg.reload(); await pg.wait_for_timeout(1500)
+        checar(not await pg.evaluate(ABERTA), 'recarga pedida pelo site (troca de RPG) não pergunta de novo')
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        checar(await pg.evaluate(ABERTA), 'e vale uma vez só')
+        await pg.goto('https://ficha.test/index.html#solo=1&rpg=cpr'); await pg.reload(); await pg.wait_for_timeout(1500)
+        checar(not await pg.evaluate(ABERTA), 'link de convite (#rpg=) vai direto')
+        await pg.goto(URL); await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]'); await pg.wait_for_timeout(300)
 
         # 2) o RPG aberto na tela
         checar(await pg.evaluate("document.title") == 'Sketcher · Cyberpunk RED', 'título da aba com o RPG')
@@ -87,6 +100,7 @@ async def main():
 
         # 5) pela entrada da Comunidade
         await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]'); await pg.wait_for_timeout(300)
         await pg.click('#comu .cm-esc-topo button:has-text("Trocar de RPG")'); await pg.wait_for_timeout(300)
         checar(await pg.evaluate(ABERTA), 'entrada → Trocar de RPG abre a escolha')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)

@@ -117,9 +117,12 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
 2. `scripts/nucleo/sistemas.js` é o registro: `SISTEMAS` (id, nome, descrição e itens da tela de escolha,
    páginas da ficha, `recursos` = ferramentas da Comunidade que valem pro sistema), `SISTEMA` (o aberto),
    `chaveLocal(nome)` / `chaveDe(sistema, nome)` (chave no navegador) e `trocarSistema(id)`.
-3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha: abre sozinha na primeira visita (por cima da
-   entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem da primeira visita é:
-   escolher o RPG → Termos (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da Comunidade (sessões).
+3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha: abre sozinha toda vez que o site abre (por cima da
+   entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem ao abrir é sempre:
+   escolher o RPG → Termos, se faltar aceitar (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da
+   Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa
+   sessão de outro RPG (`sk-entrar`) e recarga pedida pelo site (`sk-pular-rpg` no sessionStorage, vale uma vez;
+   os testes usam o mesmo pra pular a tela).
    O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre, que não tem ficha, cai na sala.
 
 4. `scripts/nucleo/ficha.js` põe na tela as páginas de ficha do sistema aberto (`<template id="paginas-<id>">`,
@@ -133,7 +136,7 @@ Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos
 `ficha/paginas.html`), incluído em `src/pagina.html` ao lado dos outros.
 
 Hoje só existe o Cyberpunk RED (o Sistema livre foi apagado em dez/2026). Mesmo com um sistema só, a
-escolha de RPG é a primeira tela de quem nunca escolheu (e não tinha ficha); `#rpg=` desconhecido é ignorado. Dados `sk-livre-*` que ficaram no aparelho não são
+escolha de RPG é a primeira tela ao abrir o site; `#rpg=` desconhecido é ignorado. Dados `sk-livre-*` que ficaram no aparelho não são
 apagados, só não aparecem mais.
 
 **Livros por sistema**: os livros que o sistema já conhece ficam no registro (`livros`). PDFs guardados no aparelho levam o sistema (`sistema` no IndexedDB); os de antes do

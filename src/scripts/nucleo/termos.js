@@ -29,15 +29,15 @@ const telaTermos = (() => {
     tela = el('div', { id: 'sk-termos', class: 'sk-termos', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-termos-tit' },
       el('div', { class: 'sk-termos-caixa' },
         el('div', { class: 'sk-termos-faixa', id: 'sk-termos-tit' }, 'Antes de começar'),
-        el('p', { class: 'sk-termos-oi' }, 'O Sketcher é gratuito e não é oficial. Pra usar, leia e aceite as regras:'),
+        el('p', { class: 'sk-termos-oi' }, 'O Sketcher é gratuito e não oficial. Para utilizá-lo, leia e aceite as condições abaixo:'),
         el('ul', { class: 'sk-termos-lista' },
-          el('li', null, 'A ficha, as anotações e os livros em PDF ficam só neste aparelho. Use o backup do menu.'),
-          el('li', null, 'A Comunidade usa a sua conta Google. A mesa vê o que você publica na sessão.'),
-          el('li', null, 'Proibido conteúdo ilegal, ódio, assédio, expor dados de outras pessoas e compartilhar livros sem direito.'),
-          el('li', null, 'É pra quem tem 13 anos ou mais. Menores de 18, só com autorização do responsável.')),
-        el('p', { class: 'sk-termos-links' }, 'Leia: ', link('termos.html', 'Termos de Uso'), ' e ', link('privacidade.html', 'Política de Privacidade'), '.'),
+          el('li', null, 'A ficha, as anotações e os livros em PDF são armazenados somente neste aparelho. Recomenda-se o uso do backup disponível no menu.'),
+          el('li', null, 'A Comunidade utiliza a sua conta Google. O conteúdo publicado em uma sessão fica visível aos participantes dela.'),
+          el('li', null, 'É proibido publicar conteúdo ilícito, discurso de ódio, assédio, dados pessoais de terceiros ou livros sem autorização para compartilhá-los.'),
+          el('li', null, 'O uso é permitido a partir de 13 anos; menores de 18 anos precisam de autorização do responsável legal.')),
+        el('p', { class: 'sk-termos-links' }, 'Documentos completos: ', link('termos.html', 'Termos de Uso'), ' e ', link('privacidade.html', 'Política de Privacidade'), '.'),
         el('label', { class: 'sk-termos-marca', for: 'sk-termos-ok' }, marca,
-          el('span', null, 'Li e aceito os Termos de Uso e a Política de Privacidade, e tenho 13 anos ou mais (ou uso com autorização do meu responsável).')),
+          el('span', null, 'Li e aceito os Termos de Uso e a Política de Privacidade e declaro ter 13 anos ou mais (ou utilizar o serviço com autorização do meu responsável legal).')),
         ok));
     tela.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }

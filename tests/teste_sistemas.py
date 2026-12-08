@@ -40,7 +40,7 @@ async def main():
         ctx = await b.new_context(primeira_visita=True); await ctx.route('**/*', handler)
         await ctx.add_init_script("if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('cpr-ficha-v1', JSON.stringify({ NOME: 'Kira' })); }")
         pg = await abrir(ctx)
-        checar(not await pg.evaluate("document.documentElement.classList.contains('sk-escolher')"), 'quem já usava o CPR não vê a escolha')
+        checar(await pg.evaluate("SK.SISTEMA.id") == 'cpr' and await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'quem já usava o CPR continua nele (a escolha abre por cima, como sempre ao abrir)')
         checar(await pg.evaluate("SK.chaveLocal('ficha')") == 'cpr-ficha-v1', 'o CPR usa a mesma chave de antes')
 
         # 3) quem estava no Sistema livre (ou abre um #rpg=livre antigo) cai no CPR; a ficha livre fica guardada

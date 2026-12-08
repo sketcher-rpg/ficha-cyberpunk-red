@@ -1,5 +1,5 @@
 // ---------- escolha de RPG: a porta de entrada do Sketcher ----------
-// Aparece sozinha na primeira visita (html.sk-escolher, decidido em cabeca/sistema.js) e pelo
+// Aparece sozinha toda vez que o site abre (html.sk-escolher, decidido em cabeca/sistema.js) e pelo
 // "Trocar de RPG" (menu ☰, menu da conta e entrada da Comunidade). Os cartões saem do registro SISTEMAS.
 // Escolher o RPG que já está aberto só fecha a tela; escolher outro chama trocarSistema (recarrega).
 
