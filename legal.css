@@ -11,6 +11,10 @@ a{color:#a81f17}
 h1{margin:0 0 4px;font-size:32px;letter-spacing:2px;text-transform:uppercase}
 h2{margin:30px 0 10px;font-size:15px;letter-spacing:2px;text-transform:uppercase;display:inline-block;background:#0d0d0d;color:#fff;padding:6px 26px 6px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .lg-versao{margin:0 0 20px;color:#5c5c5c;font-size:14px}
+h3{margin:18px 0 6px;font-size:16px;letter-spacing:.5px;color:#a81f17}
+.lg-aviso{margin:30px 0 0;padding:4px 16px 8px;border-left:4px solid #cf2b21;background:#f6f6f6}
+.lg-aviso-tit{margin:10px 0 0;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:14px}
+.lg-fim{margin:28px 0 0;padding-top:14px;border-top:2px solid #cf2b21;color:#5c5c5c;font-size:14px}
 ul,ol{padding-left:22px}
 li{margin:4px 0}
 blockquote{margin:12px 0;padding:10px 14px;border-left:0;border:2px solid #cf2b21;background:#fcefee;font-style:italic}

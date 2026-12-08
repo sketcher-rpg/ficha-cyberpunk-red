@@ -596,8 +596,8 @@ function abrirEscolhaRpg() { escolhaRpg.abrir(); }
 // Na primeira visita (e quando a versão dos termos muda) uma tela cobre o site até a pessoa marcar que leu e
 // aceita. O aceite fica neste navegador (sk-termos) e, com a conta, no documento usuarios/{uid} (fb.js), pra
 // valer de comprovante. As páginas são termos.html e privacidade.html (src/publico). Mudou o texto de um
-// jeito relevante? Suba TERMOS_VERSAO junto com a versão escrita nas duas páginas.
-const TERMOS_VERSAO = '2026-12-06';
+// jeito relevante? Suba TERMOS_VERSAO junto com a versão escrita na página que mudou (todo mundo aceita de novo).
+const TERMOS_VERSAO = '2026-12-08';
 const TERMOS_KEY = 'sk-termos';
 const termosAceitos = () => {
   try { const t = JSON.parse(localStorage.getItem(TERMOS_KEY) || 'null'); return t && t.v === TERMOS_VERSAO ? t : null; } catch { return null; }
