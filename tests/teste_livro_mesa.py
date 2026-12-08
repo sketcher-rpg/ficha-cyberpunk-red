@@ -101,6 +101,15 @@ async def main():
         falta = await p1.evaluate("(() => { const c = document.getElementById('lv-falta'); return !!c && !c.hidden; })()")
         checar(not falta, 'o aviso de "baixar da mesa" some depois de baixar')
 
+        # o player adiciona PDF só no aparelho: mandar pra mesa é só do mestre (o botão não aparece e o banco recusa)
+        checar(await p1.evaluate("document.getElementById('lv-mesa').hidden"), 'o player não tem "Enviar pra mesa"')
+        r = await p1.evaluate("""async (sid) => { const out = {};
+            try { await window.__cmLivros.enviar({ id: 'do-player', nome: 'x', paginas: 1, dim: [1, 1] }, new Uint8Array(10).buffer); out.enviar = 'gravou'; } catch (e) { out.enviar = 'recusado'; }
+            try { await __comuEstado.db.doc('mestres/gm/sessoes/' + sid + '/livros/do-player').set({ nome: 'x' }); out.direto = 'gravou'; } catch (e) { out.direto = 'recusado'; }
+            try { await __comuEstado.db.doc('mestres/gm/sessoes/' + sid + '/livrosPartes/teste-mesa~0').delete(); out.apagar = 'apagou'; } catch (e) { out.apagar = 'recusado'; }
+            return out; }""", sid)
+        checar(r == {'enviar': 'recusado', 'direto': 'recusado', 'apagar': 'recusado'}, f'player não sobe nem apaga livro da mesa no banco: {r}')
+
         erros = [e for e in erros if 'favicon' not in e]
         print('erros', erros)
         checar(not [e for e in erros if 'baix' in e.lower() or 'deB64' in e or 'is not defined' in e], 'sem erro ao baixar')
