@@ -3,7 +3,7 @@
    ================================================================= */
 .cm-foco-moldura{position:fixed;z-index:45;overflow:hidden;pointer-events:none;left:0;top:0;width:0;height:0}
 .cm-foco-luz{position:absolute;pointer-events:none;border:3px solid var(--red);border-radius:3px;box-sizing:border-box;
-  box-shadow:0 0 0 9999px rgba(0,0,0,.92),0 0 26px 5px var(--red),inset 0 0 16px color-mix(in srgb,var(--red) 45%,transparent)}
+  box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 26px 5px var(--red),inset 0 0 16px color-mix(in srgb,var(--red) 45%,transparent)}
 .cm-foco-luz[hidden]{display:none}
 .cm-foco-marca{position:absolute;pointer-events:none;visibility:hidden}
 .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,.pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--red) 10%,#fff)}

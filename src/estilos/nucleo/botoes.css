@@ -1,0 +1,17 @@
+/* ===== botões 25% maiores (pedido de dez/2026) =====
+   Um zoom em cada <button>: letra, ícone, borda e espaço crescem juntos, sem mexer no CSS de cada botão.
+   Fora do zoom individual:
+   - os cartões grandes de escolha (.sk-escolha: Mestre/Player, os RPGs), que já são do tamanho da tela;
+   - a barra da leitura de livros (.lvbar): no celular os botões já repartem a largura toda, então ficam mais
+     altos (40 → 50px), com letra e ícones 25% maiores, e a gaveta e a página descem junto.
+   A ficha não usa <button> (os campos clicáveis são div role=button no desenho do PDF), então não muda. */
+button:not(.sk-escolha){zoom:1.25}
+.lvbar button{zoom:1;height:50px;font-size:21px}
+.lvbar input.lvb-pg{height:50px;font-size:19px}
+.lvbar .lvb-tot{font-size:16px}
+@media (min-width:700px){.lvbar button{min-width:55px;padding:0 12px}#lvb-app .ic,#lvb-menu .ic{width:37px;height:37px}}
+.lvdrawer{top:72px!important}
+.lv-view.reading .lv-stack{padding-top:72px}
+/* barras do celular em que os botões já dividem a largura toda (anotações): sem zoom, que cortaria o texto;
+   ficam mais altos no lugar */
+body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:46px}

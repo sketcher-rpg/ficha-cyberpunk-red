@@ -46,14 +46,17 @@ body.land #menu .m-head>span::after{width:10px;height:10px;margin-left:8px}
    Dá pra ver a página atrás (só um borrão bem leve); o que faz parecer vidro são as bordas acesas e o tom mais
    forte nas pontas, como uma lente (sem reflexo na diagonal: atrapalhava a leitura). Como atrás fica a página escurecida, o texto é
    claro nos dois modos, com sombra e um brilho na cor do site pra continuar fácil de ler.
+   Um véu escuro leve (--vd-fundo) por baixo deixa o vidro um pouco mais fechado.
    (#menu#menu passa por cima das cópias do modo escuro geradas das regras antigas; as cores neutras ficam em
    variáveis pro gerador do modo escuro não inverter os reflexos) */
 #menu{--vd-borda:rgba(255,255,255,.32);--vd-fio:rgba(255,255,255,.16);
-  --vd-escuro:rgba(0,0,0,.34);--vd-faixa:rgba(0,0,0,.42);--vd-cab:rgba(0,0,0,.5);--vd-sombra:rgba(0,0,0,.9);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78)}
+  --vd-escuro:rgba(0,0,0,.34);--vd-faixa:rgba(0,0,0,.42);--vd-cab:rgba(0,0,0,.5);--vd-sombra:rgba(0,0,0,.9);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78);
+  --vd-fundo:rgba(6,8,12,.26)}
 #menu#menu{color:var(--vd-texto);
   background:
     linear-gradient(100deg,color-mix(in srgb,var(--red) 30%,transparent),color-mix(in srgb,var(--red) 6%,transparent) 45%,color-mix(in srgb,var(--red) 8%,transparent) 70%,color-mix(in srgb,var(--red) 26%,transparent)),
-    repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 6%,transparent) 3px 4px);
+    repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 6%,transparent) 3px 4px),
+    linear-gradient(var(--vd-fundo),var(--vd-fundo));
   box-shadow:inset 1px 0 0 var(--vd-fio),inset -1px 0 0 var(--vd-borda),inset -18px 0 34px -22px var(--red);
   -webkit-backdrop-filter:blur(2px) saturate(1.5);backdrop-filter:blur(2px) saturate(1.5)}
 #menu#menu .m-head{background:linear-gradient(180deg,var(--vd-fio),transparent 45%),color-mix(in srgb,var(--red) 24%,var(--vd-cab))}
@@ -93,9 +96,6 @@ body.land #menu .m-body::after{display:none}
 body.land #menu#menu{clip-path:none}
 body.land #menu::after{display:none}
 
-/* ----- abrir/fechar em triângulos (scripts/nucleo/menu-triangulos.js): sem o deslizar enquanto o efeito roda;
-   fechando, o painel fica parado (e sem clique) até os cacos saírem ----- */
-#menu.mt-anim{transition:none}
-#menu.mt-segura{transform:translateX(0);transition:none;pointer-events:none}
-.mt-cacos{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
-@media print{.mt-cacos{display:none}}
+/* ----- abrindo, o caco do canto quebrado cai (scripts/nucleo/menu-quebra.js): o caco vai num canvas por cima ----- */
+.mq-caco{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
+@media print{.mq-caco{display:none}}

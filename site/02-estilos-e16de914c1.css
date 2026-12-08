@@ -1132,7 +1132,7 @@ body.zm-ctl .cm-marca{bottom:70px}
    ================================================================= */
 .cm-foco-moldura{position:fixed;z-index:45;overflow:hidden;pointer-events:none;left:0;top:0;width:0;height:0}
 .cm-foco-luz{position:absolute;pointer-events:none;border:3px solid var(--red);border-radius:3px;box-sizing:border-box;
-  box-shadow:0 0 0 9999px rgba(0,0,0,.92),0 0 26px 5px var(--red),inset 0 0 16px color-mix(in srgb,var(--red) 45%,transparent)}
+  box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 26px 5px var(--red),inset 0 0 16px color-mix(in srgb,var(--red) 45%,transparent)}
 .cm-foco-luz[hidden]{display:none}
 .cm-foco-marca{position:absolute;pointer-events:none;visibility:hidden}
 .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,.pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--red) 10%,#fff)}
@@ -1146,7 +1146,7 @@ body.zm-ctl .cm-marca{bottom:70px}
 /* ===== cor de destaque (secundária) — como o amarelo do Cyberpunk: rara, só onde o olho precisa ir ===== */
 :root{--acc2:#fcee0a;--acc2-ink:#0d0d0d}
 /* modo ajuda */
-.cm-foco-luz{border-color:var(--acc2);box-shadow:0 0 0 9999px rgba(0,0,0,.92),0 0 26px 5px color-mix(in srgb,var(--acc2) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--acc2) 40%,transparent)}
+.cm-foco-luz{border-color:var(--acc2);box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 26px 5px color-mix(in srgb,var(--acc2) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--acc2) 40%,transparent)}
 .cm-foco-leg{background:var(--acc2)!important;color:var(--acc2-ink)!important;border-color:var(--acc2)!important}
 .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,.pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--acc2) 14%,#fff)}
 html.cpr-escuro .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,html.cpr-escuro .pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--acc2) 12%,#1c1d20)}
@@ -1332,14 +1332,17 @@ body.land #menu .m-head>span::after{width:10px;height:10px;margin-left:8px}
    Dá pra ver a página atrás (só um borrão bem leve); o que faz parecer vidro são as bordas acesas e o tom mais
    forte nas pontas, como uma lente (sem reflexo na diagonal: atrapalhava a leitura). Como atrás fica a página escurecida, o texto é
    claro nos dois modos, com sombra e um brilho na cor do site pra continuar fácil de ler.
+   Um véu escuro leve (--vd-fundo) por baixo deixa o vidro um pouco mais fechado.
    (#menu#menu passa por cima das cópias do modo escuro geradas das regras antigas; as cores neutras ficam em
    variáveis pro gerador do modo escuro não inverter os reflexos) */
 #menu{--vd-borda:rgba(255,255,255,.32);--vd-fio:rgba(255,255,255,.16);
-  --vd-escuro:rgba(0,0,0,.34);--vd-faixa:rgba(0,0,0,.42);--vd-cab:rgba(0,0,0,.5);--vd-sombra:rgba(0,0,0,.9);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78)}
+  --vd-escuro:rgba(0,0,0,.34);--vd-faixa:rgba(0,0,0,.42);--vd-cab:rgba(0,0,0,.5);--vd-sombra:rgba(0,0,0,.9);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78);
+  --vd-fundo:rgba(6,8,12,.26)}
 #menu#menu{color:var(--vd-texto);
   background:
     linear-gradient(100deg,color-mix(in srgb,var(--red) 30%,transparent),color-mix(in srgb,var(--red) 6%,transparent) 45%,color-mix(in srgb,var(--red) 8%,transparent) 70%,color-mix(in srgb,var(--red) 26%,transparent)),
-    repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 6%,transparent) 3px 4px);
+    repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 6%,transparent) 3px 4px),
+    linear-gradient(var(--vd-fundo),var(--vd-fundo));
   box-shadow:inset 1px 0 0 var(--vd-fio),inset -1px 0 0 var(--vd-borda),inset -18px 0 34px -22px var(--red);
   -webkit-backdrop-filter:blur(2px) saturate(1.5);backdrop-filter:blur(2px) saturate(1.5)}
 #menu#menu .m-head{background:linear-gradient(180deg,var(--vd-fio),transparent 45%),color-mix(in srgb,var(--red) 24%,var(--vd-cab))}
@@ -1379,12 +1382,9 @@ body.land #menu .m-body::after{display:none}
 body.land #menu#menu{clip-path:none}
 body.land #menu::after{display:none}
 
-/* ----- abrir/fechar em triângulos (scripts/nucleo/menu-triangulos.js): sem o deslizar enquanto o efeito roda;
-   fechando, o painel fica parado (e sem clique) até os cacos saírem ----- */
-#menu.mt-anim{transition:none}
-#menu.mt-segura{transform:translateX(0);transition:none;pointer-events:none}
-.mt-cacos{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
-@media print{.mt-cacos{display:none}}
+/* ----- abrindo, o caco do canto quebrado cai (scripts/nucleo/menu-quebra.js): o caco vai num canvas por cima ----- */
+.mq-caco{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
+@media print{.mq-caco{display:none}}
 /* glitch ao passar o mouse (scripts/nucleo/glitch.js): o nome e o ícone "fatiados" no meio, as metades
    deslocadas, e a linha do corte na cor do site com dentes e números onde sobra espaço */
 #menu .m-item{position:relative;overflow:hidden}
@@ -1475,3 +1475,20 @@ html.cpr-escuro #menu .fold-body.fx-abre::before,html.cpr-escuro #menu .fold-bod
 @media (prefers-reduced-motion:reduce){#menu .fx-abre,#menu .fx-fecha,#menu .fx-abre>.m-item,#menu .fx-fecha>.m-item,#menu .fx-cab{animation:none}}
 /* letras da ficha como texto de verdade (nítidas em qualquer tamanho) */
 .pdfart text{font-family:var(--font);letter-spacing:0;font-kerning:none;-webkit-user-select:none;user-select:none}
+/* ===== botões 25% maiores (pedido de dez/2026) =====
+   Um zoom em cada <button>: letra, ícone, borda e espaço crescem juntos, sem mexer no CSS de cada botão.
+   Fora do zoom individual:
+   - os cartões grandes de escolha (.sk-escolha: Mestre/Player, os RPGs), que já são do tamanho da tela;
+   - a barra da leitura de livros (.lvbar): no celular os botões já repartem a largura toda, então ficam mais
+     altos (40 → 50px), com letra e ícones 25% maiores, e a gaveta e a página descem junto.
+   A ficha não usa <button> (os campos clicáveis são div role=button no desenho do PDF), então não muda. */
+button:not(.sk-escolha){zoom:1.25}
+.lvbar button{zoom:1;height:50px;font-size:21px}
+.lvbar input.lvb-pg{height:50px;font-size:19px}
+.lvbar .lvb-tot{font-size:16px}
+@media (min-width:700px){.lvbar button{min-width:55px;padding:0 12px}#lvb-app .ic,#lvb-menu .ic{width:37px;height:37px}}
+.lvdrawer{top:72px!important}
+.lv-view.reading .lv-stack{padding-top:72px}
+/* barras do celular em que os botões já dividem a largura toda (anotações): sem zoom, que cortaria o texto;
+   ficam mais altos no lugar */
+body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:46px}

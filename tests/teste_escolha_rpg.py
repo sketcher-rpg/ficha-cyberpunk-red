@@ -1,5 +1,6 @@
-"""Tela de escolha de RPG. Com um RPG só (o Sistema livre saiu) a primeira visita vai direto; a tela continua pelo
-"Trocar de RPG" (menu ☰, menu da conta e entrada) e o nome do RPG aparece na tela."""
+"""Tela de escolha de RPG. É a primeira tela da primeira visita, mesmo com um RPG só: depois dela vêm os Termos e a
+entrada da Comunidade (sessões). Ela continua pelo "Trocar de RPG" (menu ☰, menu da conta e entrada) e o nome do
+RPG aparece na tela."""
 import asyncio
 import os
 import sys
@@ -32,27 +33,30 @@ async def main():
             await pg.goto(endereco); await pg.wait_for_timeout(1500)
             return pg
 
-        # 1) primeira visita: com um RPG só (o Sistema livre saiu) não pergunta, vai direto pra entrada
-        ctx = await b.new_context(primeira_visita=True, viewport={'width': 1280, 'height': 800}); await ctx.route('**/*', handler)
+        # 1) primeira visita: a primeira tela é a escolha do RPG (mesmo com um só); os Termos vêm depois
+        ctx = await b.new_context(primeira_visita=True, termos=False, viewport={'width': 1280, 'height': 800}); await ctx.route('**/*', handler)
         pg = await abrir(ctx)
-        checar(not await pg.evaluate(ABERTA), 'primeira visita não abre a escolha (só tem um RPG)')
-        checar(await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'o Cyberpunk RED fica anotado')
-        checar(await pg.locator('#comu .sk-escolha.mestre').is_visible(), 'vem direto a entrada (Mestre / Player)')
-        # a tela (pelo "Trocar") continua: um cartão por sistema, Tab não sai dela
-        await pg.evaluate("abrirEscolhaRpg()"); await pg.wait_for_timeout(300)
-        checar(await pg.evaluate(NO_TOPO), 'a escolha fica por cima da entrada da Comunidade')
+        checar(await pg.evaluate(ABERTA) and await pg.evaluate(NO_TOPO), 'primeira visita abre a escolha do RPG por cima de tudo')
+        checar(await pg.evaluate("!document.getElementById('sk-termos')"), 'os Termos esperam a escolha do RPG')
+        checar(await pg.locator('#sk-rpg .sk-rpg-x').count() == 0, 'na primeira visita não tem ✕')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        checar(await pg.evaluate(ABERTA), 'e o Esc não fecha')
         checar(await pg.locator('#sk-rpg .sk-rpg-cartao').count() == await pg.evaluate("Object.keys(SK.SISTEMAS).length") == 1, 'um cartão por sistema do registro (só o CPR)')
         await pg.screenshot(path=os.path.join(SAIDA, 'rpg_primeira.png'))
         await pg.evaluate("document.querySelector('#sk-rpg .sk-rpg-cartao:last-of-type').focus()")
         await pg.keyboard.press('Tab')
         checar(await pg.evaluate("!!document.activeElement.closest('#sk-rpg')"), 'Tab continua dentro da tela')
-        # escolher o RPG aberto só fecha, sem recarregar
+        # escolher o RPG aberto só fecha, sem recarregar; aí vêm os Termos e, aceitos, a entrada (Mestre / Player)
         await pg.evaluate("window.__semRecarga = 1")
-        await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]'); await pg.wait_for_timeout(300)
-        checar(not await pg.evaluate(ABERTA), 'escolher o RPG aberto fecha a tela')
+        await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]'); await pg.wait_for_timeout(400)
+        checar(not await pg.evaluate(ABERTA), 'escolher o RPG fecha a tela')
         checar(await pg.evaluate("window.__semRecarga === 1"), 'e não recarrega a página')
+        checar(await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'o Cyberpunk RED fica anotado')
+        checar(await pg.locator('#sk-termos').is_visible(), 'depois do RPG vêm os Termos')
+        await pg.check('#sk-termos-ok'); await pg.click('.sk-termos-ir'); await pg.wait_for_timeout(400)
+        checar(await pg.locator('#comu .sk-escolha.mestre').is_visible(), 'e depois a entrada das sessões (Mestre / Player)')
         await pg.reload(); await pg.wait_for_timeout(1500)
-        checar(not await pg.evaluate(ABERTA), 'na volta não pergunta')
+        checar(not await pg.evaluate(ABERTA) and not await pg.evaluate("!!document.getElementById('sk-termos')"), 'na volta não pergunta nada')
 
         # 2) o RPG aberto na tela
         checar(await pg.evaluate("document.title") == 'Sketcher · Cyberpunk RED', 'título da aba com o RPG')

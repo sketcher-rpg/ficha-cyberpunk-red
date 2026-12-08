@@ -183,6 +183,7 @@ try {
   function botoesPapel() {
     const m = ehMestre();
     if (bAdd) bAdd.hidden = !m;
+    const bAddLeitura = document.getElementById('lvb-add'); if (bAddLeitura) bAddLeitura.hidden = !m;
     if (bRem) bRem.textContent = m ? 'Tirar' : 'Apagar cópia';
   }
   if (bRem) bRem.addEventListener('click', async () => {

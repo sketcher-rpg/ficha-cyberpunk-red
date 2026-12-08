@@ -44,7 +44,7 @@ const escolhaRpg = (() => {
         prim ? null : el('button', { type: 'button', class: 'sk-rpg-x', 'aria-label': 'Fechar', title: 'Fechar (Esc)', onclick: () => fechar() }, icone('fechar'))),
       el('p', { class: 'sk-rpg-sub', text: prim
         ? 'Qual RPG você vai jogar? Dá pra trocar depois pelo menu.'
-        : 'Cada RPG guarda a própria ficha, anotações e história neste navegador: trocar não apaga nada.' }),
+        : 'Cada RPG guarda a própria ficha, anotações e quadro neste navegador: trocar não apaga nada.' }),
       el('div', { class: 'sk-esc-grid sk-rpg-grade' }, Object.values(SISTEMAS).map(cartao)));
     folha.replaceChildren(moldura.svg, wrap);
     moldura.seguir(folha);
@@ -91,8 +91,11 @@ const escolhaRpg = (() => {
     if (id !== SISTEMA.id) { trocarSistema(id); return; }
     // o RPG que já está carregado: só anota a escolha e segue
     try { localStorage.setItem('sk-sistema', id); } catch { /* sem armazenamento */ }
+    const primeira = primeiraVez();
     raiz.classList.remove('sk-escolher');
     fechar();
+    // primeira visita: depois do RPG vêm os Termos (nucleo/termos.js) e a entrada da Comunidade (sessões)
+    if (primeira) dispatchEvent(new Event('sk-rpg-escolhido'));
   }
 
   aoEsc(90, () => {

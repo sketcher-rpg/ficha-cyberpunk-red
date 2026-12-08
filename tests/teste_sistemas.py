@@ -26,11 +26,13 @@ async def main():
             await pg.goto(endereco); await pg.wait_for_timeout(1500)
             return pg
 
-        # 1) primeira visita: com um RPG só, vai direto nele
+        # 1) primeira visita: a escolha de RPG é a primeira tela (mesmo com um só); por baixo carrega o CPR
         ctx = await b.new_context(primeira_visita=True); await ctx.route('**/*', handler)
         pg = await abrir(ctx)
-        checar(not await pg.evaluate("document.documentElement.classList.contains('sk-escolher')"), 'primeira visita não pede a escolha (só tem um RPG)')
-        checar(await pg.evaluate("SK.SISTEMA.id") == 'cpr' and await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'abre e anota o Cyberpunk RED')
+        checar(await pg.evaluate("document.documentElement.classList.contains('sk-escolher')"), 'primeira visita pede a escolha do RPG')
+        checar(await pg.evaluate("SK.SISTEMA.id") == 'cpr' and await pg.evaluate("localStorage.getItem('sk-sistema')") is None, 'carrega o CPR por baixo, ainda sem anotar')
+        await pg.click('#sk-rpg .sk-rpg-cartao[data-rpg="cpr"]'); await pg.wait_for_timeout(300)
+        checar(await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'escolhendo, anota o Cyberpunk RED')
         checar(await pg.evaluate("Object.keys(SK.SISTEMAS)") == ['cpr'], 'o Sistema livre saiu do registro')
         await ctx.close()
 

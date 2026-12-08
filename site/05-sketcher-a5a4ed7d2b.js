@@ -193,7 +193,9 @@
       if (ini > 8) caminho([[0, y], [ini - 5, y]], 'gl-entra');
       const l0 = Math.min(W - 30, fim + 14), l1 = Math.max(l0 + 16, prox - 12); // dentes e números só no espaço livre
       caminho([[fim + 5, y], ...trecho(l0, l1, y, H), [W, y]]);
-      faixas.push([fim + 8, l1, Math.max(12, (l1 - fim - 8) / 3.5)]);
+      // números só até antes do próximo conteúdo (no item do RPG, o "Trocar"), mesmo com pouco espaço livre
+      const n1 = Math.min(l1, prox - 12);
+      if (n1 > fim + 10) faixas.push([fim + 8, n1, Math.max(12, (n1 - fim - 8) / 3.5)]);
       if (ini > 12) faixas.push([3, ini - 4, (ini - 6) / 3]);
     } else {
       // botão: a linha só nas sobras dos dois lados

@@ -31,7 +31,7 @@ function rotularAbas() {
 function openMenu(o) {
   const m = $('#menu'), antes = m.classList.contains('open');
   m.classList.toggle('open', o);
-  if (antes !== !!o) menuTriangulos(m, !!o); // monta/desmonta em triângulos (nucleo/menu-triangulos.js)
+  if (antes !== !!o) menuQuebra(m, !!o); // abrindo, o caco do canto cai (nucleo/menu-quebra.js)
   $('#backdrop').classList.toggle('open', o);
   $('#zoom-fab').classList.toggle('hide', !o); // a lupa só aparece com o menu aberto
   if (!o) $('#zoom-pop').classList.remove('open');

@@ -70,11 +70,14 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   é vidro transparente tingido com a cor do site (dá pra ver a página atrás, só levemente borrada): bordas
   acesas e texto claro com sombra nos dois modos; o canto de baixo à direita é cortado (com uma lasquinha) e o
   vidro tem trincas finas só no espaço vazio no fim da lista (a lista é uma coluna e o `::after` ocupa a sobra)
-  e na beirada direita, nunca atrás do texto. Abrindo, o menu se monta em triângulos (cacos vindo da esquerda,
-  de cima pra baixo) e, no fim, o caco do canto quebrado fica preto e cai; fechando, os cacos se soltam de baixo
-  pra cima (`nucleo/menu-triangulos.js`, chamado pelo `openMenu()`; o desenho do canto lá tem que bater com o
+  e na beirada direita, nunca atrás do texto. Abrindo, o menu desliza inteiro e, quando para, o caco do canto
+  quebrado fica preto e cai (`nucleo/menu-quebra.js`, chamado pelo `openMenu()`; o desenho do canto lá tem que bater com o
   clip-path do CSS). As cores neutras ficam em variáveis `--vd-*`
   pro gerador do modo escuro não inverter os reflexos.
+  Botões 25% maiores: `estilos/nucleo/botoes.css` põe `zoom:1.25` em todo `<button>` (fora os cartões
+  `.sk-escolha`); a barra da leitura de livros cresce em altura (a gaveta e a página descem junto) e as barras do
+  celular que já repartem a largura (anotações) ficam só mais altas. Quem mede posição dentro de um botão
+  (ex.: `glitch.js`) tem que converter pela escala (`getBoundingClientRect().width / offsetWidth`).
   O menu da conta (`#cm-conta-painel`) é o mesmo vidro de visor (`estilos/comunidade/conta-visor.css`, cores em
   `--cv-*`): títulos com led e régua, mira no cabeçalho, Perfil/Sessões lado a lado. Abrindo, ele liga como um
   visor: aparece uma linha acesa, o vidro desce em degraus com uma linha de varredura (`@property --cv-y` no
@@ -114,11 +117,13 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    páginas da ficha, `recursos` = ferramentas da Comunidade que valem pro sistema), `SISTEMA` (o aberto),
    `chaveLocal(nome)` / `chaveDe(sistema, nome)` (chave no navegador) e `trocarSistema(id)`.
 3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha: abre sozinha na primeira visita (por cima da
-   entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`.
+   entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem da primeira visita é:
+   escolher o RPG → Termos (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da Comunidade (sessões).
+   O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre, que não tem ficha, cai na sala.
 
 4. `scripts/nucleo/ficha.js` põe na tela as páginas de ficha do sistema aberto (`<template id="paginas-<id>">`,
    de `src/sistemas/<id>/ficha/paginas.html`) e completa com vagas escondidas as que ele não usa: as abas
-   1–3 são da ficha e Anotações, História e Livros são sempre as páginas 3, 4 e 5 (contando do 0).
+   1–3 são da ficha e Anotações, Quadro (o antigo "História") e Livros são sempre as páginas 3, 4 e 5 (contando do 0).
    A ficha do sistema se registra com `registrarFicha(id, { montar(dados), remontar(dados),
    recalcular(), gatilhoCalculo })` — ver `nucleo/sistemas.js`.
 
@@ -126,9 +131,8 @@ Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos
 (o `<head>` roda antes do registro) e o conteúdo próprio em `src/sistemas/<id>/` (`ficha.js`, `ficha.css`,
 `ficha/paginas.html`), incluído em `src/pagina.html` ao lado dos outros.
 
-Hoje só existe o Cyberpunk RED (o Sistema livre foi apagado em dez/2026): com um sistema só, quem não
-escolheu nada cai direto nele e `#rpg=` desconhecido também. A escolha de RPG continua existindo
-(`abrirEscolhaRpg()`) pra quando entrar o próximo. Dados `sk-livre-*` que ficaram no aparelho não são
+Hoje só existe o Cyberpunk RED (o Sistema livre foi apagado em dez/2026). Mesmo com um sistema só, a
+escolha de RPG é a primeira tela de quem nunca escolheu (e não tinha ficha); `#rpg=` desconhecido é ignorado. Dados `sk-livre-*` que ficaram no aparelho não são
 apagados, só não aparecem mais.
 
 **Livros por sistema**: os livros que o sistema já conhece ficam no registro (`livros`). PDFs guardados no aparelho levam o sistema (`sistema` no IndexedDB); os de antes do

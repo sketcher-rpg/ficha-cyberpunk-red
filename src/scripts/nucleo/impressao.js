@@ -25,7 +25,7 @@ function buildPrintPages() {
   boards.forEach((pg, i) => {
     const sc = el('div', 'scaler print-pg');
     const sheet = el('section', 'sheet p5');
-    sheet.append(el('div', 'phead', (boards.length > 1 ? `História — Quadro Livre (${i + 1}/${boards.length})` : 'História — Quadro Livre') + (pg.title ? ` — ${pg.title}` : '')));
+    sheet.append(el('div', 'phead', (boards.length > 1 ? `Quadro Livre (${i + 1}/${boards.length})` : 'Quadro Livre') + (pg.title ? ` — ${pg.title}` : '')));
     const bd = el('div', 'board');
     if (pg.draw) {
       const im = el('img'); im.src = pg.draw; im.alt = '';

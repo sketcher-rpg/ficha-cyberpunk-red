@@ -44,12 +44,15 @@ async def main():
         await gm.locator("#comu button").filter(has_text="Abrir sala").first.click(); await gm.wait_for_timeout(1200)
         checar(await gm.evaluate("__comuEstado.sec") == 'perfil', 'mestre: a sala abre em Perfis')
 
-        # o player entra na sessão: a primeira tela é Perfis, com a foto
+        # o player entra na sessão e cai na ficha; a sala (em Perfis, com a foto) fica a um toque
         p1 = await aba('p1')
         await p1.click('.sk-escolha.player'); await p1.wait_for_timeout(300)
         await buscar(p1, codigo)
         await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
-        checar(await p1.evaluate("__comuEstado.sec") == 'perfil', 'player: ao entrar na sessão a primeira tela é Perfis')
+        na_ficha = await p1.evaluate("[!__comuEstado.aberto, !!__comuEstado.sess, document.querySelectorAll('.sheet')[0].classList.contains('active')]")
+        checar(all(na_ficha), f'player: ao entrar na sessão cai na ficha (página 1): {na_ficha}')
+        await p1.evaluate("__comuAbrir()"); await p1.wait_for_timeout(500)
+        checar(await p1.evaluate("__comuEstado.sec") == 'perfil', 'e a sala abre em Perfis')
         checar(await p1.evaluate(VISIVEL, '#comu .cm-perfil-foto'), 'com o lugar da foto no Meu perfil')
         async with p1.expect_file_chooser() as fc:
             await p1.click('#comu .cm-perfil-foto button:has-text("Escolher foto")')

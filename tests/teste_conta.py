@@ -33,6 +33,8 @@ async def main():
         await gm.click('#comu button:has-text("Aprovar")'); await gm.wait_for_timeout(900)
         await p1.bring_to_front(); await p1.wait_for_timeout(900)
         await p1.click('#comu button:has-text("Entrar na sala")'); await p1.wait_for_timeout(1500)
+        print('player entrou e caiu na ficha:', await p1.evaluate("[!__comuEstado.aberto, !!__comuEstado.sess]"))
+        await p1.evaluate("__comuAbrir()"); await p1.wait_for_timeout(500)  # a sala fica a um toque
         print('barra p1 sala:', await p1.evaluate(T, '#comu .cm-bar button'))
         await p1.click('#comu .cm-conta'); await p1.wait_for_timeout(400)
         print('conta p1:', await p1.evaluate(T, '.cm-conta-painel'))
@@ -92,6 +94,7 @@ async def main():
         await m.goto('https://ficha.test/index.html#u=p1&login=1'); await m.wait_for_timeout(1500)
         await m.screenshot(path='tests/saida/c_m_inicio.png')
         await m.click('.cm-continuar'); await m.wait_for_timeout(1500)
+        await m.evaluate("__comuAbrir()"); await m.wait_for_timeout(500)  # o player continua na ficha; abre a sala
         await m.screenshot(path='tests/saida/c_m_sala.png')
         await m.click('#comu .cm-conta'); await m.wait_for_timeout(300)
         await m.screenshot(path='tests/saida/c_m_conta.png')
