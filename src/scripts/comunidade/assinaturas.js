@@ -125,6 +125,8 @@
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
     // em qual ficha o mestre está e o campo do modo ajuda (no servidor; sem ele, vêm no documento da sessão)
     if (aoVivo) sub(dok('vivo', 'sessao'), (s) => { S.vivo = s.exists ? s.data() : {}; }, 'vivo');
+    // o que já foi pro servidor sai do Firestore (o site do mestre, uma vez por sessão: limpeza-firestore.js)
+    if (aoVivo && S.mestre) setTimeout(() => limparFirestoreAntigo(g.id), 3000);
     if (!aoVivo) sub(col('chat').orderBy('ts', 'desc').limit(CHAT_LIM), (s) => { S.d.chat = lista(s).reverse(); }, 'chat');
     sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
     if (S.mestre) {

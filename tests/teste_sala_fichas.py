@@ -111,12 +111,14 @@ async def main():
         r = await p2.evaluate("([sid]) => __cmSala.col(sid, 'alertas').add({ texto: 'falso', ts: Date.now() }).then(() => 'mandou', e => e.code)", [sid])
         checar(r == 'invalid_argument', f'o servidor recusa player mandando alerta: {r}')
         for quem in ('p1', 'p2'):
-            vazou = [t for t in ponte.recebido_por(quem) if '"fichasMestre"' in t or '"mestreEstado"' in t or ('"Kira' in t and quem == 'p2')]
+            vazou = [t for t in ponte.recebido_por(quem) if '"fichasMestre"' in t or '"mestreEstado"' in t
+                     or (quem == 'p2' and '"c":"fichas","id":"p1"' in t)]
             checar(not vazou, f'{quem} não recebeu ficha de outro nem coisa só do mestre ({len(vazou)})')
         vazou = [t for t in ponte.recebido_por('p2') if '"ataques"' in t]
         checar(not vazou, 'o ataque do p1 não vai pro p2')
 
-        checar(await gm.evaluate(FS) == fs0, f'nada de fichas, alertas, ataques ou estado do mestre gravado no Firestore')
+        novos = [k for k in await gm.evaluate(FS) if k not in fs0]  # (as cópias antigas o mestre apaga ao abrir a sala)
+        checar(not novos, f'nada de fichas, alertas, ataques ou estado do mestre gravado no Firestore: {novos}')
         checar(await gm.evaluate(SESS) == [None, None], 'o documento da sessão no Firestore não foi tocado (vendo/ajuda)')
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()

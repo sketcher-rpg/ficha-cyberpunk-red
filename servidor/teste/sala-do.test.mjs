@@ -43,7 +43,7 @@ test('entra, importa o chat antigo e conversa com a mesa', async () => {
   const { conectar, falar, ctx } = await montar();
   assert.equal(ctx.auto.req, '{"t":"ping"}');
   const gm = await conectar('gm'), p1 = await conectar('p1');
-  assert.deepEqual(gm.recebidas[0], { t: 'ok', uid: 'gm', mestre: true, chat: [{ id: 'old1', autor: 'gm', texto: 'mensagem antiga', ts: 10 }], quadroConf: { fundo: '#15161a', grade: '#3a3d46' } });
+  assert.deepEqual(gm.recebidas[0], { t: 'ok', uid: 'gm', mestre: true, chat: [{ id: 'old1', autor: 'gm', texto: 'mensagem antiga', ts: 10 }], quadroConf: { fundo: '#15161a', grade: '#3a3d46' }, importados: { chat: true, quadro: true, docs: true, conteudo: true } });
   assert.equal(p1.recebidas[0].mestre, false);
   await falar(p1, { t: 'chat', texto: 'oi', ref: 'r1' });
   const msg = gm.ultima();
@@ -189,4 +189,19 @@ test('documentos: sem permissão numa coleção no Firestore, o resto vem do mes
   globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs, chat: { s1: antigo }, quadro: { s1: quadroAntigo }, colecoes, negar: ['sessoes/s1/fichas'] });
   const gm = await conectar('gm');
   assert.deepEqual(gm.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).map((x) => x.id), ['al9']);
+});
+
+test('conteúdo do mestre: quem entra primeiro traz do Firestore (cidade, lugares, NPCs, missões, reputação, aceites)', async () => {
+  const colecoes = {
+    'mestres/gm/sessoes/s1/conteudo': [{ id: 'mapa', cidade: 'Porto Sombrio', ts: 1 }],
+    'mestres/gm/sessoes/s1/npcs': [{ id: 'ex-kira', nome: 'Kira Volt', ts: 2 }],
+    'mestres/gm/sessoes/s1/locais': [{ id: 'ex-bar', nome: 'Bar', ts: 3 }],
+    'mestres/gm/sessoes/s1/missoes': [{ id: 'ex-m1', titulo: 'Rastrear', ts: 4 }],
+    'sessoes/s1/aceites': [{ id: 'ex-m1_p1', missao: 'ex-m1', autor: 'p1', ts: 5 }],
+  };
+  const { conectar } = await montar({ colecoes });
+  const p1 = await conectar('p1');
+  const ids = p1.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).map((x) => x.c + '/' + x.id).sort();
+  assert.deepEqual(ids, ['aceites/ex-m1_p1', 'conteudo/mapa', 'fichas/p1', 'locais/ex-bar', 'missoes/ex-m1', 'npcs/ex-kira'].filter((x) => x !== 'fichas/p1'));
+  assert.equal(p1.recebidas[0].importados.conteudo, true);
 });

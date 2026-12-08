@@ -1,8 +1,9 @@
 # Servidor da sala ao vivo (Cloudflare)
 
 O que acontece **ao vivo** numa sessão passa por aqui, e não pelo Firestore: o chat da mesa, o quadro da História e
-os "documentos" da mesa (cópia da ficha de cada player, fichas e estado do mestre, alertas, ataques e o "ao vivo":
-em qual ficha o mestre está e o campo que ele aponta no modo ajuda). Ver `docs/PLANO.md`. O motivo é o limite do
+os "documentos" da mesa (cópia da ficha de cada player, fichas e estado do mestre, alertas, ataques, o "ao vivo":
+em qual ficha o mestre está e o campo que ele aponta no modo ajuda, a lista dos livros e o conteúdo do mestre:
+cidade, lugares, NPCs, missões, reputação e as missões aceitas). Ver `docs/PLANO.md`. O motivo é o limite do
 plano grátis do Firestore: cada mensagem lida por cada pessoa conta como uma leitura (50 mil por dia). Aqui, uma
 conexão aberta recebe tudo sem custo por leitura.
 
@@ -22,7 +23,9 @@ conexão aberta recebe tudo sem custo por leitura.
   com código aceito. A conferência vale 15 minutos. Se o Firestore cair, vale a última conferência boa.
 - **O que ficou no Firestore**: na primeira vez que uma sala abre aqui, vêm as últimas 200 mensagens do chat e o
   quadro (as coisas e o fundo). Os documentos vêm quando o mestre entra (com o token dele, que lê tudo); um player
-  que chega antes traz só a cópia da ficha dele. Só entra o que ainda não existe aqui. Cada parte, uma vez só.
+  que chega antes traz só a cópia da ficha dele. O conteúdo do mestre (que a mesa toda lê) vem com quem entrar
+  primeiro. Só entra o que ainda não existe aqui. Cada parte, uma vez só. O "ok" diz o que já veio (`importados`):
+  depois disso o site do mestre apaga as cópias antigas do Firestore (`scripts/comunidade/limpeza-firestore.js`).
 - **Excluir conta**: o site chama `POST /sala/<id>/apagar-meus`, que apaga o que a pessoa escreveu, ou
   `/apagar-sala` (o mestre dono apaga a sala inteira). As duas chamadas vão com o token no `Authorization`.
 - A lógica da sala (`src/sala.js`) não depende da Cloudflare. Os testes do site usam ela pela ponte

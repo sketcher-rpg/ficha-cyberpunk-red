@@ -1496,7 +1496,8 @@
   }
   // o que é ao vivo na mesa vai pelo servidor da sala quando ele está ligado (sala-ao-vivo.js), com o mesmo jeito de
   // usar; o resto, no Firestore
-  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo', 'livros']);
+  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo', 'livros',
+    'conteudo', 'locais', 'npcs', 'missoes', 'reputacao', 'aceites']);
   const naSala = (n) => NA_SALA.has(n) && salaAoVivo.ativo();
   const col = (n) => (naSala(n) ? salaAoVivo.col(S.sess.id, n) : S.db.collection(baseDe(n) + n));
   const dok = (n, id) => col(n).doc(id);
@@ -1680,6 +1681,7 @@
             this.pronto = true; this.tent = 0; this.semAcesso = 0;
             this.chat = Array.isArray(d.chat) ? d.chat : [];
             this.quadroConf = d.quadroConf || null;
+            this.importados = d.importados || null; // o que o servidor já trouxe do Firestore
             this.chegando = []; this.chegandoDocs = [];
             clearInterval(this.tPing); this.tPing = setInterval(() => { if (this.ws && this.ws.readyState === 1) this.ws.send('{"t":"ping"}'); }, PING_MS);
             clearInterval(this.tRen); this.tRen = setInterval(() => this.renovar(), RENOVAR_MS);
@@ -1860,6 +1862,7 @@
       ativo, entrar, sair, enviar, doc, col, mexerQuadro, quadroConfLocal,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
+      importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },
       conexoes: () => [...conexoes.keys()],
     };
   })();
@@ -2062,6 +2065,8 @@
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
     // em qual ficha o mestre está e o campo do modo ajuda (no servidor; sem ele, vêm no documento da sessão)
     if (aoVivo) sub(dok('vivo', 'sessao'), (s) => { S.vivo = s.exists ? s.data() : {}; }, 'vivo');
+    // o que já foi pro servidor sai do Firestore (o site do mestre, uma vez por sessão: limpeza-firestore.js)
+    if (aoVivo && S.mestre) setTimeout(() => limparFirestoreAntigo(g.id), 3000);
     if (!aoVivo) sub(col('chat').orderBy('ts', 'desc').limit(CHAT_LIM), (s) => { S.d.chat = lista(s).reverse(); }, 'chat');
     sub(col('livros'), (s) => { S.d.livrosMesa = lista(s); avisarLivros(); }, 'livros');
     if (S.mestre) {
@@ -2179,6 +2184,51 @@
     if (S.aberto) montar();
   }
 
+  // ---------- limpeza do Firestore: o que já foi pro servidor da sala sai do banco ----------
+  // O site do mestre faz, uma vez por sessão, quando abre a sala e o servidor confirma que já trouxe tudo do Firestore.
+  // Sai: mensagens antigas do chat, quadro e fundo, cópia das fichas, alertas, ataques, fichas e estado do mestre, e a
+  // lista e os pedaços dos livros da mesa. Só sai o que está no servidor (o chat, que só mostrava as 100 últimas, sai
+  // inteiro); livro que ainda não foi pro servidor fica. O conteúdo do mestre (cidade, lugares, NPCs, missões) fica
+  // no Firestore por enquanto. A marca de "feito" fica no servidor (mestreEstado/limpeza).
+  const LIMPEZA_V = 1;
+  async function limparFirestoreAntigo(sid, tent = 0) {
+    if (!S.sess || S.sess.id !== sid || !S.mestre || !salaAoVivo.ativo()) return;
+    const imp = salaAoVivo.importados();
+    const pronto = imp && imp.chat && imp.quadro && imp.docs && ['quadro', 'fichas', 'fichasM', 'ataques', 'livros'].every((k) => S.carregou.has(k));
+    if (!pronto) { if (tent < 8) setTimeout(() => limparFirestoreAntigo(sid, tent + 1), 5000); return; }
+    let marca;
+    try { marca = await dok('mestreEstado', 'limpeza').get(); } catch { return; }
+    if (marca.exists && (marca.data().versao || 0) >= LIMPEZA_V) return;
+    const gm = S.sess.gm, naSessao = `sessoes/${sid}/`, doMestre = `mestres/${gm}/sessoes/${sid}/`, priv = `data/users/${S.me}/s-${sid}/`;
+    let n = 0;
+    const apagar1 = async (caminho) => { try { await S.db.doc(caminho).delete(); n++; } catch { /* segue */ } };
+    const apagarDe = async (caminho, fica = () => false) => {
+      let s; try { s = await S.db.collection(caminho).get(); } catch { return []; }
+      for (const d of s.docs) if (!fica(d)) await apagar1(caminho + '/' + d.id);
+      return s.docs;
+    };
+    const ids = (l) => new Set((l || []).map((x) => x.id));
+    const noQuadro = ids(S.d.quadro), nasFichas = ids(S.d.fichas), doMestreF = ids(S.d.fichasM), nosAtaques = ids(S.d.ataques);
+    await apagarDe(naSessao + 'chat');
+    await apagarDe(naSessao + 'quadro', (d) => !noQuadro.has(d.id));
+    await apagarDe(naSessao + 'fichas', (d) => !nasFichas.has(d.id));
+    await apagarDe(naSessao + 'alertas');
+    await apagarDe(naSessao + 'ataques', (d) => !nosAtaques.has(d.id));
+    await apagarDe(priv + 'fichasMestre', (d) => !doMestreF.has(d.id));
+    await apagarDe(priv + 'mestreEstado');
+    try { if ((await S.db.doc(doMestre + 'conteudo/quadro').get()).exists) await apagar1(doMestre + 'conteudo/quadro'); } catch { /* segue */ }
+    // livros: sai o que já está no servidor (com o arquivo) ou que o mestre já tirou da mesa; os pedaços saem pelo id
+    // (ler a coleção dos pedaços seria baixar o PDF inteiro de novo)
+    const noServidor = new Map((S.d.livrosMesa || []).map((l) => [l.id, l]));
+    const pendente = (id) => noServidor.has(id) && !noServidor.get(id).arquivo;
+    const livros = await apagarDe(doMestre + 'livros', (d) => pendente(d.id));
+    for (const d of livros) {
+      if (pendente(d.id)) continue;
+      for (let i = 0; i < ((d.data() || {}).partes || 0); i++) await apagar1(`${doMestre}livrosPartes/${d.id}~${i}`);
+    }
+    await dok('mestreEstado', 'limpeza').set({ versao: LIMPEZA_V, feito: agora(), apagados: n }).catch(() => {});
+    if (n) toast('Banco', `${n} cópia${n === 1 ? '' : 's'} antiga${n === 1 ? '' : 's'} apagada${n === 1 ? '' : 's'} do banco: já está tudo no servidor da sala.`);
+  }
   // ---------- o RPG de cada sessão ----------
   // A sessão guarda o sistema em que o mestre a criou (as de antes do Sketcher são do Cyberpunk RED).
   // Entrar numa sessão de outro sistema troca o Sketcher pra ele: a entrada fica anotada (sessionStorage)

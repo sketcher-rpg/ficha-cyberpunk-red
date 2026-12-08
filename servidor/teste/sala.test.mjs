@@ -8,7 +8,7 @@ const gm = { uid: 'gm', mestre: true }, p1 = { uid: 'p1', mestre: false }, p2 = 
 
 test('quem entra recebe o chat; mensagem vai pra todos e confirma pra quem mandou', () => {
   const s = nova();
-  assert.deepEqual(s.entrar(p1), [{ t: 'ok', uid: 'p1', mestre: false, chat: [], quadroConf: null }, { t: 'quadro', itens: [], fim: true }, { t: 'docs', itens: [], fim: true }]);
+  assert.deepEqual(s.entrar(p1), [{ t: 'ok', uid: 'p1', mestre: false, chat: [], quadroConf: null, importados: { chat: false, quadro: false, docs: false, conteudo: false } }, { t: 'quadro', itens: [], fim: true }, { t: 'docs', itens: [], fim: true }]);
   const r = s.mensagem(p1, { t: 'chat', texto: '  oi mesa  ', ref: 'a1' });
   assert.equal(r.todos.length, 1);
   assert.equal(r.todos[0].t, 'chat');
@@ -254,4 +254,26 @@ test('documentos: importa uma vez sem passar por cima do que já chegou; excluir
   const r = s.apagarDe('p2');
   assert.deepEqual(r.alguns.filter((x) => x.pode(gm)).map((x) => x.msg), [{ t: 'doc', c: 'fichas', id: 'p2', d: null }]);
   assert.equal(r.alguns.filter((x) => x.pode(p1)).length, 0);
+});
+
+test('conteúdo do mestre: a mesa lê, só o mestre grava; a missão aceita é do player', () => {
+  const s = nova();
+  for (const c of ['conteudo', 'locais', 'npcs', 'missoes', 'reputacao']) {
+    assert.equal(doc(s, p1, 'set', c, 'x1', { nome: 'a' }).este[0].codigo, 'sem-permissao', c);
+    const r = doc(s, gm, 'set', c, 'x1', { nome: 'a' });
+    assert.equal(para(r, p2).length, 1, c + ' chega pra mesa');
+  }
+  // aceite: id "<missão>_<uid>" e autor = quem aceitou
+  assert.equal(doc(s, p1, 'set', 'aceites', 'm1_p1', { missao: 'm1', autor: 'p1', estado: 'aceita' }).este[0].t, 'feito');
+  assert.equal(doc(s, p1, 'set', 'aceites', 'm1_p2', { missao: 'm1', autor: 'p1' }).este[0].codigo, 'sem-permissao', 'id de outro');
+  assert.equal(doc(s, p1, 'set', 'aceites', 'm2_p1', { missao: 'm2', autor: 'p2' }).este[0].codigo, 'sem-permissao', 'autor de outro');
+  assert.equal(doc(s, p2, 'update', 'aceites', 'm1_p1', { estado: 'entregue' }).este[0].codigo, 'sem-permissao');
+  assert.equal(doc(s, p1, 'update', 'aceites', 'm1_p1', { estado: 'entregue' }).este[0].t, 'feito');
+  assert.equal(doc(s, p2, 'delete', 'aceites', 'm1_p1').este[0].codigo, 'sem-permissao');
+  assert.equal(doc(s, gm, 'delete', 'aceites', 'm1_p1').este[0].t, 'feito');
+  // excluir conta tira as missões aceitas da pessoa
+  doc(s, p1, 'set', 'aceites', 'm3_p1', { missao: 'm3', autor: 'p1' });
+  const r = s.apagarDe('p1');
+  assert.ok(r.alguns.some((x) => x.msg.c === 'aceites' && x.msg.id === 'm3_p1' && x.msg.d === null));
+  assert.deepEqual(s.importados(), { chat: false, quadro: false, docs: false, conteudo: false });
 });

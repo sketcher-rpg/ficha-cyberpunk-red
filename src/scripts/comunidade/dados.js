@@ -9,7 +9,8 @@
   }
   // o que é ao vivo na mesa vai pelo servidor da sala quando ele está ligado (sala-ao-vivo.js), com o mesmo jeito de
   // usar; o resto, no Firestore
-  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo', 'livros']);
+  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo', 'livros',
+    'conteudo', 'locais', 'npcs', 'missoes', 'reputacao', 'aceites']);
   const naSala = (n) => NA_SALA.has(n) && salaAoVivo.ativo();
   const col = (n) => (naSala(n) ? salaAoVivo.col(S.sess.id, n) : S.db.collection(baseDe(n) + n));
   const dok = (n, id) => col(n).doc(id);

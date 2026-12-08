@@ -129,3 +129,15 @@ export async function lerImagemAntiga(projeto, token, fid, buscar = fetch) {
   if (!m) return null;
   return { tipo: m[1], bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) };
 }
+
+// o conteúdo do mestre (a mesa toda lê): conteudo/mapa, lugares, NPCs, missões e reputação; e as missões aceitas
+export async function lerConteudoAntigo(projeto, token, sid, gm, buscar = fetch) {
+  if (!idOk(sid) || !idOk(gm)) return {};
+  const pai = `mestres/${gm}/sessoes/${sid}`;
+  const ou = (p) => p.catch((e) => { if (/firestore 403/.test(e && e.message)) return []; throw e; });
+  const [conteudo, locais, npcs, missoes, reputacao, aceites] = await Promise.all([
+    ...['conteudo', 'locais', 'npcs', 'missoes', 'reputacao'].map((c) => ou(consultarEm(projeto, token, pai, c, null, 500, buscar))),
+    ou(consultar(projeto, token, sid, 'aceites', null, 3000, buscar)),
+  ]);
+  return { conteudo, locais, npcs, missoes, reputacao, aceites };
+}

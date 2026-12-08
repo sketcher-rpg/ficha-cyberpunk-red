@@ -24,6 +24,7 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
     const s = sala(e.sid);
     s.importar(e.chat); s.importarQuadro(e.quadro || {});
     if (e.docs && !s.docsImportados()) s.importarDocs(e.docs);
+    if (e.conteudo && !s.conteudoImportado()) { s.importarDocs(e.conteudo, { marcar: false }); s.marcarConteudo(); }
   } else if (e.op === 'quem') { const cx = conexoes.get(e.c); if (cx) cx.ehMestre = !!e.mestre; }
   else if (e.op === 'http') http(e).catch((x) => sai({ n: e.n, status: 500, corpo: Buffer.from(String(x)).toString('base64') }));
   else if (e.op === 'msg') {

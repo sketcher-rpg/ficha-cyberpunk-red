@@ -22,6 +22,7 @@ LER_ANTIGO = """([sid, uid]) => { const s = JSON.parse(localStorage.getItem('fak
   const na = (c) => de('sessoes/' + sid + '/' + c + '/');
   return { mestre: uid === gm && !!s['chaves/' + uid], chat: na('chat'),
     quadro: { itens: na('quadro'), conf: s['mestres/' + gm + '/sessoes/' + sid + '/conteudo/quadro'] || null },
+    conteudo: Object.fromEntries(['conteudo', 'locais', 'npcs', 'missoes', 'reputacao'].map((c) => [c, de('mestres/' + gm + '/sessoes/' + sid + '/' + c + '/')]).concat([['aceites', na('aceites')]])),
     docs: { livros: de('mestres/' + gm + '/sessoes/' + sid + '/livros/'), fichas: na('fichas'), alertas: na('alertas'), ataques: na('ataques'), fichasMestre: de(priv + 'fichasMestre/'), mestreEstado: de(priv + 'mestreEstado/') } }; }"""
 
 
@@ -110,7 +111,7 @@ class Ponte:
                     uid = (json.loads(m).get('token') or '').replace('fake:', '')
                     antigo = await pg.evaluate(LER_ANTIGO, [sid, uid])
                     self.mandar({'op': 'quem', 'c': c, 'mestre': antigo['mestre']})
-                    self.mandar({'op': 'importar', 'sid': sid, 'chat': antigo['chat'], 'quadro': antigo['quadro'], 'docs': antigo['docs']})
+                    self.mandar({'op': 'importar', 'sid': sid, 'chat': antigo['chat'], 'quadro': antigo['quadro'], 'docs': antigo['docs'], 'conteudo': antigo['conteudo']})
                 self.mandar({'op': 'msg', 'c': c, 'dado': m})
 
             def ao_receber(m):

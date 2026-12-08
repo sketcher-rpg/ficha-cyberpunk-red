@@ -171,7 +171,10 @@ do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde sa
 **No servidor da sala** (`servidor/`, Cloudflare, uma sala por sessão com SQLite): o chat da mesa (últimas 2000
 mensagens), o quadro da História (até 1000 coisas e o fundo) e os documentos da mesa: cópia da ficha de cada player,
 fichas e estado do mestre, alertas, ataques, o "ao vivo" (em qual ficha o mestre está, o campo do modo ajuda) e a
-lista dos livros da mesa. Os PDFs dos livros e as imagens ficam no servidor de arquivos (`servidor/src/arquivos.js`;
+lista dos livros da mesa, e o conteúdo do mestre (cidade, lugares, NPCs, missões, reputação, missões aceitas). No
+Firestore ficam contas, perfis, sessões, membros, pedidos, convites e as conversas com NPCs; o resto o site do mestre
+apaga de lá depois que o servidor trouxe (`limpeza-firestore.js`). Os PDFs dos livros e as imagens ficam no servidor
+de arquivos (`servidor/src/arquivos.js`;
 no site, `scripts/comunidade/arquivos.js`): imagem nova tem id `i_<sha>`, a antiga (id do Firestore) vem por ele. O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
 confere no Firestore se a pessoa está na mesa. `dados.js` escolhe pra onde cada coleção vai (`col()`, `dok()`,
 `naSessao()`, `vivoGravar()`). `salaUrl` vazio no `firebase-config.js` = tudo no Firestore, nos caminhos de antes,

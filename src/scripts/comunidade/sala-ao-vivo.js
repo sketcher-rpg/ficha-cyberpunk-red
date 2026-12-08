@@ -110,6 +110,7 @@
             this.pronto = true; this.tent = 0; this.semAcesso = 0;
             this.chat = Array.isArray(d.chat) ? d.chat : [];
             this.quadroConf = d.quadroConf || null;
+            this.importados = d.importados || null; // o que o servidor já trouxe do Firestore
             this.chegando = []; this.chegandoDocs = [];
             clearInterval(this.tPing); this.tPing = setInterval(() => { if (this.ws && this.ws.readyState === 1) this.ws.send('{"t":"ping"}'); }, PING_MS);
             clearInterval(this.tRen); this.tRen = setInterval(() => this.renovar(), RENOVAR_MS);
@@ -290,6 +291,7 @@
       ativo, entrar, sair, enviar, doc, col, mexerQuadro, quadroConfLocal,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
+      importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },
       conexoes: () => [...conexoes.keys()],
     };
   })();

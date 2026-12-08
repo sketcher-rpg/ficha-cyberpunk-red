@@ -27,8 +27,8 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 - `docs/FIREBASE.md` — configuração do Firebase, acesso de mestre (e como entra a compra no futuro).
 - `src/paginas/` — o HTML de cada página (barra, menu, anotações, história, livros…); o build junta num `index.html` só.
 - `src/sistemas/<id>/` — o que é de cada RPG; `src/scripts/nucleo/` — plataforma; `src/scripts/comunidade/` — sessões.
-- `servidor/` — servidor da sala ao vivo (Cloudflare; chat, quadro, fichas da mesa, alertas, ataques, o "ao vivo",
-  livros da mesa e imagens; o que falta da migração em `docs/PLANO.md`). Publica sozinho pelo GitHub; `salaUrl` no `firebase-config.js` liga o site nele.
+- `servidor/` — servidor da sala ao vivo (Cloudflare): tudo da mesa (chat, quadro, fichas, combate, conteúdo do mestre,
+  livros e imagens); no Firestore ficam contas, perfis, sessões e membros. O que falta em `docs/PLANO.md`. Publica sozinho pelo GitHub; `salaUrl` no `firebase-config.js` liga o site nele.
 - `app/` — app do Windows (Electron, montado pela ação App Windows); `app-android/` — app do Android
   (Trusted Web Activity, ação App Android; a chave de assinar fica só nos segredos do GitHub, ver `app-android/LEIA-ME.md`).
 

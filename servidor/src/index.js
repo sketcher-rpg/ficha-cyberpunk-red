@@ -21,7 +21,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { SalaLogica } from './sala.js';
 import { verificarToken } from './token.js';
-import { conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga } from './firestore.js';
+import { conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga, lerConteudoAntigo } from './firestore.js';
 import { ArquivosLogica, parteDe, tipoDe, PEDACO } from './arquivos.js';
 
 const ACESSO_VALE = 15 * 60e3; // a conferência de acesso vale isso (depois confere de novo no Firestore)
@@ -245,6 +245,9 @@ export class Sala extends DurableObject {
         this.logica.importarDocs({ fichas: f ? [f] : [], livros }, { marcar: false });
         b.metaPor('ficha:' + uid, '1');
       } catch (e) { console.warn('importar ficha', e && e.message); }
+    }
+    if (gm && !this.logica.conteudoImportado()) {
+      try { this.logica.importarDocs(await lerConteudoAntigo(this.env.PROJETO, token, sid, gm), { marcar: false }); this.logica.marcarConteudo(); } catch (e) { console.warn('importar conteudo', e && e.message); }
     }
     if (!this.logica.importado()) {
       try { this.logica.importar(await lerChatAntigo(this.env.PROJETO, token, sid)); } catch (e) { console.warn('importar chat', e && e.message); }

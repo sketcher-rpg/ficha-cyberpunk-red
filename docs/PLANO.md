@@ -137,4 +137,10 @@ Passos:
         da sessão e faziam todo mundo reler).
   - [x] 4. Livros da mesa e imagens no servidor (Durable Objects `Arquivos`, sem cartão; o R2 pedia cartão), com o
         mesmo arquivo guardado uma vez. Livros antigos: o mestre leva ao abrir a sala; imagens antigas: na primeira vez.
-  - [ ] 5. Resto do Firestore (NPCs, lugares, missões) lido uma vez por entrada; App Check ligado.
+  - [x] 5a. Conteúdo do mestre (cidade, lugares, NPCs, missões, reputação) e missões aceitas também no servidor
+        (zero leitura do Firestore ao entrar, fora sessão, membros, conversas com NPCs e perfis).
+  - [x] 5b. Limpeza: o site do mestre apaga do Firestore, uma vez por sessão, as cópias do que já está no servidor
+        (chat, quadro, fichas, alertas, ataques, fichas e estado do mestre, livros). Aprovado pelo Matheus em 8/12.
+  - [ ] 5c. Regras do Firestore recusando escrita no que mudou de lugar (deixa de valer o plano B de esvaziar o
+        `salaUrl`; publicar quando o servidor estiver firme). Apagar do Firestore o conteúdo do mestre (precisa de OK).
+  - [ ] 5d. App Check (precisa da chave do reCAPTCHA).
