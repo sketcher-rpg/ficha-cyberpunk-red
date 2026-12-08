@@ -115,12 +115,12 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
 1. `scripts/cabeca/sistema.js` (no `<head>`, antes de tudo) decide qual: `#rpg=<id>` no endereço →
    última escolha (`sk-sistema`) → quem já tinha ficha do Cyberpunk RED fica nele → senão é a primeira
    visita (`html.sk-escolher`). Anota em `<html data-sistema="…">`.
-2. `scripts/nucleo/sistemas.js` é o registro: `SISTEMAS` (id, nome — que é o bloco dele na tela de escolha, com o
-   visual em `.sk-rpg-<id>` —,
+2. `scripts/nucleo/sistemas.js` é o registro: `SISTEMAS` (id, nome e `previa` — uma frase curta; os dois são o bloco
+   dele na tela de escolha, com o visual em `.sk-rpg-<id>` —,
    páginas da ficha, `recursos` = ferramentas da Comunidade que valem pro sistema), `SISTEMA` (o aberto),
    `chaveLocal(nome)` / `chaveDe(sistema, nome)` (chave no navegador) e `trocarSistema(id)`.
-3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha (título solto em cima e um bloco fino por RPG, só com o
-   nome; tocar no bloco escolhe): abre sozinha toda vez que o site abre (por cima da
+3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha, no vidro de visor do menu ☰ (título solto em cima, com mira
+   e régua; cada RPG é um grupo do menu: faixa com o nome e corpo com a prévia e "Jogar"; tocar no bloco escolhe): abre sozinha toda vez que o site abre (por cima da
    entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem ao abrir é sempre:
    escolher o RPG → Termos, se faltar aceitar (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa

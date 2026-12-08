@@ -1504,7 +1504,7 @@ html.cpr-escuro #menu .fold-body.fx-abre::before,html.cpr-escuro #menu .fold-bod
      seria cortado.
    A ficha não usa <button> (os campos clicáveis são div role=button no desenho do PDF), então não muda. */
 :root{--zb:1.25}
-button:not(.sk-escolha){zoom:var(--zb)}
+button:not(.sk-escolha,.sk-rpg-cartao){zoom:var(--zb)}
 .lvbar button{zoom:1;height:calc(40px * var(--zb));font-size:calc(17px * var(--zb))}
 .lvbar input.lvb-pg{height:calc(40px * var(--zb));font-size:calc(15px * var(--zb))}
 .lvbar .lvb-tot{font-size:calc(13px * var(--zb))}

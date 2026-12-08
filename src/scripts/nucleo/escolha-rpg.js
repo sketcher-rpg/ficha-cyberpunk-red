@@ -1,8 +1,8 @@
 // ---------- escolha de RPG: a porta de entrada do Sketcher ----------
 // Aparece sozinha toda vez que o site abre (html.sk-escolher, decidido em cabeca/sistema.js) e pelo
 // "Trocar de RPG" (menu ☰, menu da conta e entrada da Comunidade). O título fica em cima, solto, e cada RPG do registro
-// SISTEMAS é um bloco fino só com o nome; o visual de cada bloco é do próprio RPG (classe sk-rpg-<id>: o do Cyberpunk
-// RED é o padrão; um D&D, por exemplo, pode ter o dele).
+// SISTEMAS é um bloco com o nome e uma prévia curta, no visual de vidro do menu ☰; o visual de cada bloco é do próprio
+// RPG (classe sk-rpg-<id>: o do Cyberpunk RED é o padrão; um D&D, por exemplo, pode ter o dele).
 // Escolher o RPG que já está aberto só fecha a tela; escolher outro chama trocarSistema (recarrega).
 
 // o RPG aberto aparece no título da aba, na barra e no menu ☰
@@ -27,12 +27,15 @@ const escolhaRpg = (() => {
     return e;
   }
 
-  // o bloco do RPG: só o nome (tocar escolhe); o aberto agora diz "Você está aqui"
+  // o bloco do RPG, como um grupo do menu ☰: faixa com o nome e, embaixo, a prévia curta e "Jogar" (tocar escolhe);
+  // o aberto agora diz "Você está aqui"
   function cartao(s) {
     const atual = !primeiraVez() && s.id === SISTEMA.id;
-    return el('button', { type: 'button', class: `sk-escolha sk-rpg-cartao sk-rpg-${s.id}` + (atual ? ' atual vermelha' : ''), 'data-rpg': s.id, 'aria-current': atual ? 'true' : null, onclick: () => escolher(s.id) },
-      el('span', { class: 'sk-esc-tit', text: s.nome }),
-      atual ? el('span', { class: 'sk-rpg-aqui', text: 'Você está aqui' }) : null);
+    return el('button', { type: 'button', class: `sk-rpg-cartao sk-rpg-${s.id}` + (atual ? ' atual' : ''), 'data-rpg': s.id, 'aria-current': atual ? 'true' : null, onclick: () => escolher(s.id) },
+      el('span', { class: 'sk-rpg-faixa' }, el('span', { class: 'sk-rpg-nome', text: s.nome }), el('span', { class: 'chev', 'aria-hidden': 'true' })),
+      el('span', { class: 'sk-rpg-corpo' },
+        s.previa ? el('span', { class: 'sk-rpg-previa', text: s.previa }) : null,
+        atual ? el('span', { class: 'sk-rpg-aqui', text: 'Você está aqui' }) : el('span', { class: 'sk-rpg-ir' }, 'Jogar', icone('proximo'))));
   }
 
   function pintar() {
