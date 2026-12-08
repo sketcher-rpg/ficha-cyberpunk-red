@@ -107,7 +107,7 @@ sessão; os players veem e baixam os que o mestre compartilhou.
 
 - O *Livro de Regras* e o *The Jacket* (CEMK) e o *Livro Básico* do Cyberpunk RED são reconhecidos sozinhos, e as páginas marcadas na ficha continuam funcionando.
 - Qualquer outro PDF também pode ser adicionado (pelo mestre ou pelo player, só no próprio aparelho).
-- Só quem está na sessão consegue baixar (as regras do banco bloqueiam o resto).
+- Só quem está na sessão consegue baixar. O PDF compartilhado fica no servidor da sala (Cloudflare, `servidor/`), que confere a mesa antes de entregar; o mesmo livro enviado por vários mestres fica guardado uma vez só. Sem o servidor (`salaUrl` vazio), fica em pedaços no Firestore, com as regras do banco.
 - **Tirar da mesa** para de compartilhar. **Tirar** / **Apagar cópia** remove o livro do aparelho (as marcações continuam).
 
 ## Mestre

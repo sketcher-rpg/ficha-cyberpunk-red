@@ -8,7 +8,8 @@
 // Etapa 1 da migração: o chat da mesa. Etapa 2: o quadro da História (textos, imagens, traços e o fundo).
 // Etapa 3: os "documentos" da mesa que antes eram do Firestore, com as mesmas regras de quem lê e quem grava:
 // cópia da ficha de cada player, fichas e estado do mestre (ordem, ocultas, mortas, favoritas), alertas, ataques e
-// o "ao vivo" da sessão (em qual ficha o mestre está, o campo que ele aponta no modo ajuda).
+// o "ao vivo" da sessão (em qual ficha o mestre está, o campo que ele aponta no modo ajuda). Etapa 4: a lista dos
+// livros da mesa (o PDF em si fica no servidor de arquivos, arquivos.js).
 
 export const CHAT_MAX = 1000; // letras por mensagem (igual à regra antiga do Firestore)
 export const CHAT_MOSTRA = 100; // mensagens que vão pra quem entra
@@ -34,6 +35,8 @@ export const COLS = {
     max: 300,
   },
   vivo: { ler: () => true, gravar: so, max: 2 },
+  // livros que o mestre compartilhou com a mesa (o PDF fica no servidor de arquivos; aqui, nome, páginas e o id dele)
+  livros: { ler: () => true, gravar: so, max: 100 },
 };
 const DOC_ENVIO = 400000;
 const docIdOk = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);

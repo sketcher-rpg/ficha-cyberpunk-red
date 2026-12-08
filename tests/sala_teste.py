@@ -9,6 +9,7 @@ Na primeira vez que alguém entra numa sala, a ponte recebe o que estava no Fire
 verdade faz com o token de quem entrou) e quem é o mestre da sessão (o dono, com a chave de mestre).
 """
 import asyncio
+import base64
 import json
 import os
 
@@ -21,7 +22,7 @@ LER_ANTIGO = """([sid, uid]) => { const s = JSON.parse(localStorage.getItem('fak
   const na = (c) => de('sessoes/' + sid + '/' + c + '/');
   return { mestre: uid === gm && !!s['chaves/' + uid], chat: na('chat'),
     quadro: { itens: na('quadro'), conf: s['mestres/' + gm + '/sessoes/' + sid + '/conteudo/quadro'] || null },
-    docs: { fichas: na('fichas'), alertas: na('alertas'), ataques: na('ataques'), fichasMestre: de(priv + 'fichasMestre/'), mestreEstado: de(priv + 'mestreEstado/') } }; }"""
+    docs: { livros: de('mestres/' + gm + '/sessoes/' + sid + '/livros/'), fichas: na('fichas'), alertas: na('alertas'), ataques: na('ataques'), fichasMestre: de(priv + 'fichasMestre/'), mestreEstado: de(priv + 'mestreEstado/') } }; }"""
 
 
 class Ponte:
@@ -29,9 +30,11 @@ class Ponte:
 
     def __init__(self):
         self.rotas, self.fila, self.n, self.fechadas, self.abertas, self.enviadas = {}, {}, 0, [], [], []
+        self.respostas, self.nh, self.pagina = {}, 0, None
 
     async def iniciar(self):
-        self.proc = await asyncio.create_subprocess_exec('node', os.path.join(AQUI, 'ponte_sala.mjs'),
+        # limit: uma linha da ponte leva um bloco de livro inteiro (8 MB em base64)
+        self.proc = await asyncio.create_subprocess_exec('node', os.path.join(AQUI, 'ponte_sala.mjs'), limit=64 * 1024 * 1024,
                                                          stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
         self.tarefa = asyncio.create_task(self.ler())
 
@@ -44,6 +47,11 @@ class Ponte:
             if not linha:
                 return
             o = json.loads(linha)
+            if 'n' in o:  # resposta de um pedido HTTP
+                f = self.respostas.pop(o['n'], None)
+                if f and not f.done():
+                    f.set_result(o)
+                continue
             ws = self.rotas.get(o['c'])
             if not ws:
                 continue
@@ -65,7 +73,29 @@ class Ponte:
             except Exception:
                 pass
 
+    async def http(self, route):
+        """um pedido HTTP do site (arquivos, excluir conta) atendido pela ponte"""
+        rq = route.request
+        self.nh += 1
+        n, caminho = self.nh, rq.url.split('https://sala.test', 1)[1]
+        legado = None
+        m = caminho.startswith('/img/legado/') and caminho[len('/img/legado/'):]
+        if m and self.pagina:  # a imagem antiga: o servidor de verdade lê do Firestore com o token de quem pediu
+            legado = await self.pagina.evaluate(r"""(fid) => { const s = JSON.parse(localStorage.getItem('fakefs') || '{}'), a = s['assets/' + fid];
+              const m = a && /^data:(image\/[a-z]+);base64,(.*)$/.exec(a.url || ''); return m ? { tipo: m[1], b64: m[2] } : null; }""", m)
+        corpo = rq.post_data_buffer
+        f = asyncio.get_event_loop().create_future()
+        self.respostas[n] = f
+        self.mandar({'op': 'http', 'n': n, 'metodo': rq.method, 'caminho': caminho, 'auth': rq.headers.get('authorization'),
+                     'corpo': base64.b64encode(corpo).decode() if corpo else None, 'legado': legado})
+        o = await f
+        cab = {'access-control-allow-origin': '*', 'access-control-expose-headers': 'X-Blocos, X-Tamanho', **(o.get('cab') or {})}
+        await route.fulfill(status=o['status'], content_type=o.get('tipo') or 'application/octet-stream', headers=cab,
+                            body=base64.b64decode(o.get('corpo') or ''))
+
     def rota(self, pg, quem):
+        self.pagina = self.pagina or pg
+
         async def h(ws):
             self.n += 1
             c, sid = self.n, ws.url.rsplit('/sala/', 1)[1]
@@ -105,13 +135,18 @@ class Ponte:
 
 
 
-async def ligar_sala(ctx, posts=None):
-    """firebase-config com o servidor da sala ligado e o servidor HTTP de mentira (guarda os POSTs em posts)."""
+async def ligar_sala(ctx, posts=None, ponte=None):
+    """firebase-config com o servidor da sala ligado e o servidor HTTP (guarda os pedidos em posts). Com ponte, os
+    pedidos HTTP (arquivos, excluir conta) são atendidos por ela; sem, todo pedido responde {"ok":true}."""
     await ctx.route('**/firebase-config.js', lambda r: r.fulfill(
         body='window.FIREBASE_CONFIG={apiKey:"teste",projectId:"x",salaUrl:"wss://sala.test/"};', content_type='text/javascript'))
 
     async def servidor_http(r):
         if posts is not None:
             posts.append((r.request.method, r.request.url, r.request.headers.get('authorization')))
+        if ponte:
+            if r.request.method == 'OPTIONS':
+                return await r.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type', 'access-control-allow-methods': 'GET, POST, DELETE'})
+            return await ponte.http(r)
         await r.fulfill(status=200, body='{"ok":true}', content_type='application/json', headers={'access-control-allow-origin': '*'})
     await ctx.route('https://sala.test/**', servidor_http)

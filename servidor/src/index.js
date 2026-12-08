@@ -1,19 +1,28 @@
-// Sketcher — servidor da sala ao vivo (Cloudflare Worker + Durable Object, plano grátis).
+// Sketcher — servidor da sala ao vivo (Cloudflare Worker + Durable Objects, plano grátis).
 //
-// Uma sala (Durable Object) por sessão, com o banco SQLite dela. O site conecta por WebSocket em /sala/<sessão>,
+// Uma sala (Durable Object `Sala`) por sessão, com o banco SQLite dela. O site conecta por WebSocket em /sala/<sessão>,
 // manda { t:'oi', token } com o token do login do Firebase e o servidor confere: token válido (token.js) e pessoa
 // liberada na mesa (firestore.js, a mesma conta das regras do Firestore). Daí em diante a sala troca mensagens com
 // todo mundo que está nela (sala.js). Sala sem ninguém dorme (hibernação) e não gasta.
+// Os arquivos (PDFs dos livros da mesa e imagens) ficam em 16 Durable Objects `Arquivos`, pelo começo do id
+// (arquivos.js); o Worker confere quem pode antes de passar o pedido adiante.
 //
-//   GET  /                         → texto curto (pra ver se está no ar)
-//   WS   /sala/<sid>               → a sala ao vivo
-//   POST /sala/<sid>/apagar-meus   → apaga o que a pessoa escreveu nesta sala: chat e quadro (excluir conta)
-//   POST /sala/<sid>/apagar-sala   → o mestre dono apaga a sala inteira (excluir conta de mestre)
+//   GET    /                                  → texto curto (pra ver se está no ar)
+//   WS     /sala/<sid>                        → a sala ao vivo
+//   POST   /sala/<sid>/apagar-meus            → apaga o que a pessoa escreveu nesta sala (excluir conta)
+//   POST   /sala/<sid>/apagar-sala            → o mestre dono apaga a sala inteira (excluir conta de mestre)
+//   POST   /arquivo/<id>/inicio?sala=&livro=  → começa um envio ({hashes, tamanho, tipo}): devolve o que falta
+//   POST   /arquivo/<id>/<i>                  → um pedaço (1 MB) do arquivo
+//   GET    /arquivo/<id>/bloco/<b>?sala=<sid> → 8 MB do livro, pra quem é da mesa que tem o livro
+//   DELETE /arquivo/<id>?sala=<sid>&livro=<l> → o mestre tira o livro da sessão (o arquivo sai se ninguém mais usa)
+//   GET    /img/<id> · /img/legado/<id>       → uma imagem (as antigas vêm do Firestore uma vez e ficam aqui)
+//   POST   /apagar-arquivos                   → excluir conta: tudo o que a pessoa enviou
 
 import { DurableObject } from 'cloudflare:workers';
 import { SalaLogica } from './sala.js';
 import { verificarToken } from './token.js';
-import { conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga } from './firestore.js';
+import { conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga } from './firestore.js';
+import { ArquivosLogica, parteDe, tipoDe, PEDACO } from './arquivos.js';
 
 const ACESSO_VALE = 15 * 60e3; // a conferência de acesso vale isso (depois confere de novo no Firestore)
 const ACESSO_NEGADO_VALE = 60e3; // recusa guardada por pouco tempo: o mestre pode aprovar já já
@@ -29,36 +38,94 @@ const origens = (env) => String(env.ORIGENS || '').split(',').map((x) => x.trim(
 const origemOk = (req, env) => { const o = req.headers.get('Origin'); return !o || origens(env).includes(o); };
 function cabecalhos(req, env) {
   const o = req.headers.get('Origin');
-  const h = { 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  const h = { 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Expose-Headers': 'X-Blocos, X-Tamanho', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
   if (o && origens(env).includes(o)) h['Access-Control-Allow-Origin'] = o;
   return h;
 }
 const resposta = (obj, status, h) => new Response(JSON.stringify(obj), { status, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } });
+const salaDe = (env, sid) => env.SALA.get(env.SALA.idFromName(sid));
+const arquivosDe = (env, id) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquivos-' + parteDe(id)));
+const PARTES = '0123456789abcdef';
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/') return new Response('Sketcher · sala ao vivo', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-    const m = /^\/sala\/([^/]+)(\/apagar-meus|\/apagar-sala)?$/.exec(url.pathname);
-    if (!m || !sidOk(m[1])) return new Response('Não achei.', { status: 404 });
     const h = cabecalhos(req, env);
     if (!origemOk(req, env)) return new Response('Origem não permitida.', { status: 403 });
-    const sid = m[1], sala = env.SALA.get(env.SALA.idFromName(sid));
-    if (!m[2]) {
+    const m = /^\/sala\/([^/]+)(\/apagar-meus|\/apagar-sala)?$/.exec(url.pathname);
+    if (m && sidOk(m[1]) && !m[2]) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Só WebSocket.', { status: 426 });
-      return sala.fetch(req);
+      return salaDe(env, m[1]).fetch(req);
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
-    if (req.method !== 'POST') return resposta({ erro: 'metodo' }, 405, h);
+    // daqui pra baixo, tudo com o token do login
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    let uid;
-    try { uid = await verificarToken(token, env.PROJETO); } catch { return resposta({ erro: 'token' }, 401, h); }
-    if (m[2] === '/apagar-meus') return resposta({ ok: true, apagadas: await sala.apagarDe(uid) }, 200, h);
-    // a sala inteira: só o mestre dono, conferido no Firestore antes de a sessão sumir de lá
-    const a = await conferirAcesso(env.PROJETO, token, sid, uid).catch(() => ({ ok: false }));
-    if (!a.ok || a.gm !== uid) return resposta({ erro: 'sem-permissao' }, 403, h);
-    await sala.apagarTudo();
-    return resposta({ ok: true }, 200, h);
+    let uid = null;
+    const entrar = async () => { try { uid = await verificarToken(token, env.PROJETO); return true; } catch { return false; } };
+    if (m && sidOk(m[1])) {
+      if (req.method !== 'POST') return resposta({ erro: 'metodo' }, 405, h);
+      if (!(await entrar())) return resposta({ erro: 'token' }, 401, h);
+      const sid = m[1], sala = salaDe(env, sid);
+      if (m[2] === '/apagar-meus') return resposta({ ok: true, apagadas: await sala.apagarDe(uid) }, 200, h);
+      // a sala inteira: só o mestre dono, conferido no Firestore antes de a sessão sumir de lá
+      const a = await conferirAcesso(env.PROJETO, token, sid, uid).catch(() => ({ ok: false }));
+      if (!a.ok || a.gm !== uid) return resposta({ erro: 'sem-permissao' }, 403, h);
+      await sala.apagarTudo();
+      return resposta({ ok: true }, 200, h);
+    }
+    const ma = /^\/arquivo\/([0-9a-f]{64})(?:\/(inicio|\d+|bloco\/\d+))?$/.exec(url.pathname);
+    const mi = /^\/img\/(?:([0-9a-f]{64})|legado\/([A-Za-z0-9_-]{1,64}))$/.exec(url.pathname);
+    if (!ma && !mi && url.pathname !== '/apagar-arquivos') return new Response('Não achei.', { status: 404, headers: h });
+    if (!(await entrar())) return resposta({ erro: 'token' }, 401, h);
+    const sid = url.searchParams.get('sala'), livro = url.searchParams.get('livro');
+    if ((sid !== null && !sidOk(sid)) || (livro !== null && !sidOk(livro))) return resposta({ erro: 'formato' }, 400, h);
+    try {
+      if (url.pathname === '/apagar-arquivos' && req.method === 'POST') {
+        let n = 0;
+        for (const p of PARTES) n += await env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquivos-' + p)).apagarDono(uid);
+        return resposta({ ok: true, apagados: n }, 200, h);
+      }
+      if (mi) {
+        if (req.method !== 'GET') return resposta({ erro: 'metodo' }, 405, h);
+        const id = mi[1] || 'legado-' + mi[2], arq = arquivosDe(env, id);
+        const r = mi[1] ? await arq.ler(id, null) : await arq.legado(mi[2], token, env.PROJETO);
+        if (!r || tipoDe(r.tipo) !== 'imagem') return resposta({ erro: 'nao-existe' }, 404, h);
+        return new Response(r.bytes, { headers: { ...h, 'Content-Type': r.tipo, 'Cache-Control': 'private, max-age=31536000, immutable' } });
+      }
+      const id = ma[1], arq = arquivosDe(env, id), qual = ma[2] || '';
+      if (qual === 'inicio' && req.method === 'POST') {
+        const d = await req.json().catch(() => null);
+        if (!d) return resposta({ erro: 'formato' }, 400, h);
+        const classe = tipoDe(d.tipo);
+        // livro: só o mestre da sessão; o dono é "mestre:sessão:livro" (o mesmo PDF em dois livros da mesa são dois
+        // donos). Imagem: qualquer um que entrou, dono é ele
+        if (classe === 'livro' && (!sid || !livro || !(await salaDe(env, sid).ehMestre(sid, uid, token)))) return resposta({ erro: 'sem-permissao' }, 403, h);
+        const r = await arq.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono: classe === 'livro' ? `${uid}:${sid}:${livro}` : uid });
+        return resposta(r, r.erro ? 400 : 200, h);
+      }
+      if (/^\d+$/.test(qual) && req.method === 'POST') {
+        const corpo = await req.arrayBuffer();
+        if (corpo.byteLength > PEDACO) return resposta({ erro: 'grande' }, 413, h);
+        const r = await arq.pedaco(id, Number(qual), corpo, uid);
+        return resposta(r, r.erro ? (r.erro === 'sem-permissao' ? 403 : 400) : 200, h);
+      }
+      if (qual.startsWith('bloco/') && req.method === 'GET') {
+        if (!sid || !(await salaDe(env, sid).podeBaixar(sid, uid, token, id))) return resposta({ erro: 'sem-permissao' }, 403, h);
+        const r = await arq.ler(id, Number(qual.slice(6)));
+        if (!r) return resposta({ erro: 'nao-existe' }, 404, h);
+        return new Response(r.bytes, { headers: { ...h, 'Content-Type': r.tipo, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Blocos': String(r.blocos), 'X-Tamanho': String(r.tamanho) } });
+      }
+      if (!qual && req.method === 'DELETE') {
+        if (!sid || !livro) return resposta({ erro: 'formato' }, 400, h);
+        return resposta({ ok: true, apagado: await arq.soltar(id, `${uid}:${sid}:${livro}`) }, 200, h);
+      }
+      return resposta({ erro: 'metodo' }, 405, h);
+    } catch (e) {
+      console.warn('arquivo', e && e.message);
+      return resposta({ erro: 'falhou' }, 500, h);
+    }
   },
 };
 
@@ -174,8 +241,8 @@ export class Sala extends DurableObject {
       try { this.logica.importarDocs(await lerDocsAntigos(this.env.PROJETO, token, sid, gm)); } catch (e) { console.warn('importar docs', e && e.message); }
     } else if (uid && uid !== gm && !this.logica.docsImportados() && b.metaPegar('ficha:' + uid) !== '1') {
       try {
-        const f = await lerFichaAntiga(this.env.PROJETO, token, sid, uid);
-        this.logica.importarDocs({ fichas: f ? [f] : [] }, { marcar: false });
+        const [f, livros] = await Promise.all([lerFichaAntiga(this.env.PROJETO, token, sid, uid), gm ? lerLivrosAntigos(this.env.PROJETO, token, sid, gm).catch(() => []) : []]);
+        this.logica.importarDocs({ fichas: f ? [f] : [], livros }, { marcar: false });
         b.metaPor('ficha:' + uid, '1');
       } catch (e) { console.warn('importar ficha', e && e.message); }
     }
@@ -224,6 +291,14 @@ export class Sala extends DurableObject {
   async webSocketClose(ws) { this.rajadas.delete(ws); this.fechar(ws, 1000, 'tchau'); }
   async webSocketError(ws) { this.rajadas.delete(ws); }
 
+  // pros arquivos: quem é o mestre (pode enviar livro pra mesa) e quem pode baixar um livro (é da mesa e o livro está
+  // na lista da sessão)
+  async ehMestre(sid, uid, token) { const a = await this.acesso(sid, uid, token); return !!(a.ok && a.mestre); }
+  async podeBaixar(sid, uid, token, arquivo) {
+    const a = await this.acesso(sid, uid, token);
+    return !!a.ok && this.logica.banco.docsDe('livros').some((x) => x.d && x.d.arquivo === arquivo);
+  }
+
   // excluir conta: o que a pessoa escreveu aqui some pra todo mundo na hora
   async apagarDe(uid) {
     const { todos, alguns } = this.logica.apagarDe(uid);
@@ -239,5 +314,54 @@ export class Sala extends DurableObject {
     await this.ctx.storage.deleteAll();
     this.criarTabelas(); // a mesma instância pode receber outra conexão (que vai ser recusada: a sessão sumiu)
     this.logica = new SalaLogica({ banco: bancoSql(this.sql) });
+  }
+}
+
+// ---------- arquivos: 16 Durable Objects (pelo começo do id), cada um com o seu SQLite ----------
+function bancoArquivosSql(sql) {
+  const um = (c) => c.toArray()[0] || null;
+  const buf = (b) => (b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const linha = (r) => (r ? { id: r.id, tipo: r.tipo, tamanho: r.tamanho, n: r.n, hashes: JSON.parse(r.hashes), completo: !!r.completo, ts: r.ts } : null);
+  return {
+    arqPegar(id) { return linha(um(sql.exec('SELECT * FROM arquivos WHERE id = ?', id))); },
+    arqPor(a) { sql.exec('INSERT OR REPLACE INTO arquivos (id, tipo, tamanho, n, hashes, completo, ts) VALUES (?, ?, ?, ?, ?, ?, ?)', a.id, a.tipo, a.tamanho, a.n, JSON.stringify(a.hashes), a.completo ? 1 : 0, a.ts); },
+    arqApagar(id) { for (const t of ['pedacos', 'donos', 'arquivos']) sql.exec(`DELETE FROM ${t} WHERE id = ?`, id); },
+    pedacoPor(id, i, b) { sql.exec('INSERT OR REPLACE INTO pedacos (id, i, dados) VALUES (?, ?, ?)', id, i, buf(b)); },
+    pedacoLer(id, i) { const r = um(sql.exec('SELECT dados FROM pedacos WHERE id = ? AND i = ?', id, i)); return r ? new Uint8Array(r.dados) : null; },
+    pedacosTem(id) { return sql.exec('SELECT i FROM pedacos WHERE id = ?', id).toArray().map((r) => r.i); },
+    donoPor(id, d) { sql.exec('INSERT OR IGNORE INTO donos (id, dono) VALUES (?, ?)', id, d); },
+    donoTirar(id, d) { sql.exec('DELETE FROM donos WHERE id = ? AND dono = ?', id, d); },
+    donosDe(id) { return sql.exec('SELECT dono FROM donos WHERE id = ?', id).toArray().map((r) => r.dono); },
+    donosComeco(uid) { return sql.exec('SELECT id, dono FROM donos WHERE dono = ? OR substr(dono, 1, ?) = ?', uid, uid.length + 1, uid + ':').toArray().map((r) => ({ id: r.id, dono: r.dono })); },
+    incompletosAntes(ts) { return sql.exec('SELECT id FROM arquivos WHERE completo = 0 AND ts < ?', ts).toArray().map((r) => r.id); },
+  };
+}
+
+export class Arquivos extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    sql.exec('CREATE TABLE IF NOT EXISTS arquivos (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, tamanho INTEGER NOT NULL, n INTEGER NOT NULL, hashes TEXT NOT NULL, completo INTEGER NOT NULL, ts INTEGER NOT NULL)');
+    sql.exec('CREATE TABLE IF NOT EXISTS pedacos (id TEXT NOT NULL, i INTEGER NOT NULL, dados BLOB NOT NULL, PRIMARY KEY (id, i))');
+    sql.exec('CREATE TABLE IF NOT EXISTS donos (id TEXT NOT NULL, dono TEXT NOT NULL, PRIMARY KEY (id, dono))');
+    sql.exec('CREATE INDEX IF NOT EXISTS donos_dono ON donos (dono)');
+    this.logica = new ArquivosLogica({ banco: bancoArquivosSql(sql) });
+  }
+  inicio(d) { return this.logica.inicio(d); }
+  // só quem começou o envio (é dono) manda os pedaços
+  async pedaco(id, i, bytes, uid) {
+    if (!this.logica.banco.donosDe(id).some((d) => d === uid || d.startsWith(uid + ':'))) return { erro: 'sem-permissao' };
+    return this.logica.pedaco(id, i, bytes);
+  }
+  ler(id, bloco) { return this.logica.ler(id, bloco); }
+  soltar(id, dono) { return this.logica.soltar(id, dono); }
+  apagarDono(uid) { return this.logica.apagarDono(uid); }
+  // imagem antiga: na primeira vez vem do Firestore (com o token de quem pediu: a regra "assets" vale) e fica aqui
+  async legado(fid, token, projeto) {
+    const id = 'legado-' + fid, ja = this.logica.ler(id, null);
+    if (ja) return ja;
+    const img = await lerImagemAntiga(projeto, token, fid);
+    if (!img || !this.logica.guardarLegado(fid, img.tipo, img.bytes)) return null;
+    return this.logica.ler(id, null);
   }
 }

@@ -14,9 +14,17 @@ ORIGENS = "https://sketcher-rpg.github.io"
 name = "SALA"
 class_name = "Sala"
 
+[[durable_objects.bindings]]
+name = "ARQUIVOS"
+class_name = "Arquivos"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Sala"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Arquivos"]
 
 [observability]
 enabled = true

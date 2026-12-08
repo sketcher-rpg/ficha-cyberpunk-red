@@ -135,5 +135,6 @@ Passos:
   - [x] 3. Cópia das fichas dos players, fichas e estado do mestre (ordem, ocultas, mortas, favoritas), alertas,
         ataques e o "ao vivo" (em qual ficha o mestre está e o campo do modo ajuda, que antes regravavam o documento
         da sessão e faziam todo mundo reler).
-  - [ ] 4. Livros da mesa e imagens no R2.
+  - [x] 4. Livros da mesa e imagens no servidor (Durable Objects `Arquivos`, sem cartão; o R2 pedia cartão), com o
+        mesmo arquivo guardado uma vez. Livros antigos: o mestre leva ao abrir a sala; imagens antigas: na primeira vez.
   - [ ] 5. Resto do Firestore (NPCs, lugares, missões) lido uma vez por entrada; App Check ligado.

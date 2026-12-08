@@ -1496,7 +1496,7 @@
   }
   // o que é ao vivo na mesa vai pelo servidor da sala quando ele está ligado (sala-ao-vivo.js), com o mesmo jeito de
   // usar; o resto, no Firestore
-  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo']);
+  const NA_SALA = new Set(['fichas', 'fichasMestre', 'mestreEstado', 'alertas', 'ataques', 'vivo', 'livros']);
   const naSala = (n) => NA_SALA.has(n) && salaAoVivo.ativo();
   const col = (n) => (naSala(n) ? salaAoVivo.col(S.sess.id, n) : S.db.collection(baseDe(n) + n));
   const dok = (n, id) => col(n).doc(id);
@@ -1864,6 +1864,77 @@
     };
   })();
   window.__cmSala = salaAoVivo; // testes
+  // ---------- arquivos no servidor da sala: PDFs dos livros da mesa e imagens (servidor/src/arquivos.js) ----------
+  // Com o servidor ligado (salaUrl), os livros e as imagens vão pra ele em vez do Firestore. Cada arquivo vai em pedaços
+  // de 1 MB; o id é o SHA-256 da lista dos SHA-256 dos pedaços, então o mesmo livro enviado por outro mestre não sobe
+  // de novo, e um envio que parou continua de onde estava. Livro: só quem é da mesa baixa, em blocos de 8 MB.
+  // Imagem nova tem id "i_<sha>"; as antigas (id do Firestore) o servidor traz do Firestore na primeira vez.
+  const arquivos = (() => {
+    const PEDACO = 1024 * 1024;
+    const base = () => String((window.FIREBASE_CONFIG || {}).salaUrl || '').trim().replace(/\/+$/, '').replace(/^ws/, 'http');
+    const ligado = () => salaAoVivo.ativo();
+    const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const sha256 = async (d) => hex(await crypto.subtle.digest('SHA-256', d));
+    const erroDe = (status) => ({ code: status === 403 || status === 401 || status === 400 || status === 413 ? 'invalid_argument' : status === 404 ? 'not-found' : 'unavailable', status });
+    async function pedir(caminho, op = {}) {
+      let tk = null; try { tk = await S.user.token(); } catch { /* sem login */ }
+      if (!tk) throw erroDe(401);
+      let r;
+      try { r = await fetch(base() + caminho, { ...op, headers: { ...(op.headers || {}), Authorization: 'Bearer ' + tk } }); } catch { throw erroDe(0); }
+      if (!r.ok) throw erroDe(r.status);
+      return r;
+    }
+
+    // envia (ou descobre que já está lá) e devolve o id; prog(0..1)
+    // livro da mesa: sid e livro (o id na lista da sessão); imagem: sem os dois
+    async function enviar(bytes, tipo, sid, prog, livro) {
+      const u8 = new Uint8Array(bytes), n = Math.max(1, Math.ceil(u8.length / PEDACO));
+      const pedacos = Array.from({ length: n }, (_, i) => u8.subarray(i * PEDACO, (i + 1) * PEDACO));
+      const hashes = await Promise.all(pedacos.map((p) => sha256(p)));
+      const id = await sha256(new TextEncoder().encode(hashes.join('')));
+      const r = await pedir(`/arquivo/${id}/inicio${sid ? `?sala=${encodeURIComponent(sid)}&livro=${encodeURIComponent(livro)}` : ''}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, tamanho: u8.length, tipo }),
+      });
+      const { falta } = await r.json();
+      let feitos = n - falta.length;
+      if (prog) prog(feitos / n);
+      for (const i of falta) {
+        await pedir(`/arquivo/${id}/${i}`, { method: 'POST', body: pedacos[i].slice() });
+        feitos++; if (prog) prog(feitos / n);
+      }
+      return id;
+    }
+    async function baixar(id, sid, prog) {
+      const partes = [];
+      let b = 0, blocos = 1;
+      do {
+        const r = await pedir(`/arquivo/${id}/bloco/${b}?sala=${encodeURIComponent(sid)}`);
+        blocos = Number(r.headers.get('X-Blocos')) || 1;
+        partes.push(new Uint8Array(await r.arrayBuffer()));
+        b++; if (prog) prog(b / blocos);
+      } while (b < blocos);
+      const out = new Uint8Array(partes.reduce((s, p) => s + p.length, 0));
+      let pos = 0; for (const p of partes) { out.set(p, pos); pos += p.length; }
+      return out.buffer;
+    }
+    // o mestre tirou o livro da sessão: o servidor apaga se nenhuma outra sessão usa
+    const soltar = (id, sid, livro) => pedir(`/arquivo/${id}?sala=${encodeURIComponent(sid)}&livro=${encodeURIComponent(livro)}`, { method: 'DELETE' });
+
+    async function enviarImagem(blob) {
+      const tipo = /^image\/(jpeg|png|webp|gif|avif)$/.test(blob.type) ? blob.type : 'image/jpeg';
+      return 'i_' + await enviar(await blob.arrayBuffer(), tipo, null);
+    }
+    // a imagem (nova ou antiga) como endereço pra <img>
+    async function imagem(id) {
+      const r = await pedir(/^i_[0-9a-f]{64}$/.test(id) ? `/img/${id.slice(2)}` : `/img/legado/${encodeURIComponent(id)}`);
+      return URL.createObjectURL(await r.blob());
+    }
+    // excluir conta: tudo o que a pessoa enviou (imagens e livros) perde ela como dona
+    const apagarMeus = () => pedir('/apagar-arquivos', { method: 'POST' }).catch(() => {});
+
+    return { ligado, enviar, baixar, soltar, enviarImagem, imagem, apagarMeus };
+  })();
+  window.__cmArquivos = arquivos;
   // ---------- assinaturas ----------
   const lista = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   // Se o servidor recusar (regras recém-publicadas, acesso que acabou de ser liberado…), o Firebase encerra o
@@ -2006,12 +2077,14 @@
     sub(S.db.doc(`data/users/${S.me}/visto-${g.id}`), (s) => { if (!S.visto || !s.metadata || !s.metadata.hasPendingWrites) S.visto = s.exists ? { ...s.data() } : {}; }, 'visto');
   }
   // ---------- livros da mesa: o mestre envia o PDF pra sessão; só quem está nela consegue baixar ----------
+  // Com o servidor da sala ligado, o PDF fica nele (arquivos.js) e a lista dos livros também; senão, no Firestore.
   const PARTE = 600000; // bytes por pedaço (cada documento do banco aceita até 1 MB)
   const paraB64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
   const deB64 = (s) => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
   function avisarLivros() {
     window.__cmLivrosLista = S.sess ? (S.d.livrosMesa || []).map((l) => ({ ...l, gm: S.sess.gm, sid: S.sess.id })) : (window.__cmLivrosLista || []);
     dispatchEvent(new Event('livros-mesa'));
+    levarLivrosAntigos();
   }
   window.__cmLivros = {
     sala: () => (S.sess ? { gm: S.sess.gm, sid: S.sess.id, mestre: S.mestre, nome: S.sess.nome || 'Sessão' } : null),
@@ -2019,6 +2092,12 @@
     papel: () => S.lob.papel || S.lob.ultimo || null,
     async enviar(meta, bytes, prog) {
       if (!S.sess || !S.mestre) throw { code: 'invalid_argument' };
+      // com o servidor da sala ligado, o PDF vai pra ele (arquivos.js) e a lista da mesa guarda o id
+      if (arquivos.ligado()) {
+        const arquivo = await arquivos.enviar(bytes, 'application/pdf', S.sess.id, prog, meta.id);
+        await dok('livros', meta.id).set({ nome: meta.nome, paginas: meta.paginas, dim: meta.dim, arquivo, tamanho: bytes.byteLength, autor: S.me, ts: agora() });
+        return;
+      }
       const u8 = new Uint8Array(bytes), n = Math.ceil(u8.length / PARTE);
       for (let i = 0; i < n; i++) {
         await dok('livrosPartes', `${meta.id}~${i}`).set({ livro: meta.id, i, d: paraB64(u8.subarray(i * PARTE, (i + 1) * PARTE)) });
@@ -2027,24 +2106,45 @@
       await dok('livros', meta.id).set({ nome: meta.nome, paginas: meta.paginas, dim: meta.dim, partes: n, tamanho: u8.length, autor: S.me, ts: agora() });
     },
     async baixar(m, prog) {
-      const base = `mestres/${m.gm}/sessoes/${m.sid}/livrosPartes/`;
-      const out = new Uint8Array(m.tamanho);
-      let pos = 0;
-      for (let i = 0; i < m.partes; i++) {
-        const s = await S.db.doc(base + `${m.id}~${i}`).get();
-        if (!s.exists) throw new Error('parte faltando');
-        const u = deB64(s.data().d); out.set(u, pos); pos += u.length;
-        if (prog) prog((i + 1) / m.partes);
-      }
-      return out.buffer;
+      if (m.arquivo) return arquivos.baixar(m.arquivo, m.sid, prog);
+      return baixarAntigo(m, prog);
     },
     async tirar(id) {
       if (!S.sess || !S.mestre) throw { code: 'invalid_argument' };
       const l = (S.d.livrosMesa || []).find((x) => x.id === id);
       await dok('livros', id).delete();
+      if (l && l.arquivo) { await arquivos.soltar(l.arquivo, S.sess.id, id).catch(() => {}); return; }
       for (let i = 0; i < ((l && l.partes) || 0); i++) await dok('livrosPartes', `${id}~${i}`).delete();
     },
   };
+  // livro enviado antes do servidor da sala: em pedaços no Firestore (livrosPartes)
+  async function baixarAntigo(m, prog) {
+    const base = `mestres/${m.gm}/sessoes/${m.sid}/livrosPartes/`;
+    const out = new Uint8Array(m.tamanho);
+    let pos = 0;
+    for (let i = 0; i < m.partes; i++) {
+      const s = await S.db.doc(base + `${m.id}~${i}`).get();
+      if (!s.exists) throw new Error('parte faltando');
+      const u = deB64(s.data().d); out.set(u, pos); pos += u.length;
+      if (prog) prog((i + 1) / m.partes);
+    }
+    return out.buffer;
+  }
+  // o mestre abre a sala com livros ainda no Firestore: leva cada um pro servidor (uma vez; os pedaços antigos
+  // continuam no Firestore até serem apagados de propósito)
+  const levando = new Set();
+  async function levarLivrosAntigos() {
+    if (!S.sess || !S.mestre || !arquivos.ligado()) return;
+    for (const l of (S.d.livrosMesa || []).filter((x) => !x.arquivo && x.partes && x.tamanho && !levando.has(x.id))) {
+      levando.add(l.id);
+      try {
+        const bytes = await baixarAntigo({ ...l, gm: S.sess.gm, sid: S.sess.id });
+        const arquivo = await arquivos.enviar(bytes, 'application/pdf', S.sess.id, null, l.id);
+        await dok('livros', l.id).update({ arquivo });
+        toast('Livros', `“${l.nome || 'Livro'}” foi pro servidor novo.`);
+      } catch (e) { console.warn('livro antigo', l.id, e && (e.code || e.message)); levando.delete(l.id); }
+    }
+  }
   const SALA_KEY = 'cpr-com-sala', PAPEL_KEY = 'cpr-com-papel', ULTIMA_KEY = 'cpr-com-ultima';
   function entrarSala(gm, sid, dados) {
     if (dados && deOutroSistema(dados)) { trocarPraSessao(gm, sid, dados); return; }
@@ -2548,6 +2648,7 @@
     try { await window.__cmReautenticar(); } catch { toast('Conta', 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
     toast('Conta', 'Apagando os seus dados… não feche a página.');
     const me = S.me, salaAtual = S.sess && !S.mestre ? { id: S.sess.id, gm: S.sess.gm } : null;
+    await arquivos.apagarMeus(); // imagens e livros enviados ao servidor da sala
     // a ficha para de ir pras sessões antes de apagar (ela se reenvia sozinha quando some do banco)
     if (S.sess) sairSala(); else sairRemota(true);
     S.lob.papel = null; sincFichas();

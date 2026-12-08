@@ -144,6 +144,13 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     const assets = {
       upload: async (blob) => {
         if (!eu) throw { code: 'invalid_argument' };
+        // com o servidor da sala ligado, a imagem vai pra ele (comunidade/arquivos.js); senão, no próprio banco
+        const A = window.__cmArquivos;
+        if (A && A.ligado()) {
+          const id = await A.enviarImagem(blob);
+          cacheImg[id] = URL.createObjectURL(blob);
+          return { id, url: cacheImg[id], sizeBytes: blob.size, contentType: blob.type || 'image/jpeg' };
+        }
         const url = await caber(blob);
         const ref = F.doc(F.collection(fs, 'assets'));
         await tenta(F.setDoc(ref, { dono: eu.uid, url, ts: Date.now() }));
@@ -163,9 +170,13 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
       if (/^(https?:|data:|\.\/)/.test(id)) return id;
       if (cacheImg[id]) return cacheImg[id];
       if (!pedindo[id] && eu) {
-        pedindo[id] = F.getDoc(F.doc(fs, 'assets/' + id)).then((s) => {
-          if (!s.exists()) return;
-          cacheImg[id] = s.data().url;
+        // pelo servidor da sala quando ligado (a antiga ele traz do Firestore uma vez só, pra todo mundo); senão, do banco
+        const A = window.__cmArquivos;
+        const busca = A && A.ligado() ? A.imagem(id).catch(() => null)
+          : F.getDoc(F.doc(fs, 'assets/' + id)).then((s) => (s.exists() ? s.data().url : null));
+        pedindo[id] = busca.then((url) => {
+          if (!url) return;
+          cacheImg[id] = url;
           const marca = espera(id);
           document.querySelectorAll('img').forEach((im) => { if (im.getAttribute('src') === marca) im.src = cacheImg[id]; });
           dispatchEvent(new Event('cm-asset'));

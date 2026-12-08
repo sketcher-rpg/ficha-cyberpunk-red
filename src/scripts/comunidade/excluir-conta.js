@@ -46,6 +46,7 @@
     try { await window.__cmReautenticar(); } catch { toast('Conta', 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
     toast('Conta', 'Apagando os seus dados… não feche a página.');
     const me = S.me, salaAtual = S.sess && !S.mestre ? { id: S.sess.id, gm: S.sess.gm } : null;
+    await arquivos.apagarMeus(); // imagens e livros enviados ao servidor da sala
     // a ficha para de ir pras sessões antes de apagar (ela se reenvia sozinha quando some do banco)
     if (S.sess) sairSala(); else sairRemota(true);
     S.lob.papel = null; sincFichas();

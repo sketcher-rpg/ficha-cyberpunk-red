@@ -33,6 +33,7 @@ export function ctxFalso() {
   const cursor = (linhas) => ({ toArray: () => linhas, one: () => { if (linhas.length !== 1) throw new Error('one'); return linhas[0]; } });
   const sql = {
     exec(q, ...b) {
+      b = b.map((x) => (x instanceof ArrayBuffer ? new Uint8Array(x) : x)); // a Cloudflare guarda ArrayBuffer como BLOB
       const st = db.prepare(q);
       if (st.columns && st.columns().length) return cursor(st.all(...b).map((r) => ({ ...r })));
       st.run(...b); return cursor([]);

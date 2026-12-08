@@ -3,11 +3,14 @@
 // Token "fake:<uid>" (o do Firebase falso); quem estiver em "bloquear" fica sem acesso.
 //   entra: {op:'abrir',c,sid} {op:'msg',c,dado} {op:'fechar',c} {op:'importar',sid,chat,quadro,docs}
 //          {op:'quem',c,mestre} (o teste diz se quem vai entrar é o mestre da sessão) {op:'bloquear',uid}
-//   sai:   {c,envia} {c,fecha,motivo}
+//          {op:'http',n,metodo,caminho,auth,corpo(base64),legado:{tipo,b64}} (os pedidos HTTP: arquivos e excluir conta)
+//   sai:   {c,envia} {c,fecha,motivo} {n,status,tipo,corpo(base64),cab}
 import { createInterface } from 'node:readline';
 import { SalaLogica } from '../servidor/src/sala.js';
+import { ArquivosLogica, tipoDe, PEDACO } from '../servidor/src/arquivos.js';
 
-const salas = new Map(), conexoes = new Map(), bloqueados = new Set();
+const salas = new Map(), conexoes = new Map(), bloqueados = new Set(), mestres = new Map();
+const arquivos = new ArquivosLogica();
 const sala = (sid) => { if (!salas.has(sid)) salas.set(sid, new SalaLogica()); return salas.get(sid); };
 const sai = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 const envia = (c, obj) => sai({ c, envia: JSON.stringify(obj) });
@@ -22,6 +25,7 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
     s.importar(e.chat); s.importarQuadro(e.quadro || {});
     if (e.docs && !s.docsImportados()) s.importarDocs(e.docs);
   } else if (e.op === 'quem') { const cx = conexoes.get(e.c); if (cx) cx.ehMestre = !!e.mestre; }
+  else if (e.op === 'http') http(e).catch((x) => sai({ n: e.n, status: 500, corpo: Buffer.from(String(x)).toString('base64') }));
   else if (e.op === 'msg') {
     const cx = conexoes.get(e.c); if (!cx) return;
     if (e.dado === '{"t":"ping"}') return sai({ c: e.c, envia: '{"t":"pong"}' });
@@ -33,6 +37,7 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
       if (bloqueados.has(uid)) { envia(e.c, { t: 'erro', codigo: 'sem-acesso' }); return sai({ c: e.c, fecha: 4003, motivo: 'sem-acesso' }); }
       const novo = !cx.uid;
       cx.uid = uid; cx.mestre = cx.ehMestre !== undefined ? cx.ehMestre : uid === 'gm';
+      if (cx.mestre) mestres.set(cx.sid, uid);
       if (!novo) return envia(e.c, { t: 'renovado' });
       for (const x of s.entrar(cx)) envia(e.c, x);
       return;
@@ -47,3 +52,54 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
     }
   }
 });
+
+// ---------- o mesmo que o Worker faz com os arquivos (servidor/src/index.js), com o token "fake:<uid>" ----------
+const espalhar = (sid, todos, alguns) => {
+  for (const [c, o] of conexoes) {
+    if (o.sid !== sid || !o.uid) continue;
+    todos.forEach((x) => envia(c, x));
+    alguns.forEach((x) => { if (x.pode(o)) envia(c, x.msg); });
+  }
+};
+async function http(e) {
+  const json = (status, obj) => sai({ n: e.n, status, tipo: 'application/json', corpo: Buffer.from(JSON.stringify(obj)).toString('base64') });
+  const bytes = (b, tipo, cab = {}) => sai({ n: e.n, status: 200, tipo, corpo: Buffer.from(b).toString('base64'), cab });
+  const uid = (e.auth || '').startsWith('Bearer fake:') ? e.auth.slice(12) : null;
+  if (!uid) return json(401, { erro: 'token' });
+  const url = new URL('https://x' + e.caminho), sid = url.searchParams.get('sala'), livro = url.searchParams.get('livro'), p = url.pathname;
+  const corpo = e.corpo ? Buffer.from(e.corpo, 'base64') : Buffer.alloc(0);
+  let m;
+  if ((m = /^\/sala\/([^/]+)\/apagar-meus$/.exec(p))) { const r = sala(m[1]).apagarDe(uid); espalhar(m[1], r.todos, r.alguns); return json(200, { ok: true }); }
+  if (/^\/sala\/[^/]+\/apagar-sala$/.test(p)) return json(200, { ok: true });
+  if (p === '/apagar-arquivos') return json(200, { ok: true, apagados: arquivos.apagarDono(uid) });
+  if ((m = /^\/img\/(?:([0-9a-f]{64})|legado\/([A-Za-z0-9_-]{1,64}))$/.exec(p))) {
+    const id = m[1] || 'legado-' + m[2];
+    let r = arquivos.ler(id, null);
+    if (!r && m[2] && e.legado) { arquivos.guardarLegado(m[2], e.legado.tipo, Buffer.from(e.legado.b64, 'base64')); r = arquivos.ler(id, null); }
+    if (!r || tipoDe(r.tipo) !== 'imagem') return json(404, { erro: 'nao-existe' });
+    return bytes(r.bytes, r.tipo);
+  }
+  if (!(m = /^\/arquivo\/([0-9a-f]{64})(?:\/(inicio|\d+|bloco\/\d+))?$/.exec(p))) return json(404, { erro: 'nao-achei' });
+  const id = m[1], qual = m[2] || '';
+  if (qual === 'inicio') {
+    const d = JSON.parse(corpo.toString() || 'null'), classe = tipoDe(d && d.tipo);
+    if (classe === 'livro' && (!sid || !livro || mestres.get(sid) !== uid)) return json(403, { erro: 'sem-permissao' });
+    const r = await arquivos.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono: classe === 'livro' ? `${uid}:${sid}:${livro}` : uid });
+    return json(r.erro ? 400 : 200, r);
+  }
+  if (/^\d+$/.test(qual)) {
+    if (corpo.length > PEDACO) return json(413, { erro: 'grande' });
+    if (!arquivos.banco.donosDe(id).some((x) => x === uid || x.startsWith(uid + ':'))) return json(403, { erro: 'sem-permissao' });
+    const r = await arquivos.pedaco(id, Number(qual), new Uint8Array(corpo));
+    return json(r.erro ? 400 : 200, r);
+  }
+  if (qual.startsWith('bloco/')) {
+    const pode = sid && !bloqueados.has(uid) && sala(sid).banco.docsDe('livros').some((x) => x.d && x.d.arquivo === id);
+    if (!pode) return json(403, { erro: 'sem-permissao' });
+    const r = arquivos.ler(id, Number(qual.slice(6)));
+    if (!r) return json(404, { erro: 'nao-existe' });
+    return bytes(r.bytes, r.tipo, { 'X-Blocos': String(r.blocos), 'X-Tamanho': String(r.tamanho) });
+  }
+  if (e.metodo === 'DELETE' && sid && livro) return json(200, { ok: true, apagado: arquivos.soltar(id, `${uid}:${sid}:${livro}`) });
+  return json(405, { erro: 'metodo' });
+}

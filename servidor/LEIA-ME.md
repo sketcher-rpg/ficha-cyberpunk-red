@@ -52,6 +52,27 @@ ligado, `col('fichas')`, `dok('ataques', id)`… vão pra ele.
 Fechamentos: `4001` token ruim ou sem `oi` · `4003` sem acesso à mesa · `4004` sala apagada · `4503` Firestore
 fora do ar (o site tenta de novo).
 
+## Arquivos (livros da mesa e imagens)
+
+Ficam em 16 Durable Objects `Arquivos` (`src/arquivos.js`), escolhidos pelo primeiro caractere do id, cada um com o
+seu SQLite (tabelas `arquivos`, `pedacos` de 1 MB e `donos`). Sem cartão: tudo dentro do plano grátis (até 5 GB na
+conta, 1 GB por objeto).
+
+- **id** = SHA-256 da lista dos SHA-256 dos pedaços. O mesmo PDF enviado por outro mestre não sobe de novo, e um
+  envio que parou continua de onde estava. Cada pedaço é conferido quando chega: ninguém põe outro conteúdo no id
+  de um arquivo.
+- **Envio**: `POST /arquivo/<id>/inicio` (com `{hashes, tamanho, tipo}`) responde os pedaços que faltam; depois um
+  `POST /arquivo/<id>/<i>` por pedaço. Livro (`application/pdf`): só o mestre da sessão (`?sala=&livro=`), e o dono
+  fica `uid:sessão:livro`. Imagem: qualquer um que entrou, até 4 MB, dono é o uid.
+- **Livro**: `GET /arquivo/<id>/bloco/<b>?sala=` devolve 8 MB por vez (cabeçalho `X-Blocos`), só pra quem é da mesa
+  e se a lista de livros da sessão (`livros` nos documentos da sala) tem aquele arquivo.
+- **Imagem**: `GET /img/<sha>` (o site usa o id `i_<sha>`). As antigas do Firestore (`assets/{id}`) vêm por
+  `GET /img/legado/<id>`: na primeira vez o servidor lê do Firestore com o token de quem pediu e guarda.
+- **Apagar**: `DELETE /arquivo/<id>?sala=&livro=` (o mestre tirou o livro) tira um dono; sem dono, o arquivo sai.
+  `POST /apagar-arquivos` (excluir conta) tira a pessoa de dona de tudo. Envio que parou no meio sai depois de um dia.
+- Os livros antigos (em `livrosPartes` no Firestore) o site do mestre leva pro servidor sozinho quando ele abre a
+  sala. Os pedaços antigos continuam no Firestore até serem apagados de propósito.
+
 ## Publicar
 
 A Cloudflare publica sozinha a cada envio pro `main` (Workers Builds, ligado ao GitHub do `sketcher-rpg`). A
@@ -64,7 +85,8 @@ Endereço: `wss://sketcher-sala.matheus95533.workers.dev`. Ele fica em `salaUrl`
 plano B se o servidor der problema.
 
 Limites do plano grátis (por dia): 100 mil pedidos ao Worker/Durable Objects (mensagens de WebSocket contam
-1 a cada 20), 5 milhões de linhas lidas e 100 mil linhas gravadas no SQLite, 5 GB guardados.
+1 a cada 20), 5 milhões de linhas lidas e 100 mil linhas gravadas no SQLite, 5 GB guardados na conta (1 GB por
+Durable Object). Baixar um livro de 27 MB são 4 pedidos (blocos de 8 MB) mais a conferência da mesa.
 
 ## Testar
 

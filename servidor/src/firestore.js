@@ -97,14 +97,15 @@ export async function lerDocsAntigos(projeto, token, sid, gm, buscar = fetch) {
   // sem permissão numa parte (mestre sem a chave não lista as fichas, por exemplo) = nada daquela parte;
   // outra falha (rede, Firestore fora) sobe e a importação fica pra próxima vez
   const ou = (p) => p.catch((e) => { if (/firestore 403/.test(e && e.message)) return []; throw e; });
-  const [fichas, alertas, ataques, fichasMestre, ...estado] = await Promise.all([
+  const [livros, fichas, alertas, ataques, fichasMestre, ...estado] = await Promise.all([
+    ou(lerLivrosAntigos(projeto, token, sid, gm, buscar)),
     ou(consultar(projeto, token, sid, 'fichas', null, 200, buscar)),
     ou(consultar(projeto, token, sid, 'alertas', 'DESCENDING', 3, buscar)),
     ou(consultar(projeto, token, sid, 'ataques', null, 300, buscar)),
     ou(consultarEm(projeto, token, priv, 'fichasMestre', null, 500, buscar)),
     ...['ordem', 'ocultas', 'mortas', 'favoritas'].map((d) => lerDoc(projeto, token, `${priv}/mestreEstado/${d}`, buscar).then((x) => (x ? { ...x, id: d } : null))),
   ]);
-  return { fichas, alertas, ataques, fichasMestre, mestreEstado: estado.filter(Boolean) };
+  return { livros, fichas, alertas, ataques, fichasMestre, mestreEstado: estado.filter(Boolean) };
 }
 
 // a cópia da ficha de um player (ele lê a dele): vem quando ele entra, se o mestre ainda não trouxe
@@ -112,4 +113,19 @@ export async function lerFichaAntiga(projeto, token, sid, uid, buscar = fetch) {
   if (!idOk(sid) || !idOk(uid)) return null;
   const d = await lerDoc(projeto, token, `sessoes/${sid}/fichas/${uid}`, buscar);
   return d ? { ...d, id: uid } : null;
+}
+
+// a lista dos livros da mesa (o mestre compartilhou; a mesa toda lê): os PDFs antigos estão em livrosPartes
+export async function lerLivrosAntigos(projeto, token, sid, gm, buscar = fetch) {
+  if (!idOk(sid) || !idOk(gm)) return [];
+  return consultarEm(projeto, token, `mestres/${gm}/sessoes/${sid}`, 'livros', null, 100, buscar);
+}
+
+// uma imagem antiga (assets/{id}: data URL no próprio documento) → { tipo, bytes }
+export async function lerImagemAntiga(projeto, token, fid, buscar = fetch) {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(fid || '')) return null;
+  const d = await lerDoc(projeto, token, `assets/${fid}`, buscar);
+  const m = d && typeof d.url === 'string' && /^data:(image\/(?:jpeg|png|webp|gif|avif));base64,(.*)$/.exec(d.url);
+  if (!m) return null;
+  return { tipo: m[1], bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) };
 }
