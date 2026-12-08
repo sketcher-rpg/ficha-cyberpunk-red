@@ -1,7 +1,7 @@
 /* ================= sistemas de RPG =================
    O Sketcher roda um sistema por vez, escolhido antes de a página carregar (ver cabeca/sistema.js) e
    anotado em <html data-sistema="…">. Trocar de sistema recarrega a página: cada um começa limpo.
-   Cada sistema diz o nome, o que mostrar na tela de escolha (descricao, itens), os nomes das páginas da
+   Cada sistema diz o nome (é o bloco dele na tela de escolha, com o visual em .sk-rpg-<id>), os nomes das páginas da
    ficha (até 3: são as abas 1–3; Anotações, História e Livros vêm depois, iguais pra todos) e quais
    ferramentas da Comunidade valem pra ele. O conteúdo próprio (páginas, campos, regras) mora em
    src/sistemas/<id>/, e a ficha se registra com registrarFicha (ver nucleo/ficha.js). */
@@ -9,8 +9,6 @@ const SISTEMAS = {
   cpr: {
     id: 'cpr',
     nome: 'Cyberpunk RED',
-    descricao: 'A ficha oficial, igual ao PDF, com cálculo de perícias, combate na mesa e os livros de regras.',
-    itens: ['Ficha igual ao PDF', 'Perícias calculadas', 'Combate na mesa', 'Livros de regras'],
     paginas: ['Personagem', 'Equipamento', 'Cyberware'], // desenho do PDF oficial
     // livros que a ficha já conhece (o PDF é reconhecido pelo número de páginas e as marcações continuam valendo)
     livros: {

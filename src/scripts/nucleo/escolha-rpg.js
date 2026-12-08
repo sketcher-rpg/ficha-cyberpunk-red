@@ -1,6 +1,8 @@
 // ---------- escolha de RPG: a porta de entrada do Sketcher ----------
 // Aparece sozinha toda vez que o site abre (html.sk-escolher, decidido em cabeca/sistema.js) e pelo
-// "Trocar de RPG" (menu ☰, menu da conta e entrada da Comunidade). Os cartões saem do registro SISTEMAS.
+// "Trocar de RPG" (menu ☰, menu da conta e entrada da Comunidade). O título fica em cima, solto, e cada RPG do registro
+// SISTEMAS é um bloco fino só com o nome; o visual de cada bloco é do próprio RPG (classe sk-rpg-<id>: o do Cyberpunk
+// RED é o padrão; um D&D, por exemplo, pode ter o dele).
 // Escolher o RPG que já está aberto só fecha a tela; escolher outro chama trocarSistema (recarrega).
 
 // o RPG aberto aparece no título da aba, na barra e no menu ☰
@@ -10,7 +12,7 @@ for (const id of ['marca-rpg', 'btn-rpg-nome']) { const e = document.getElementB
 const escolhaRpg = (() => {
   const raiz = document.documentElement;
   const primeiraVez = () => raiz.classList.contains('sk-escolher');
-  let tela = null, folha = null, moldura = null, voltarFoco = null;
+  let tela = null, folha = null, voltarFoco = null;
 
   // <tag atributos…>filhos</tag> — text vira textContent, onclick vira ouvinte
   function el(tag, attrs, ...filhos) {
@@ -25,34 +27,26 @@ const escolhaRpg = (() => {
     return e;
   }
 
+  // o bloco do RPG: só o nome (tocar escolhe); o aberto agora diz "Você está aqui"
   function cartao(s) {
     const atual = !primeiraVez() && s.id === SISTEMA.id;
-    return el('button', { type: 'button', class: 'sk-escolha sk-rpg-cartao' + (atual ? ' atual vermelha' : ''), 'data-rpg': s.id, 'aria-current': atual ? 'true' : null, onclick: () => escolher(s.id) },
+    return el('button', { type: 'button', class: `sk-escolha sk-rpg-cartao sk-rpg-${s.id}` + (atual ? ' atual vermelha' : ''), 'data-rpg': s.id, 'aria-current': atual ? 'true' : null, onclick: () => escolher(s.id) },
       el('span', { class: 'sk-esc-tit', text: s.nome }),
-      el('span', { class: 'sk-esc-txt', text: s.descricao }),
-      s.itens && s.itens.length ? el('span', { class: 'sk-rpg-itens' }, s.itens.map((t) => el('span', { text: t }))) : null,
-      el('span', { class: 'sk-rpg-pe' },
-        el('span', { class: 'sk-esc-ir', text: atual ? 'Continuar' : 'Jogar' }),
-        atual ? el('span', { class: 'sk-rpg-aqui', text: 'Você está aqui' }) : null));
+      atual ? el('span', { class: 'sk-rpg-aqui', text: 'Você está aqui' }) : null);
   }
 
   function pintar() {
     const prim = primeiraVez();
     const wrap = el('div', { class: 'sk-rpg-wrap' },
       el('div', { class: 'sk-rpg-topo' },
-        el('h1', { class: 'sk-esc-logo', id: 'sk-rpg-tit' }, el('span', { text: 'Sketcher' }), el('b', { text: prim ? 'Escolha o RPG' : 'Trocar de RPG' })),
+        el('h1', { class: 'sk-rpg-tit', id: 'sk-rpg-tit', text: prim ? 'Escolha seu RPG' : 'Trocar de RPG' }),
         prim ? null : el('button', { type: 'button', class: 'sk-rpg-x', 'aria-label': 'Fechar', title: 'Fechar (Esc)', onclick: () => fechar() }, icone('fechar'))),
-      el('p', { class: 'sk-rpg-sub', text: prim
-        ? 'Qual RPG você vai jogar? Dá pra trocar depois pelo menu.'
-        : 'Cada RPG guarda a própria ficha, anotações e quadro neste navegador: trocar não apaga nada.' }),
-      el('div', { class: 'sk-esc-grid sk-rpg-grade' }, Object.values(SISTEMAS).map(cartao)));
-    folha.replaceChildren(moldura.svg, wrap);
-    moldura.seguir(folha);
+      el('div', { class: 'sk-rpg-lista' }, Object.values(SISTEMAS).map(cartao)));
+    folha.replaceChildren(wrap);
   }
 
   function montar() {
     if (tela) return;
-    moldura = criarMoldura();
     folha = el('div', { class: 'sk-rpg-folha' });
     tela = el('div', { id: 'sk-rpg', class: 'sk-rpg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-rpg-tit', tabindex: '-1', hidden: '' }, folha);
     // Tab não sai da tela enquanto ela está aberta
