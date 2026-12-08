@@ -1,0 +1,122 @@
+// O Durable Object da sala de ponta a ponta (SQLite de verdade, token assinado, Firestore de mentira)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import { gerarChaves, token, fetchFalso } from './apoio.mjs';
+
+register('./cf-ganchos.mjs', import.meta.url);
+const { ctxFalso } = await import('./cf-workers.mjs');
+const { Sala, default: worker } = await import('../src/index.js');
+
+const k = await gerarChaves('kx');
+const docs = {
+  'sessoes/s1': { gm: 'gm' },
+  'mestres/gm/sessoes/s1': { gm: 'gm', aprovacao: 'manual' },
+  'chaves/gm': {},
+  'mestres/gm/sessoes/s1/membros/p1': { estado: 'aprovado' },
+  'mestres/gm/sessoes/s1/membros/p2': { estado: 'aprovado' },
+  'mestres/gm/sessoes/s1/membros/p9': { estado: 'removido' },
+};
+const env = { PROJETO: 'ficha-cpr', ORIGENS: 'https://sketcher-rpg.github.io' };
+const antigo = [{ id: 'old1', autor: 'gm', texto: 'mensagem antiga', ts: 10 }];
+
+async function montar(op = {}) {
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs: op.docs || docs, chat: { s1: antigo }, falhar: op.falhar });
+  const ctx = ctxFalso();
+  const sala = new Sala(ctx, env);
+  const conectar = async (uid) => {
+    const r = await sala.fetch(new Request('https://x/sala/s1', { headers: { Upgrade: 'websocket' } }));
+    assert.equal(r.status, 101);
+    const ws = [...ctx.sockets].at(-1);
+    if (uid) await sala.webSocketMessage(ws, JSON.stringify({ t: 'oi', token: await token(k, { sub: uid }) }));
+    return ws;
+  };
+  return { ctx, sala, conectar, falar: (ws, d) => sala.webSocketMessage(ws, JSON.stringify(d)) };
+}
+
+test('entra, importa o chat antigo e conversa com a mesa', async () => {
+  const { conectar, falar, ctx } = await montar();
+  assert.equal(ctx.auto.req, '{"t":"ping"}');
+  const gm = await conectar('gm'), p1 = await conectar('p1');
+  assert.deepEqual(gm.recebidas[0], { t: 'ok', uid: 'gm', mestre: true, chat: [{ id: 'old1', autor: 'gm', texto: 'mensagem antiga', ts: 10 }] });
+  assert.equal(p1.recebidas[0].mestre, false);
+  await falar(p1, { t: 'chat', texto: 'oi', ref: 'r1' });
+  const msg = gm.ultima();
+  assert.equal(msg.t, 'chat'); assert.equal(msg.msg.texto, 'oi'); assert.equal(msg.msg.autor, 'p1');
+  assert.deepEqual(p1.recebidas.slice(-2).map((x) => x.t).sort(), ['chat', 'feito']);
+  // mestre apaga a mensagem do player; o player não apaga a do mestre
+  await falar(p1, { t: 'chat-', id: 'old1', ref: 'r2' });
+  assert.deepEqual(p1.ultima(), { t: 'erro', codigo: 'sem-permissao', ref: 'r2' });
+  await falar(gm, { t: 'chat-', id: msg.msg.id });
+  assert.deepEqual(p1.ultima(), { t: 'chat-', id: msg.msg.id });
+  // quem entra depois vê o que ficou
+  const p2 = await conectar('p2');
+  assert.deepEqual(p2.recebidas[0].chat.map((m) => m.id), ['old1']);
+});
+
+test('sem token, token ruim, fora da mesa e removido ficam de fora', async () => {
+  const { conectar, falar } = await montar();
+  const a = await conectar();
+  await falar(a, { t: 'chat', texto: 'sem entrar' });
+  assert.equal(a.fechou.codigo, 4001);
+  const b = await conectar();
+  await falar(b, { t: 'oi', token: 'fake:gm' });
+  assert.equal(b.fechou.codigo, 4001);
+  const c = await conectar('estranho');
+  assert.deepEqual(c.recebidas, [{ t: 'erro', codigo: 'sem-acesso' }]);
+  assert.equal(c.fechou.codigo, 4003);
+  const d = await conectar('p9');
+  assert.equal(d.fechou.codigo, 4003);
+});
+
+test('Firestore fora do ar: quem já foi conferido continua entrando; quem não foi tenta depois', async () => {
+  const { sala, conectar } = await montar();
+  await conectar('p1');
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], falhar: true });
+  sala.sql.exec('UPDATE acesso SET ate = ?', Date.now() - 1000); // a conferência venceu
+  const p1 = await conectar('p1');
+  assert.equal(p1.recebidas[0].t, 'ok');
+  const p2 = await conectar('p2');
+  assert.deepEqual(p2.recebidas, [{ t: 'erro', codigo: 'tente-depois' }]);
+  assert.equal(p2.fechou.codigo, 4503);
+});
+
+test('rajada de mensagens é freada', async () => {
+  const { conectar, falar } = await montar();
+  const p1 = await conectar('p1');
+  for (let i = 0; i < 25; i++) await falar(p1, { t: 'chat', texto: 'spam ' + i, ref: 'r' + i });
+  assert.ok(p1.recebidas.some((x) => x.t === 'erro' && x.codigo === 'devagar'));
+});
+
+test('excluir conta apaga as mensagens da pessoa; o mestre apaga a sala inteira', async () => {
+  const { sala, conectar, falar } = await montar();
+  const gm = await conectar('gm'), p1 = await conectar('p1');
+  await falar(p1, { t: 'chat', texto: 'minha' }); await falar(gm, { t: 'chat', texto: 'do mestre' });
+  assert.equal(await sala.apagarDe('p1'), 1);
+  assert.equal(gm.ultima().t, 'chat-');
+  await sala.apagarTudo();
+  assert.equal(gm.fechou.codigo, 4004);
+  const de = await conectar('gm');
+  assert.deepEqual(de.recebidas[0].chat.map((m) => m.texto), ['mensagem antiga']); // a sala começa de novo do zero
+});
+
+test('o Worker: rotas, origem e as chamadas de apagar', async () => {
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs });
+  const chamadas = [];
+  const stub = { fetch: async () => new Response('ws'), apagarDe: async (u) => { chamadas.push(['apagarDe', u]); return 3; }, apagarTudo: async () => { chamadas.push(['apagarTudo']); } };
+  const e = { ...env, SALA: { idFromName: (n) => n, get: () => stub } };
+  const pedir = (caminho, op = {}) => worker.fetch(new Request('https://sala.x' + caminho, op), e);
+  assert.equal((await pedir('/')).status, 200);
+  assert.equal((await pedir('/nada')).status, 404);
+  assert.equal((await pedir('/sala/s1')).status, 426);
+  assert.equal((await pedir('/sala/s1', { headers: { Upgrade: 'websocket', Origin: 'https://malvado.example' } })).status, 403);
+  assert.equal(await (await pedir('/sala/s1', { headers: { Upgrade: 'websocket', Origin: 'https://sketcher-rpg.github.io' } })).text(), 'ws');
+  const pre = await pedir('/sala/s1/apagar-meus', { method: 'OPTIONS', headers: { Origin: 'https://sketcher-rpg.github.io' } });
+  assert.equal(pre.status, 204); assert.equal(pre.headers.get('Access-Control-Allow-Origin'), 'https://sketcher-rpg.github.io');
+  assert.equal((await pedir('/sala/s1/apagar-meus', { method: 'POST', headers: { Authorization: 'Bearer fake:p1' } })).status, 401);
+  const r = await pedir('/sala/s1/apagar-meus', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(k, { sub: 'p1' }) } });
+  assert.deepEqual(await r.json(), { ok: true, apagadas: 3 });
+  assert.equal((await pedir('/sala/s1/apagar-sala', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(k, { sub: 'p1' }) } })).status, 403);
+  assert.equal((await pedir('/sala/s1/apagar-sala', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(k, { sub: 'gm' }) } })).status, 200);
+  assert.deepEqual(chamadas, [['apagarDe', 'p1'], ['apagarTudo']]);
+});

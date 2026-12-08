@@ -8,5 +8,7 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "885815130735",
   appId: "1:885815130735:web:cdd38909c111487df1eb9a",
   // App Check (proteção contra bots): a "chave do site" do reCAPTCHA v3, ver docs/FIREBASE.md. Vazio = desligado.
-  appCheckSiteKey: ""
+  appCheckSiteKey: "",
+  // servidor da sala ao vivo (pasta servidor/, Cloudflare): chat da mesa sem gastar leitura do banco. Vazio = Firestore.
+  salaUrl: ""
 };

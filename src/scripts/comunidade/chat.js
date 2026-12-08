@@ -17,7 +17,9 @@
       const env = btn('Enviar', async () => {
         const t = ta.value.trim(); if (!t) { ta.focus(); return; }
         env.disabled = true;
-        const ok = await salvar(() => col('chat').add({ autor: S.me, texto: t.slice(0, CHAT_MAX), ts: agora() }));
+        const ok = await salvar(() => (salaAoVivo.ativo()
+          ? salaAoVivo.enviar({ t: 'chat', texto: t.slice(0, CHAT_MAX) })
+          : col('chat').add({ autor: S.me, texto: t.slice(0, CHAT_MAX), ts: agora() })));
         env.disabled = false;
         if (ok) { ta.value = ''; S.rascCom.chat = ''; crescer(); S.ui.chatFim = true; }
         ta.focus();
@@ -46,7 +48,7 @@
     const eu = m.autor === S.me, gm = S.sess && m.autor === S.sess.gm;
     // a mesma pessoa mandando em seguida (até 5 min) não repete foto e nome
     const segue = ant && ant.autor === m.autor && (m.ts || 0) - (ant.ts || 0) < 5 * 60000;
-    const apaga = (eu || S.mestre) ? h('button', { type: 'button', class: 'cm-chat-apagar', title: 'Apagar mensagem', 'aria-label': 'Apagar mensagem', onclick: () => apagar(dok('chat', m.id), 'Apagar esta mensagem do chat?') }, icone('remover')) : null;
+    const apaga = (eu || S.mestre) ? h('button', { type: 'button', class: 'cm-chat-apagar', title: 'Apagar mensagem', 'aria-label': 'Apagar mensagem', onclick: () => apagar(salaAoVivo.ativo() ? { delete: () => salaAoVivo.enviar({ t: 'chat-', id: m.id }) } : dok('chat', m.id), 'Apagar esta mensagem do chat?') }, icone('remover')) : null;
     const bolha = h('div', { class: 'cm-msg' + (eu ? ' eu' : '') + (gm ? ' cm-msg-mestre' : '') },
       segue ? null : h('div', { class: 'cm-meta' }, eu ? h('b', { text: 'Você' }) : h('b', null, spanNome(m.autor)), gm ? h('span', { class: 'cm-tag cm-red', text: 'Mestre' }) : null, h('span', { text: quando(m.ts) })),
       h('div', { class: 'cm-txt', text: m.texto || '' }));

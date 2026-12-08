@@ -15,7 +15,7 @@ if (!W.__FAKE) {
   const F = W.__FAKE = { store: load(), subs: new Set(), negados: [], user: null, logado: sessionStorage.getItem('fake-login') === '1' || /login=1/.test(location.hash) };
   // conta excluída não entra de novo pelo #login=1 do endereço (no site de verdade ela deixa de existir)
   try { if (JSON.parse(localStorage.getItem('fake-excluidas') || '[]').includes(u)) F.logado = false; } catch { /* ok */ }
-  F.user = u && F.logado ? { uid: u, displayName: NAMES[u] || u, email: u + '@x' } : null;
+  F.user = u && F.logado ? { uid: u, displayName: NAMES[u] || u, email: u + '@x', getIdToken: async () => 'fake:' + u } : null;
   F.save = () => { localStorage.setItem(KEY, JSON.stringify(F.store)); F.subs.forEach((f) => f()); };
   addEventListener('storage', (e) => { if (e.key === KEY) { F.store = load(); F.subs.forEach((f) => f()); } });
   F.u0 = u;
@@ -154,7 +154,7 @@ export const getAuth = () => ({});
 export class GoogleAuthProvider { setCustomParameters() {} }
 export const getRedirectResult = async () => null;
 export const onAuthStateChanged = (auth, cb) => { setTimeout(() => cb(F.user), 5); return () => {}; };
-export const signInWithPopup = async () => { sessionStorage.setItem('fake-login', '1'); F.user = { uid: F.u0, displayName: F.u0 }; };
+export const signInWithPopup = async () => { sessionStorage.setItem('fake-login', '1'); F.user = { uid: F.u0, displayName: F.u0, getIdToken: async () => 'fake:' + F.u0 }; };
 export const signInWithRedirect = signInWithPopup;
 export const signOut = async () => { sessionStorage.removeItem('fake-login'); F.user = null; };
 export const reauthenticateWithPopup = async () => { F.reautenticou = (F.reautenticou || 0) + 1; };

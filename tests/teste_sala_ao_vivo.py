@@ -1,0 +1,213 @@
+"""Chat da mesa pelo servidor da sala (scripts/comunidade/sala-ao-vivo.js + servidor/): com salaUrl configurado,
+mestre e player conversam por WebSocket, sem gravar nem ler o chat no Firestore. A lógica do servidor roda de
+verdade (tests/ponte_sala.mjs usa servidor/src/sala.js); o Playwright liga as conexões do navegador nela.
+Confere: chat antigo importado, mensagem chegando na hora, quem pode apagar, conexão que cai e volta sozinha,
+sair da sala fecha a conexão e o "excluir conta" chamando o servidor."""
+import asyncio
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from apoio import *  # noqa: E402,F401,F403
+
+falhas = []
+
+
+def checar(ok, msg):
+    print(('ok   ' if ok else 'FALHA ') + msg)
+    if not ok:
+        falhas.append(msg)
+
+
+CHAT = "[...document.querySelectorAll('#comu .cm-chat-mesa .cm-cmsg')].map(m=>m.innerText.replace(/\\s+/g,' ').trim())"
+CHAT_FS = "Object.keys(JSON.parse(localStorage.getItem('fakefs')||'{}')).filter(k=>/^sessoes\\/[^/]+\\/chat\\//.test(k))"
+LER_CHAT = """(sid) => { const s = JSON.parse(localStorage.getItem('fakefs') || '{}');
+  return Object.entries(s).filter(([k]) => k.startsWith('sessoes/' + sid + '/chat/')).map(([k, v]) => ({ id: k.split('/').pop(), ...v })); }"""
+
+
+class Ponte:
+    """Liga as conexões WebSocket das abas ao servidor da sala rodando no Node."""
+
+    def __init__(self):
+        self.rotas, self.fila, self.n, self.fechadas, self.abertas = {}, {}, 0, [], []
+
+    async def iniciar(self):
+        self.proc = await asyncio.create_subprocess_exec('node', os.path.join(AQUI, 'ponte_sala.mjs'),
+                                                         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+        self.tarefa = asyncio.create_task(self.ler())
+
+    def mandar(self, o):
+        self.proc.stdin.write((json.dumps(o) + '\n').encode())
+
+    async def ler(self):
+        while True:
+            linha = await self.proc.stdout.readline()
+            if not linha:
+                return
+            o = json.loads(linha)
+            ws = self.rotas.get(o['c'])
+            if not ws:
+                continue
+            if 'envia' in o:
+                try:
+                    ws.send(o['envia'])
+                except Exception:
+                    pass
+            else:
+                await self.derrubar(o['c'], o['fecha'], o['motivo'])
+
+    async def derrubar(self, c, codigo=1012, motivo='reiniciando'):
+        ws = self.rotas.pop(c, None)
+        self.mandar({'op': 'fechar', 'c': c})
+        if ws:
+            try:
+                await ws.close(code=codigo, reason=motivo)
+            except Exception:
+                pass
+
+    def rota(self, pg, quem):
+        async def h(ws):
+            self.n += 1
+            c, sid = self.n, ws.url.rsplit('/sala/', 1)[1]
+            self.rotas[c] = ws
+            self.abertas.append((c, quem, sid))
+            self.mandar({'op': 'abrir', 'c': c, 'sid': sid})
+
+            async def tratar(m, antes):
+                if antes:
+                    await antes
+                if '"oi"' in m:  # o servidor de verdade importa o chat antigo do Firestore com o token de quem entrou
+                    self.mandar({'op': 'importar', 'sid': sid, 'chat': await pg.evaluate(LER_CHAT, sid)})
+                self.mandar({'op': 'msg', 'c': c, 'dado': m})
+
+            def ao_receber(m):
+                self.fila[c] = asyncio.ensure_future(tratar(m, self.fila.get(c)))
+
+            def ao_fechar(codigo, motivo):
+                if self.rotas.pop(c, None):
+                    self.mandar({'op': 'fechar', 'c': c})
+                self.fechadas.append((c, quem))
+            ws.on_message(ao_receber)
+            ws.on_close(ao_fechar)
+        return h
+
+    def de(self, quem):
+        return [c for c, q, _ in self.abertas if q == quem and c in self.rotas]
+
+
+async def main():
+    ponte = Ponte()
+    await ponte.iniciar()
+    async with async_playwright() as p:
+        b = await lancar(p)
+        ctx = await b.new_context(viewport={'width': 1300, 'height': 860})
+        await ctx.route('**/*', handler)
+        await ctx.route('**/firebase-config.js', lambda r: r.fulfill(
+            body='window.FIREBASE_CONFIG={apiKey:"teste",projectId:"x",salaUrl:"wss://sala.test/"};', content_type='text/javascript'))
+        posts = []
+
+        async def servidor_http(r):
+            posts.append((r.request.method, r.request.url, r.request.headers.get('authorization')))
+            await r.fulfill(status=200, body='{"ok":true}', content_type='application/json', headers={'access-control-allow-origin': '*'})
+        await ctx.route('https://sala.test/**', servidor_http)
+        erros = []
+
+        async def nova(u):
+            pg = await ctx.new_page()
+            pg.on('pageerror', lambda e: erros.append(u + ' ' + str(e)))
+            await pg.route_web_socket('wss://sala.test/**', ponte.rota(pg, u))
+            await pg.goto(f'https://ficha.test/index.html#u={u}&login=1')
+            await pg.wait_for_timeout(1300)
+            return pg
+
+        gm = await nova('gm')
+        await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(400)
+        await gm.click('button:has-text("Nova sessão")')
+        await gm.fill('label:has-text("Nome da campanha") input', 'Mesa ao vivo')
+        await gm.select_option('label:has-text("Entrada") select', 'automatica')
+        await gm.check('label:has-text("cidade de exemplo") input')
+        await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
+        code = await txt(gm, '.cm-codigo.grande span')
+        checar(not ponte.abertas, 'no lobby ainda não conecta na sala')
+        await gm.locator('#comu button').filter(has_text='Abrir sala').first.click(); await gm.wait_for_timeout(1500)
+        checar(len(ponte.de('gm')) == 1, f'o mestre abriu a sala: uma conexão ({ponte.abertas})')
+        await gm.evaluate("__comuAbrir('chat')"); await gm.wait_for_timeout(500)
+        m = await gm.evaluate(CHAT)
+        checar(len(m) == 1 and 'Porto Sombrio' in m[0], f'o chat antigo (do Firestore) foi importado pro servidor: {m}')
+
+        p1 = await nova('p1')
+        await p1.click('.sk-escolha.player')
+        await buscar(p1, code)
+        await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
+        await p1.evaluate("__comuAbrir('chat')"); await p1.wait_for_timeout(600)
+        checar(len(ponte.de('p1')) == 1, 'o player entrou na sala: uma conexão')
+        m = await p1.evaluate(CHAT)
+        checar(len(m) == 1 and 'Porto Sombrio' in m[0], f'o player vê o chat que já existia: {m}')
+
+        fs0 = await gm.evaluate(CHAT_FS)
+        await p1.fill('#comu .cm-chat-in', 'Oi do player')
+        await p1.click('#comu .cm-chat-envio button'); await p1.wait_for_timeout(500)
+        m = await gm.evaluate(CHAT)
+        checar(any('Oi do player' in x for x in m), f'a mensagem do player chega no mestre na hora: {m}')
+        checar(await p1.evaluate("document.querySelector('#comu .cm-chat-in').value") == '', 'a caixa limpa depois de enviar')
+        await gm.fill('#comu .cm-chat-in', 'Resposta do mestre')
+        await gm.click('#comu .cm-chat-envio button'); await gm.wait_for_timeout(500)
+        m = await p1.evaluate(CHAT)
+        checar(any('Resposta do mestre' in x for x in m), f'a do mestre chega no player: {m}')
+        checar(await gm.evaluate(CHAT_FS) == fs0, 'nada do chat foi gravado no Firestore')
+
+        # o player não apaga mensagem dos outros (o servidor recusa); o mestre apaga qualquer uma
+        r = await p1.evaluate("__cmSala.enviar({t:'chat-', id:'ex-oi'}).then(()=>'apagou', e=>e.code)")
+        checar(r == 'invalid_argument', f'o servidor recusa o player apagando a mensagem do mestre: {r}')
+        botoes = await p1.evaluate("[...document.querySelectorAll('#comu .cm-chat-mesa .cm-chat-apagar')].length")
+        checar(botoes == 1, f'o player só tem o botão de apagar na mensagem dele: {botoes}')
+        msg_p1 = gm.locator('#comu .cm-chat-mesa .cm-cmsg', has_text='Oi do player')
+        await msg_p1.hover()
+        await msg_p1.locator('.cm-chat-apagar').click(); await gm.wait_for_timeout(200)
+        await gm.click('.cfm button:has-text("Apagar")'); await gm.wait_for_timeout(500)
+        m = await p1.evaluate(CHAT)
+        checar(not any('Oi do player' in x for x in m) and any('Resposta' in x for x in m), f'o mestre apagou a mensagem do player e sumiu pra todos: {m}')
+
+        # a conexão do player cai (servidor reiniciou): volta sozinha e continua recebendo
+        for c in ponte.de('p1'):
+            await ponte.derrubar(c)
+        await p1.wait_for_timeout(2500)
+        checar(len(ponte.de('p1')) == 1, f'o player reconectou sozinho ({ponte.abertas})')
+        await gm.fill('#comu .cm-chat-in', 'Depois de cair')
+        await gm.click('#comu .cm-chat-envio button'); await gm.wait_for_timeout(500)
+        m = await p1.evaluate(CHAT)
+        checar(any('Depois de cair' in x for x in m), f'depois de reconectar a mensagem chega: {m}')
+
+        # sem conexão com o servidor: enviar avisa e a mensagem fica na caixa
+        await p1.evaluate("__cmSala.sair()")
+        await p1.fill('#comu .cm-chat-in', 'Sem conexão')
+        await p1.click('#comu .cm-chat-envio button'); await p1.wait_for_timeout(800)
+        checar(await p1.evaluate("document.querySelector('#comu .cm-chat-in').value") == 'Sem conexão'
+               and any('Erro' in t for t in await toasts(p1)), 'sem conexão, enviar avisa o erro e o texto não some')
+
+        # sair da sala fecha a conexão do mestre
+        n = len(ponte.fechadas)
+        await gm.click('#comu .cm-bar .cm-conta')
+        await gm.click('#cm-conta-painel button:has-text("Sair da sala")'); await gm.wait_for_timeout(500)
+        checar(len(ponte.fechadas) > n and not ponte.de('gm'), 'saindo da sala, a conexão fecha')
+        await gm.wait_for_timeout(2500)
+        checar(not ponte.de('gm'), 'e não fica tentando conectar de novo')
+
+        # excluir conta: o site pede pro servidor apagar o que a pessoa escreveu (com o token do login)
+        sid = ponte.abertas[-1][2]
+        await p1.evaluate("(sid) => __cmSala.apagarMeus(sid)", sid)
+        checar(posts and posts[-1][0] == 'POST' and posts[-1][1] == f'https://sala.test/sala/{sid}/apagar-meus' and posts[-1][2] == 'Bearer fake:p1',
+               f'excluir conta chama o servidor com o token: {posts}')
+
+        checar(not erros, f'sem erro de página: {erros}')
+        await b.close()
+    ponte.proc.stdin.close()
+    await ponte.proc.wait()
+    if falhas:
+        print(f'\n{len(falhas)} falha(s)')
+        sys.exit(1)
+    print('\ntudo certo')
+
+
+asyncio.run(main())

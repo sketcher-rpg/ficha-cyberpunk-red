@@ -126,3 +126,12 @@ Passos:
       quem chega cai direto no Cyberpunk RED). **Pistas viraram o Chat da mesa** (`comunidade/chat.js`,
       coleção `sessoes/{sid}/chat`); as pistas antigas o mestre baixa num arquivo e apaga do banco. "Excluir
       minha conta" virou "Excluir conta".
+- [ ] **Migração do tempo real pra fora do Firestore** (dezembro de 2026), pra aguentar centenas de pessoas no
+      plano grátis. O que é ao vivo vai pro servidor da sala (`servidor/`, Cloudflare Durable Objects); PDFs e
+      imagens pro R2; o resto do Firestore passa a ser lido uma vez por entrada.
+  - [x] 1. Servidor da sala (login pelo token do Firebase + conferência de quem é da mesa) e o **chat** por ele.
+        Chat antigo importado na primeira vez. Falta publicar (Workers Builds) e preencher `salaUrl`.
+  - [ ] 2. Quadro (História).
+  - [ ] 3. Alertas, ordem de combate, ataques, modo ajuda.
+  - [ ] 4. Livros da mesa e imagens no R2.
+  - [ ] 5. Resto do Firestore (NPCs, lugares, missões) lido uma vez por entrada; App Check ligado.

@@ -19,6 +19,7 @@
   }
   async function apagarSessaoDoMestre(s) {
     const sid = s.id, me = S.me;
+    await salaAoVivo.apagarSala(sid); // antes do Firestore: o servidor confere lá que a sessão é dele
     for (const c of COLS_SALA) await apagarColecao(`sessoes/${sid}/${c}`);
     try { const cv = await S.db.collection(`sessoes/${sid}/conversas`).get(); for (const d of cv.docs) await apagarConversa(sid, d.id); } catch { /* segue */ }
     for (const c of COLS_MESTRE) await apagarColecao(`mestres/${me}/sessoes/${sid}/${c}`);
@@ -29,6 +30,7 @@
   }
   async function apagarRastrosDoPlayer(gm, sid) {
     const me = S.me;
+    await salaAoVivo.apagarMeus(sid);
     await apagarDoc(`sessoes/${sid}/fichas/${me}`);
     await apagarDoc(`sessoes/${sid}/denuncias/${me}`);
     await apagarConversa(sid, me);

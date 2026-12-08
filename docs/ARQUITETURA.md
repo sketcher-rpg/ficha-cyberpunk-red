@@ -25,6 +25,7 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `tools/` | `build.mjs` (monta o site) e `escuro.mjs` (gera o modo escuro). Só Node, sem dependências. |
 | `tests/` | Testes de ponta a ponta (Playwright) e comparação visual. |
 | `firebase/firestore.rules` | Regras do banco. São publicadas à mão no console do Firebase. |
+| `servidor/` | Servidor da sala ao vivo (Cloudflare Worker + Durable Object, plano grátis): hoje o chat da mesa, sem gastar leitura do Firestore. A Cloudflare publica sozinha a partir do GitHub. Ver `servidor/LEIA-ME.md`. |
 | `app/` | App do Windows (Electron). Abre o site online; o GitHub monta o instalador. |
 | `docs/` | Esta documentação, o plano de refatoração e a configuração do Firebase. Os kits `dominio-sketcher-rpg/` (repositório `sketcher-rpg.github.io`, prova do app Android) e `endereco-antigo/` (repositório `matheusbarraso.github.io`, devolve as fichas de quem usava o endereço antigo) vão em repositórios à parte. |
 
@@ -158,13 +159,18 @@ do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde sa
 - `mestres/{gm}/sessoes/{sid}` — a sessão (só o mestre grava), com `membros`, `pedidos` e o conteúdo
   do mestre (NPCs, missões, locais…).
 - `sessoes/{sid}/…` — o que a mesa escreve: `quadro` (História), `chat` (Chat da mesa: `{autor, texto, ts}`,
-  até 1000 letras; a sala carrega só as últimas 100), `aceites`, `conversas` (com NPCs), `fichas` (cópia da
+  até 1000 letras; a sala carrega só as últimas 100; com `salaUrl` configurado o chat passa pelo servidor da
+  sala e esta coleção só é lida uma vez, pra levar as mensagens antigas pra lá), `aceites`, `conversas` (com NPCs), `fichas` (cópia da
   ficha de cada player, pro mestre ver/editar), `alertas`, `ataques`. Das versões antigas ficam só pra ler
   e apagar: `mural`, `comentarios` e `denuncias` (o mestre leva os recados pro quadro com "Pôr os recados
   antigos no quadro") e as Pistas — `pistas` do mestre, `rascunhos` (em `data/users/{gm}/s-{sid}/`) e
   `descobertas` da mesa —, que o mestre baixa num .txt e apaga com "Baixar as pistas antigas" (na História).
   A conta excluída apaga o que é dela em todas.
 - `assets` — imagens enviadas; `data/users/{uid}` — marcações pequenas de cada pessoa.
+
+**No servidor da sala** (`servidor/`, Cloudflare, uma sala por sessão com SQLite): o chat da mesa (últimas 2000
+mensagens). O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
+confere no Firestore se a pessoa está na mesa. `salaUrl` vazio no `firebase-config.js` = chat no Firestore.
 
 ## Testes
 

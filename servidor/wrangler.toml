@@ -1,0 +1,22 @@
+# Servidor da sala ao vivo do Sketcher (Cloudflare Workers, plano grátis).
+# Publicado pela ligação da Cloudflare com o GitHub (Workers Builds): pasta raiz "servidor". Ver servidor/LEIA-ME.md.
+name = "sketcher-sala"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+PROJETO = "ficha-cpr"
+ORIGENS = "https://sketcher-rpg.github.io"
+
+[[durable_objects.bindings]]
+name = "SALA"
+class_name = "Sala"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]
+
+[observability]
+enabled = true

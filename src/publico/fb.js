@@ -108,6 +108,8 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     const user = {
       id: async () => (eu ? eu.uid : null),
       me: async () => (eu ? { id: eu.uid, name: eu.displayName || '' } : null),
+      // token do login, pro servidor da sala conferir quem é (vale 1 hora; o Firebase renova sozinho)
+      token: async (forcar) => (eu ? eu.getIdToken(!!forcar) : null),
       can: async () => !!eu,
       isOwner: async () => false,
       canEdit: async () => !!eu,
