@@ -677,10 +677,8 @@ body.reading .lvdrawer.lvd-cubos:not(.aberta){pointer-events:none}
 .lv-addrow .btool{flex:1;white-space:nowrap}
 .lv-addrow #lv-rem{flex:0 0 auto}
 .lv-tools .lv-addrow{margin-top:0}
-/* Tirar / Apagar cópia em vermelho (tira o livro do aparelho); na leitura, Adicionar PDF vai pra barra de cima
+/* Tirar / Apagar cópia: botão comum, igual aos outros; na leitura, Adicionar PDF vai pra barra de cima
    (#lvb-add) e o Tirar ocupa a linha inteira da gaveta, sem sair da tela */
-#lv-rem.btool{background:var(--red);border-color:var(--red);color:#fff}
-#lv-rem.btool:hover{background:color-mix(in srgb,var(--red) 82%,#000)}
 body.reading .lvdrawer #lv-add{display:none}
 body.reading .lvdrawer .lv-addrow #lv-rem{flex:1 1 auto}
 .lvbar #lvb-add{display:inline-flex;align-items:center;justify-content:center;gap:4px}
