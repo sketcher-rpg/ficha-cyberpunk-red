@@ -100,8 +100,9 @@ try {
     const c = window.__cmLivros; if (!c) return true; // sem Comunidade (arquivo offline): cada um usa os seus
     const sala = c.sala(); return sala ? !!sala.mestre : (c.papel && c.papel()) === 'mestre';
   };
-  const naMesa = (id) => (window.__cmLivrosLista || []).some((x) => x.id === id);
-  const visivel = (id) => { const l = LIVROS[id]; return !!l && (ehMestre() || !!l.mesa || (l.local && (l.origem === 'mesa' || naMesa(id)))); };
+  // o que já está guardado neste aparelho aparece sempre, seja qual for o papel (Mestre, Player ou ainda nenhum,
+  // logo depois de abrir o site); os livros conhecidos que faltam ("adicionar PDF") só pro mestre
+  const visivel = (id) => { const l = LIVROS[id]; return !!l && (ehMestre() || !!l.mesa || !!l.local); };
   function opcoes() {
     const sel = document.getElementById('lv-book');
     if (!sel) return;

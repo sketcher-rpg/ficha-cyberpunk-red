@@ -24,7 +24,13 @@ self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || !MESMO_SITE(u)) return;
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).then((resp) => {
+    // a página pergunta sempre pro servidor se mudou (sem usar a cópia de até 10 min que o navegador guarda do
+    // GitHub Pages): versão nova publicada aparece na próxima vez que abrir. Se vier de um redirecionamento,
+    // pede do jeito normal (o navegador não aceita resposta redirecionada no lugar da página).
+    const pagina = /\/(index\.html)?$/.test(u.pathname)
+      ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then((x) => (x.redirected ? fetch(r) : x))
+      : fetch(r);
+    e.respondWith(pagina.then((resp) => {
       if (resp.ok && /\/(index\.html)?$/.test(u.pathname)) e.waitUntil(guardarPagina(resp.clone()));
       return resp;
     }).catch(() => caches.match(r).then((c) => c || caches.match('./')).then((c) => c || Response.error())));

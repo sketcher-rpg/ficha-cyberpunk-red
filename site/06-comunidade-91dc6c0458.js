@@ -1639,7 +1639,8 @@
   }
   window.__cmLivros = {
     sala: () => (S.sess ? { gm: S.sess.gm, sid: S.sess.id, mestre: S.mestre, nome: S.sess.nome || 'Sessão' } : null),
-    papel: () => S.lob.papel,
+    // antes de escolher de novo (logo depois de abrir o site), vale o papel da última vez
+    papel: () => S.lob.papel || S.lob.ultimo || null,
     async enviar(meta, bytes, prog) {
       if (!S.sess || !S.mestre) throw { code: 'invalid_argument' };
       const u8 = new Uint8Array(bytes), n = Math.ceil(u8.length / PARTE);
@@ -2042,6 +2043,7 @@
     pintarConta();
     try { S.lob.ultimo = localStorage.getItem(PAPEL_KEY) || null; } catch { S.lob.ultimo = null; }
     S.lob.papel = null;
+    dispatchEvent(new Event('cm-papel')); // os livros já mostram o que é do papel da última vez
     abrir();
     // voltando do login: continua no perfil que tinha escolhido
     let pl = null; try { pl = sessionStorage.getItem('cpr-com-poslogin'); sessionStorage.removeItem('cpr-com-poslogin'); } catch { /* ok */ }

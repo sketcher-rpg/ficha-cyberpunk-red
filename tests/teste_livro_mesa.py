@@ -108,4 +108,5 @@ async def main():
     print('FALHAS:', len(falhas))
     sys.exit(1 if falhas else 0)
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

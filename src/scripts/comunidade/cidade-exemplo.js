@@ -26,6 +26,7 @@
     pintarConta();
     try { S.lob.ultimo = localStorage.getItem(PAPEL_KEY) || null; } catch { S.lob.ultimo = null; }
     S.lob.papel = null;
+    dispatchEvent(new Event('cm-papel')); // os livros já mostram o que é do papel da última vez
     abrir();
     // voltando do login: continua no perfil que tinha escolhido
     let pl = null; try { pl = sessionStorage.getItem('cpr-com-poslogin'); sessionStorage.removeItem('cpr-com-poslogin'); } catch { /* ok */ }
