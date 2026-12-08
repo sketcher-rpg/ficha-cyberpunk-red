@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="apple-touch.png">
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
 <script>(function(){var d=document.documentElement;function on(v){d.classList.toggle("cpr-escuro",!!v);try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=v?"#0b0b0b":"#0d0d0d";try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=on;try{if(localStorage.getItem("cpr-escuro")==="1")d.classList.add("cpr-escuro")}catch(e){}try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
-<script src="site/04-sketcher-dade9a5726.js"></script>
+<script src="site/04-sketcher-2274da00bc.js"></script>
 <script>document.documentElement.classList.add("cm-gate")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="a48d4c72bd92">
+<meta name="cpr-build" content="4ab90f54893c">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'a48d4c72bd92', avisou = false;
+  var atual = '4ab90f54893c', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -47,7 +47,7 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
 <link rel="stylesheet" href="site/01-estilos-90b5a00424.css">
-<link rel="stylesheet" href="site/02-estilos-07132915ce.css">
+<link rel="stylesheet" href="site/02-estilos-b7efab8eb1.css">
 <script>// confirmar(mensagem, sim, não): janela de confirmação no visual do site, no lugar do confirm() do navegador.
 // Devolve uma Promise<boolean>; Esc ou clicar fora = não.
 
@@ -70,7 +70,7 @@ window.confirmar = function (msg, sim = 'Sim', nao = 'Cancelar') {
   });
 };
 </script>
-<link rel="stylesheet" id="cpr-escuro-css" href="site/03-modo-escuro-104fa4e6d6.css"></head>
+<link rel="stylesheet" id="cpr-escuro-css" href="site/03-modo-escuro-de7a125b96.css"></head>
 <body>
 
 <header class="toolbar">
@@ -340,6 +340,6 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <script src="site/05-sketcher-64640687b0.js"></script>
 <script src="site/06-sketcher-a5a4ed7d2b.js"></script>
-<script src="site/07-comunidade-6c94f10423.js"></script>
+<script src="site/07-comunidade-de3fd7ee6d.js"></script>
 </body>
 </html>

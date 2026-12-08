@@ -75,7 +75,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   clip-path do CSS). As cores neutras ficam em variáveis `--vd-*`
   pro gerador do modo escuro não inverter os reflexos.
   Tamanho dos botões: `estilos/nucleo/botoes.css` põe `zoom:var(--zb)` em todo `<button>` (fora os cartões
-  `.sk-escolha`); `--zb` é 1,25 por padrão e a pessoa escolhe 100%, 125% ou 150% no menu da conta → Aparência
+  `.sk-escolha`); `--zb` é 1,25 por padrão e a pessoa escolhe de 50% a 300% numa barra (100% no meio) no menu da conta → Aparência
   (`scripts/cabeca/botoes.js`, salvo em `sk-botoes`, aplicado já no `<head>`); a barra da leitura de livros cresce em altura (a gaveta e a página descem junto) e as barras do
   celular que já repartem a largura (anotações) ficam só mais altas. Quem mede posição dentro de um botão
   (ex.: `glitch.js`) tem que converter pela escala (`getBoundingClientRect().width / offsetWidth`).

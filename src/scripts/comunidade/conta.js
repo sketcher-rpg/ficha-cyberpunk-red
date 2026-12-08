@@ -42,13 +42,30 @@
     }).filter((x) => x.st === 'ok');
     return [...ms, ...ps];
   }
-  // tamanho dos botões do site (neste aparelho): 100%, 125% (padrão) ou 150% — scripts/cabeca/botoes.js
+  // tamanho dos botões do site (neste aparelho): uma barra com 100% no meio — à esquerda até 50%, à direita até
+  // 300% (a metade da direita anda mais rápido). Muda enquanto arrasta; scripts/cabeca/botoes.js guarda e aplica.
+  const ZB_MAX = 200; // posições da barra: 0–100 = 50% a 100%, 100–200 = 100% a 300%
+  const zbDaBarra = (s) => Math.round((s <= 100 ? 0.5 + (s / 100) * 0.5 : 1 + ((s - 100) / 100) * 2) * 20) / 20;
+  const barraDoZb = (z) => Math.round(z <= 1 ? ((z - 0.5) / 0.5) * 100 : 100 + ((z - 1) / 2) * 100);
+  const pct = (z) => Math.round(z * 100) + '%';
   function tamanhoBotoes() {
-    const atual = window.__skBotoesAtual ? window.__skBotoesAtual() : '1.25';
-    return h('div', { class: 'cm-conta-tam' }, h('span', { class: 'cm-conta-tam-rot', text: 'Tamanho dos botões' }),
-      h('div', { class: 'cm-seg', role: 'group', 'aria-label': 'Tamanho dos botões' }, [['1', '100%'], ['1.25', '125%'], ['1.5', '150%']].map(([v, n]) =>
-        h('button', { type: 'button', class: 'cm-seg-b' + (atual === v ? ' on' : ''), 'aria-pressed': String(atual === v), 'data-zb': v,
-          onclick: () => { if (window.__skBotoes) window.__skBotoes(v); pintarConta(); } }, n))));
+    const z = window.__skBotoesAtual ? window.__skBotoesAtual() : 1.25;
+    const valor = h('b', { class: 'cm-conta-tam-v', text: pct(z) });
+    const barra = h('input', { type: 'range', class: 'cm-conta-tam-barra', min: '0', max: String(ZB_MAX), step: '1', value: String(barraDoZb(z)), 'aria-label': 'Tamanho dos botões', 'aria-valuetext': pct(z) });
+    // a parte pintada vai até o meio do botão de arrastar (22px de largura)
+    const pintar = (s) => { barra.style.setProperty('--p', `calc(11px + (100% - 22px) * ${s / ZB_MAX})`); };
+    barra.addEventListener('input', () => {
+      const v = zbDaBarra(+barra.value);
+      valor.textContent = pct(v); barra.setAttribute('aria-valuetext', pct(v)); pintar(+barra.value);
+      if (window.__skBotoes) window.__skBotoes(v);
+    });
+    pintar(barraDoZb(z));
+    const padrao = window.__skBotoesPadrao || 1.25;
+    const voltar = btn('Padrão', () => { if (window.__skBotoes) window.__skBotoes(padrao); pintarConta(); }, 'cm-mini');
+    return h('div', { class: 'cm-conta-tam' },
+      h('div', { class: 'cm-conta-tam-topo' }, h('span', { class: 'cm-conta-tam-rot', text: 'Tamanho dos botões' }), valor, voltar),
+      barra,
+      h('div', { class: 'cm-conta-tam-marcas', 'aria-hidden': 'true' }, h('span', { text: '50%' }), h('span', { text: '100%' }), h('span', { text: '300%' })));
   }
   function chaveEscuro() {
     const on = escuroOn();
