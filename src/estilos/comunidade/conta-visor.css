@@ -105,3 +105,7 @@ html.cpr-escuro #cm-conta-painel.cv-abre::before{background:var(--acc2);box-shad
   72%,100%{opacity:1;transform:none;text-shadow:0 1px 2px var(--cv-sombra)}
 }
 @media (prefers-reduced-motion:reduce){#cm-conta-painel.cv-abre,#cm-conta-painel.cv-abre>*,#cm-conta-painel.cv-abre::before{animation:none}}
+/* tamanho dos botões (Aparência): rótulo em cima, as três escolhas numa linha */
+#cm-conta-painel .cm-conta-tam{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
+#cm-conta-painel .cm-conta-tam-rot{font-weight:700;font-size:14px;color:var(--cv-texto)}
+#cm-conta-painel .cm-conta-tam .cm-seg{grid-template-columns:repeat(3,1fr)}

@@ -1,17 +1,20 @@
-/* ===== botões 25% maiores (pedido de dez/2026) =====
-   Um zoom em cada <button>: letra, ícone, borda e espaço crescem juntos, sem mexer no CSS de cada botão.
+/* ===== tamanho dos botões (pedido de dez/2026: 25% maiores) =====
+   Um zoom em cada <button>: letra, ícone, borda e espaço crescem juntos, sem mexer no CSS de cada botão. A escala é
+   a variável --zb (100%, 125% ou 150%), escolhida no menu da conta → Aparência (scripts/cabeca/botoes.js).
    Fora do zoom individual:
    - os cartões grandes de escolha (.sk-escolha: Mestre/Player, os RPGs), que já são do tamanho da tela;
-   - a barra da leitura de livros (.lvbar): no celular os botões já repartem a largura toda, então ficam mais
-     altos (40 → 50px), com letra e ícones 25% maiores, e a gaveta e a página descem junto.
+   - a barra da leitura de livros (.lvbar): no celular os botões já repartem a largura toda, então crescem em altura
+     (40px × escala), com letra e ícones na mesma escala, e a gaveta e a página descem junto;
+   - as barras do celular em que os botões já dividem a largura (anotações): só ficam mais altas, senão o texto
+     seria cortado.
    A ficha não usa <button> (os campos clicáveis são div role=button no desenho do PDF), então não muda. */
-button:not(.sk-escolha){zoom:1.25}
-.lvbar button{zoom:1;height:50px;font-size:21px}
-.lvbar input.lvb-pg{height:50px;font-size:19px}
-.lvbar .lvb-tot{font-size:16px}
-@media (min-width:700px){.lvbar button{min-width:55px;padding:0 12px}#lvb-app .ic,#lvb-menu .ic{width:37px;height:37px}}
-.lvdrawer{top:72px!important}
-.lv-view.reading .lv-stack{padding-top:72px}
-/* barras do celular em que os botões já dividem a largura toda (anotações): sem zoom, que cortaria o texto;
-   ficam mais altos no lugar */
-body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:46px}
+:root{--zb:1.25}
+button:not(.sk-escolha){zoom:var(--zb)}
+.lvbar button{zoom:1;height:calc(40px * var(--zb));font-size:calc(17px * var(--zb))}
+.lvbar input.lvb-pg{height:calc(40px * var(--zb));font-size:calc(15px * var(--zb))}
+.lvbar .lvb-tot{font-size:calc(13px * var(--zb))}
+@media (min-width:700px){.lvbar button{min-width:calc(44px * var(--zb));padding:0 calc(10px * var(--zb))}#lvb-app .ic,#lvb-menu .ic{width:calc(30px * var(--zb));height:calc(30px * var(--zb))}}
+/* a barra tem 6px de distância do topo + 5px de folga em cima e embaixo + 2px de borda em cima e embaixo */
+.lvdrawer{top:calc(22px + 40px * var(--zb))!important}
+.lv-view.reading .lv-stack{padding-top:calc(22px + 40px * var(--zb))}
+body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:calc(38px * var(--zb))}

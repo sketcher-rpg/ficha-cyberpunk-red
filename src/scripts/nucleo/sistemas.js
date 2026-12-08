@@ -11,7 +11,7 @@ const SISTEMAS = {
     nome: 'Cyberpunk RED',
     descricao: 'A ficha oficial, igual ao PDF, com cálculo de perícias, combate na mesa e os livros de regras.',
     itens: ['Ficha igual ao PDF', 'Perícias calculadas', 'Combate na mesa', 'Livros de regras'],
-    paginas: ['Personagem', 'Fluxovida & Equipamento', 'Cyberware'], // desenho do PDF oficial
+    paginas: ['Personagem', 'Equipamento', 'Cyberware'], // desenho do PDF oficial
     // livros que a ficha já conhece (o PDF é reconhecido pelo número de páginas e as marcações continuam valendo)
     livros: {
       regras: { nome: 'CEMK — Livro de Regras', paginas: 71, dim: [992, 1404] },

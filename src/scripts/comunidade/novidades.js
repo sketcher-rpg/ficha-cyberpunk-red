@@ -82,6 +82,8 @@
     sinos.forEach((x) => { const on = quer && x === ancS; x.setAttribute('aria-expanded', String(on)); x.classList.toggle('on', on); });
     if (quer) { ancorar(sinoPainel, ancS); pintarSino(); }
   }
+  // o tamanho dos botões mudou: o botão da conta mudou de tamanho, o painel acompanha
+  addEventListener('sk-botoes', () => { if (!contaPainel.hidden && ancC) ancorar(contaPainel, ancC); });
   function alternarConta(abre, b) {
     const quer = abre === undefined ? contaPainel.hidden : !!abre;
     if (quer) { if (!sinoPainel.hidden) alternarSino(false); ancC = visivel(b) ? b : botaoPadrao(contas); }

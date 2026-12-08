@@ -71,7 +71,7 @@
     }
     out.push(sec('RPG', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini'))));
-    out.push(sec('Aparência', chaveEscuro(), coresConta(), destaqueConta()));
+    out.push(sec('Aparência', chaveEscuro(), tamanhoBotoes(), coresConta(), destaqueConta()));
     // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
     if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },
       // "Trocar" com emoji até o artista mandar o ícone; "Sair" com o X na porta que ele fez pra isso
