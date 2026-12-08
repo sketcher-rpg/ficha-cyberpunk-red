@@ -130,7 +130,7 @@ Passos:
       plano grátis. O que é ao vivo vai pro servidor da sala (`servidor/`, Cloudflare Durable Objects); PDFs e
       imagens pro R2; o resto do Firestore passa a ser lido uma vez por entrada.
   - [x] 1. Servidor da sala (login pelo token do Firebase + conferência de quem é da mesa) e o **chat** por ele.
-        Chat antigo importado na primeira vez. Falta publicar (Workers Builds) e preencher `salaUrl`.
+        Chat antigo importado na primeira vez. No ar em `wss://sketcher-sala.matheus95533.workers.dev` (8/12).
   - [ ] 2. Quadro (História).
   - [ ] 3. Alertas, ordem de combate, ataques, modo ajuda.
   - [ ] 4. Livros da mesa e imagens no R2.

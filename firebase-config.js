@@ -10,5 +10,5 @@ window.FIREBASE_CONFIG = {
   // App Check (proteção contra bots): a "chave do site" do reCAPTCHA v3, ver docs/FIREBASE.md. Vazio = desligado.
   appCheckSiteKey: "",
   // servidor da sala ao vivo (pasta servidor/, Cloudflare): chat da mesa sem gastar leitura do banco. Vazio = Firestore.
-  salaUrl: ""
+  salaUrl: "wss://sketcher-sala.matheus95533.workers.dev"
 };

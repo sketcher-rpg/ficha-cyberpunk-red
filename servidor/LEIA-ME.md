@@ -36,10 +36,14 @@ fora do ar (o site tenta de novo).
 
 ## Publicar
 
-A Cloudflare publica sozinha a partir do GitHub (Workers Builds): repositório `sketcher-rpg/ficha-cyberpunk-red`,
-pasta raiz `servidor`, comando `npx wrangler deploy`. Assim nenhum token fica no GitHub. Depois de publicado, o
-endereço (`wss://sketcher-sala.<subdomínio>.workers.dev`) vai em `salaUrl` no `src/publico/firebase-config.js`.
-Com `salaUrl` vazio, o site volta a usar o Firestore pro chat.
+A Cloudflare publica sozinha a cada envio pro `main` (Workers Builds, ligado ao GitHub do `sketcher-rpg`). A
+configuração fica no painel da Cloudflare, em Workers & Pages → `sketcher-sala` → Settings → Build: pasta raiz
+`/servidor`, sem comando de build, publicação com `npx wrangler deploy`. Nenhum token fica no GitHub. O
+andamento de cada publicação aparece em Deployments.
+
+Endereço: `wss://sketcher-sala.matheus95533.workers.dev`. Ele fica em `salaUrl`, no
+`src/publico/firebase-config.js`. Com `salaUrl` vazio, o site volta a usar o Firestore pro chat. Isso serve de
+plano B se o servidor der problema.
 
 Limites do plano grátis (por dia): 100 mil pedidos ao Worker/Durable Objects (mensagens de WebSocket contam
 1 a cada 20), 5 milhões de linhas lidas e 100 mil linhas gravadas no SQLite, 5 GB guardados.
