@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch.png">
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
-<script>(function(){var d=document.documentElement;function on(v){d.classList.toggle("cpr-escuro",!!v);try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=v?"#0b0b0b":"#0d0d0d";try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=on;try{if(localStorage.getItem("cpr-escuro")==="1")d.classList.add("cpr-escuro")}catch(e){}try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
+<script>(function(){var d=document.documentElement;function on(v){d.classList.toggle("cpr-escuro",!!v);try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=on;try{if(localStorage.getItem("cpr-escuro")==="1")d.classList.add("cpr-escuro")}catch(e){}try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
 <script src="site/04-sketcher-2274da00bc.js"></script>
 <script>document.documentElement.classList.add("cm-gate")</script>
 <meta charset="utf-8">
@@ -18,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="96ccb515d896">
+<meta name="cpr-build" content="09980a495b96">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = '96ccb515d896', avisou = false;
+  var atual = '09980a495b96', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -47,7 +47,7 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
 <link rel="stylesheet" href="site/01-estilos-312d11a23e.css">
-<link rel="stylesheet" href="site/02-estilos-0240a58f06.css">
+<link rel="stylesheet" href="site/02-estilos-8b61db9001.css">
 <script>// confirmar(mensagem, sim, não): janela de confirmação no visual do site, no lugar do confirm() do navegador.
 // Devolve uma Promise<boolean>; Esc ou clicar fora = não.
 
@@ -338,7 +338,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/05-sketcher-c4812cfd38.js"></script>
+<script src="site/05-sketcher-7c8804e3e7.js"></script>
 <script src="site/06-sketcher-a5a4ed7d2b.js"></script>
 <script src="site/07-comunidade-d9e6379ff7.js"></script>
 </body>

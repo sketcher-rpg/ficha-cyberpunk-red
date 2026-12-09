@@ -1518,3 +1518,10 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
 .lvbar .cm-conta .cm-conta-txt,.lvbar .cm-conta .cm-conta-seta{display:none}
 .lvbar .cm-conta .cm-av{width:calc(30px * var(--zb));height:calc(30px * var(--zb));font-size:calc(13px * var(--zb))}
 @media (min-width:700px){.lvbar .cm-conta{min-width:calc(44px * var(--zb))}}
+/* no celular os botões da barra da leitura ficam estreitos (repartem a largura): o ícone fica no meio do botão, todos
+   do mesmo tamanho, e nunca mais largo que o botão (antes cada um tinha tamanho fixo e vazava pra fora) */
+@media (max-width:699px){
+  #lvbar button{display:flex;align-items:center;justify-content:center;overflow:hidden}
+  #lvbar button>.ic,body.land #lvbar button>.ic{width:calc(100% - 6px);max-width:calc(24px * var(--zb));height:calc(24px * var(--zb));max-height:calc(100% - 8px);margin:0;vertical-align:middle}
+  #lvbar .cm-conta .cm-av{width:min(calc(30px * var(--zb)),calc(100% - 2px));height:auto;aspect-ratio:1}
+}

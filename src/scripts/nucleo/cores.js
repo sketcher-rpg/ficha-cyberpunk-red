@@ -13,6 +13,8 @@ function darker(hex) {
 function applyTheme(c, save = true) {
   document.documentElement.style.setProperty('--red', c);
   document.documentElement.style.setProperty('--red-dark', darker(c));
+  // a barra do celular (hora, bateria) acompanha a cor do site
+  const barra = document.querySelector('meta[name="theme-color"]'); if (barra) barra.content = c;
   if (save) { try { localStorage.setItem(THEME_KEY, c); } catch { /* ok */ } }
 }
 {
