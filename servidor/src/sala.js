@@ -9,11 +9,14 @@
 // Etapa 3: os "documentos" da mesa que antes eram do Firestore, com as mesmas regras de quem lê e quem grava:
 // cópia da ficha de cada player, fichas e estado do mestre (ordem, ocultas, mortas, favoritas), alertas, ataques e
 // o "ao vivo" da sessão (em qual ficha o mestre está, o campo que ele aponta no modo ajuda). Etapa 4: a lista dos
-// livros da mesa (o PDF em si fica no servidor de arquivos, arquivos.js).
+// livros da mesa (o PDF em si fica no servidor de arquivos, arquivos.js). Depois: as reações do chat (os 5 ícones de
+// reação do artista; cada pessoa deixa uma por mensagem).
 
 export const CHAT_MAX = 1000; // letras por mensagem (igual à regra antiga do Firestore)
 export const CHAT_MOSTRA = 100; // mensagens que vão pra quem entra
 export const CHAT_GUARDA = 2000; // mensagens guardadas por sala (as mais antigas saem)
+export const REACOES = ['curtir', 'risada', 'choque', 'fogo', 'caveira']; // os ícones de reação do artista
+const REACOES_MAX = 200; // pessoas reagindo numa mensagem
 export const QUADRO_MAX = 1000; // coisas no quadro (passou disso, o quadro não aceita mais até apagarem algo)
 export const QUADRO_LOTE = 100; // coisas por mensagem (levar os recados antigos, apagar com a borracha)
 const QUADRO_ENVIO = 400000; // tamanho de cada pedaço do quadro mandado pra quem entra (letras de JSON)
@@ -86,11 +89,14 @@ export function bancoNaMemoria() {
   const quadro = new Map();
   const docs = new Map(); // "col/id" → { c, id, d, ts }
   const meta = new Map();
+  const msg = (m) => (m.reac ? { ...m, reac: { ...m.reac } } : { ...m });
   return {
-    chatInserir(m) { if (!chat.has(m.id)) chat.set(m.id, { ...m }); },
-    chatPegar(id) { const m = chat.get(id); return m ? { ...m } : null; },
+    chatInserir(m) { if (!chat.has(m.id)) chat.set(m.id, msg(m)); },
+    chatPegar(id) { const m = chat.get(id); return m ? msg(m) : null; },
     chatApagar(id) { chat.delete(id); },
-    chatUltimas(n) { return [...chat.values()].sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1)).slice(-n).map((m) => ({ ...m })); },
+    chatUltimas(n) { return [...chat.values()].sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1)).slice(-n).map(msg); },
+    chatReagir(id, reac) { const m = chat.get(id); if (!m) return; if (Object.keys(reac).length) m.reac = { ...reac }; else delete m.reac; },
+    chatComReacaoDe(uid) { return [...chat.values()].filter((m) => m.reac && m.reac[uid]).map(msg); },
     chatContar() { return chat.size; },
     chatAparar(max) { const l = [...chat.values()].sort((a, b) => a.ts - b.ts); for (const m of l.slice(0, Math.max(0, l.length - max))) chat.delete(m.id); },
     chatIdsDe(uid) { return [...chat.values()].filter((m) => m.autor === uid).map((m) => m.id); },
@@ -283,6 +289,20 @@ export class SalaLogica {
         if (ref) este.push({ t: 'feito', ref });
         break;
       }
+      // reagir a uma mensagem: r é um dos ícones de reação; a mesma de novo (ou r vazio) tira, outra troca
+      case 'reagir': {
+        const m = typeof d.id === 'string' ? this.banco.chatPegar(d.id) : null;
+        if (!m) return erro('nao-existe', ref);
+        const r = d.r === null || d.r === undefined || d.r === '' ? null : d.r;
+        if (r !== null && !REACOES.includes(r)) return erro('formato', ref);
+        const reac = { ...(m.reac || {}) };
+        if (r === null || reac[quem.uid] === r) delete reac[quem.uid]; else reac[quem.uid] = r;
+        if (Object.keys(reac).length > REACOES_MAX) return erro('cheio', ref);
+        this.banco.chatReagir(m.id, reac);
+        todos.push({ t: 'chat~', id: m.id, reac });
+        if (ref) este.push({ t: 'feito', ref });
+        break;
+      }
       case 'quadro+': {
         const lista = Array.isArray(d.itens) ? d.itens.slice(0, QUADRO_LOTE) : [d.item];
         if (this.banco.quadroContar() + lista.length > QUADRO_MAX) return erro('cheio', ref);
@@ -352,14 +372,20 @@ export class SalaLogica {
     return { este, todos, alguns };
   }
 
-  // a pessoa excluiu a conta: sai tudo o que ela escreveu nesta sala (chat, quadro, a cópia da ficha e as missões aceitas)
+  // a pessoa excluiu a conta: sai tudo o que ela escreveu nesta sala (chat, quadro, a cópia da ficha e as missões
+  // aceitas) e as reações dela nas mensagens dos outros
   apagarDe(uid) {
     const ids = this.banco.chatIdsDe(uid), qs = this.banco.quadroIdsDe(uid);
     for (const id of ids) this.banco.chatApagar(id);
+    const reacs = [];
+    for (const m of this.banco.chatComReacaoDe(uid)) {
+      const reac = { ...m.reac }; delete reac[uid];
+      this.banco.chatReagir(m.id, reac); reacs.push({ t: 'chat~', id: m.id, reac });
+    }
     for (const id of qs) this.banco.quadroApagar(id);
     const alguns = [], ficha = this.banco.docPegar('fichas', uid);
     if (ficha) { this.banco.docApagar('fichas', uid); alguns.push(this.mudancaDoc('fichas', uid, null, ficha)); }
     for (const x of this.banco.docsDe('aceites')) if (x.d && x.d.autor === uid) { this.banco.docApagar('aceites', x.id); alguns.push(this.mudancaDoc('aceites', x.id, null, x.d)); }
-    return { todos: [...ids.map((id) => ({ t: 'chat-', id })), ...qs.map((id) => ({ t: 'quadro-', id }))], alguns };
+    return { todos: [...ids.map((id) => ({ t: 'chat-', id })), ...reacs, ...qs.map((id) => ({ t: 'quadro-', id }))], alguns };
   }
 }

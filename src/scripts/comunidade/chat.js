@@ -1,7 +1,11 @@
   // ---------- CHAT DA MESA ----------
   // Todo mundo da sessão (mestre e players) conversa junto. Só as últimas CHAT_LIM mensagens vêm do banco;
   // cada um apaga as suas e o mestre apaga qualquer uma. Enter manda; Shift+Enter pula linha.
+  // Reações (com o servidor da sala): os 5 ícones de reação do artista; cada pessoa deixa uma por mensagem,
+  // tocar na mesma de novo tira e tocar em outra troca.
   const CHAT_MAX = 1000, CHAT_LIM = 100;
+  const REACOES = [['curtir', 'Curtir'], ['risada', 'Risada'], ['choque', 'Choque'], ['fogo', 'Fogo'], ['caveira', 'Caveira']];
+  const nomeReacao = (r) => (REACOES.find(([k]) => k === r) || [r, r])[1];
   SECOES.chat = {
     montar(w) {
       w.append(h('div', { class: 'cm-h' }, h('h2', { text: 'Chat da mesa' })));
@@ -51,8 +55,45 @@
     const apaga = (eu || S.mestre) ? h('button', { type: 'button', class: 'cm-chat-apagar', title: 'Apagar mensagem', 'aria-label': 'Apagar mensagem', onclick: () => apagar(salaAoVivo.ativo() ? { delete: () => salaAoVivo.enviar({ t: 'chat-', id: m.id }) } : dok('chat', m.id), 'Apagar esta mensagem do chat?') }, icone('remover')) : null;
     const bolha = h('div', { class: 'cm-msg' + (eu ? ' eu' : '') + (gm ? ' cm-msg-mestre' : '') },
       segue ? null : h('div', { class: 'cm-meta' }, eu ? h('b', { text: 'Você' }) : h('b', null, spanNome(m.autor)), gm ? h('span', { class: 'cm-tag cm-red', text: 'Mestre' }) : null, h('span', { text: quando(m.ts) })),
-      h('div', { class: 'cm-txt', text: m.texto || '' }));
-    // o X de apagar fica do lado da bolha (aparece passando o mouse), pra não ocupar espaço dentro dela
+      h('div', { class: 'cm-txt', text: m.texto || '' }), reacoesDe(m));
+    // o X de apagar e o botão de reagir ficam do lado da bolha (aparecem passando o mouse), fora dela
+    const reage = podeReagir() ? h('button', { type: 'button', class: 'cm-chat-reagir' + (S.ui.reagindo === m.id ? ' on' : ''), title: 'Reagir', 'aria-label': 'Reagir à mensagem', 'aria-expanded': S.ui.reagindo === m.id ? 'true' : 'false', onclick: () => escolherReacao(m.id) }, icone('reacao-curtir')) : null;
     return h('div', { class: 'cm-cmsg' + (eu ? ' eu' : '') + (segue ? ' cm-segue' : '') },
-      eu ? apaga : (segue ? h('span', { class: 'cm-av-vago', 'aria-hidden': 'true' }) : avatarDe(m.autor)), bolha, eu ? null : apaga);
+      eu ? apaga : (segue ? h('span', { class: 'cm-av-vago', 'aria-hidden': 'true' }) : avatarDe(m.autor)), eu ? reage : null, bolha, eu ? null : reage, eu ? null : apaga);
+  }
+  // ---------- reações ----------
+  const podeReagir = () => !!(S.escreve && S.me && salaAoVivo.ativo());
+  function escolherReacao(id) {
+    S.ui.reagindo = S.ui.reagindo === id ? null : id;
+    SECOES.chat.atualizar();
+    if (S.ui.reagindo) requestAnimationFrame(() => { const b = S.ui.chat && S.ui.chat.querySelector('.cm-reac-nova'); if (b) b.focus(); });
+  }
+  // embaixo do texto: as reações que a mensagem já tem (ícone e quantos) e, escolhendo, as outras
+  function reacoesDe(m) {
+    const reac = m.reac || {}, minha = S.me ? reac[S.me] : null, escolhendo = S.ui.reagindo === m.id && podeReagir();
+    const usadas = REACOES.map(([r]) => [r, Object.keys(reac).filter((u) => reac[u] === r)]).filter(([, quem]) => quem.length);
+    if (!usadas.length && !escolhendo) return null;
+    const quemTxt = (quem) => quem.map((u) => (u === S.me ? 'Você' : nome(u))).join(', ');
+    const chips = usadas.map(([r, quem]) => h('button', {
+      type: 'button', class: 'cm-reac' + (r === minha ? ' on' : ''), disabled: !podeReagir() || null,
+      'aria-pressed': r === minha ? 'true' : 'false', title: `${nomeReacao(r)}: ${quemTxt(quem)}`,
+      'aria-label': `${nomeReacao(r)}, ${quem.length}: ${quemTxt(quem)}`, onclick: () => reagir(m, r),
+    }, icone('reacao-' + r), h('span', { text: String(quem.length) })));
+    const novas = escolhendo ? REACOES.filter(([r]) => !usadas.some(([u]) => u === r)).map(([r, n]) => h('button', {
+      type: 'button', class: 'cm-reac cm-reac-nova', title: n, 'aria-label': `Reagir com ${n}`, onclick: () => reagir(m, r),
+    }, icone('reacao-' + r))) : [];
+    const box = h('div', { class: 'cm-reacoes' + (escolhendo ? ' escolhendo' : ''), role: 'group', 'aria-label': 'Reações' }, ...chips, ...novas);
+    if (escolhendo) box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); escolherReacao(m.id); } });
+    return box;
+  }
+  // a reação aparece na hora; se o servidor recusar, volta como estava
+  async function reagir(m, r) {
+    if (!podeReagir()) return;
+    S.ui.reagindo = null;
+    const antes = m.reac || {}, reac = { ...antes };
+    if (reac[S.me] === r) delete reac[S.me]; else reac[S.me] = r;
+    const trocar = (v) => salaAoVivo.mexerChat((l) => l.map((x) => (x.id === m.id ? { ...x, reac: v } : x)));
+    trocar(reac);
+    const ok = await salvar(() => salaAoVivo.enviar({ t: 'reagir', id: m.id, r }));
+    if (!ok) trocar(antes);
   }

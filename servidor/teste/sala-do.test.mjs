@@ -59,6 +59,34 @@ test('entra, importa o chat antigo e conversa com a mesa', async () => {
   assert.deepEqual(p2.recebidas[0].chat.map((m) => m.id), ['old1']);
 });
 
+test('reações do chat ficam no SQLite, e a sala que já existia ganha a coluna', async () => {
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs, chat: { s1: antigo }, quadro: { s1: quadroAntigo }, colecoes: {} });
+  const ctx = ctxFalso();
+  // a tabela como era antes das reações
+  ctx.storage.sql.exec('CREATE TABLE chat (id TEXT PRIMARY KEY, autor TEXT NOT NULL, texto TEXT NOT NULL, ts INTEGER NOT NULL)');
+  ctx.storage.sql.exec("INSERT INTO chat (id, autor, texto, ts) VALUES ('velha', 'gm', 'antes das reações', 5)");
+  const sala = new Sala(ctx, env);
+  const conectar = async (uid) => {
+    await sala.fetch(new Request('https://x/sala/s1', { headers: { Upgrade: 'websocket' } }));
+    const ws = [...ctx.sockets].at(-1);
+    await sala.webSocketMessage(ws, JSON.stringify({ t: 'oi', token: await token(k, { sub: uid }) }));
+    return ws;
+  };
+  const p1 = await conectar('p1');
+  assert.deepEqual(p1.recebidas[0].chat.find((m) => m.id === 'velha'), { id: 'velha', autor: 'gm', texto: 'antes das reações', ts: 5 });
+  await sala.webSocketMessage(p1, JSON.stringify({ t: 'reagir', id: 'velha', r: 'fogo', ref: 'r' }));
+  assert.deepEqual(p1.recebidas.slice(-2), [{ t: 'feito', ref: 'r' }, { t: 'chat~', id: 'velha', reac: { p1: 'fogo' } }]);
+  // a sala dorme e acorda: a reação continua lá
+  const sala2 = new Sala(ctx, env);
+  await sala2.fetch(new Request('https://x/sala/s1', { headers: { Upgrade: 'websocket' } }));
+  const ws = [...ctx.sockets].at(-1);
+  await sala2.webSocketMessage(ws, JSON.stringify({ t: 'oi', token: await token(k, { sub: 'p2' }) }));
+  assert.deepEqual(ws.recebidas[0].chat.find((m) => m.id === 'velha').reac, { p1: 'fogo' });
+  await sala2.webSocketMessage(ws, JSON.stringify({ t: 'reagir', id: 'velha', r: 'fogo' }));
+  await sala2.webSocketMessage(ws, JSON.stringify({ t: 'reagir', id: 'velha', r: 'fogo' }));
+  assert.deepEqual(ws.ultima(), { t: 'chat~', id: 'velha', reac: { p1: 'fogo' } });
+});
+
 test('sem token, token ruim, fora da mesa e removido ficam de fora', async () => {
   const { conectar, falar } = await montar();
   const a = await conectar();

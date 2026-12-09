@@ -171,7 +171,7 @@ do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde sa
 - `assets` — imagens enviadas; `data/users/{uid}` — marcações pequenas de cada pessoa.
 
 **No servidor da sala** (`servidor/`, Cloudflare, uma sala por sessão com SQLite): o chat da mesa (últimas 2000
-mensagens), o quadro da História (até 1000 coisas e o fundo) e os documentos da mesa: cópia da ficha de cada player,
+mensagens, com as reações: os 5 ícones de reação do artista, uma por pessoa), o quadro da História (até 1000 coisas e o fundo) e os documentos da mesa: cópia da ficha de cada player,
 fichas e estado do mestre, alertas, ataques, o "ao vivo" (em qual ficha o mestre está, o campo do modo ajuda) e a
 lista dos livros da mesa, e o conteúdo do mestre (cidade, lugares, NPCs, missões, reputação, missões aceitas). No
 Firestore ficam contas, perfis, sessões, membros, pedidos, convites e as conversas com NPCs; o resto o site do mestre

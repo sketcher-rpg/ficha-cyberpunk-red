@@ -36,6 +36,24 @@ test('cada um apaga a sua; o mestre apaga qualquer uma', () => {
   assert.equal(ok(s, p1).chat.length, 0);
 });
 
+test('reações: uma por pessoa; a mesma de novo tira, outra troca; vai pra todos e fica na mensagem', () => {
+  const s = nova();
+  const id = s.mensagem(p1, { t: 'chat', texto: 'oi' }).todos[0].msg.id;
+  assert.deepEqual(s.mensagem(p2, { t: 'reagir', id, r: 'fogo', ref: 'a' }), { este: [{ t: 'feito', ref: 'a' }], todos: [{ t: 'chat~', id, reac: { p2: 'fogo' } }], alguns: [] });
+  assert.deepEqual(s.mensagem(gm, { t: 'reagir', id, r: 'risada' }).todos, [{ t: 'chat~', id, reac: { p2: 'fogo', gm: 'risada' } }]);
+  assert.deepEqual(s.mensagem(p2, { t: 'reagir', id, r: 'caveira' }).todos[0].reac, { p2: 'caveira', gm: 'risada' });
+  assert.deepEqual(s.mensagem(p2, { t: 'reagir', id, r: 'caveira' }).todos[0].reac, { gm: 'risada' });
+  assert.deepEqual(ok(s, p1).chat[0].reac, { gm: 'risada' });
+  assert.deepEqual(s.mensagem(gm, { t: 'reagir', id, r: null }).todos[0].reac, {});
+  assert.equal(ok(s, p1).chat[0].reac, undefined);
+  assert.deepEqual(s.mensagem(p1, { t: 'reagir', id, r: 'beijo', ref: 'b' }).este, [{ t: 'erro', codigo: 'formato', ref: 'b' }]);
+  assert.deepEqual(s.mensagem(p1, { t: 'reagir', id: 'nada', r: 'fogo', ref: 'c' }), { este: [{ t: 'erro', codigo: 'nao-existe', ref: 'c' }], todos: [], alguns: [] });
+  // a cópia que sai não mexe no que está guardado
+  s.mensagem(p1, { t: 'reagir', id, r: 'curtir' });
+  ok(s, p2).chat[0].reac.p1 = 'fogo';
+  assert.deepEqual(ok(s, p2).chat[0].reac, { p1: 'curtir' });
+});
+
 test('mensagens desconhecidas, sem formato e ping', () => {
   const s = nova();
   assert.deepEqual(s.mensagem(p1, null).este, [{ t: 'erro', codigo: 'formato', ref: undefined }]);
@@ -65,10 +83,13 @@ test('quem entra recebe só as últimas; a sala guarda um máximo', () => {
 test('excluir conta tira tudo o que a pessoa escreveu', () => {
   const s = nova();
   s.mensagem(p1, { t: 'chat', texto: 'a' }); s.mensagem(p2, { t: 'chat', texto: 'b' }); s.mensagem(p1, { t: 'chat', texto: 'c' });
+  const idB = ok(s, p2).chat[1].id;
+  s.mensagem(p1, { t: 'reagir', id: idB, r: 'fogo' }); s.mensagem(gm, { t: 'reagir', id: idB, r: 'curtir' });
   const saem = s.apagarDe('p1').todos;
-  assert.equal(saem.length, 2);
-  assert.ok(saem.every((x) => x.t === 'chat-'));
-  assert.deepEqual(ok(s, p2).chat.map((m) => m.texto), ['b']);
+  assert.equal(saem.length, 3);
+  assert.deepEqual(saem.map((x) => x.t), ['chat-', 'chat-', 'chat~']);
+  assert.deepEqual(saem[2], { t: 'chat~', id: idB, reac: { gm: 'curtir' } });
+  assert.deepEqual(ok(s, p2).chat.map((m) => [m.texto, m.reac]), [['b', { gm: 'curtir' }]]);
 });
 
 // ---------- quadro da História ----------

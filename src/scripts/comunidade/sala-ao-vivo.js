@@ -14,7 +14,7 @@
     const PING_MS = 45000, RENOVAR_MS = 40 * 60000, ESPERA_MS = 8000;
     const base = () => String((window.FIREBASE_CONFIG || {}).salaUrl || '').trim().replace(/\/+$/, '');
     const ativo = () => !!base() && !!(S.user && S.user.token);
-    const erroDe = (codigo) => ({ code: codigo === 'sem-permissao' || codigo === 'sem-acesso' ? 'invalid_argument' : codigo === 'devagar' ? 'resource_exhausted' : codigo === 'cheio' ? 'quota_exceeded' : 'unavailable', sala: codigo });
+    const erroDe = (codigo) => ({ code: codigo === 'sem-permissao' || codigo === 'sem-acesso' ? 'invalid_argument' : codigo === 'devagar' ? 'resource_exhausted' : codigo === 'cheio' ? 'quota_exceeded' : codigo === 'nao-existe' ? 'not-found' : 'unavailable', sala: codigo });
     const token = async (forcar) => { try { return await S.user.token(forcar); } catch { return null; } };
     const copia = (x) => (x === undefined || x === null ? x : typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
     const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
@@ -125,6 +125,9 @@
           }
           case 'chat-':
             this.chat = this.chat.filter((x) => x.id !== d.id); this.publicar();
+            break;
+          case 'chat~': // reações de uma mensagem ({ uid: ícone })
+            this.chat = this.chat.map((x) => (x.id === d.id ? { ...x, reac: d.reac || {} } : x)); this.publicar();
             break;
           // quadro da História: chega em pedaços ao entrar; depois, cada coisa nova, mexida ou apagada
           case 'quadro':
@@ -273,6 +276,8 @@
     // o quadro mexido aqui na tela (antes de o servidor confirmar)
     function mexerQuadro(fn) { const cx = daSala(); if (cx) { cx.quadro = fn(cx.quadro); cx.publicar(); } }
     function quadroConfLocal(conf) { const cx = daSala(); if (cx) { cx.quadroConf = conf; cx.publicar(); } }
+    // o chat mexido aqui na tela (a reação aparece na hora; o servidor confirma ou corrige)
+    function mexerChat(fn) { const cx = daSala(); if (cx) { cx.chat = fn(cx.chat); cx.publicar(); } }
 
     // excluir conta: o servidor apaga o que a pessoa escreveu (ou a sala inteira, se for o mestre dono)
     async function apagar(qual, id) {
@@ -288,7 +293,7 @@
     addEventListener('online', reconectar);
 
     return {
-      ativo, entrar, sair, enviar, doc, col, mexerQuadro, quadroConfLocal,
+      ativo, entrar, sair, enviar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
       importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },

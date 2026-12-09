@@ -131,11 +131,21 @@
 .cm-msg-mestre{border-color:#000}
 .cm-msg .cm-meta b{color:var(--ink)}
 .cm-msg .cm-tag{font-size:10px;padding:0 5px}
-.cm-chat-apagar{align-self:center;flex:0 0 auto;background:none;border:0;padding:6px;cursor:pointer;display:flex;opacity:0;transition:opacity .15s}
+.cm-chat-apagar,.cm-chat-reagir{align-self:center;flex:0 0 auto;background:none;border:0;padding:6px;cursor:pointer;display:flex;opacity:0;transition:opacity .15s}
 .cm-chat-apagar .ic{width:14px;height:14px}
-.cm-cmsg:hover .cm-chat-apagar,.cm-chat-apagar:focus-visible{opacity:.8}
-.cm-chat-apagar:hover{opacity:1}
-@media (hover:none){.cm-chat-apagar{opacity:.4}}
+.cm-chat-reagir{padding:4px}
+.cm-chat-reagir .ic{width:20px;height:20px}
+.cm-cmsg:hover .cm-chat-apagar,.cm-chat-apagar:focus-visible,.cm-cmsg:hover .cm-chat-reagir,.cm-chat-reagir:focus-visible,.cm-chat-reagir.on{opacity:.8}
+.cm-chat-apagar:hover,.cm-chat-reagir:hover{opacity:1}
+@media (hover:none){.cm-chat-apagar,.cm-chat-reagir{opacity:.4}}
+/* reações embaixo do texto: o ícone do artista e quantos reagiram; a minha fica marcada; escolhendo, aparecem as outras */
+.cm-reacoes{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.cm-reac{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:1px 8px 1px 4px;background:#fff;border:1px solid;border-color:#c9c9c9;color:var(--ink);font:700 13px var(--font);line-height:1;cursor:pointer}
+.cm-reac .ic{width:20px;height:20px;vertical-align:0}
+.cm-reac:hover:not(:disabled),.cm-reac:focus-visible{border-color:var(--red)}
+.cm-reac.on{border:2px solid var(--red);padding:0 7px 0 3px;background:var(--tint3)}
+.cm-reac:disabled{cursor:default}
+.cm-reacoes .cm-reac.cm-reac-nova{padding:1px 4px;border-style:dashed;border-color:var(--red)}
 .cm-chat-topo{text-align:center;align-self:center}
 .cm-chat-mesa>.cm-vazio{margin:auto 0}
 .cm-chat-envio{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;align-items:flex-end;background:var(--paper);padding:10px 0 6px}

@@ -132,6 +132,13 @@ export default {
 // o banco da sala no SQLite do Durable Object, com a mesma interface do bancoNaMemoria (sala.js)
 function bancoSql(sql) {
   const um = (c) => c.toArray()[0] || null;
+  // uma linha do chat: as reações ficam em JSON na coluna reac (sem reação, a mensagem não leva o campo)
+  const msgDe = (r) => {
+    if (!r) return null;
+    const m = { id: r.id, autor: r.autor, texto: r.texto, ts: r.ts };
+    if (r.reac) try { m.reac = JSON.parse(r.reac); } catch { /* fica sem */ }
+    return m;
+  };
   // o quadro fica também na memória enquanto a sala está acordada: quem entra não relê a tabela toda
   let qMem = null;
   const quadro = () => {
@@ -159,9 +166,11 @@ function bancoSql(sql) {
     quadroContar() { return quadro().size; },
     quadroIdsDe(uid) { return [...quadro().values()].filter((x) => x.autor === uid).map((x) => x.id); },
     chatInserir(m) { sql.exec('INSERT OR IGNORE INTO chat (id, autor, texto, ts) VALUES (?, ?, ?, ?)', m.id, m.autor, m.texto, m.ts); },
-    chatPegar(id) { return um(sql.exec('SELECT id, autor, texto, ts FROM chat WHERE id = ?', id)); },
+    chatPegar(id) { return msgDe(um(sql.exec('SELECT id, autor, texto, ts, reac FROM chat WHERE id = ?', id))); },
     chatApagar(id) { sql.exec('DELETE FROM chat WHERE id = ?', id); },
-    chatUltimas(n) { return sql.exec('SELECT id, autor, texto, ts FROM chat ORDER BY ts DESC, id DESC LIMIT ?', n).toArray().reverse(); },
+    chatUltimas(n) { return sql.exec('SELECT id, autor, texto, ts, reac FROM chat ORDER BY ts DESC, id DESC LIMIT ?', n).toArray().reverse().map(msgDe); },
+    chatReagir(id, reac) { sql.exec('UPDATE chat SET reac = ? WHERE id = ?', Object.keys(reac).length ? JSON.stringify(reac) : null, id); },
+    chatComReacaoDe(uid) { return sql.exec('SELECT id, autor, texto, ts, reac FROM chat WHERE reac LIKE ?', '%' + JSON.stringify(uid) + '%').toArray().map(msgDe).filter((m) => m.reac && m.reac[uid]); },
     chatContar() { return um(sql.exec('SELECT COUNT(*) AS n FROM chat')).n; },
     chatAparar(max) { sql.exec('DELETE FROM chat WHERE id IN (SELECT id FROM chat ORDER BY ts DESC, id DESC LIMIT -1 OFFSET ?)', max); },
     chatIdsDe(uid) { return sql.exec('SELECT id FROM chat WHERE autor = ?', uid).toArray().map((r) => r.id); },
@@ -185,6 +194,8 @@ export class Sala extends DurableObject {
   criarTabelas() {
     this.sql.exec('CREATE TABLE IF NOT EXISTS chat (id TEXT PRIMARY KEY, autor TEXT NOT NULL, texto TEXT NOT NULL, ts INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS chat_ts ON chat (ts, id)');
+    // as reações (JSON { uid: ícone }) vieram depois: a coluna entra nas salas que já existiam
+    try { this.sql.exec('ALTER TABLE chat ADD COLUMN reac TEXT'); } catch { /* já tem */ }
     this.sql.exec('CREATE TABLE IF NOT EXISTS quadro (id TEXT PRIMARY KEY, autor TEXT NOT NULL, ts INTEGER NOT NULL, dados TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS docs (col TEXT NOT NULL, id TEXT NOT NULL, dados TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (col, id))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');

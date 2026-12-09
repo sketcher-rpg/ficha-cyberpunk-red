@@ -38,6 +38,7 @@ Mensagens trocadas (JSON):
 | site | `{t:'oi', token}` | `{t:'ok', uid, mestre, chat:[…], quadroConf}`, o quadro em `{t:'quadro', itens, fim}` e os documentos que a pessoa pode ler em `{t:'docs', itens:[{c, id, d}], fim}` (ou `{t:'renovado'}` se já estava dentro) |
 | site | `{t:'chat', texto, ref}` | `{t:'feito', ref, id}` pra quem mandou e `{t:'chat', msg}` pra todos |
 | site | `{t:'chat-', id, ref}` | `{t:'feito', ref}` e `{t:'chat-', id}` pra todos (autor ou mestre) |
+| site | `{t:'reagir', id, r, ref}` | `{t:'feito', ref}` e `{t:'chat~', id, reac}` pra todos; `r` é curtir, risada, choque, fogo ou caveira, uma por pessoa (a mesma de novo, ou `r` vazio, tira); `reac` = `{ uid: r }`, guardado na coluna `reac` do chat |
 | site | `{t:'quadro+', itens:[…], ref}` (ou `item`) | `{t:'feito', ref, ids}` e `{t:'quadro+', item}` pra todos, um por coisa |
 | site | `{t:'quadro~', id, campos, ref}` | `{t:'quadro~', id, campos}` pra todos (autor ou mestre; só posição, tamanho, texto, cor) |
 | site | `{t:'quadro-', ids:[…], ref}` (ou `id`) | `{t:'quadro-', id}` pra todos, um por coisa (autor ou mestre) |
