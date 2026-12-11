@@ -244,6 +244,7 @@ function setupLivros() {
     if (noCelular()) entrarLeitura();
   };
   $('#lv-read').addEventListener('click', entrarLeitura);
+  window.__livroAbrir = abrirLeitura; // a Criação rápida abre a página do livro no leitor
   $('#lvb-sair').addEventListener('click', sairLeitura);
   const passo = (d) => { if (!temLivro()) return; const p = Math.min(LIVROS[curBook].paginas, Math.max(1, curPage + d)); openBook(curBook, p); irPara(p); };
   $('#lvb-prev').addEventListener('click', () => passo(-1));

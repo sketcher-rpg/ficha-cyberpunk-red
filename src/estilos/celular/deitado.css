@@ -48,6 +48,8 @@ body.land #menu [data-fold="fold-ficha"]{grid-column:2;grid-row:1}
 body.land #fold-ficha{grid-column:2;grid-row:2}
 body.land #menu [data-fold="fold-comu"]{grid-column:2;grid-row:3}
 body.land #fold-comu{grid-column:2;grid-row:4;display:grid!important;grid-template-columns:1fr 1fr;gap:5px}
+body.land #menu [data-fold="fold-criacao"]{grid-column:1;grid-row:5}
+body.land #fold-criacao{grid-column:1;grid-row:6}
 body.land #menu .m-sec.fold{pointer-events:none}
 body.land #menu .m-sec .chev{display:none}
 body.land #menu .m-sec.fold{padding:8px 2px 5px;font-size:11px}

@@ -121,6 +121,8 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    `chaveLocal(nome)` / `chaveDe(sistema, nome)` (chave no navegador) e `trocarSistema(id)`.
 3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha, no vidro de visor do menu ☰ (título solto em cima, com mira
    e régua; cada RPG é um grupo do menu: faixa com o nome e corpo com a prévia e "Jogar"; tocar no bloco escolhe): abre sozinha toda vez que o site abre (por cima da
+   O Cyberpunk RED tem ainda `sistemas/cpr/criacao.js` (+ `.css`): a Criação rápida do menu ☰ (Pacote Completo), guia
+   em 6 passos que faz as contas do método Calculado, mostra a página do livro do PDF carregado e preenche a ficha.
    entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem ao abrir é sempre:
    escolher o RPG → Termos, se faltar aceitar (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa

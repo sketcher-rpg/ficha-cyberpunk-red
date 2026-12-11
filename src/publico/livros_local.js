@@ -67,6 +67,15 @@ try {
     const fim = document.createElement('div'); fim.className = 'endOfContent'; div.append(fim);
     return viewport.width;
   };
+  // o texto de uma página só (a Criação rápida acha no PDF a página com o número impresso do livro)
+  window.__livroTextoPag = async (b, p) => {
+    if (!temLocal(b)) throw new Error('sem-pdf');
+    const doc = await getDoc(b);
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    page.cleanup();
+    return tc.items.map((x) => x.str).join(' ').replace(/\s+/g, ' ').trim();
+  };
   // índice de busca: tirado do próprio PDF na primeira busca e guardado no aparelho
   window.__livroIdxLoad = async (b) => {
     if (!temLocal(b)) return [];

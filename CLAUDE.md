@@ -9,9 +9,12 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 - Responda sempre em **português do Brasil**, direto e sem enrolação.
 - O `index.html` e a pasta `site/` da raiz são **gerados**: nunca edite eles. Edite `src/` e rode `node tools/build.mjs`
   (`--conferir` confere se a raiz está em dia). Commit junto o `src/` e a raiz gerada (inclusive arquivos apagados de `site/`).
-- Antes de enviar: `python3 tests/rodar.py` (todos têm que passar) e `python3 tests/visual.py comparar`
-  (telas iguais à base; só atualize a base com `tests/visual.py base` quando a mudança de tela for de propósito).
-- `main` publica direto no site: envie só o que passou nos testes. Commits como
+- **Mudança simples** (cor, texto, tamanho, trocar um nome, um ajuste pequeno de visual): edite, rode
+  `node tools/build.mjs` e publique. Sem testes, sem prints, sem abrir telas pra conferir: o Matheus olha e avisa.
+- **Mudança grande** (funcionalidade nova, servidor, dados, regras do banco): antes de enviar, `python3 tests/rodar.py`
+  (todos têm que passar) e `python3 tests/visual.py comparar` (telas iguais à base; só atualize a base com
+  `tests/visual.py base` quando a mudança de tela for de propósito).
+- `main` publica direto no site. Commits como
   `MatheusBarraso <MatheusBarraso@users.noreply.github.com>`.
 - **Mínimo no banco**: a ficha e os dados do player ficam no navegador; só vai pro Firestore o que a sessão precisa.
 - Não mude visual que não foi pedido; preserve a identidade (linhas vermelhas, faixas pretas, cantos cortados).
