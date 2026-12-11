@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { conferirAcesso, lerChatAntigo } from '../src/firestore.js';
 import { fetchFalso } from './apoio.mjs';
+import { donoDoToken } from '../src/token.js';
 
 const base = (extra = {}, sess = {}) => ({
   'sessoes/s1': { gm: 'gm' },
@@ -49,4 +50,16 @@ test('chat antigo vem em ordem, do mais velho pro mais novo', async () => {
   assert.deepEqual(await lerChatAntigo('ficha-cpr', 'tk', 's1', f), [{ id: 'a', autor: 'gm', texto: 'um', ts: 10 }, { id: 'b', autor: 'p1', texto: 'dois', ts: 20 }]);
   assert.equal(f.pedidos[0].op.method, 'POST');
   assert.equal(f.pedidos[0].op.headers.Authorization, 'Bearer tk');
+});
+
+// token só com o corpo (a assinatura já foi conferida antes em verificarToken)
+const tk = (dados) => 'x.' + Buffer.from(JSON.stringify(dados)).toString('base64url') + '.y';
+test('a conta do responsável é mestre mesmo sem chaves/{uid}', async () => {
+  const docs = base({}, {}); delete docs['chaves/gm'];
+  assert.deepEqual(await ac('gm', docs), { ok: true, mestre: false, gm: 'gm' });
+  const dono = tk({ sub: 'gm', email: 'Matheus95533@gmail.com', email_verified: true });
+  assert.deepEqual(await conferirAcesso('ficha-cpr', dono, 's1', 'gm', fetchFalso({ docs })), { ok: true, mestre: true, gm: 'gm' });
+  assert.equal(donoDoToken(tk({ email: 'matheus95533@gmail.com', email_verified: false })), false);
+  assert.equal(donoDoToken(tk({ email: 'outro@gmail.com', email_verified: true })), false);
+  assert.equal(donoDoToken('lixo'), false);
 });

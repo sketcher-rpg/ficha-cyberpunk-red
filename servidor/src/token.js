@@ -21,6 +21,13 @@ async function chavesDoGoogle(buscar, agora) {
   return cache.chaves;
 }
 
+// a conta do responsável é mestre mesmo sem o documento chaves/{uid} (igual a donoDoSite() nas regras): o e-mail
+// confirmado do login, lido do token (só use depois de verificarToken ter conferido a assinatura)
+export const DONOS = ['matheus95533@gmail.com'];
+export function donoDoToken(token) {
+  try { const d = json(String(token).split('.')[1]); return d.email_verified === true && DONOS.includes(String(d.email || '').toLowerCase()); } catch { return false; }
+}
+
 export async function verificarToken(token, projeto, { buscar = fetch, agora = Date.now(), chaves = null } = {}) {
   const partes = String(token || '').split('.');
   if (partes.length !== 3 || !projeto) throw new Error('token');

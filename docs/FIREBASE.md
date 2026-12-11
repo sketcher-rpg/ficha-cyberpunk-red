@@ -125,6 +125,8 @@ sessão; os players veem e baixam os que o mestre compartilhou.
     acesso de administrador, que também não passa pelas regras), depois do pagamento confirmado. Aí é trocar a
     tela "Acesso de mestre" (`src/scripts/comunidade/acesso-mestre.js`) pelo botão de comprar. O resto do site
     já confere só se o documento existe.
+- A conta do responsável (**matheus95533@gmail.com**, e-mail confirmado do login) é mestre sempre, mesmo sem
+  `chaves/{uid}`: `donoDoSite()` nas regras, `donoDoToken()` no servidor da sala e a mesma conta no site.
 - O mestre não tem ficha própria. Na sala da sessão tem a aba **Ferramentas**, com a ficha de cada player da mesa: dá pra abrir e mexer em tudo, e a mudança chega na ficha do player na hora.
 - A ficha do player é enviada pra sessão automaticamente quando ele está numa sessão (só ele e o mestre conseguem ler).
 - Cada sessão é de um RPG (o campo `sistema` da sessão; as antigas são do Cyberpunk RED). Entrar numa sessão de

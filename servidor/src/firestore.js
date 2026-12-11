@@ -1,6 +1,7 @@
 // Leituras no Firestore pela API REST, com o token da própria pessoa: as regras do banco (firebase/firestore.rules)
 // valem igual valem pro site. Serve pra conferir se a pessoa está na mesa (a mesma conta de liberado() das regras)
 // e pra trazer o chat antigo na primeira vez que a sala abre no servidor.
+import { donoDoToken } from './token.js';
 
 const base = (p) => `https://firestore.googleapis.com/v1/projects/${p}/databases/(default)/documents`;
 
@@ -41,6 +42,7 @@ export async function conferirAcesso(projeto, token, sid, uid, buscar = fetch) {
   const s = await lerDoc(projeto, token, `mestres/${gm}/sessoes/${sid}`, buscar);
   if (!s) return { ok: false };
   if (uid === gm) {
+    if (donoDoToken(token)) return { ok: true, mestre: true, gm };
     const chave = await lerDoc(projeto, token, `chaves/${uid}`, buscar).catch(() => null);
     return { ok: true, mestre: !!chave, gm };
   }

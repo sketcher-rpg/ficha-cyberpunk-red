@@ -26,7 +26,9 @@ service cloud.firestore {
     function membroSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && liberado(gmDe(sid), sid); }
     function gmSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && gmDe(sid) == eu() && mestreOk(); }
     // acesso de mestre da conta: o documento /chaves/{uid} existe (criado só no console; ver /chaves e docs/FIREBASE.md)
-    function mestreOk() { return logado() && exists(/databases/$(database)/documents/chaves/$(eu())); }
+    // ou é a conta do responsável (e-mail confirmado do login), que é mestre mesmo sem o documento
+    function donoDoSite() { return logado() && request.auth.token.email == 'matheus95533@gmail.com' && request.auth.token.email_verified == true; }
+    function mestreOk() { return logado() && (donoDoSite() || exists(/databases/$(database)/documents/chaves/$(eu()))); }
     function autorNovo() { return request.resource.data.autor == eu(); }
     function autorAtual() { return resource.data.autor == eu(); }
 
