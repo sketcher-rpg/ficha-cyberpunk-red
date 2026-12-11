@@ -2083,6 +2083,15 @@
     S.visto = null; S.conhecidos = null; S.vivo = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
     S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.ui = {};
   }
+  // Criação rápida (sistemas/cpr/criacao-tabelas.js): as tabelas de rolagem da mesa; o mestre manda, todos leem
+  const avisarCriacao = () => window.dispatchEvent(new Event('sk-criacao-mesa'));
+  window.__cmCriacao = {
+    naSala: () => !!S.sess,
+    mestre: () => !!(S.sess && S.mestre),
+    nome: () => (S.sess && S.sess.nome) || '',
+    tabelas: () => (S.sess && S.d.criacao) || null,
+    salvar: (o) => dok('conteudo', 'criacao').set({ dados: String(o.dados || ''), autor: S.me, ts: agora() }),
+  };
   function assinarSala() {
     const g = S.sess;
     sub(sessRef(g.gm, g.id), (s) => {
@@ -2099,6 +2108,8 @@
       if (!S.mestre) { const st = acesso(S.sess, S.lob.membrosSala[S.me], (S.lob.meusPedidos || {})[g.id]); if (st === 'removido' || st === 'recusado') expulsar(null); }
     }, 'membros');
     sub(dok('conteudo', 'mapa'), (s) => { S.d.mapa = s.exists ? s.data() : null; }, 'mapa');
+    // as tabelas da Criação rápida que o mestre mandou (criacao-tabelas.js)
+    sub(dok('conteudo', 'criacao'), (s) => { S.d.criacao = s.exists ? s.data() : null; avisarCriacao(); }, 'criacao');
     // chat e quadro: pelo servidor da sala quando ele está configurado (sala-ao-vivo.js); senão, no Firestore
     const aoVivo = salaAoVivo.entrar(g.id);
     if (!aoVivo) {
@@ -2219,6 +2230,7 @@
     sairRemota(true); alternarFerr(false);
     limparSala();
     S.sess = null; S.mestre = false;
+    avisarCriacao();
     avisarLivros();
     try { localStorage.removeItem(SALA_KEY); } catch { /* ok */ }
   }

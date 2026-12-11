@@ -89,6 +89,7 @@
     sairRemota(true); alternarFerr(false);
     limparSala();
     S.sess = null; S.mestre = false;
+    avisarCriacao();
     avisarLivros();
     try { localStorage.removeItem(SALA_KEY); } catch { /* ok */ }
   }

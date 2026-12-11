@@ -8,7 +8,7 @@
   position:fixed;inset:0;z-index:250;display:flex;color:var(--vd-texto);font-family:var(--font);
   background:repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 5%,transparent) 3px 4px),var(--bg);
   padding:clamp(10px,3vh,32px) 12px}
-.sk-cria[hidden],.sk-cria-volta[hidden]{display:none}
+.sk-cria[hidden],.sk-cria-volta[hidden],.sk-cria-passos[hidden],.sk-cria-bt[hidden]{display:none}
 .sk-cria button,.sk-cria-volta{zoom:1}
 #sk-cria .ic,.sk-cria-volta .ic{background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:none}
 .sk-cria-folha{display:flex;flex-direction:column;gap:12px;width:100%;max-width:1040px;margin:0 auto;min-height:0}
@@ -149,6 +149,93 @@
   font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;color:#fff;background:var(--red);border:2px solid #000;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .sk-cria-volta .ic{width:18px;height:18px}
 
+/* topo: botão das Tabelas do lado do X; aviso curto embaixo dos passos */
+.sk-cria-topo-bts{display:flex;align-items:center;gap:8px}
+.sk-cria-tabs.on{background:var(--red)}
+.sk-cria-aviso{margin:0;padding:6px 12px;border-left:4px solid var(--acc2);background:var(--vd-faixa);font-size:15px}
+.sk-cria-aviso[hidden]{display:none}
+
+/* passo 1: os 3 jeitos de criar */
+.sk-cria-metodos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sk-cria-met{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;text-align:left;cursor:pointer;color:var(--vd-texto);
+  background:var(--vd-faixa);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);border-left-width:4px}
+.sk-cria-met b{font-size:16px;letter-spacing:1px;text-transform:uppercase}
+.sk-cria-met small{font-size:13px;color:var(--vd-texto2)}
+.sk-cria-met:hover,.sk-cria-met:focus-visible{background:color-mix(in srgb,var(--red) 30%,var(--vd-faixa));outline:none}
+.sk-cria-met.on{background:color-mix(in srgb,var(--red) 55%,var(--vd-faixa));border-left-color:var(--acc2)}
+.sk-cria-met.on small{color:var(--vd-texto)}
+
+/* de onde vêm as tabelas (e o caminho pro editor) */
+.sk-cria-fonte{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:6px 10px;border-left:4px solid color-mix(in srgb,var(--red) 70%,transparent);background:var(--vd-faixa)}
+.sk-cria-fonte p{margin:0;flex:1 1 220px;font-size:14px;color:var(--vd-texto2);line-height:1.35}
+.sk-cria-fonte.falta{border-left-color:var(--acc2)}
+.sk-cria-fonte.falta p{color:var(--vd-texto)}
+
+/* a roleta: fita de palavras que gira e para entre as duas linhas vermelhas do meio */
+.sk-rol{position:relative;display:none;height:102px;overflow:hidden;margin:6px 0 0;background:var(--vd-campo);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);
+  -webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
+.sk-rol[data-on]{display:block}
+.sk-rol::after{content:'';position:absolute;left:0;right:0;top:33px;height:34px;pointer-events:none;
+  border-top:2px solid var(--red);border-bottom:2px solid var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)}
+.sk-rol-fita{will-change:transform}
+.sk-rol-i{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;font-size:15px;white-space:nowrap;overflow:hidden}
+.sk-rol-i b{flex:0 0 auto;min-width:2.4ch;color:var(--acc2);font-size:14px}
+.sk-rol-i span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sk-rol.girando .sk-rol-i{filter:blur(.4px)}
+
+/* cartão de uma tabela: nome, Girar, Escolher, a roleta e o texto que vai pra ficha */
+.sk-cria-rcard{margin:0 0 10px;padding:8px 10px 10px;background:var(--vd-faixa);border-left:3px solid var(--red)}
+.sk-cria-rcard.vazio{border-left-color:var(--vd-borda)}
+.sk-cria-rtopo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.sk-cria-rtopo>b{flex:1 1 160px;font-size:15px;letter-spacing:.5px;text-transform:uppercase}
+.sk-cria-rtopo>small{font-size:12px;color:var(--vd-texto2)}
+.sk-cria-rtopo .sk-cria-sel{max-width:min(100%,260px)}
+.sk-cria-sel.mini{min-height:34px;padding:3px 6px;font-size:14px}
+.sk-cria-in.sk-cria-res{display:block;width:100%;max-width:none;margin:6px 0 0;min-height:34px;font-size:15px}
+.sk-cria-sr{display:block;margin-top:4px;font-size:12px;color:var(--vd-texto2);min-height:1em}
+.sk-cria-dica{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-8px 0 12px;font-size:14px;color:var(--vd-texto2)}
+.sk-cria-dica:empty{display:none}
+.sk-cria-chip{padding:2px 10px;cursor:pointer;font:14px var(--font);color:var(--vd-texto);background:var(--vd-faixa);border:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
+.sk-cria-chip:hover,.sk-cria-chip:focus-visible{background:color-mix(in srgb,var(--red) 45%,var(--vd-faixa));outline:none}
+.sk-cria-grupo{margin-top:8px}
+.sk-cria-grupo>.sk-cria-linha>span{font-size:15px;color:var(--vd-texto2)}
+.sk-cria-gitem{margin:0 0 6px;padding-left:10px;border-left:1px dashed color-mix(in srgb,var(--red) 60%,transparent)}
+.sk-cria-gnum{margin:6px 0;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--acc2)}
+
+/* atributos sorteados: Ratos de Rua (uma linha larga) e Edgerunners (uma roleta estreita por atributo) */
+.sk-cria-rcard.larga .sk-rol-i{font-size:14px}
+.sk-cria-ratr{gap:4px;padding:8px 6px}
+.sk-cria-ratr .sk-rol{width:100%;margin:0}
+.sk-cria-ratr .sk-rol-i{justify-content:center;padding:0 6px}
+.sk-cria-ratr .sk-rol-i b{display:none}
+.sk-cria-ratr .sk-rol-i span{font-size:18px;font-weight:700}
+.sk-cria-ratr .sk-cria-v{min-height:1.2em}
+
+/* perícia do livro sem par na ficha */
+.sk-cria-per.falta{grid-template-columns:minmax(0,1fr) auto;box-shadow:inset 3px 0 0 var(--acc2)}
+.sk-cria-per.falta .sk-cria-sel{max-width:240px}
+
+/* editor das tabelas */
+.sk-cria-ed-msg{margin:0 0 8px;font-size:14px;color:var(--acc2)}
+.sk-cria-ed-msg:empty{display:none}
+.sk-cria-ed-mesa{margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--acc2);background:var(--vd-faixa)}
+.sk-cria-ed-mesa p{margin:0 0 8px;font-size:15px;line-height:1.35}
+.sk-cria-ed-mesa .sk-cria-linha{margin:0}
+.sk-cria-ed-abas{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 12px;padding-bottom:8px;border-bottom:1px dashed color-mix(in srgb,var(--red) 60%,transparent)}
+.sk-cria-ed-aba{min-height:34px;padding:4px 12px;cursor:pointer;font:700 13px var(--font);letter-spacing:1px;text-transform:uppercase;color:var(--vd-texto2);background:var(--vd-faixa);border:1px solid color-mix(in srgb,var(--red) 45%,transparent)}
+.sk-cria-ed-aba:hover,.sk-cria-ed-aba:focus-visible{color:var(--vd-texto);background:color-mix(in srgb,var(--red) 35%,var(--vd-faixa));outline:none}
+.sk-cria-ed-aba.on{color:var(--vd-texto);background:color-mix(in srgb,var(--red) 60%,var(--vd-faixa));border-color:var(--acc2)}
+.sk-cria-ed-tab{margin:0 0 12px;padding:8px 10px;background:var(--vd-faixa);border-left:3px solid var(--red)}
+.sk-cria-ed-tab .sk-cria-linha{margin-bottom:6px}
+.sk-cria-ed-tab small{font-size:13px;color:var(--vd-texto2)}
+.sk-cria-ed-tab .sk-cria-sel{min-width:0;max-width:100%}
+.sk-cria-in.mini.nome{flex:1 1 200px;width:auto;margin:0}
+.sk-cria-tag{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 5px;border:1px solid var(--vd-borda);color:var(--vd-texto2)}
+.sk-cria-area{display:block;width:100%;min-height:90px;margin:0 0 6px;padding:6px 8px;resize:vertical;font:14px/1.45 var(--font);color:var(--vd-texto);background:var(--vd-campo);border:1px solid color-mix(in srgb,var(--red) 70%,transparent);border-radius:0}
+.sk-cria-area:focus{outline:2px solid var(--acc2);outline-offset:0}
+.sk-cria-area::placeholder{color:var(--vd-texto2);opacity:.7}
+.sk-cria-corpo>small{display:block;margin:0 0 4px;font-size:13px;color:var(--vd-texto2)}
+
 /* no menu ☰: "Calculado" do lado, como o "Trocar" do RPG */
 #menu .m-cria{display:flex;align-items:center;gap:8px}
 #menu .m-cria small{margin-left:auto;font-size:12px;letter-spacing:1px;color:var(--acc2)}
@@ -167,4 +254,6 @@
   .sk-cria-base{grid-column:1;grid-row:2;font-size:12px}
   .sk-cria-per .sk-cria-stepper{grid-column:2;grid-row:1/3}
   .sk-cria-bt{padding:6px 12px}
+  .sk-cria-metodos{grid-template-columns:minmax(0,1fr)}
+  .sk-cria-rcard.larga .sk-rol-i{font-size:12px;gap:6px;padding:0 6px}
 }
