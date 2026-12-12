@@ -82,9 +82,9 @@ async def main():
         # ---------- menu: um botão só; todo mundo começa com a criação do Cyberpunk; apagando, fica vazia ----------
         await pg.click('#btn-menu'); await pg.wait_for_timeout(300)
         grupos = await pg.evaluate("[...document.querySelectorAll('#menu .m-sec')].map(b=>b.textContent.replace('▾','').trim())")
-        checar(grupos[-1].startswith('Criação rápida') and 'Ficha' in grupos[-2], f'"Criação rápida" é o último grupo do menu, depois de Ficha: {grupos}')
-        itens = await pg.evaluate("[...document.querySelectorAll('#fold-criacao button')].map(b=>b.textContent.trim())")
-        checar(itens == ['Criar personagem'], f'no menu, um botão só (os 3 jeitos prontos saíram): {itens}')
+        checar(not any(g.startswith('Criação rápida') for g in grupos), f'sem grupo "Criação rápida" no menu: {grupos}')
+        itens = await pg.evaluate("[...document.querySelectorAll('#fold-ficha button')].map(b=>b.textContent.trim())")
+        checar(itens[0] == 'Criar personagem', f'"Criar personagem" é o primeiro do grupo Ficha: {itens}')
         await pg.click('#btn-criar'); await pg.wait_for_timeout(300)
         checar(await pg.evaluate("!document.getElementById('sk-cria').hidden && !document.getElementById('menu').classList.contains('open')"), 'abre o guia e fecha o menu')
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")

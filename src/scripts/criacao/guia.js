@@ -9,9 +9,8 @@
    Sortear (o ícone de sorteio na roleta, na escolha, nos pontos e o "Sortear tudo" da etapa) decide o resultado na
    hora, mostra a animação de sorteio.js (uns 10 segundos; segurar ESPAÇO pula) e só depois põe no guia. */
 (function criacaoRapida() {
-  const grupo = $('#menu [data-fold="fold-criacao"]');
   const D = window.__criacaoDados;
-  if (!grupo || !D) return;
+  if (!$('#btn-criar') || !D) return; // o botão "Criar personagem" fica no grupo Ficha do menu
 
   // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
   let est, hudMoldura = null;
