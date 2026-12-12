@@ -18,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="c7caa9cecd37">
+<meta name="cpr-build" content="c048441dbc52">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'c7caa9cecd37', avisou = false;
+  var atual = 'c048441dbc52', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -241,8 +241,8 @@ window.confirmar = function (msg, sim = 'Sim', nao = 'Cancelar') {
             <button class="qd-bt" id="bt-img" type="button"><i class="ic ic-imagem" aria-hidden="true"></i><span>Imagem</span></button>
             <span class="qd-cores" id="qd-cores" role="group" aria-label="Cor"></span>
             <button class="qd-bt" id="bt-traco" type="button" title="Espessura do traço">Traço: médio</button>
-            <button class="qd-bt" id="bt-undo" type="button" title="Desfazer" disabled><i class="ic ic-desfazer" aria-hidden="true"></i><span>Desfazer</span></button>
-            <button class="qd-bt" id="bt-redo" type="button" title="Refazer" disabled><i class="ic ic-desfazer qd-refazer" aria-hidden="true"></i><span>Refazer</span></button>
+            <button class="qd-bt" id="bt-undo" type="button" title="Desfazer (Ctrl+Z)" disabled><i class="ic ic-desfazer" aria-hidden="true"></i><span>Desfazer</span></button>
+            <button class="qd-bt" id="bt-redo" type="button" title="Refazer (Ctrl+Y)" disabled><i class="ic ic-desfazer qd-refazer" aria-hidden="true"></i><span>Refazer</span></button>
             <button class="qd-bt qd-perigo" id="bt-clear" type="button">Limpar</button>
             <button class="qd-bt qd-perigo" id="bp-del" type="button">Apagar página</button>
           </span>
@@ -369,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/05-sketcher-8bbe2db0b2.js"></script>
+<script src="site/05-sketcher-168e7fab57.js"></script>
 <script src="site/06-sketcher-a5a4ed7d2b.js"></script>
 <script src="site/07-comunidade-e1c1c7d8e1.js"></script>
 </body>

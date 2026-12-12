@@ -103,6 +103,12 @@ async def main():
         await pg.click('#bt-redo'); await pg.wait_for_timeout(150)
         checar((await pg.evaluate(PIXEL, (300, 400)))[3] > 200 and (await pg.evaluate(PIXEL, (300, 200)))[3] == 0, 'refazer leva de novo')
 
+        # ---------- atalhos ----------
+        await pg.keyboard.press('Control+z'); await pg.wait_for_timeout(150)
+        checar((await pg.evaluate(PIXEL, (300, 200)))[3] > 200, 'Ctrl+Z desfaz')
+        await pg.keyboard.press('Control+y'); await pg.wait_for_timeout(150)
+        checar((await pg.evaluate(PIXEL, (300, 400)))[3] > 200 and (await pg.evaluate(PIXEL, (300, 200)))[3] == 0, 'Ctrl+Y refaz')
+
         # ---------- régua ----------
         await pg.click('#qd-dock [data-tool=regua]')
         await arrastar(pg, [(100, 700), (500, 700)])

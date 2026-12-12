@@ -1380,6 +1380,17 @@ function setupBoard() {
     desfazer.push(foto());
     aplicar(s); botoesHistoria();
   });
+  // atalhos: Ctrl+Z desfaz, Ctrl+Y ou Ctrl+Shift+Z refaz, Delete apaga a seleção do laço
+  // (só com o quadro na tela e fora de campo de texto, que tem o próprio desfazer)
+  document.addEventListener('keydown', (e) => {
+    if (!document.body.classList.contains('on-board') || e.defaultPrevented) return;
+    const alvo = e.target;
+    if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+    const ctrl = e.ctrlKey || e.metaKey, tecla = e.key.toLowerCase();
+    if (ctrl && tecla === 'z' && !e.shiftKey) { e.preventDefault(); $('#bt-undo').click(); }
+    else if (ctrl && (tecla === 'y' || (tecla === 'z' && e.shiftKey))) { e.preventDefault(); $('#bt-redo').click(); }
+    else if (sel && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); apagarSelecao(); }
+  });
   $('#bt-clear').addEventListener('click', async () => {
     if (!(await confirmar('Limpar a página atual do quadro (desenhos, notas, pings, textos e imagens)?'))) return;
     soltarSelecao(true, true);
