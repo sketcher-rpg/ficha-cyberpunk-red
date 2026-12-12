@@ -2499,100 +2499,43 @@ function tabelasDaPagina(itens) {
   }
   return tabelas.sort((a, b) => (Math.abs(a.y - b.y) > 60 ? b.y - a.y : a.x - b.x)).map(({ y, x, ...t }) => t);
 }
-/* ================= Criação rápida: as tabelas de rolagem e o editor do mestre =================
-   Nada do livro vem no site: as tabelas começam vazias, só com a estrutura (nome, dado e o campo da ficha que cada
-   uma preenche). Quem configura é o mestre: digita ou cola as linhas, ou toca em "Ler do PDF" e o site tira as
-   tabelas do PDF que ele carregou em Livros (criacao-pdf.js), pra ele conferir e corrigir.
-   - Lifepath geral: cada coluna do livro é uma tabela (a Região e os Idiomas saem da mesma rolagem).
-   - Por Papel: o Lifepath do Papel (vai no Fluxo de Vida), a tabela de atributos (10 linhas de 10 números, usada
-     pelos métodos Ratos de Rua e Edgerunners), as perícias e o equipamento dos Ratos de Rua.
-   Ficam no aparelho (localStorage). Numa sessão, o mestre manda as dele pra mesa (conteudo/criacao, pelo
-   window.__cmCriacao da Comunidade) e os players passam a usar as da mesa.
-   window.__criacaoTab é usado por criacao.js (a roleta mora aqui também). */
-(function criacaoTabelas() {
+/* ================= Criação rápida: os dados que o mestre monta, a mesa e a roleta =================
+   Nada vem pronto. O mestre monta a criação no Configurar (criacao-etapas.js): etapas, cada uma com blocos que
+   escrevem nos campos da ficha. O guia (criacao.js) mostra as etapas na ordem e no fim preenche a ficha.
+   Formato: { v: 2, etapas: [etapa] }
+   - etapa: { id, nome, texto, papeis ([] = todos; senão só pra quem escolheu esse valor no campo PAPEL), blocos }
+   - bloco: texto { txt } · roleta { nome, dado, campo, linhas: [{ de, ate, txt }] } · escolha { nome, campo, opcoes }
+     (opção "Solo | HABILIDADE DO PAPEL = Consciência de Combate" preenche outros campos junto) · livre { nome,
+     campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
+     modo } · pagina { nome, pag }. Campo terminado em + junta com os outros blocos que escrevem no mesmo campo.
+   Fica no aparelho (localStorage, na chave de antes). Numa sessão, o mestre manda pra mesa (conteudo/criacao, pelo
+   window.__cmCriacao da Comunidade) e os players passam a usar a criação da mesa.
+   As configurações de antes (v1, com Tabelas de Lifepath por Papel) viram etapas "Tabelas antigas" com as roletas,
+   pra nada do que o mestre digitou se perder. */
+(function criacaoDados() {
   if (typeof SISTEMA === 'undefined' || SISTEMA.id !== 'cpr') return;
   const CHAVE = 'sk-cpr-criacao-tabelas';
-  // Lifepath geral: [id, nome, dado, campo da ficha ('#' = número do amigo/inimigo/amor), grupo, página impressa]
-  const LP = [
-    ['origem', 'Região cultural', 10, 'ORIGENS CULTURAIS', '', 45],
-    ['idiomas', 'Idiomas da região', 10, '', '', 45],
-    ['personalidade', 'Personalidade', 10, 'PERSONALIDADE', '', 46],
-    ['roupa', 'Estilo de roupa', 10, 'ESTILO DAS ROUPAS', '', 47],
-    ['cabelo', 'Penteado', 10, 'ESTILO DO CABELO', '', 47],
-    ['adorno', 'Adorno que nunca tira', 10, 'ESTILO DAS ROUPAS+', '', 47],
-    ['valoriza', 'O que mais valoriza', 10, 'O QUE VOCÊ MAIS VALORIZA?', '', 48],
-    ['pessoas', 'O que acha das pessoas', 10, 'QUAL A SUA OPINIÃO EM RELAÇÃO A MAIORIA DAS PESSOAS?', '', 48],
-    ['pessoa', 'Pessoa mais importante', 10, 'PESSOA QUE MAIS VALORIZA', '', 48],
-    ['posse', 'Posse mais valiosa', 10, 'OBJETO QUE MAIS VALORIZA', '', 48],
-    ['familia', 'Background familiar', 10, 'ANTECEDENTE FAMILIAR', '', 49],
-    ['ambiente', 'Ambiente da infância', 10, 'AMBIENTE DA SUA INFÂNCIA', '', 50],
-    ['crise', 'Crise familiar', 10, 'TRAGÉDIA FAMILIAR', '', 50],
-    ['amigo', 'Amigo', 10, 'AMIGOS #', 'amigos', 51],
-    ['inimigo', 'Inimigo', 10, 'QUEM #', 'inimigos', 51],
-    ['causa', 'O que causou isso', 10, 'O QUE CAUSOU ISSO #', 'inimigos', 51],
-    ['recurso', 'O que podem usar contra você', 10, 'COMO ELE(A) PODE TE CONFRONTAR #', 'inimigos', 51],
-    ['vinganca', 'O que vai acontecer', 10, 'O QUE VAI ACONTECER #', 'inimigos', 52],
-    ['amor', 'Como terminou', 10, 'AMORES TRÁGICOS #', 'amores', 52],
-    ['metas', 'Meta de vida', 10, 'OBJETIVO DE VIDA', '', 53],
-  ];
-  const GRUPOS = { amigos: 'Amigos', inimigos: 'Inimigos', amores: 'Amores trágicos' };
-  const GRUPO_MAX = 3; // a ficha tem 3 de cada
-  // campos que uma tabela nova pode preencher (o mestre escolhe no editor)
-  const CAMPOS = [['', 'Nenhum (só mostra)'], ...LP.filter((t) => t[3] && !t[4]).map((t) => [t[3], t[3].replace(/\+$/, ' (soma)')]), ['FLUXO DE VIDA', 'FLUXO DE VIDA'], ['NOTAS', 'NOTAS (página 1)']]
-    .filter((c, i, a) => a.findIndex((x) => x[0] === c[0]) === i);
-  // [Papel, página impressa onde começa o Lifepath dele, página onde está a tabela de atributos]
-  const PAPEIS = [['Rockerboy', 54], ['Solo', 55], ['Netrunner', 56], ['Tech', 58], ['Medtech', 60], ['Mídia', 62], ['Exec', 63], ['Lawman', 65], ['Fixer', 66], ['Nômade', 68]];
-  const ATR_ROT = ['INT', 'REF', 'DES', 'TEC', 'CAR', 'VON', 'SOR', 'MOV', 'BODY', 'EMP'];
-  const EXTRAS = [
-    ['pericias', 'Perícias', 'Uma por linha, com o nível no fim (as dos Ratos de Rua; nos Edgerunners valem só os nomes). Ex.: Percepção 6 · Idioma (Japonês) 4 · Ciência (escolha 1) 6'],
-    ['armas', 'Armas', 'Uma por linha. Vão nos campos de arma da ficha.'],
-    ['armaduras', 'Armaduras', 'Uma por linha.'],
-    ['equipamento', 'Equipamento', 'Um por linha.'],
-    ['moda', 'Moda', 'Uma peça por linha. Vai no campo Moda/Estilo.'],
-    ['cyber', 'Cyberware', 'Um por linha. Comece com "Externo:", "Neural:" ou "Moda:" quando não for interno.'],
-  ];
-
-  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const uid = () => Math.random().toString(36).slice(2, 9);
-
-  // ---------- o formato ----------
-  // tabela: { id, nome, dado, campo, grupo, pag, linhas: [{ de, ate, txt }] }
-  function vazio() {
-    return {
-      v: 1,
-      lifepath: LP.map(([id, nome, dado, campo, grupo, pag]) => ({ id, nome, dado, campo, grupo, pag, linhas: [] })),
-      papeis: Object.fromEntries(PAPEIS.map(([p]) => [p, { lifepath: [], atributos: [], pericias: '', armas: '', armaduras: '', equipamento: '', moda: '', cyber: '' }])),
-      etapas: [],
-    };
-  }
-  // ---------- etapas do mestre (o editor é o criacao-etapas.js; o guia mostra em criacao.js) ----------
-  // etapa: { id, nome, texto, onde (depois de qual passo pronto), metodos ([] = todos), papeis ([] = todos), blocos }
-  // bloco: texto { txt } · roleta (uma tabela: nome, dado, campo, linhas) · escolha { nome, campo, opcoes } ·
-  //   livre { nome, campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } ·
-  //   valor { campo, valor, modo } · pagina { nome, pag }. campo terminado em + junta com o que já tem.
-  const ONDE = [['papel', 'Papel'], ['lifepath', 'Lifepath'], ['atributos', 'Atributos'], ['pericias', 'Perícias'], ['equip', 'Equipamento / Compras']];
-  const METODOS = [['rr', 'Ratos de Rua'], ['er', 'Edgerunners'], ['pc', 'Pacote Completo']];
   const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro']];
+  const ETAPAS_MAX = 30, BLOCOS_MAX = 40;
+  const uid = () => Math.random().toString(36).slice(2, 9);
   const num = (x, min, max, pad) => { const n = Math.round(+x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : pad; };
   const str = (x, n) => String(x == null ? '' : x).slice(0, n);
-  // confere e completa o que veio do aparelho, da mesa ou de um arquivo
-  const tab = (t) => (t && typeof t === 'object' ? {
-    id: String(t.id || uid()).slice(0, 40), nome: String(t.nome || '').slice(0, 120), dado: Math.max(2, Math.min(100, +t.dado || 10)),
-    campo: String(t.campo || '').slice(0, 80), grupo: GRUPOS[t.grupo] ? t.grupo : '', pag: +t.pag || null,
-    linhas: (Array.isArray(t.linhas) ? t.linhas : []).slice(0, 100).map((l) => ({ de: +l.de || 1, ate: +l.ate || +l.de || 1, txt: String(l.txt || '').slice(0, 600) })),
-  } : null);
+  const lista = (x) => (Array.isArray(x) ? x : []);
+
+  // ---------- o formato ----------
+  const linhas = (l) => lista(l).slice(0, 100).map((x) => ({ de: +x.de || 1, ate: +x.ate || +x.de || 1, txt: str(x.txt, 600) }));
   function bloco(b) {
     if (!b || typeof b !== 'object' || !BLOCOS.some(([t]) => t === b.tipo)) return null;
     const id = str(b.id || uid(), 40), nome = str(b.nome, 120), campo = str(b.campo, 80);
     switch (b.tipo) {
       case 'texto': return { tipo: 'texto', id, txt: str(b.txt, 2000) };
-      case 'roleta': return { tipo: 'roleta', ...tab(b), id, grupo: '', pag: null };
-      case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: (Array.isArray(b.opcoes) ? b.opcoes : []).map((o) => str(o, 300).trim()).filter(Boolean).slice(0, 60) };
+      case 'roleta': return { tipo: 'roleta', id, nome, dado: num(b.dado, 2, 100, 10), campo, linhas: linhas(b.linhas) };
+      case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 300).trim()).filter(Boolean).slice(0, 60) };
       case 'livre': return { tipo: 'livre', id, nome, campo, dica: str(b.dica, 200) };
       case 'pontos': {
         const min = num(b.min, 0, 99, 0);
         return { tipo: 'pontos', id, nome, total: num(b.total, 0, 999, 10), min, max: num(b.max, min, 99, Math.max(min, 6)), modo: b.modo === 'somar' ? 'somar' : 'definir',
-          itens: (Array.isArray(b.itens) ? b.itens : []).filter((i) => i && typeof i === 'object').map((i) => ({ campo: str(i.campo, 80), nome: str(i.nome, 60), custo: num(i.custo, 1, 9, 1) })).slice(0, 40) };
+          itens: lista(b.itens).filter((i) => i && typeof i === 'object').map((i) => ({ campo: str(i.campo, 80), nome: str(i.nome, 60), custo: num(i.custo, 1, 9, 1) })).slice(0, 40) };
       }
       case 'valor': return { tipo: 'valor', id, campo, valor: str(b.valor, 600), modo: b.modo === 'somar' ? 'somar' : 'definir' };
       default: return { tipo: 'pagina', id, nome, pag: num(b.pag, 1, 9999, 1) };
@@ -2600,33 +2543,46 @@ function tabelasDaPagina(itens) {
   }
   function etapa(e) {
     if (!e || typeof e !== 'object') return null;
-    const papeis = PAPEIS.map(([p]) => p);
     return {
       id: str(e.id || uid(), 40), nome: str(e.nome, 60), texto: str(e.texto, 2000),
-      onde: ONDE.some(([k]) => k === e.onde) ? e.onde : 'equip',
-      metodos: (Array.isArray(e.metodos) ? e.metodos : []).filter((m) => METODOS.some(([k]) => k === m)),
-      papeis: (Array.isArray(e.papeis) ? e.papeis : []).filter((p) => papeis.includes(p)),
-      blocos: (Array.isArray(e.blocos) ? e.blocos : []).map(bloco).filter(Boolean).slice(0, 40),
+      papeis: lista(e.papeis).map((p) => str(p, 60).trim()).filter(Boolean).slice(0, 30),
+      blocos: lista(e.blocos).map(bloco).filter(Boolean).slice(0, BLOCOS_MAX),
     };
   }
-  function limpar(c) {
-    const base = vazio();
-    if (!c || typeof c !== 'object') return base;
-    if (Array.isArray(c.lifepath)) base.lifepath = c.lifepath.map(tab).filter(Boolean).slice(0, 80);
-    for (const [p] of PAPEIS) {
-      const o = (c.papeis && c.papeis[p]) || {}, d = base.papeis[p];
-      d.lifepath = (Array.isArray(o.lifepath) ? o.lifepath : []).map(tab).filter(Boolean).slice(0, 30);
-      d.atributos = (Array.isArray(o.atributos) ? o.atributos : []).slice(0, 10).map((s) => String(s).slice(0, 60));
-      for (const [k] of EXTRAS) d[k] = String(o[k] || '').slice(0, 4000);
+  const vazio = () => ({ v: 2, etapas: [] });
+  // v1: as tabelas que o mestre preencheu viram roletas (e o texto dos Papéis, um bloco de texto) em etapas "Tabelas antigas"
+  function deV1(c) {
+    const blocos = [];
+    const temLinhas = (t) => t && lista(t.linhas).some((l) => String((l && l.txt) || '').trim());
+    for (const t of lista(c.lifepath)) if (temLinhas(t)) blocos.push(bloco({ ...t, tipo: 'roleta', id: uid(), campo: String(t.campo || '').replace('#', '1') }));
+    const papeis = c.papeis && typeof c.papeis === 'object' ? c.papeis : {};
+    for (const [p, o] of Object.entries(papeis)) {
+      if (!o || typeof o !== 'object') continue;
+      for (const t of lista(o.lifepath)) if (temLinhas(t)) blocos.push(bloco({ ...t, tipo: 'roleta', id: uid(), nome: `${p}: ${t.nome || 'tabela'}`, campo: t.campo || 'FLUXO DE VIDA' }));
+      const partes = [['atributos', 'Atributos'], ['pericias', 'Perícias'], ['armas', 'Armas'], ['armaduras', 'Armaduras'], ['equipamento', 'Equipamento'], ['moda', 'Moda'], ['cyber', 'Cyberware']]
+        .map(([k, n]) => { const v = (Array.isArray(o[k]) ? o[k].join('\n') : String(o[k] || '')).trim(); return v ? `${n}:\n${v}` : ''; }).filter(Boolean);
+      if (partes.length) blocos.push(bloco({ tipo: 'texto', txt: `${p}\n\n${partes.join('\n\n')}` }));
     }
-    base.etapas = (Array.isArray(c.etapas) ? c.etapas : []).map(etapa).filter(Boolean).slice(0, 30);
-    return base;
+    const out = [];
+    for (let i = 0; i < blocos.length; i += BLOCOS_MAX) {
+      out.push(etapa({ nome: out.length ? `Tabelas antigas ${out.length + 1}` : 'Tabelas antigas', blocos: blocos.slice(i, i + BLOCOS_MAX),
+        texto: 'O que estava nas Tabelas antes de a criação ficar toda do mestre. Arrume, divida em etapas ou apague.' }));
+    }
+    return out;
+  }
+  // confere e completa o que veio do aparelho, da mesa ou de um arquivo
+  function limpar(c) {
+    if (!c || typeof c !== 'object') return vazio();
+    const etapas = lista(c.etapas).map(etapa).filter(Boolean);
+    if (c.v !== 2) etapas.push(...deV1(c));
+    return { v: 2, etapas: etapas.slice(0, ETAPAS_MAX) };
   }
   function doAparelho() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { return null; } }
   let local = limpar(doAparelho());
   function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify(local)); } catch { /* cheio: fica só nesta aba */ } }
   let sujo = false;
   const mudou = () => { guardar(); sujo = true; };
+  function trocar(novo) { local = limpar(novo); mudou(); }
 
   // ---------- da mesa ----------
   const mesa = () => window.__cmCriacao || null;
@@ -2637,24 +2593,21 @@ function tabelasDaPagina(itens) {
     if (!d || !d.dados) return null;
     try { return limpar(JSON.parse(d.dados)); } catch { return null; }
   }
-  // as que valem agora: na sessão, as da mesa (se o mestre mandou); senão, as do aparelho
+  // a que vale agora: na sessão, a da mesa (se o mestre mandou); senão, a do aparelho
   function atual() { return daMesa() || local; }
   function origem() {
     const m = mesa();
     if (daMesa()) return m.mestre() ? 'mesa-mestre' : 'mesa';
     return m && m.naSala() && m.mestre() ? 'local-mestre' : 'local';
   }
-  // o player numa sessão com as tabelas do mestre não mexe nelas
+  // o player numa sessão com a criação do mestre não mexe nela
   const podeEditar = () => origem() !== 'mesa';
-  const temLinhas = (t) => !!(t && t.linhas && t.linhas.some((l) => l.txt.trim()));
-  const configurado = (c = atual()) => c.etapas.length > 0 || c.lifepath.some(temLinhas) || Object.values(c.papeis).some((p) => p.atributos.length || p.lifepath.some(temLinhas) || p.pericias.trim());
 
   // ---------- rolar ----------
   const ladoMax = (t) => Math.max(t.dado || 0, ...t.linhas.map((l) => l.ate));
   const linhaDo = (t, r) => t.linhas.find((l) => r >= l.de && r <= l.ate) || null;
   const d = (n) => 1 + Math.floor(Math.random() * n);
-
-  // ---------- texto das linhas (o editor mostra e lê assim: "1 texto", "3-4 texto") ----------
+  // linhas no editor: "1 texto", "3-4 texto"
   const linhasTxt = (t) => t.linhas.map((l) => `${l.de}${l.ate !== l.de ? '-' + l.ate : ''} ${l.txt}`).join('\n');
   function lerLinhas(txt) {
     const out = [];
@@ -2668,90 +2621,7 @@ function tabelasDaPagina(itens) {
     }
     return out;
   }
-  // atributos: "7 6 6 5 6 8 7 7 3 8" → [7, 6, …] (10 números ou nada)
-  const numsAtr = (s) => { const n = String(s).match(/\d+/g) || []; return n.length === 10 ? n.map(Number) : null; };
   const listaTxt = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
-
-  // ---------- ler do PDF ----------
-  // cada tabela do Lifepath geral é achada pelo cabeçalho da coluna (ou pelo título, quando a coluna não diz)
-  const ACHAR = [
-    ['origem', /regiao cultural/], ['idiomas', /linguage|idiomas/], ['personalidade', /como voce e\b|personalidade/], ['roupa', /estilo de roupa/],
-    ['cabelo', /penteado/], ['adorno', /adorno/], ['valoriza', /valoriza mais/], ['pessoas', /sente em relac/], ['pessoa', /pessoa mais/],
-    ['posse', /posse/], ['familia', /background original/], ['ambiente', /ambiente/], ['crise', /crise/, true], ['amigo', /amigos/],
-    ['inimigo', /^inimigo$/], ['causa', /causou/], ['recurso', /atingir|usar para/], ['vinganca', /fazer sobre/], ['amor', /aconteceu|amor/, true],
-    ['metas', /metas/],
-  ];
-  async function itensDe(b, p) { return window.__livroItensPag(b, p); }
-  async function deslocamento(b, n) {
-    const cr = window.__criacaoRapida;
-    const i = cr && cr.paginaNoPdf ? await cr.paginaNoPdf(b, n) : n + 1;
-    return i - n;
-  }
-  const linhasDe = (t, k) => t.linhas.map((l) => ({ de: l.de, ate: l.ate, txt: l.cols[k] || '' })).filter((l) => l.txt);
-  async function lerDoPdf(b, aviso) {
-    if (!window.__livroItensPag || typeof tabelasDaPagina !== 'function') throw new Error('sem-leitor');
-    const novo = limpar(JSON.parse(JSON.stringify(local)));
-    const rel = [];
-    // Lifepath geral (págs. 45 a 53 impressas)
-    aviso('Lendo o Lifepath…');
-    const offLp = await deslocamento(b, 45);
-    const achadas = new Set();
-    for (let p = 45; p <= 53; p++) {
-      const tabs = tabelasDaPagina(await itensDe(b, p + offLp));
-      for (const t of tabs) {
-        const usadas = new Set();
-        t.colunas.forEach((col, k) => {
-          const c = norm(col), ti = norm(t.titulo);
-          const par = ACHAR.find(([id, re, peloTitulo]) => !achadas.has(id) && (re.test(c) || (peloTitulo && re.test(ti))));
-          if (!par || usadas.has(k)) return;
-          const alvo = novo.lifepath.find((x) => x.id === par[0]);
-          if (!alvo) return;
-          let linhas = linhasDe(t, k);
-          // o background vem com a descrição do lado: junta as duas
-          if (par[0] === 'familia') {
-            const kd = t.colunas.findIndex((x) => /descri/.test(norm(x)));
-            if (kd >= 0) { usadas.add(kd); linhas = t.linhas.map((l) => ({ de: l.de, ate: l.ate, txt: [l.cols[k], l.cols[kd]].filter(Boolean).join(' — ') })); }
-          }
-          if (!linhas.length) return;
-          alvo.linhas = linhas; alvo.dado = t.dado || alvo.dado; alvo.pag = p;
-          achadas.add(par[0]); usadas.add(k);
-        });
-      }
-    }
-    rel.push(`Lifepath: ${achadas.size} de ${LP.length} tabelas`);
-    // Lifepath de cada Papel (do começo dele até o começo do próximo)
-    aviso('Lendo o Lifepath de cada Papel…');
-    const offPp = await deslocamento(b, 54);
-    let nPp = 0;
-    for (let i = 0; i < PAPEIS.length; i++) {
-      const [papel, ini] = PAPEIS[i], fim = i + 1 < PAPEIS.length ? PAPEIS[i + 1][1] - 1 : ini + 1;
-      const lista = [];
-      for (let p = ini; p <= fim; p++) {
-        for (const t of tabelasDaPagina(await itensDe(b, p + offPp))) {
-          const nome = (t.titulo && !lista.some((x) => x.nome === t.titulo) ? t.titulo : [t.titulo, t.colunas[0]].filter(Boolean).join(' · ')) || 'Tabela';
-          const linhas = t.linhas.map((l) => ({ de: l.de, ate: l.ate, txt: l.cols.filter(Boolean).join(' — ') })).filter((l) => l.txt);
-          if (linhas.length) lista.push({ id: uid(), nome: nome.slice(0, 120), dado: t.dado, campo: 'FLUXO DE VIDA', grupo: '', pag: p, linhas });
-        }
-      }
-      if (lista.length) { novo.papeis[papel].lifepath = lista; nPp += lista.length; }
-    }
-    rel.push(`Lifepath dos Papéis: ${nPp} tabelas`);
-    // atributos dos Ratos de Rua / Edgerunners (págs. 74 a 77 impressas): o título da tabela é o nome do Papel
-    aviso('Lendo os atributos…');
-    const offAt = await deslocamento(b, 74);
-    const achou = new Set();
-    for (let p = 74; p <= 77; p++) {
-      for (const t of tabelasDaPagina(await itensDe(b, p + offAt))) {
-        if (t.colunas.length !== 10) continue;
-        const tt = norm(t.titulo), papel = PAPEIS.map(([x]) => x).find((x) => norm(x) === tt || (x === 'Mídia' && tt === 'media'));
-        if (!papel || achou.has(papel)) continue;
-        const linhas = t.linhas.map((l) => l.cols.join(' ')).filter((s) => numsAtr(s));
-        if (linhas.length === 10) { novo.papeis[papel].atributos = linhas; achou.add(papel); }
-      }
-    }
-    rel.push(`Atributos: ${achou.size} de ${PAPEIS.length} Papéis`);
-    return { cfg: novo, rel };
-  }
 
   // ---------- a roleta: uma fita de palavras que gira e para entre as linhas vermelhas ----------
   const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2793,43 +2663,7 @@ function tabelasDaPagina(itens) {
     return { el, girar, mostrar };
   }
 
-  // ---------- perícias escritas pelo mestre → campos da ficha ----------
-  // nomes do livro que não são iguais aos da ficha
-  const SINONIMOS = {
-    conversacao: 'oratoria', linguagem: 'idioma', lingua: 'idioma', 'disparo automatico': 'automatica', 'armas de uma mao': 'armas curtas',
-    'armas de ombro': 'fuzil', cybertecnologia: 'cibertecnologia', 'esconder revelar objetos': 'ocultar revelar objeto', 'esconder revelar objeto': 'ocultar revelar objeto',
-    'tecnologia eletronica seguranca': 'eletronica tec de seguranca', paramedico: 'medicamentos', 'resistir tortura drogas': 'resistencia a tortura drogas',
-    ciencias: 'ciencia', 'tocar instrumentos': 'tocar instrumento', 'pesquisa bibliotecaria': 'pesquisa em biblioteca', 'tecnologia de armas': 'tecnologia de armas armeiro',
-    'guarda roupa estilo': 'roupa e estilo', 'guarda roupa e estilo': 'roupa e estilo', tacticas: 'estrategia', taticas: 'estrategia',
-    'linguagem de rua': 'idioma das ruas', 'sua casa': 'sua casa',
-  };
-  const PARE = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'em', 'com', 'uma', 'um', 'tec']);
-  const raizes = (s) => norm(s).split(' ').filter((w) => w.length > 1 && !PARE.has(w)).map((w) => w.slice(0, 5));
-  // "Especialista Local (Sua Casa) 4" → { nome: 'Especialista Local', det: 'Sua Casa', nivel: 4, x2 }
-  function lerPericia(linha) {
-    const m = /^(.*?\S)\s*[:·-]?\s+(\d{1,2})\s*$/.exec(linha.trim());
-    if (!m) return { nome: linha.trim(), det: '', nivel: 0 };
-    let det = '';
-    const nome = m[1].replace(/\(([^)]*)\)/g, (_, x) => { if (!/^\s*x2\s*$/i.test(x) && !/escolh/i.test(x)) det = det || x.trim(); return ' '; }).replace(/\s+/g, ' ').trim();
-    return { nome, det, nivel: +m[2] };
-  }
-  // acha a perícia da ficha: [campo do nível, nome, atributo, marca] da lista do criacao.js
-  function acharPericia(todas, nome, det) {
-    const n = norm(nome), alvo = SINONIMOS[n] || n, nd = norm(det);
-    if (alvo === 'idioma' && (SINONIMOS[nd] === 'idioma das ruas' || /rua/.test(nd))) return todas.find((p) => p[0] === 'NVL SUB IDIOMA DAS RUAS');
-    if (/especialista local/.test(alvo) && (/casa/.test(nd) || !nd)) return todas.find((p) => p[0] === 'NVL SUB SUA CASA');
-    const exato = todas.find((p) => norm(p[1]) === alvo || norm(p[1].replace(/^Idioma: /, '')) === alvo);
-    if (exato) return exato;
-    const ra = raizes(alvo);
-    let melhor = null, nota = 0;
-    for (const p of todas) {
-      const rb = raizes(p[1]), comum = ra.filter((w) => rb.includes(w)).length, s = comum / Math.max(ra.length, rb.length);
-      if (s > nota) { nota = s; melhor = p; }
-    }
-    return nota >= 0.5 ? melhor : null;
-  }
-
-  // ---------- o editor do mestre ----------
+  // ---------- peças de tela ----------
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
     if (props) for (const [k, v] of Object.entries(props)) {
@@ -2840,142 +2674,37 @@ function tabelasDaPagina(itens) {
       else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
       else e.setAttribute(k, v === true ? '' : v);
     }
-    for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c);
     return e;
   }
-  let aba = 'lifepath';
-  // a caixa de mandar pra mesa (o mestre, numa sessão): as tabelas e as etapas vão juntas
+  // o mestre, numa sessão: manda a criação pra mesa (os players só usam depois disso)
   function caixaMesa(ctx, avisar) {
     const m = mesa();
     if (!(m && m.naSala() && m.mestre())) return null;
     const bt = (txt, fn, cls = '') => h('button', { type: 'button', class: 'sk-cria-bt mini ' + cls, onclick: fn }, h('span', { text: txt }));
     return h('div', { class: 'sk-cria-ed-mesa' },
-      h('p', { text: daMesa() ? `A mesa "${m.nome()}" já usa tabelas e etapas suas. Mande de novo quando mudar alguma coisa.` : `Os players da mesa "${m.nome()}" só usam estas tabelas e etapas depois que você mandar.` }),
+      h('p', { text: daMesa() ? `A mesa "${m.nome()}" já usa a sua criação. Mande de novo quando mudar alguma coisa.` : `Os players da mesa "${m.nome()}" só usam esta criação depois que você mandar.` }),
       h('div', { class: 'sk-cria-linha' },
         bt('Mandar pra mesa', async () => {
-          try { await m.salvar({ dados: JSON.stringify(local) }); sujo = false; ctx.avisar('Tabelas e etapas mandadas pra mesa.'); ctx.repintar(); } catch { avisar('Não deu pra mandar. Tente de novo.'); }
+          try { await m.salvar({ dados: JSON.stringify(local) }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch { avisar('Não deu pra mandar. Tente de novo.'); }
         }, 'pri'),
-        daMesa() ? bt('Trazer as da mesa', async () => { if (await confirmar('Trocar as tabelas e etapas deste aparelho pelas que estão na mesa?', 'Trocar')) { local = daMesa(); mudou(); ctx.repintar(); } }) : null));
-  }
-  // ctx: { repintar(), livro() → id do livro com PDF ou null, avisar(texto) }
-  function editor(ctx) {
-    const c = local;
-    const msg = h('p', { class: 'sk-cria-ed-msg', role: 'status' });
-    const avisar = (t) => { msg.textContent = t; };
-
-    // barra: PDF, arquivo, mesa
-    const bt = (txt, fn, cls = '') => h('button', { type: 'button', class: 'sk-cria-bt mini ' + cls, onclick: fn }, h('span', { text: txt }));
-    const arq = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
-    arq.addEventListener('change', async () => {
-      const f = arq.files[0]; arq.value = '';
-      if (!f) return;
-      try {
-        const novo = limpar(JSON.parse(await f.text()));
-        if (configurado(local) && !(await confirmar('Trocar as tabelas deste aparelho pelas do arquivo?', 'Trocar'))) return;
-        local = novo; mudou(); ctx.repintar(); ctx.avisar('Tabelas carregadas do arquivo.');
-      } catch { avisar('Esse arquivo não é de tabelas da Criação rápida.'); }
-    });
-    const barra = h('div', { class: 'sk-cria-linha' },
-      bt('Ler do PDF', async () => {
-        const b = ctx.livro();
-        if (!b) { avisar('Adicione o PDF do Livro Básico na página 6 · Livros da ficha. Ele fica só no seu aparelho.'); return; }
-        if (configurado(local) && !(await confirmar('Ler do PDF troca as tabelas de Lifepath e de atributos que o site achar. Perícias e equipamento ficam como estão. Continuar?', 'Ler'))) return;
-        try {
-          const { cfg, rel } = await lerDoPdf(b, avisar);
-          local = cfg; mudou(); ctx.repintar();
-          ctx.avisar(`Lido do PDF. ${rel.join(' · ')}. Confira as tabelas: a leitura pode trocar ou cortar uma palavra.`);
-        } catch (e) { avisar('Não deu pra ler esse PDF' + (e && e.message === 'sem-pdf' ? ': ele não está neste aparelho.' : '.')); }
-      }, 'pri'),
-      bt('Salvar arquivo', () => {
-        const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(local, null, 1)], { type: 'application/json' })), download: 'tabelas-criacao-cpr.json' });
-        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      }),
-      bt('Abrir arquivo', () => arq.click()), arq,
-      // as etapas do mestre (botão Configurar) ficam: elas não são tabelas
-      bt('Apagar tudo', async () => { if (await confirmar('Apagar todas as tabelas deste aparelho? As etapas do Configurar ficam.', 'Apagar')) { local = { ...vazio(), etapas: local.etapas }; mudou(); ctx.repintar(); } }));
-    const mesaBox = caixaMesa(ctx, avisar);
-
-    // abas: Lifepath e cada Papel
-    const abas = h('div', { class: 'sk-cria-ed-abas', role: 'tablist' }, [['lifepath', 'Lifepath'], ...PAPEIS.map(([p]) => [p, p])].map(([k, nome]) => h('button', {
-      type: 'button', role: 'tab', class: 'sk-cria-ed-aba' + (aba === k ? ' on' : ''), 'aria-selected': aba === k ? 'true' : 'false',
-      onclick: () => { aba = k; ctx.repintar(); },
-    }, nome)));
-
-    const cartao = (t, lista, opts = {}) => {
-      const nome = h('input', { class: 'sk-cria-in mini nome', type: 'text', maxlength: 120, value: t.nome, 'aria-label': 'Nome da tabela' });
-      nome.addEventListener('change', () => { t.nome = nome.value.trim(); mudou(); });
-      const dado = h('select', { class: 'sk-cria-sel mini', 'aria-label': 'Dado' }, [4, 6, 8, 10, 12, 20, 100].map((n) => h('option', { value: String(n), selected: n === t.dado || null, text: `1d${n}` })));
-      dado.addEventListener('change', () => { t.dado = +dado.value; mudou(); });
-      let campo = null;
-      if (opts.campo) {
-        const ops = CAMPOS.some((x) => x[0] === t.campo) || !t.campo ? CAMPOS : [[t.campo, t.campo.replace('#', 'n')], ...CAMPOS];
-        campo = h('select', { class: 'sk-cria-sel mini', 'aria-label': 'Campo da ficha' }, ops.map(([v, r]) => h('option', { value: v, selected: v === t.campo || null, text: r })));
-        if (t.grupo) campo.disabled = true;
-        campo.addEventListener('change', () => { t.campo = campo.value; mudou(); });
-      }
-      const area = h('textarea', { class: 'sk-cria-area', rows: Math.min(12, Math.max(4, t.linhas.length + 1)), spellcheck: 'false', 'aria-label': `Linhas da tabela ${t.nome}`, placeholder: '1 primeira linha\n2 segunda linha\n3-4 linha com faixa…' });
-      area.value = linhasTxt(t);
-      area.addEventListener('change', () => { t.linhas = lerLinhas(area.value); mudou(); info.textContent = infoDe(t); });
-      const infoDe = (x) => (x.linhas.length ? `${x.linhas.length} linhas` : 'vazia');
-      const info = h('small', { text: infoDe(t) });
-      const tirar = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': `Apagar a tabela ${t.nome}`, title: 'Apagar a tabela', onclick: async () => {
-        if (t.linhas.length && !(await confirmar(`Apagar a tabela "${t.nome}"?`, 'Apagar'))) return;
-        lista.splice(lista.indexOf(t), 1); mudou(); ctx.repintar();
-      } }, icone('lixeira'));
-      return h('div', { class: 'sk-cria-ed-tab' },
-        h('div', { class: 'sk-cria-linha' }, nome, dado, campo, info, t.grupo ? h('i', { class: 'sk-cria-tag', text: GRUPOS[t.grupo] }) : null, t.pag ? h('i', { class: 'sk-cria-tag', text: `pág. ${t.pag}` }) : null, tirar),
-        area);
-    };
-    const nova = (lista, campo) => bt('+ Tabela', () => { lista.push({ id: uid(), nome: 'Nova tabela', dado: 10, campo, grupo: '', pag: null, linhas: [] }); mudou(); ctx.repintar(); });
-
-    let conteudo;
-    if (aba === 'lifepath') {
-      conteudo = [
-        h('p', { class: 'sk-cria-txt', text: 'Uma tabela por coluna do livro. Escreva uma linha por resultado, começando pelo número (ou pela faixa, como 3-4). Os Idiomas da região rolam junto com a Região cultural.' }),
-        ...c.lifepath.map((t) => cartao(t, c.lifepath, { campo: true })), nova(c.lifepath, 'FLUXO DE VIDA')];
-    } else {
-      const p = c.papeis[aba];
-      const atr = h('textarea', { class: 'sk-cria-area', rows: 11, spellcheck: 'false', 'aria-label': `Atributos do ${aba}`, placeholder: ATR_ROT.join(' ') + '\n7 6 6 5 6 8 7 7 3 8\n…' });
-      atr.value = p.atributos.join('\n');
-      const atrInfo = h('small');
-      const conta = () => { const ok = p.atributos.filter(numsAtr).length; atrInfo.textContent = `${ok} de 10 linhas certas (10 números, na ordem ${ATR_ROT.join(' ')})`; };
-      atr.addEventListener('change', () => { p.atributos = atr.value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10); mudou(); conta(); });
-      conta();
-      conteudo = [
-        h('h4', { text: `Lifepath do ${aba}` }), h('p', { class: 'sk-cria-txt', text: 'Vão no Fluxo de Vida da ficha (uma linha por tabela).' }),
-        ...p.lifepath.map((t) => cartao(t, p.lifepath, { campo: true })), nova(p.lifepath, 'FLUXO DE VIDA'),
-        h('h4', { text: 'Atributos (Ratos de Rua e Edgerunners)' }),
-        h('p', { class: 'sk-cria-txt', text: `Uma linha por resultado do 1d10, com os 10 atributos na ordem ${ATR_ROT.join(' ')}.` }), atrInfo, atr,
-        ...EXTRAS.map(([k, nome, dica]) => {
-          const a = h('textarea', { class: 'sk-cria-area', rows: k === 'pericias' ? 10 : 5, spellcheck: 'false', 'aria-label': `${nome} do ${aba}` });
-          a.value = p[k];
-          a.addEventListener('change', () => { p[k] = a.value; mudou(); });
-          return [h('h4', { text: nome }), h('p', { class: 'sk-cria-txt', text: dica }), a];
-        }).flat()];
-    }
-    return [
-      h('h3', { tabindex: '-1', text: 'Tabelas da Criação rápida' }),
-      h('p', { class: 'sk-cria-txt', text: 'Tudo o que a roleta sorteia sai daqui. O site não traz o texto do livro: leia do PDF que você carregou, cole ou digite. Fica salvo neste aparelho.' }),
-      barra, msg, mesaBox, abas, ...conteudo];
+        daMesa() ? bt('Trazer a da mesa', async () => { if (await confirmar('Trocar a criação deste aparelho pela que está na mesa?', 'Trocar')) { local = daMesa(); mudou(); ctx.repintar(); } }) : null));
   }
 
-  window.__criacaoTab = {
-    atual, origem, podeEditar, configurado, temLinhas, ladoMax, linhaDo, d, roleta, editor, lerDoPdf, limpar, vazio,
-    numsAtr, listaTxt, lerPericia, acharPericia, GRUPOS, GRUPO_MAX, LP,
-    sujo: () => sujo,
-    // pro editor de etapas (criacao-etapas.js)
-    local: () => local, mudou, caixaMesa, h, uid, lerLinhas, linhasTxt, bloco, ONDE, METODOS, BLOCOS, PAPEIS: PAPEIS.map(([p]) => p),
+  window.__criacaoDados = {
+    atual, local: () => local, trocar, mudou, origem, podeEditar, limpar, vazio, bloco, uid, BLOCOS,
+    ladoMax, linhaDo, d, roleta, lerLinhas, linhasTxt, listaTxt, h, caixaMesa, sujo: () => sujo,
   };
 })();
-/* ================= Criação rápida: as etapas do mestre (botão "Configurar") =================
-   O mestre cria etapas dele e encaixa entre as prontas (depois do Papel, do Lifepath…). Cada etapa junta blocos
-   que fazem o mesmo que os passos prontos: texto, roleta (tabela com dado), escolha, texto livre, pontos pra
-   dividir, valor fixo e página do livro. Cada bloco escreve num campo da ficha (qualquer um).
-   As etapas moram junto com as tabelas (criacao-tabelas.js): mesmo aparelho, mesmo arquivo, mesmo "Mandar pra mesa".
-   O guia (criacao.js) mostra e aplica; aqui fica só o editor. */
+/* ================= Criação rápida: o editor do mestre (botão "Configurar") =================
+   Nada vem pronto: o mestre monta a criação inteira aqui. Cada etapa vira um passo do guia, na ordem da lista, e
+   junta blocos: texto, roleta (tabela com dado; dá pra ler a tabela do PDF carregado em Livros), escolha, texto
+   livre, pontos pra dividir, valor fixo e página do livro. Cada bloco escreve num campo da ficha (qualquer um).
+   Uma etapa pode valer só pra alguns Papéis: o que algum bloco escreve no campo PAPEL.
+   Os dados ficam em criacao-dados.js (aparelho, arquivo .json, "Mandar pra mesa"); o guia (criacao.js) mostra e aplica. */
 (function criacaoEtapas() {
   if (typeof SISTEMA === 'undefined' || SISTEMA.id !== 'cpr') return;
-  const T = window.__criacaoTab;
+  const T = window.__criacaoDados;
   if (!T) return;
   const { h, uid } = T;
 
@@ -3072,12 +2801,13 @@ function tabelasDaPagina(itens) {
         area.addEventListener('change', () => { b.linhas = T.lerLinhas(area.value); T.mudou(); info.textContent = b.linhas.length ? `${b.linhas.length} linhas` : 'vazia'; });
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Nome da roleta', rot: 'Nome da roleta' }), sel(b, 'dado', DADOS, 'Dado'), info),
           h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Vai pro campo' }), campoFicha(b, 'campo', rot, true)),
+          lerDoPdf(b, ctx),
           h('p', { class: 'sk-cria-et-dica', text: 'Uma linha por resultado, começando pelo número (ou pela faixa, como 3-4). O player gira ou escolhe.' }), area];
       }
       case 'escolha':
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Pergunta (ex.: Qual a sua gangue?)', rot: 'Pergunta da escolha' })),
           h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Vai pro campo' }), campoFicha(b, 'campo', rot, true)),
-          h('p', { class: 'sk-cria-et-dica', text: 'Uma opção por linha. O player toca numa.' }),
+          h('p', { class: 'sk-cria-et-dica', text: 'Uma opção por linha; o player toca numa. Pra preencher mais campos junto: Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4' }),
           (() => { const a = h('textarea', { class: 'sk-cria-area', rows: Math.min(10, Math.max(3, b.opcoes.length + 1)), spellcheck: 'false', 'aria-label': `Opções de ${rot}` }); a.value = b.opcoes.join('\n'); a.addEventListener('change', () => { b.opcoes = T.listaTxt(a.value).slice(0, 60); T.mudou(); }); return a; })()];
       case 'livre':
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Pergunta (ex.: Quem te deve um favor?)', rot: 'Pergunta do texto livre' })),
@@ -3107,6 +2837,44 @@ function tabelasDaPagina(itens) {
           h('p', { class: 'sk-cria-et-dica', text: 'Vira um botão "No livro de regras" que mostra a página do PDF carregado em Livros.' })];
     }
   }
+  // roleta: tira a tabela de uma página do PDF que o mestre carregou em Livros (criacao-pdf.js acha as tabelas)
+  function lerDoPdf(b, ctx) {
+    const pag = h('input', { class: 'sk-cria-in mini num', type: 'number', min: 1, max: 9999, placeholder: 'pág.', 'aria-label': `${b.nome || 'Roleta'}: página impressa da tabela no livro` });
+    const qual = h('select', { class: 'sk-cria-sel mini', hidden: true, 'aria-label': `${b.nome || 'Roleta'}: qual tabela da página` });
+    const msg = h('small', { class: 'sk-cria-et-erro', role: 'status' });
+    let achadas = [];
+    const usar = (i) => {
+      const a = achadas[i];
+      b.linhas = a.linhas.slice(0, 100);
+      if (a.dado) b.dado = a.dado;
+      if (!b.nome || b.nome === 'Nova roleta') b.nome = a.nome.slice(0, 120);
+      T.mudou(); ctx.repintar();
+    };
+    qual.addEventListener('change', () => { if (qual.value !== '') usar(+qual.value); });
+    const ler = async () => {
+      const livro = ctx.livro(), n = Math.round(+pag.value);
+      if (!livro) { msg.textContent = 'Adicione o PDF do livro na página 6 · Livros. Ele fica só no seu aparelho.'; return; }
+      if (!n) { msg.textContent = 'Diga a página impressa no livro.'; pag.focus(); return; }
+      if (!window.__livroItensPag || typeof tabelasDaPagina !== 'function') { msg.textContent = 'O leitor de PDF não carregou.'; return; }
+      msg.textContent = 'Lendo a página…';
+      try {
+        const cr = window.__criacaoRapida, p = cr ? await cr.paginaNoPdf(livro, n) : n;
+        achadas = [];
+        for (const t of tabelasDaPagina(await window.__livroItensPag(livro, p))) {
+          const de = (k) => t.linhas.map((l) => ({ de: l.de, ate: l.ate, txt: k == null ? l.cols.filter(Boolean).join(' — ') : l.cols[k] || '' })).filter((l) => l.txt);
+          if (t.colunas.length > 1) achadas.push({ nome: `${t.titulo || 'Tabela'} (todas as colunas)`, dado: t.dado, linhas: de(null) });
+          t.colunas.forEach((c, k) => achadas.push({ nome: [t.titulo, c].filter(Boolean).join(' · ') || 'Tabela', dado: t.dado, linhas: de(k) }));
+        }
+        achadas = achadas.filter((a) => a.linhas.length);
+        if (!achadas.length) { msg.textContent = 'Não achei tabela nessa página.'; qual.hidden = true; return; }
+        msg.textContent = '';
+        if (achadas.length === 1) { usar(0); return; }
+        qual.replaceChildren(h('option', { value: '', text: `${achadas.length} achadas: qual?` }), ...achadas.map((a, i) => h('option', { value: String(i), text: `${a.nome} (${a.linhas.length} linhas)` })));
+        qual.hidden = false; qual.focus();
+      } catch { msg.textContent = 'Não deu pra ler essa página.'; }
+    };
+    return h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Do PDF' }), pag, bt('Ler a tabela', ler), qual, msg);
+  }
   function novoBloco(tipo) {
     const id = uid();
     return T.bloco({ texto: { tipo, id }, roleta: { tipo, id, nome: 'Nova roleta', dado: 10 }, escolha: { tipo, id }, livre: { tipo, id }, pontos: { tipo, id, total: 10, min: 0, max: 6, itens: [{ campo: '', nome: '', custo: 1 }] },
@@ -3114,14 +2882,20 @@ function tabelasDaPagina(itens) {
   }
 
   const abertas = new Set();
+  // os Papéis possíveis: as opções das escolhas que vão pro campo PAPEL (e os que a etapa já tem)
+  function papeisDe(todas, e) {
+    const out = [];
+    for (const x of todas) for (const b of x.blocos) if (b.tipo === 'escolha' && String(b.campo).replace(/\+$/, '') === 'PAPEL') for (const o of b.opcoes) out.push(o.split('|')[0].trim());
+    return [...new Set([...out, ...e.papeis].filter(Boolean))];
+  }
   function cartaoEtapa(e, i, todas, ctx) {
+    const papeis = papeisDe(todas, e);
     const aberta = abertas.has(e.id);
     const det = h('details', { class: 'sk-cria-et', open: aberta || null });
     det.addEventListener('toggle', () => { if (det.open) abertas.add(e.id); else abertas.delete(e.id); });
-    const onde = T.ONDE.find(([k]) => k === e.onde);
-    const resumo = h('summary', null, h('b', { text: e.nome || 'Etapa sem nome' }), h('small', { text: `depois de ${onde ? onde[1] : '?'} · ${e.blocos.length} bloco(s)` }));
+    const resumo = h('summary', null, h('b', { text: `${i + 1}. ${e.nome || 'Etapa sem nome'}` }), h('small', { text: `${e.blocos.length} bloco(s)${e.papeis.length ? ' · só ' + e.papeis.join(', ') : ''}` }));
     const topo = h('div', { class: 'sk-cria-linha' },
-      entrada(e, 'nome', { cls: 'nome', max: 60, ph: 'Nome da etapa (aparece na barra de passos)', rot: 'Nome da etapa' }, () => { resumo.firstChild.textContent = e.nome || 'Etapa sem nome'; }),
+      entrada(e, 'nome', { cls: 'nome', max: 60, ph: 'Nome da etapa (aparece na barra de passos)', rot: 'Nome da etapa' }, () => { resumo.firstChild.textContent = `${i + 1}. ${e.nome || 'Etapa sem nome'}`; }),
       btIc('seta-baixo', 'Subir a etapa', () => mover(todas, i, -1, ctx), i === 0, 'cima'),
       btIc('seta-baixo', 'Descer a etapa', () => mover(todas, i, 1, ctx), i === todas.length - 1),
       btIc('lixeira', 'Apagar a etapa', async () => {
@@ -3138,9 +2912,9 @@ function tabelasDaPagina(itens) {
     add.addEventListener('change', () => { if (!add.value) return; abertas.add(e.id); e.blocos.push(novoBloco(add.value)); T.mudou(); ctx.repintar(); });
     det.append(resumo, h('div', { class: 'sk-cria-et-corpo' },
       topo,
-      h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Entra depois de' }), sel(e, 'onde', T.ONDE, 'Entra depois de qual passo', () => { resumo.lastChild.textContent = `depois de ${T.ONDE.find(([k]) => k === e.onde)[1]} · ${e.blocos.length} bloco(s)`; })),
-      h('p', { class: 'sk-cria-et-rot', text: 'Jeitos de criar' }), chips(e, 'metodos', T.METODOS, 'Em quais jeitos de criar', ctx),
-      h('p', { class: 'sk-cria-et-rot', text: 'Papéis' }), chips(e, 'papeis', T.PAPEIS.map((p) => [p, p]), 'Pra quais Papéis', ctx),
+      h('p', { class: 'sk-cria-et-rot', text: 'Pra quais Papéis' }), papeis.length
+        ? chips(e, 'papeis', papeis.map((p) => [p, p]), 'Pra quais Papéis', ctx)
+        : h('p', { class: 'sk-cria-et-dica', text: 'Vale pra todos. Pra separar por Papel, crie uma escolha que vai pro campo PAPEL: as opções dela aparecem aqui.' }),
       h('p', { class: 'sk-cria-et-rot', text: 'Explicação (aparece no topo da etapa)' }), entrada(e, 'texto', { area: true, rows: 2, max: 2000, rot: 'Explicação da etapa' }),
       blocos, h('div', { class: 'sk-cria-linha' }, add)));
     return det;
@@ -3149,15 +2923,31 @@ function tabelasDaPagina(itens) {
   // ctx: { repintar(), avisar(texto) }
   function editor(ctx) {
     const c = T.local(), msg = h('p', { class: 'sk-cria-ed-msg', role: 'status' });
+    const avisar = (t) => { msg.textContent = t; };
     const nova = bt('+ Etapa', () => {
-      const e = { id: uid(), nome: 'Nova etapa', texto: '', onde: 'equip', metodos: [], papeis: [], blocos: [] };
+      const e = { id: uid(), nome: 'Nova etapa', texto: '', papeis: [], blocos: [] };
       c.etapas.push(e); abertas.add(e.id); T.mudou(); ctx.repintar();
     }, 'pri');
+    // arquivo .json: levar pra outro aparelho ou guardar uma cópia
+    const arq = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    arq.addEventListener('change', async () => {
+      const f = arq.files[0]; arq.value = '';
+      if (!f) return;
+      let novo;
+      try { novo = JSON.parse(await f.text()); } catch { avisar('Esse arquivo não é de uma criação.'); return; }
+      if (c.etapas.length && !(await confirmar('Trocar a criação deste aparelho pela do arquivo?', 'Trocar'))) return;
+      T.trocar(novo); ctx.repintar(); ctx.avisar('Criação carregada do arquivo.');
+    });
+    const salvar = bt('Salvar arquivo', () => {
+      const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(T.local(), null, 1)], { type: 'application/json' })), download: 'criacao-cpr.json' });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    });
     return [
-      h('h3', { tabindex: '-1', text: 'Etapas do mestre' }),
-      h('p', { class: 'sk-cria-txt', text: 'Crie etapas suas e escolha entre quais passos prontos elas entram. Cada etapa junta blocos que fazem o mesmo que os passos prontos: roleta, escolha, texto livre, pontos pra dividir, valor fixo e página do livro. Cada um escreve num campo da ficha.' }),
-      h('p', { class: 'sk-cria-txt', text: 'Ficam salvas neste aparelho, junto com as Tabelas: vão no "Salvar arquivo" e no "Mandar pra mesa".' }),
-      msg, T.caixaMesa(ctx, (t) => { msg.textContent = t; }),
+      h('h3', { tabindex: '-1', text: 'Montar a criação' }),
+      h('p', { class: 'sk-cria-txt', text: 'Nada vem pronto. Cada etapa vira um passo pro player, na ordem desta lista; no fim, o passo Pronto confere e preenche a ficha. Cada etapa junta blocos: roleta, escolha, texto livre, pontos pra dividir, valor fixo, página do livro e texto. Cada bloco escreve num campo da ficha.' }),
+      h('p', { class: 'sk-cria-txt', text: 'Fica salva neste aparelho. Dá pra levar num arquivo ou mandar pra mesa.' }),
+      h('div', { class: 'sk-cria-linha' }, salvar, bt('Abrir arquivo', () => arq.click()), arq),
+      msg, T.caixaMesa(ctx, avisar),
       c.etapas.length ? null : h('div', { class: 'sk-cria-fonte falta' }, h('p', { text: 'Nenhuma etapa ainda. Toque em + Etapa.' })),
       c.etapas.map((e, i) => cartaoEtapa(e, i, c.etapas, ctx)),
       h('div', { class: 'sk-cria-linha' }, nova)];
@@ -3165,161 +2955,69 @@ function tabelasDaPagina(itens) {
 
   window.__criacaoEtapas = { editor, rotulo, acharCampo, campos: () => CAMPOS };
 })();
-/* ================= Criação rápida (Cyberpunk RED): os 3 jeitos de criar do livro =================
-   Guia em 6 passos (Papel, Lifepath, Atributos, Perícias, Compras/Equipamento, Pronto) aberto pelo grupo
-   "Criação rápida" do menu ☰, em três métodos:
-   - Ratos de Rua (Modelos): roleta de uma linha da tabela de atributos do Papel; perícias e equipamento já vêm prontos;
-   - Edgerunners (Rápido e Sujo): roleta de cada atributo; 86 pontos nas perícias do Papel; equipamento pronto;
-   - Pacote Completo (Calculado): o site faz as contas e confere os limites (pontos de atributo, 86 de perícia,
-     perícia x2 custa dobrado, básicas no mínimo 2) e as compras são com dinheiro.
-   O Lifepath tem uma roleta por tabela. As tabelas (texto do livro) NÃO vêm no site: o mestre configura
-   (criacao-tabelas.js: lê do PDF que ele carregou, ou digita) e manda pra mesa. Cada passo mostra a página do livro,
-   tirada do PDF que a pessoa carregou em Livros. No fim, "Preencher a ficha" grava tudo de uma vez (pergunta antes
-   de trocar o que já estava preenchido). */
+/* ================= Criação rápida: o guia que o player segue pra preencher a ficha =================
+   Nada vem pronto: o mestre monta a criação no Configurar (criacao-etapas.js). Cada etapa dele vira um passo
+   do guia, na ordem, e no fim o passo Pronto confere e preenche a ficha. Os blocos de uma etapa: texto, roleta
+   (tabela com dado), escolha, texto livre, pontos pra dividir, valor fixo e página do livro (mostra a página do
+   PDF carregado em Livros). Cada um escreve num campo da ficha.
+   Os dados (aparelho, arquivo, mesa) e a roleta moram em criacao-dados.js; a leitura de tabelas do PDF em
+   criacao-pdf.js. A única regra do Cyberpunk RED aqui são as contas que dependem dos atributos (a ficha não faz). */
 (function criacaoRapida() {
   const grupo = $('#menu [data-fold="fold-criacao"]'), corpoMenu = $('#fold-criacao');
   if (!grupo) return;
   if (SISTEMA.id !== 'cpr') { grupo.hidden = true; corpoMenu.hidden = true; return; }
-  const T = window.__criacaoTab;
+  const D = window.__criacaoDados;
 
-  // ---------- regras e nomes (página impressa do livro de regras em cada referência) ----------
-  const ATRS = [['INT', 'INT'], ['REF', 'REF'], ['DES', 'DES'], ['TEC', 'TEC'], ['COOL', 'CAR'], ['FVO', 'VON'], ['SOR', 'SOR'], ['MOV', 'MOV'], ['TCO', 'BODY'], ['EMP', 'EMP']];
-  const ROT = Object.fromEntries(ATRS);
-  const NIVEIS = [[50, 'Coadjuvante'], [62, 'Iniciante (padrão)'], [70, 'Coadjuvante maior'], [75, 'Herói menor'], [80, 'Herói maior']];
-  const ATR_MIN = 2, ATR_MAX = 8, PER_PONTOS = 86, PER_MAX = 6, PER_BASICA = 2, PAPEL_NIVEL = 4, LINGUA_NIVEL = 4;
-  const DINHEIRO = 2550, MODA = 800, DINHEIRO_RAPIDO = 500;
-  const METODOS = { rr: 'Ratos de Rua', er: 'Edgerunners', pc: 'Pacote Completo' };
-  // [Papel, habilidade do Papel, página do Lifepath do Papel]
-  const PAPEIS = [
-    ['Rockerboy', 'Impacto Carismático', 54], ['Solo', 'Consciência de Combate', 55], ['Netrunner', 'Interface', 56],
-    ['Tech', 'Artífice', 58], ['Medtech', 'Medicina', 60], ['Mídia', 'Credibilidade', 62], ['Exec', 'Trabalho em Equipe', 63],
-    ['Lawman', 'Reforços', 65], ['Fixer', 'Operador', 66], ['Nômade', 'Moto', 68],
-  ];
-  // [campo do nível, nome, atributo, marca] — marca: 'b' básica (mínimo 2), 'x2' custa dobrado, 'n:<campo do nome>'
-  // perícia com nome escrito pela pessoa; 'lingua' é a língua de origem (4 níveis de graça, do Lifepath)
-  const PERICIAS = [
-    ['Atenção', [['NVL 1 ATENÇÃO', 'Concentração', 'FVO', 'b'], ['NVL 2 ATENÇÃO', 'Ocultar/Revelar Objeto', 'INT'], ['NVL 3 ATENÇÃO', 'Leitura Labial', 'INT'], ['NVL 4 ATENÇÃO', 'Percepção', 'INT', 'b'], ['NVL 5 ATENÇÃO', 'Rastrear', 'INT']]],
-    ['Corporais', [['NVL 6 CORPORAIS', 'Atletismo', 'DES', 'b'], ['NVL 7 CORPORAIS', 'Contorcionismo', 'DES'], ['NVL 8 CORPORAIS', 'Dançar', 'DES'], ['NVL 9 CORPORAIS', 'Resistência', 'FVO'], ['NVL 10 CORPORAIS', 'Resistência à Tortura/Drogas', 'FVO'], ['NVL 11 CORPORAIS', 'Furtividade', 'DES', 'b']]],
-    ['Condução', [['NVL 12 CONDUÇÃO', 'Dirigir Veículo Terrestre', 'REF'], ['NVL 13 CONDUÇÃO', 'Pilotar Veículo Aéreo', 'REF', 'x2'], ['NVL 14 CONDUÇÃO', 'Pilotar Veículo Marítimo', 'REF'], ['NVL 15 CONDUÇÃO', 'Motocicleta', 'REF']]],
-    ['Educação', [['NVL 16 EDUCAÇÃO A', 'Contabilidade', 'INT'], ['NVL 17 EDUCAÇÃO A', 'Lidar com Animais', 'INT'], ['NVL 18 EDUCAÇÃO A', 'Burocracia', 'INT'], ['NVL 19 EDUCAÇÃO A', 'Negócios', 'INT'], ['NVL 20 EDUCAÇÃO A', 'Composição', 'INT'], ['NVL 21 EDUCAÇÃO A', 'Criminologia', 'INT'], ['NVL 22 EDUCAÇÃO A', 'Criptografia', 'INT'], ['NVL 23 EDUCAÇÃO A', 'Dedução', 'INT'], ['NVL 24 EDUCAÇÃO A', 'Educação', 'INT', 'b'], ['NVL 25 EDUCAÇÃO A', 'Apostar', 'INT'],
-      ['NVL SUB IDIOMA DAS RUAS', 'Idioma: Idioma das Ruas', 'INT', 'b'], ['NVL SUB IDIOMA 1', 'Idioma de origem', 'INT', 'lingua'], ['NVL SUB IDIOMA 2', 'Idioma', 'INT', 'n:IDIOMA 2'],
-      ['NVL 29 EDUCAÇÃO B', 'Pesquisa em Biblioteca', 'INT'], ['NVL SUB SUA CASA', 'Especialista Local: Sua casa', 'INT', 'b'], ['NVL SUB ESPECIALISTA LOCAL 1', 'Especialista Local', 'INT', 'n:ESPECIALISTA LOCAL 1'], ['NVL SUB ESPECIALISTA LOCAL 2', 'Especialista Local', 'INT', 'n:ESPECIALISTA LOCAL 2'],
-      ['NVL SUB CIÊNCIA 1', 'Ciência', 'INT', 'n:CIÊNCIA 1'], ['NVL SUB CIÊNCIA 2', 'Ciência', 'INT', 'n:CIÊNCIA 2'], ['NVL 35 EDUCAÇÃO B', 'Estratégia', 'INT'], ['NVL 36 EDUCAÇÃO B', 'Sobrevivência', 'INT']]],
-    ['Luta', [['NVL 37 LUTA', 'Briga', 'DES', 'b'], ['NVL 38 LUTA', 'Evasão', 'DES', 'b'], ['NVL 39 LUTA', 'Artes Marciais', 'DES', 'x2'], ['NVL 40 LUTA', 'Armas Brancas', 'DES']]],
-    ['Performance', [['NVL 41 PERFORMANCE', 'Atuação', 'COOL'], ['NVL SUB INSTRUMENTO 1', 'Tocar Instrumento', 'TEC', 'n:INSTRUMENTO 1'], ['NVL SUB INSTRUMENTO 2', 'Tocar Instrumento', 'TEC', 'n:INSTRUMENTO 2']]],
-    ['Armas', [['NVL 44 ARMAS A', 'Arqueirismo', 'REF'], ['NVL 45 ARMAS A', 'Automática', 'REF', 'x2'], ['NVL 46 ARMAS A', 'Armas Curtas', 'REF'], ['NVL 47 ARMAS B', 'Armas Pesadas', 'REF', 'x2'], ['NVL 48 ARMAS B', 'Fuzil', 'REF']]],
-    ['Sociais', [['NVL 49 SOCIAIS', 'Suborno', 'COOL'], ['NVL 50 SOCIAIS', 'Oratória', 'EMP', 'b'], ['NVL 51 SOCIAIS', 'Percepção Humana', 'EMP', 'b'], ['NVL 52 SOCIAIS', 'Interrogatório', 'COOL'], ['NVL 53 SOCIAIS', 'Persuasão', 'COOL', 'b'], ['NVL 54 SOCIAIS', 'Cuidados Pessoais', 'COOL'], ['NVL 55 SOCIAIS', 'Malandragem', 'COOL'], ['NVL 56 SOCIAIS', 'Negociação', 'COOL'], ['NVL 57 SOCIAIS', 'Roupa e Estilo', 'COOL']]],
-    ['Técnicas', [['NVL 58 TÉCNICAS', 'Tecnologia de Veículos Aéreos', 'TEC'], ['NVL 59 TÉCNICAS', 'Tecnologia Básica', 'TEC'], ['NVL 60 TÉCNICAS', 'Cibertecnologia', 'TEC'], ['NVL 61 TÉCNICAS', 'Demolições', 'TEC', 'x2'], ['NVL 62 TÉCNICAS', 'Eletrônica/Tec. de Segurança', 'TEC', 'x2'], ['NVL 63 TÉCNICAS', 'Primeiros Socorros', 'TEC', 'b'], ['NVL 64 TÉCNICAS', 'Falsificação', 'TEC'], ['NVL 65 TÉCNICAS', 'Tecnologia de Veículo Terrestre', 'TEC'], ['NVL 66 TÉCNICAS', 'Pintar/Desenhar/Esculpir', 'TEC'], ['NVL 67 TÉCNICAS', 'Medicamentos', 'TEC', 'x2'], ['NVL 68 TÉCNICAS', 'Fotografia e Filmagem', 'TEC'], ['NVL 69 TÉCNICAS', 'Arrombamento', 'TEC'], ['NVL 70 TÉCNICAS', 'Furto', 'TEC'], ['NVL 71 TÉCNICAS', 'Tecnologia de Veículo Marítimo', 'TEC'], ['NVL 72 TÉCNICAS', 'Tecnologia de Armas/Armeiro', 'TEC']]],
-  ];
-  const TODAS = PERICIAS.flatMap(([, l]) => l);
-  const POR_CAMPO = Object.fromEntries(TODAS.map((p) => [p[0], p]));
-  const ehBasica = (p) => p[3] === 'b', custoDe = (p) => (p[3] === 'x2' ? 2 : 1), nomeDe = (p) => (p[3] && p[3].startsWith('n:') ? p[3].slice(2) : null);
-  // os passos prontos e, depois de cada um, as etapas do mestre que valem pro jeito e o Papel escolhidos
-  const PRONTOS = [['papel', 'Papel', () => passoPapel()], ['lifepath', 'Lifepath', () => passoLifepath()], ['atributos', 'Atributos', () => passoAtributos()],
-    ['pericias', 'Perícias', () => passoPericias()], ['equip', null, () => passoCompras()], ['pronto', 'Pronto', () => passoPronto()]];
-  const etapasValendo = () => (cfg().etapas || []).filter((e) => (!e.metodos.length || e.metodos.includes(est.metodo)) && (!e.papeis.length || e.papeis.includes(est.papel)));
-  function passos() {
-    const ex = etapasValendo(), out = [];
-    for (const [id, nome, fn] of PRONTOS) {
-      out.push({ id, nome: nome || (est.metodo === 'pc' ? 'Compras' : 'Equipamento'), fn });
-      for (const e of ex) if (e.onde === id) out.push({ id: 'e:' + e.id, nome: e.nome || 'Etapa', fn: () => passoExtra(e), etapa: e });
-    }
-    return out;
-  }
-  // número do passo na barra (muda quando o mestre põe etapas no meio)
-  const numDo = (id) => passos().findIndex((p) => p.id === id) + 1;
-  const fmt = (n) => n.toLocaleString('pt-BR');
+  // ---------- contas da ficha que dependem dos atributos (campos COOL, FVO e TCO são CAR, VON e BODY) ----------
+  const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
+  const derivados = (a) => { const pv = 10 + 5 * Math.ceil((a.TCO + a.FVO) / 2); return { pv, ferido: Math.ceil(pv / 2), morte: a.TCO, hum: a.EMP * 10 }; };
 
-  // ---------- estado (fica guardado enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
+  // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
   let est;
-  function zerarAtrPer() {
-    est.pool = 62; est.atr = {}; est.per = {}; est.nomes = {}; est.rrLinha = 0; est.erRol = {}; est.erDe = null; est.troca = {};
-    for (const [k] of ATRS) est.atr[k] = 6;
-    if (est.metodo === 'pc') for (const p of TODAS) if (ehBasica(p)) est.per[p[0]] = PER_BASICA;
-  }
-  function zerar(metodo = 'pc') {
-    est = { metodo, passo: 0, nome: '', papel: null, lingua: '', dinheiro: true, lp: {}, lpN: {}, qtd: { amigos: 0, inimigos: 0, amores: 0 }, ex: {}, editando: false };
-    zerarAtrPer();
-  }
+  function zerar() { est = { passo: 0, lp: {}, lpN: {}, ex: {}, editando: false }; }
   zerar();
-  const atrUsados = () => ATRS.reduce((s, [k]) => s + est.atr[k], 0);
-  const perUsados = () => TODAS.reduce((s, p) => (p[3] === 'lingua' ? s : s + (est.per[p[0]] || 0) * custoDe(p)), 0);
-  function derivados(atr = est.atr) {
-    const pv = 10 + 5 * Math.ceil((atr.TCO + atr.FVO) / 2);
-    return { pv, ferido: Math.ceil(pv / 2), morte: atr.TCO, hum: atr.EMP * 10 };
+  const cfg = () => D.atual();
+  const chaveBl = (e, b) => `${e.id}:${b.id}`;
+  const semMais = (c) => String(c || '').replace(/\+$/, '');
+  const acharCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.acharCampo(k) : String(k || '').trim().toUpperCase());
+  const rotuloCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.rotulo(semMais(k)) : semMais(k));
+  // opção de escolha: "Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4"
+  function opcao(s) {
+    const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
+    return { txt, extras: resto.map((r) => { const m = /^(.+?)\s*=\s*(.*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean) };
   }
-  const cfg = () => T.atual();
-  const doPapel = () => (est.papel ? cfg().papeis[est.papel] : null);
-  const linhasAtr = () => { const p = doPapel(); return p ? p.atributos.map(T.numsAtr).filter(Boolean) : []; };
-
-  // perícias do Papel escritas pelo mestre → [{ linha, nome, det, nivel, p (perícia da ficha) }], cada uma num campo só
-  function periciasDoPapel() {
-    const p = doPapel();
-    if (!p) return [];
-    const usados = new Set(), out = [];
-    T.listaTxt(p.pericias).forEach((linha, i) => {
-      const it = T.lerPericia(linha);
-      const troca = est.troca[`${est.papel}:${i}`];
-      let alvo = troca ? POR_CAMPO[troca] : T.acharPericia(TODAS, it.nome, it.det);
-      if (alvo && alvo[3] === 'lingua') alvo = POR_CAMPO['NVL SUB IDIOMA 2'];
-      // perícia com nome (Ciência, Especialista Local, Instrumento, Idioma): vai pro próximo campo livre dela
-      if (alvo && usados.has(alvo[0]) && nomeDe(alvo)) alvo = TODAS.find((q) => q[1] === alvo[1] && nomeDe(q) && !usados.has(q[0])) || null;
-      if (alvo && usados.has(alvo[0])) alvo = null;
-      if (alvo) usados.add(alvo[0]);
-      out.push({ i, linha, ...it, p: alvo, dup: !alvo && !!(troca || T.acharPericia(TODAS, it.nome, it.det)) });
-    });
-    return out;
-  }
-  // as perícias que vão pra ficha, em cada método: { per: {campo: nível}, nomes: {campo do nome: texto} }
-  function periciasFinais() {
-    if (est.metodo === 'pc') return { per: est.per, nomes: est.nomes };
-    const per = {}, nomes = {};
-    for (const it of periciasDoPapel()) {
-      if (!it.p) continue;
-      per[it.p[0]] = est.metodo === 'rr' ? it.nivel : (est.per[it.p[0]] || PER_BASICA);
-      const cn = nomeDe(it.p);
-      if (cn) nomes[cn] = (est.nomes[cn] != null && est.nomes[cn] !== '' ? est.nomes[cn] : it.det) || '';
+  // o Papel: o que algum bloco escreve no campo PAPEL (as etapas marcadas pra um Papel só aparecem pra ele)
+  function papelEscolhido() {
+    for (const e of cfg().etapas) for (const b of e.blocos) {
+      if (semMais(b.campo) !== 'PAPEL') continue;
+      const v = b.tipo === 'roleta' ? est.lp[chaveBl(e, b)] : b.tipo === 'escolha' || b.tipo === 'livre' ? est.ex[chaveBl(e, b)] : '';
+      if (String(v || '').trim()) return String(v).trim();
     }
-    return { per, nomes };
+    return '';
   }
-  // Edgerunners: as perícias do Papel começam no 2 (o mínimo) toda vez que o Papel muda
-  function prepararEr() {
-    if (est.metodo !== 'er' || est.erDe === est.papel) return;
-    est.erDe = est.papel; est.per = {};
-    for (const it of periciasDoPapel()) if (it.p) est.per[it.p[0]] = PER_BASICA;
+  const etapasValendo = () => { const p = papelEscolhido(); return cfg().etapas.filter((e) => !e.papeis.length || e.papeis.includes(p)); };
+  function passos() {
+    const ex = etapasValendo();
+    return ex.length ? [...ex.map((e) => ({ id: e.id, nome: e.nome || 'Etapa', fn: () => passoEtapa(e) })), { id: 'pronto', nome: 'Pronto', fn: passoPronto }] : [];
   }
+  const numDo = (id) => passos().findIndex((p) => p.id === id) + 1;
 
-  // ---------- DOM ----------
-  function h(tag, props, ...kids) {
-    const e = document.createElement(tag);
-    if (props) for (const [k, v] of Object.entries(props)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') e.className = v;
-      else if (k === 'text') e.textContent = v;
-      else if (k === 'value') e.value = v;
-      else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
-    return e;
-  }
-  let raiz = null, corpo = null, passosNav = null, btVoltar = null, btSeguir = null, btTabelas = null, btConfig = null, livroBox = null, volta = null, tituloMetodo = null, avisoTopo = null;
-
+  // ---------- montar a tela ----------
+  let raiz = null, corpo = null, passosNav = null, btVoltar = null, btSeguir = null, btConfig = null, livroBox = null, volta = null, avisoTopo = null;
+  function h(tag, props, ...kids) { return D.h(tag, props, ...kids); }
   function montar() {
     raiz = h('div', { class: 'sk-cria', id: 'sk-cria', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-cria-tit', hidden: true });
     passosNav = h('ol', { class: 'sk-cria-passos' });
     corpo = h('div', { class: 'sk-cria-corpo' });
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
-    const editar = (qual) => { est.editando = est.editando === qual ? false : qual; pintar(); corpo.scrollTop = 0; focarTitulo(); };
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
-    tituloMetodo = h('span');
-    btTabelas = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'As tabelas que a roleta sorteia', 'aria-label': 'Tabelas da Criação rápida', onclick: () => editar('tabelas') }, h('span', { text: 'Tabelas' }));
-    btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Etapas do mestre: crie as suas e encaixe entre as prontas', 'aria-label': 'Configurar: etapas do mestre', onclick: () => editar('etapas') }, h('span', { text: 'Configurar' }));
+    btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
+      onclick: () => { est.editando = !est.editando; pintar(); corpo.scrollTop = 0; focarTitulo(); } }, h('span', { text: 'Configurar' }));
     avisoTopo = h('p', { class: 'sk-cria-aviso', role: 'status', hidden: true });
     raiz.append(h('div', { class: 'sk-cria-folha' },
       h('div', { class: 'sk-cria-topo' },
-        h('h2', { id: 'sk-cria-tit' }, h('small', { text: 'Criação rápida' }), tituloMetodo),
-        h('div', { class: 'sk-cria-topo-bts' }, btTabelas, btConfig,
+        h('h2', { id: 'sk-cria-tit' }, h('small', { text: 'Criação rápida' }), h('span', { text: 'Criar personagem' })),
+        h('div', { class: 'sk-cria-topo-bts' }, btConfig,
           h('button', { type: 'button', class: 'sk-cria-x', 'aria-label': 'Fechar a criação rápida', title: 'Fechar', onclick: () => fechar() }, icone('fechar')))),
       passosNav, avisoTopo, corpo,
       h('div', { class: 'sk-cria-rodape' }, btVoltar, btSeguir)));
@@ -3327,16 +3025,15 @@ function tabelasDaPagina(itens) {
     volta = h('button', { type: 'button', class: 'sk-cria-volta', hidden: true, onclick: () => abrir() }, icone('anterior'), h('span', { text: 'Voltar pra criação' }));
     document.body.append(volta);
     aoEsc(45, () => { if (!raiz || raiz.hidden) return false; fechar(); return true; });
-    // a mesa mandou (ou trocou) as tabelas: repinta se não estiver girando nada
+    // a mesa mandou (ou trocou) a criação: repinta se não estiver girando nada
     window.addEventListener('sk-criacao-mesa', () => { if (raiz && !raiz.hidden && !corpo.querySelector('.sk-rol.girando')) pintar(); });
   }
   let avisoT = 0;
   function avisar(t) { if (!avisoTopo) return; avisoTopo.textContent = t; avisoTopo.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { avisoTopo.hidden = true; }, 9000); }
   const focarTitulo = () => { const t = corpo.querySelector('h3'); if (t) t.focus(); };
 
-  function abrir(metodo) {
+  function abrir() {
     if (!raiz) montar();
-    if (metodo && metodo !== est.metodo) { est.metodo = metodo; est.passo = Math.min(est.passo, 1); zerarAtrPer(); }
     openMenu(false);
     volta.hidden = true;
     raiz.hidden = false;
@@ -3352,43 +3049,48 @@ function tabelasDaPagina(itens) {
   }
   function ir(n) { est.editando = false; est.passo = Math.max(0, Math.min(passos().length - 1, n)); pintar(); corpo.scrollTop = 0; focarTitulo(); }
 
-  // ---------- os passos ----------
   // os passos devolvem listas com buracos (null quando uma parte não aparece)
-  const limpos = (l) => l.flat().filter((x) => x != null && x !== false);
+  const limpos = (l) => l.flat(Infinity).filter((x) => x != null && x !== false);
   function pintar() {
-    tituloMetodo.textContent = METODOS[est.metodo];
     livroBox = null;
-    if (est.editando === true) est.editando = 'tabelas';
-    btTabelas.classList.toggle('on', est.editando === 'tabelas');
-    btTabelas.setAttribute('aria-pressed', est.editando === 'tabelas' ? 'true' : 'false');
-    // as etapas são do mestre: o player que usa as da mesa não vê o Configurar
-    const podeConfig = T.podeEditar() && !!window.__criacaoEtapas;
-    if (est.editando === 'etapas' && !podeConfig) est.editando = false;
-    btConfig.hidden = !podeConfig;
-    btConfig.classList.toggle('on', est.editando === 'etapas');
-    btConfig.setAttribute('aria-pressed', est.editando === 'etapas' ? 'true' : 'false');
+    const pode = D.podeEditar() && !!window.__criacaoEtapas;
+    if (est.editando && !pode) est.editando = false;
+    btConfig.hidden = !pode;
+    btConfig.classList.toggle('on', !!est.editando);
+    btConfig.setAttribute('aria-pressed', est.editando ? 'true' : 'false');
+    btVoltar.hidden = false;
     if (est.editando) {
       passosNav.hidden = true;
-      const ctx = { repintar: () => { const y = corpo.scrollTop; pintar(); corpo.scrollTop = y; }, livro: livroEscolhido, avisar };
-      corpo.replaceChildren(...limpos(est.editando === 'etapas' ? window.__criacaoEtapas.editor(ctx) : T.editor(ctx)));
+      corpo.replaceChildren(...limpos(window.__criacaoEtapas.editor({ repintar: pintarMantendo, livro: livroEscolhido, avisar })));
       btVoltar.replaceChildren(icone('anterior'), h('span', { text: 'Voltar pra criação' }));
       btVoltar.disabled = false; btSeguir.hidden = true;
       return;
     }
+    const ps = passos();
+    if (!ps.length) {
+      passosNav.hidden = true; btVoltar.hidden = true; btSeguir.hidden = true;
+      corpo.replaceChildren(...limpos(criacaoVazia(pode)));
+      return;
+    }
     passosNav.hidden = false; btSeguir.hidden = false;
     btVoltar.replaceChildren(icone('anterior'), h('span', { text: 'Voltar' }));
-    const ps = passos();
     est.passo = Math.max(0, Math.min(est.passo, ps.length - 1));
     passosNav.style.setProperty('--n', ps.length);
-    passosNav.replaceChildren(...ps.map((p, i) => h('li', { class: [i === est.passo ? 'on' : i < est.passo ? 'feito' : '', p.etapa ? 'mestre' : ''].filter(Boolean).join(' ') || null },
-      h('button', { type: 'button', 'aria-current': i === est.passo ? 'step' : null, disabled: (i > 0 && !est.papel) || null, title: p.etapa ? `${p.nome} (etapa do mestre)` : null, onclick: () => ir(i) }, h('b', { text: String(i + 1) }), h('span', { text: p.nome })))));
+    passosNav.replaceChildren(...ps.map((p, i) => h('li', { class: i === est.passo ? 'on' : i < est.passo ? 'feito' : null },
+      h('button', { type: 'button', 'aria-current': i === est.passo ? 'step' : null, title: p.nome, onclick: () => ir(i) }, h('b', { text: String(i + 1) }), h('span', { text: p.nome })))));
     corpo.replaceChildren(...limpos(ps[est.passo].fn()));
     btVoltar.disabled = est.passo === 0;
     const fim = est.passo === ps.length - 1;
     btSeguir.replaceChildren(h('span', { text: fim ? 'Preencher a ficha' : 'Próximo' }), icone(fim ? 'concluido' : 'proximo'));
-    btSeguir.disabled = !est.papel;
   }
+  function pintarMantendo() { const y = corpo.scrollTop; pintar(); corpo.scrollTop = y; }
   const titulo = (t, txt) => [h('h3', { tabindex: '-1', text: t }), txt ? h('p', { class: 'sk-cria-txt', text: txt }) : null];
+  function criacaoVazia(pode) {
+    const daMesa = D.origem() === 'mesa';
+    return [...titulo('Criação vazia', daMesa ? 'O mestre da mesa ainda não montou a criação de personagem.'
+      : 'Nada vem pronto: quem monta a criação é o mestre. Cada etapa criada no Configurar vira um passo pro player, com roleta, escolha, texto livre, pontos pra dividir, valor fixo e página do livro. No fim, o passo Pronto preenche a ficha.'),
+    pode ? h('div', { class: 'sk-cria-linha' }, h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => { est.editando = true; pintar(); focarTitulo(); } }, h('span', { text: 'Montar no Configurar' }))) : null];
+  }
   // referências ao livro: cada botão mostra a página aqui mesmo (do PDF carregado em Livros)
   function noLivro(refs) {
     livroBox = h('div', { class: 'sk-cria-livro', 'aria-live': 'polite' });
@@ -3397,49 +3099,26 @@ function tabelasDaPagina(itens) {
       h('div', { class: 'sk-cria-refs-bts' }, refs.map(([nome, pag]) => h('button', { type: 'button', class: 'sk-cria-ref', onclick: (e) => verPagina(pag, e.currentTarget) }, h('span', { text: nome }), h('b', { text: 'pág. ' + pag })))),
       livroBox);
   }
-  // de onde vêm as tabelas, e o caminho pro editor quando faltam
-  function fonteTabelas(falta) {
-    const o = T.origem(), txt = { mesa: 'Tabelas do mestre da mesa.', 'mesa-mestre': 'Tabelas que você mandou pra mesa.', local: 'Tabelas deste aparelho.', 'local-mestre': 'Tabelas deste aparelho (ainda não mandadas pra mesa).' }[o];
-    const editar = T.podeEditar() ? h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: () => { est.editando = 'tabelas'; pintar(); focarTitulo(); } }, h('span', { text: falta ? 'Configurar tabelas' : 'Editar tabelas' })) : null;
-    return h('div', { class: 'sk-cria-fonte' + (falta ? ' falta' : '') },
-      h('p', { text: falta ? (o === 'mesa' ? falta + ' Peça pro mestre configurar.' : falta + ' Toque em Configurar tabelas: dá pra ler do PDF do livro que você carregou em Livros, ou digitar.') : txt }), editar);
-  }
 
-  function passoPapel() {
-    const nome = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 60, placeholder: 'Nome do personagem (dá pra deixar pra depois)', 'aria-label': 'Nome do personagem', value: est.nome });
-    nome.addEventListener('input', () => { est.nome = nome.value; });
-    const metodos = h('div', { class: 'sk-cria-metodos', role: 'radiogroup', 'aria-label': 'Jeito de criar' }, Object.entries(METODOS).map(([k, n]) => h('button', {
-      type: 'button', role: 'radio', class: 'sk-cria-met' + (est.metodo === k ? ' on' : ''), 'aria-checked': est.metodo === k ? 'true' : 'false',
-      onclick: () => { if (est.metodo === k) return; est.metodo = k; zerarAtrPer(); pintar(); requestAnimationFrame(() => { const b = corpo.querySelector('.sk-cria-met.on'); if (b) b.focus(); }); },
-    }, h('b', { text: n }), h('small', { text: { rr: 'Modelos: rola tudo', er: 'Rápido e Sujo: rola e divide', pc: 'Calculado: divide os pontos' }[k] }))));
-    const grade = h('div', { class: 'sk-cria-papeis', role: 'radiogroup', 'aria-label': 'Papel' }, PAPEIS.map(([p, hab]) => h('button', {
-      type: 'button', role: 'radio', class: 'sk-cria-papel' + (est.papel === p ? ' on' : ''), 'aria-checked': est.papel === p ? 'true' : 'false',
-      onclick: () => { if (est.papel !== p) { est.papel = p; est.rrLinha = 0; est.erRol = {}; } pintar(); requestAnimationFrame(() => { const b = corpo.querySelector('.sk-cria-papel.on'); if (b) b.focus(); }); },
-    }, h('b', { text: p }), h('small', { text: hab }))));
-    return [...titulo('Escolha o Papel', `O Papel é a profissão do personagem em Night City. A habilidade do Papel começa no nível ${PAPEL_NIVEL}.`),
-      nome, h('h4', { text: 'Jeito de criar' }), metodos, h('h4', { text: 'Papel' }), grade, noLivro([['Os 3 jeitos de criar', 40], ['Os Papéis', 29]])];
-  }
-
-  // ---------- Lifepath: uma roleta por tabela ----------
-  // cartão de uma tabela: nome, roleta, "escolher" e o texto (editável) que vai pra ficha
-  function cartaoRoleta(t, chave, rodas, aoSair) {
+  // ---------- peças dos blocos ----------
+  // roleta: nome, a fita que gira, "escolher" e o texto (editável) que vai pra ficha
+  function cartaoRoleta(t, chave, rodas) {
     const itens = t.linhas.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: l.txt }));
-    const valor = h('input', { class: 'sk-cria-in sk-cria-res', type: 'text', maxlength: 400, value: est.lp[chave] || '', placeholder: itens.length ? 'Gire ou escolha' : 'Escreva aqui', 'aria-label': t.nome });
+    const valor = h('input', { class: 'sk-cria-in sk-cria-res', type: 'text', maxlength: 400, value: est.lp[chave] || '', placeholder: itens.length ? 'Gire ou escolha' : 'Escreva aqui', 'aria-label': t.nome || 'Roleta' });
     valor.addEventListener('input', () => { est.lp[chave] = valor.value; });
-    if (!itens.length) return h('div', { class: 'sk-cria-rcard vazio' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome }), h('small', { text: 'sem linhas' })), valor);
-    const rol = T.roleta(itens, t.nome);
+    if (!itens.length) return h('div', { class: 'sk-cria-rcard vazio' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome || 'Roleta' }), h('small', { text: 'sem linhas' })), valor);
+    const rol = D.roleta(itens, t.nome);
     const escolha = h('select', { class: 'sk-cria-sel mini', 'aria-label': `Escolher: ${t.nome}` },
       h('option', { value: '', text: 'Escolher…' }), itens.map((it, i) => h('option', { value: String(i), selected: est.lpN[chave] === i || null, text: `${it.n} · ${it.txt.length > 60 ? it.txt.slice(0, 58) + '…' : it.txt}` })));
-    const lado = T.ladoMax(t);
+    const lado = D.ladoMax(t);
     const bt = h('button', { type: 'button', class: 'sk-cria-bt mini pri', 'aria-label': `Girar: ${t.nome}` }, h('span', { text: `Girar 1d${lado}` }));
+    const res = h('span', { class: 'sk-cria-sr', 'aria-live': 'polite' });
     const por = (i, r) => {
       est.lpN[chave] = i; est.lp[chave] = itens[i].txt; valor.value = itens[i].txt; escolha.value = String(i);
-      res.textContent = r ? `Saiu ${r}: ${itens[i].txt}` : `${itens[i].txt}`;
-      if (aoSair) aoSair(i, r);
+      res.textContent = r ? `Saiu ${r}: ${itens[i].txt}` : itens[i].txt;
     };
-    const res = h('span', { class: 'sk-cria-sr', 'aria-live': 'polite' });
     async function girar() {
-      const r = T.d(lado), l = T.linhaDo(t, r), i = l ? t.linhas.indexOf(l) : -1;
+      const r = D.d(lado), l = D.linhaDo(t, r), i = l ? t.linhas.indexOf(l) : -1;
       if (i < 0) { res.textContent = `Saiu ${r}: nenhuma linha da tabela tem esse número.`; return; }
       bt.disabled = true;
       await rol.girar(i);
@@ -3450,296 +3129,52 @@ function tabelasDaPagina(itens) {
     escolha.addEventListener('change', () => { if (escolha.value === '') return; const i = +escolha.value; rol.mostrar(i); por(i, 0); });
     if (est.lpN[chave] != null && itens[est.lpN[chave]]) rol.mostrar(est.lpN[chave]);
     rodas.push(girar);
-    return h('div', { class: 'sk-cria-rcard' },
-      h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome }), bt, escolha), rol.el, valor, res);
-  }
-
-  function passoLifepath() {
-    const c = cfg(), pp = PAPEIS.find(([p]) => p === est.papel), dp = doPapel();
-    const simples = c.lifepath.filter((t) => !t.grupo && t.id !== 'idiomas');
-    const idiomas = c.lifepath.find((t) => t.id === 'idiomas');
-    const algum = c.lifepath.some(T.temLinhas) || (dp && dp.lifepath.some(T.temLinhas));
-    const rodas = [];
-    // língua da origem: os idiomas da região saem na mesma rolagem da Região cultural
-    const lingua = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 40, placeholder: 'Ex.: Inglês, Japonês, Espanhol…', 'aria-label': 'Língua da sua origem cultural', value: est.lingua });
-    lingua.addEventListener('input', () => { est.lingua = lingua.value; });
-    const dica = h('p', { class: 'sk-cria-dica' });
-    const pintarDica = () => {
-      const txt = est.lp.idiomas || '';
-      dica.replaceChildren(...(txt ? [h('span', { text: 'Idiomas da região: ' }), ...txt.split(/\s*[,;/]\s*|\s+e\s+|\s+ou\s+/).filter(Boolean).map((l) => h('button', { type: 'button', class: 'sk-cria-chip', onclick: () => { est.lingua = l.replace(/[.]$/, ''); lingua.value = est.lingua; } }, l.replace(/[.]$/, '')))] : []));
-    };
-    pintarDica();
-    const aoSairOrigem = (i) => {
-      const lo = c.lifepath.find((t) => t.id === 'origem'), l = lo && lo.linhas[i];
-      const li = idiomas && l ? T.linhaDo(idiomas, l.de) : null;
-      est.lp.idiomas = li ? li.txt : '';
-      pintarDica();
-    };
-    const cartoes = simples.map((t) => cartaoRoleta(t, t.id, rodas, t.id === 'origem' ? aoSairOrigem : null));
-    // amigos, inimigos e amores: 1d10 − 7 (mínimo 0) de quantidade, até 3 (o que cabe na ficha)
-    const grupos = Object.entries(T.GRUPOS).map(([g, nome]) => {
-      const tabs = c.lifepath.filter((t) => t.grupo === g);
-      if (!tabs.length) return null;
-      const qtd = h('select', { class: 'sk-cria-sel mini', 'aria-label': `Quantos ${nome.toLowerCase()}` }, Array.from({ length: T.GRUPO_MAX + 1 }, (_, n) => h('option', { value: String(n), selected: est.qtd[g] === n || null, text: String(n) })));
-      qtd.addEventListener('change', () => { est.qtd[g] = +qtd.value; pintarMantendo(); });
-      const bt = h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: () => { const r = T.d(10); est.qtd[g] = Math.min(T.GRUPO_MAX, Math.max(0, r - 7)); avisar(`${nome}: 1d10 deu ${r}, menos 7 = ${est.qtd[g]}.`); pintarMantendo(); } }, h('span', { text: 'Rolar 1d10 − 7' }));
-      const itens = [];
-      for (let i = 0; i < est.qtd[g]; i++) itens.push(h('div', { class: 'sk-cria-gitem' }, h('p', { class: 'sk-cria-gnum', text: `${{ amigos: 'Amigo', inimigos: 'Inimigo', amores: 'Amor' }[g]} ${i + 1}` }), tabs.map((t) => cartaoRoleta(t, `${t.id}#${i}`, rodas))));
-      return h('section', { class: 'sk-cria-grupo' }, h('h4', { text: nome }), h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Quantos?' }), qtd, bt), itens);
-    });
-    const doPp = dp && dp.lifepath.length ? h('section', { class: 'sk-cria-grupo' }, h('h4', { text: `Lifepath do ${est.papel}` }), h('p', { class: 'sk-cria-txt', text: 'Vai no Fluxo de Vida da ficha.' }), dp.lifepath.map((t) => cartaoRoleta(t, `p:${est.papel}:${t.id}`, rodas))) : null;
-    const tudo = h('button', { type: 'button', class: 'sk-cria-bt pri', disabled: !algum || null, onclick: async () => {
-      tudo.disabled = true;
-      // as quantidades primeiro (elas fazem aparecer os cartões), depois todas as roletas juntas
-      for (const g of Object.keys(T.GRUPOS)) if (c.lifepath.some((t) => t.grupo === g && T.temLinhas(t))) est.qtd[g] = Math.min(T.GRUPO_MAX, Math.max(0, T.d(10) - 7));
-      pintarMantendo();
-      const novas = rodasAtuais;
-      await Promise.all(novas.map((f) => f()));
-      avisar('Lifepath sorteado. Confira e mude o que quiser.');
-    } }, h('span', { text: 'Girar tudo' }));
-    rodasAtuais = rodas;
-    return [...titulo('Lifepath', 'A história do personagem: gire a roleta de cada tabela ou escolha a linha. Dá pra mudar o texto antes de ir pra ficha. Vai pros campos da página 2.'),
-      fonteTabelas(algum ? null : 'Ainda não tem tabelas de Lifepath.'),
-      // sem nenhuma tabela, só a língua (os cartões vazios só atrapalham)
-      algum ? h('div', { class: 'sk-cria-linha' }, tudo) : null,
-      algum ? cartoes.slice(0, 1) : null,
-      h('label', { class: 'sk-cria-campo' }, h('span', { text: `Língua da sua origem cultural (entra como Idioma no nível ${LINGUA_NIVEL}, de graça)` }), lingua), dica,
-      algum ? [...cartoes.slice(1), ...grupos, doPp] : null,
-      noLivro([['Lifepath', 43], ...(pp ? [[`Lifepath de ${pp[0]}`, pp[2]]] : [])])];
+    return h('div', { class: 'sk-cria-rcard' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome || 'Roleta' }), bt, escolha), rol.el, valor, res);
   }
   let rodasAtuais = [];
-  function pintarMantendo() { const y = corpo.scrollTop; pintar(); corpo.scrollTop = y; }
-
   function stepper(valor, min, max, podeMais, mudar, rotulo) {
     const v = h('output', { class: 'sk-cria-v', text: String(valor) });
     const menos = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': `Diminuir ${rotulo}`, disabled: valor <= min || null, onclick: () => mudar(-1) }, icone('menos'));
     const mais = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': `Aumentar ${rotulo}`, disabled: valor >= max || !podeMais || null, onclick: () => mudar(1) }, icone('mais'));
     return h('span', { class: 'sk-cria-stepper' }, menos, v, mais);
   }
-  // repinta o passo mantendo o foco no mesmo botão (os botões de + e − são refeitos)
+  // repinta mantendo o foco no mesmo botão (os botões são refeitos)
   function repintarFoco(sel) {
-    const ativo = document.activeElement, rot = ativo && ativo.getAttribute('aria-label'), y = corpo.scrollTop;
-    pintar();
-    corpo.scrollTop = y;
+    const ativo = document.activeElement, rot = ativo && ativo.getAttribute('aria-label');
+    pintarMantendo();
     const alvo = rot && corpo.querySelector(`${sel}[aria-label="${CSS.escape(rot)}"]`);
     if (alvo && !alvo.disabled) { alvo.focus(); return; }
-    // chegou no limite: o foco vai pro botão do outro lado (o de diminuir, se não dá mais pra aumentar)
+    // chegou no limite: o foco vai pro botão do outro lado
     const oposto = rot && (rot.startsWith('Aumentar') ? rot.replace(/^Aumentar/, 'Diminuir') : rot.replace(/^Diminuir/, 'Aumentar'));
     const outro = oposto && corpo.querySelector(`${sel}[aria-label="${CSS.escape(oposto)}"]`);
     if (outro) outro.focus();
   }
-
-  // ---------- Atributos ----------
-  const blocoDerivados = () => {
-    const d = derivados();
-    return h('div', { class: 'sk-cria-deriv', 'aria-label': 'Calculados a partir dos atributos' },
-      deriv('Pontos de Vida', d.pv, '10 + 5 × (BODY + VON) ÷ 2, arredondado pra cima'), deriv('Gravemente Ferido', d.ferido, 'metade dos Pontos de Vida'),
-      deriv('Resistência à Morte', d.morte, 'igual ao BODY'), deriv('Humanidade', d.hum, 'EMP × 10'));
-  };
-  // atributos digitados à mão (sem tabela configurada): só os limites de 2 a 8
-  const gradeLivre = () => h('div', { class: 'sk-cria-atrs' }, ATRS.map(([k, rot]) => h('div', { class: 'sk-cria-atr' }, h('b', { text: rot }),
-    stepper(est.atr[k], ATR_MIN, ATR_MAX, true, (dd) => { est.atr[k] = Math.max(ATR_MIN, Math.min(ATR_MAX, est.atr[k] + dd)); repintarFoco('.sk-cria-st'); }, rot))));
-
-  function passoAtributos() {
-    if (est.metodo === 'rr') return atributosRatos();
-    if (est.metodo === 'er') return atributosEdgerunners();
-    const usados = atrUsados(), sobra = est.pool - usados;
-    const nivel = h('select', { class: 'sk-cria-sel', 'aria-label': 'Pontos de atributo (o mestre decide)' }, NIVEIS.map(([n, nome]) => h('option', { value: String(n), selected: n === est.pool || null, text: `${n} pontos · ${nome}` })));
-    nivel.addEventListener('change', () => { est.pool = +nivel.value; pintar(); });
-    const lista = h('div', { class: 'sk-cria-atrs' }, ATRS.map(([k, rot]) => h('div', { class: 'sk-cria-atr' },
-      h('b', { text: rot }),
-      stepper(est.atr[k], ATR_MIN, ATR_MAX, sobra > 0, (dd) => { est.atr[k] = Math.max(ATR_MIN, Math.min(ATR_MAX, est.atr[k] + dd)); repintarFoco('.sk-cria-st'); }, rot))));
-    return [...titulo('Atributos', `Divida os pontos entre os 10 atributos. Cada um fica entre ${ATR_MIN} e ${ATR_MAX}.`),
-      h('div', { class: 'sk-cria-linha' }, nivel, h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: () => { const base = Math.max(ATR_MIN, Math.min(ATR_MAX, Math.floor(est.pool / ATRS.length))); for (const [k] of ATRS) est.atr[k] = base; pintar(); } }, h('span', { text: 'Igual em todos' }))),
-      contador(usados, est.pool, 'pontos de atributo'),
-      lista, blocoDerivados(),
-      noLivro([['O que é cada atributo', 72], ['Pacote Completo', 78], ['Atributos derivados', 79]])];
-  }
-  // Ratos de Rua: 1d10 escolhe uma linha inteira da tabela do Papel
-  function atributosRatos() {
-    const linhas = linhasAtr(), refs = noLivro([['Ratos de Rua', 73], ['Tabelas dos Papéis', 74], ['Atributos derivados', 79]]);
-    const txt = `Role 1d10 e copie a linha inteira da tabela do ${est.papel}.`;
-    if (linhas.length !== 10) return [...titulo('Atributos', txt), fonteTabelas(`A tabela de atributos do ${est.papel} não está configurada.`), h('p', { class: 'sk-cria-txt', text: 'Enquanto isso, ponha os números à mão:' }), gradeLivre(), blocoDerivados(), refs];
-    const itens = linhas.map((nums, i) => ({ n: String(i + 1), txt: ATRS.map(([, r], j) => `${r} ${nums[j]}`).join(' · ') }));
-    const rol = T.roleta(itens, 'Atributos');
-    const por = (i) => { est.rrLinha = i + 1; linhas[i].forEach((v, j) => { est.atr[ATRS[j][0]] = v; }); };
-    const bt = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: async () => { bt.disabled = true; const r = T.d(10); await rol.girar(r - 1); por(r - 1); avisar(`Saiu ${r}.`); pintarMantendo(); } }, h('span', { text: 'Girar 1d10' }));
-    const escolha = h('select', { class: 'sk-cria-sel mini', 'aria-label': 'Escolher a linha' }, h('option', { value: '', text: 'Escolher a linha…' }), itens.map((it, i) => h('option', { value: String(i), selected: est.rrLinha === i + 1 || null, text: `${it.n} · ${it.txt}` })));
-    escolha.addEventListener('change', () => { if (escolha.value === '') return; por(+escolha.value); pintarMantendo(); });
-    if (est.rrLinha) rol.mostrar(est.rrLinha - 1);
-    return [...titulo('Atributos', txt), h('div', { class: 'sk-cria-rcard larga' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: `Tabela do ${est.papel}` }), bt, escolha), rol.el),
-      est.rrLinha ? h('div', { class: 'sk-cria-atrs' }, ATRS.map(([k, rot]) => h('div', { class: 'sk-cria-atr' }, h('b', { text: rot }), h('output', { class: 'sk-cria-v', text: String(est.atr[k]) })))) : null,
-      est.rrLinha ? blocoDerivados() : null, refs];
-  }
-  // Edgerunners: 1d10 pra cada atributo, na coluna dele da tabela do Papel
-  function atributosEdgerunners() {
-    const linhas = linhasAtr(), refs = noLivro([['Edgerunners', 77], ['Tabelas dos Papéis', 74], ['Atributos derivados', 79]]);
-    const txt = `Role 1d10 pra cada atributo e pegue o número da coluna dele na tabela do ${est.papel}.`;
-    if (linhas.length !== 10) return [...titulo('Atributos', txt), fonteTabelas(`A tabela de atributos do ${est.papel} não está configurada.`), h('p', { class: 'sk-cria-txt', text: 'Enquanto isso, ponha os números à mão:' }), gradeLivre(), blocoDerivados(), refs];
-    const rodas = [];
-    const cards = ATRS.map(([k, rot], j) => {
-      const itens = linhas.map((nums, i) => ({ n: String(i + 1), txt: String(nums[j]) }));
-      const rol = T.roleta(itens, rot);
-      const v = h('output', { class: 'sk-cria-v', text: est.erRol[k] ? String(est.atr[k]) : '–' });
-      const bt = h('button', { type: 'button', class: 'sk-cria-bt mini pri', 'aria-label': `Girar ${rot}` }, h('span', { text: 'Girar' }));
-      const girar = async () => { bt.disabled = true; const r = T.d(10); await rol.girar(r - 1); est.erRol[k] = r; est.atr[k] = linhas[r - 1][j]; v.textContent = String(est.atr[k]); bt.disabled = false; derivBox.replaceChildren(blocoDerivados()); };
-      bt.addEventListener('click', girar);
-      rodas.push(girar);
-      if (est.erRol[k]) rol.mostrar(est.erRol[k] - 1);
-      return h('div', { class: 'sk-cria-atr sk-cria-ratr' }, h('b', { text: rot }), rol.el, v, bt);
-    });
-    const derivBox = h('div', null, blocoDerivados());
-    const todos = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: async () => { todos.disabled = true; await Promise.all(rodas.map((f) => f())); todos.disabled = false; avisar('Atributos sorteados.'); } }, h('span', { text: 'Girar todos' }));
-    return [...titulo('Atributos', txt), h('div', { class: 'sk-cria-linha' }, todos), h('div', { class: 'sk-cria-atrs' }, cards), derivBox, refs];
-  }
-  const deriv = (nome, v, como) => h('div', { class: 'sk-cria-d', title: como }, h('small', { text: nome }), h('b', { text: String(v) }), h('span', { text: como }));
   function contador(usados, total, oque) {
     const sobra = total - usados;
     return h('p', { class: 'sk-cria-cont' + (sobra < 0 ? ' passou' : sobra === 0 ? ' certo' : ''), role: 'status' },
       h('b', { text: `${usados} de ${total}` }), ` ${oque} · `, h('span', { text: sobra === 0 ? 'todos usados' : sobra > 0 ? `faltam ${sobra}` : `passou ${-sobra}` }));
   }
-
-  // ---------- Perícias ----------
-  const linhaLingua = (atr) => h('div', { class: 'sk-cria-per fixa' }, h('span', { class: 'sk-cria-pn' }, `Idioma: ${est.lingua || 'língua de origem'}`, h('i', { text: 'de graça, do Lifepath' })),
-    h('span', { class: 'sk-cria-base', text: `${ROT[atr]} ${est.atr[atr]} + ${LINGUA_NIVEL} = ${est.atr[atr] + LINGUA_NIVEL}` }), h('span', { class: 'sk-cria-stepper' }, h('output', { class: 'sk-cria-v', text: String(LINGUA_NIVEL) })));
-  function entradaNome(p, valorPadrao) {
-    const campoNome = nomeDe(p);
-    if (!campoNome) return null;
-    const e = h('input', { class: 'sk-cria-in mini', type: 'text', maxlength: 30, placeholder: 'qual?', 'aria-label': `${p[1]}: qual`, value: est.nomes[campoNome] != null && est.nomes[campoNome] !== '' ? est.nomes[campoNome] : (valorPadrao || '') });
-    e.addEventListener('input', () => { est.nomes[campoNome] = e.value; });
-    return e;
-  }
-  function passoPericias() {
-    if (est.metodo !== 'pc') return periciasRapidas();
-    const usados = perUsados(), sobra = PER_PONTOS - usados;
-    const grupos = PERICIAS.map(([cat, lista]) => h('section', { class: 'sk-cria-cat' }, h('h4', { text: cat }), lista.map((p) => {
-      const [k, nome, atr, marca] = p, campoNome = nomeDe(p);
-      if (marca === 'lingua') return linhaLingua(atr);
-      const nv = est.per[k] || 0, min = ehBasica(p) ? PER_BASICA : 0, custo = custoDe(p);
-      const rot = campoNome ? `${nome} (${campoNome.slice(-1)})` : nome;
-      return h('div', { class: 'sk-cria-per' + (nv ? ' tem' : '') },
-        h('span', { class: 'sk-cria-pn' }, nome, entradaNome(p), ehBasica(p) ? h('i', { class: 'bas', text: 'básica' }) : null, custo === 2 ? h('i', { class: 'x2', text: 'x2' }) : null),
-        h('span', { class: 'sk-cria-base', text: nv ? `${ROT[atr]} ${est.atr[atr]} + ${nv} = ${est.atr[atr] + nv}` : ROT[atr] }),
-        stepper(nv, min, PER_MAX, sobra >= custo, (dd) => { est.per[k] = Math.max(min, Math.min(PER_MAX, nv + dd)); repintarFoco('.sk-cria-st'); }, rot));
-    })));
-    return [...titulo('Perícias', `Você tem ${PER_PONTOS} pontos. Cada nível custa 1 ponto (as marcadas x2 custam 2). As 13 básicas começam no nível ${PER_BASICA}, que é o mínimo delas; nenhuma passa de ${PER_MAX}.`),
-      h('div', { class: 'sk-cria-fixo' }, contador(usados, PER_PONTOS, 'pontos de perícia')),
-      ...grupos, noLivro([['Lista de perícias', 81], ['Perícias no Pacote Completo', 90]])];
-  }
-  // Ratos de Rua (níveis prontos) e Edgerunners (86 pontos nas perícias do Papel, de 2 a 6)
-  function periciasRapidas() {
-    const rr = est.metodo === 'rr', lista = periciasDoPapel(), refs = noLivro(rr ? [['Perícias dos Ratos de Rua', 86], ['Lista de perícias', 81]] : [['Perícias dos Edgerunners', 88], ['Lista de perícias', 81]]);
-    const txt = rr ? `As perícias do ${est.papel} já vêm com o nível.` : `Divida ${PER_PONTOS} pontos entre as perícias do ${est.papel}. Cada uma fica entre ${PER_BASICA} e ${PER_MAX}; as marcadas x2 custam 2 por nível.`;
-    if (!lista.length) return [...titulo('Perícias', txt), fonteTabelas(`As perícias do ${est.papel} não estão configuradas.`), h('p', { class: 'sk-cria-txt', text: 'Dá pra seguir e preencher as perícias direto na ficha depois.' }), refs];
-    prepararEr();
-    const usados = rr ? 0 : lista.reduce((s, it) => (it.p ? s + (est.per[it.p[0]] || PER_BASICA) * custoDe(it.p) : s), 0), sobra = PER_PONTOS - usados;
-    const opcoes = (sel) => [h('option', { value: '', text: 'Qual perícia da ficha?' }), ...TODAS.filter((p) => p[3] !== 'lingua').map((p) => h('option', { value: p[0], selected: p[0] === sel || null, text: p[1] }))];
-    const linhas = lista.map((it) => {
-      if (!it.p) {
-        const sel = h('select', { class: 'sk-cria-sel mini', 'aria-label': `Perícia da ficha para ${it.linha}` }, opcoes(''));
-        sel.addEventListener('change', () => { est.troca[`${est.papel}:${it.i}`] = sel.value; if (sel.value && !est.per[sel.value]) est.per[sel.value] = PER_BASICA; pintarMantendo(); });
-        return h('div', { class: 'sk-cria-per falta' }, h('span', { class: 'sk-cria-pn' }, it.linha, h('i', { text: it.dup ? 'repetida' : 'não achei na ficha' })), sel);
-      }
-      const p = it.p, nv = rr ? it.nivel : (est.per[p[0]] || PER_BASICA), custo = custoDe(p), atr = p[2];
-      const nomeLivro = it.nome + (it.det ? ` (${it.det})` : '');
-      const rot = nomeDe(p) ? `${p[1]} (${nomeDe(p).slice(-1)})` : p[1];
-      return h('div', { class: 'sk-cria-per tem' },
-        h('span', { class: 'sk-cria-pn' }, p[1], entradaNome(p, it.det), custo === 2 ? h('i', { class: 'x2', text: 'x2' }) : null, it.nome.toLowerCase() !== p[1].toLowerCase() && !nomeDe(p) ? h('i', { text: `no livro: ${nomeLivro}` }) : null),
-        h('span', { class: 'sk-cria-base', text: `${ROT[atr]} ${est.atr[atr]} + ${nv} = ${est.atr[atr] + nv}` }),
-        rr ? h('span', { class: 'sk-cria-stepper' }, h('output', { class: 'sk-cria-v', text: String(nv) }))
-          : stepper(nv, PER_BASICA, PER_MAX, sobra >= custo, (dd) => { est.per[p[0]] = Math.max(PER_BASICA, Math.min(PER_MAX, nv + dd)); repintarFoco('.sk-cria-st'); }, rot));
-    });
-    return [...titulo('Perícias', txt),
-      rr ? null : h('div', { class: 'sk-cria-fixo' }, contador(usados, PER_PONTOS, 'pontos de perícia')),
-      linhaLingua('INT'), ...linhas, refs];
-  }
-
-  // ---------- Compras (Pacote Completo) e Equipamento (Ratos de Rua e Edgerunners) ----------
-  function passoCompras() {
-    const din = h('input', { type: 'checkbox', checked: est.dinheiro || null });
-    din.addEventListener('change', () => { est.dinheiro = din.checked; });
-    if (est.metodo !== 'pc') {
-      const p = doPapel(), lst = (k) => T.listaTxt(p && p[k]);
-      const blocos = [['armas', 'Armas'], ['armaduras', 'Armaduras'], ['equipamento', 'Equipamento'], ['moda', 'Moda'], ['cyber', 'Cyberware']].map(([k, nome]) => {
-        const l = lst(k);
-        return l.length ? h('section', { class: 'sk-cria-cat' }, h('h4', { text: nome }), h('ul', { class: 'sk-cria-dicas' }, l.map((x) => h('li', { text: x })))) : null;
-      }).filter(Boolean);
-      return [...titulo('Equipamento', `O ${est.papel} já começa com o equipamento dele, e mais ${DINHEIRO_RAPIDO} eb.`),
-        blocos.length ? null : fonteTabelas(`O equipamento do ${est.papel} não está configurado.`), ...blocos,
-        h('label', { class: 'sk-cria-check' }, din, h('span', { text: `Pôr ${DINHEIRO_RAPIDO} eb no campo Dinheiro da ficha` })),
-        noLivro([['Armas e armaduras', 98], ['Roupas e equipamento', 103], ['Cyberware', 117]])];
-    }
-    return [...titulo('Compras', 'No Pacote Completo você compra tudo com dinheiro, na lista do livro, e anota na ficha.'),
-      h('div', { class: 'sk-cria-grana' },
-        h('div', null, h('b', { text: `${fmt(DINHEIRO)} eb` }), h('span', { text: 'pra armas, armadura, equipamento e cyberware. O que sobrar fica com você.' })),
-        h('div', null, h('b', { text: `${MODA} eb` }), h('span', { text: 'só pra roupas e fashionware. O que não gastar desses some.' }))),
-      h('ul', { class: 'sk-cria-dicas' },
-        h('li', { text: 'Cada cyberware custa Humanidade: a cada 10 pontos perdidos, a EMP cai 1.' }),
-        h('li', { text: 'Deixe dinheiro pro cyberware: ele vem por último no livro, mas sai do mesmo dinheiro.' })),
-      h('label', { class: 'sk-cria-check' }, din, h('span', { text: `Pôr ${fmt(DINHEIRO)} eb no campo Dinheiro da ficha (você desconta o que comprar)` })),
-      noLivro([['Compras no Pacote Completo', 104], ['Moda grátis', 105], ['Armas', 91], ['Armaduras', 96], ['Equipamento', 99], ['Moda', 102], ['Cyberware', 110], ['Perda de Humanidade', 111]])];
-  }
-
-  // ---------- Pronto ----------
-  function lifepathFeito() { const v = Object.entries(est.lp).filter(([k, x]) => k !== 'idiomas' && !k.startsWith('e:') && String(x || '').trim()); return v.length; }
-  function passoPronto() {
-    const d = derivados(), pp = PAPEIS.find(([p]) => p === est.papel), pc = est.metodo === 'pc';
-    const sa = pc ? est.pool - atrUsados() : 0, sp = pc ? PER_PONTOS - perUsados() : 0;
-    const lista = pc ? [] : periciasDoPapel();
-    const spEr = est.metodo === 'er' && lista.length ? PER_PONTOS - lista.reduce((s, it) => (it.p ? s + (est.per[it.p[0]] || PER_BASICA) * custoDe(it.p) : s), 0) : 0;
-    const semAtr = est.metodo === 'rr' ? !est.rrLinha && linhasAtr().length === 10 : est.metodo === 'er' ? linhasAtr().length === 10 && ATRS.some(([k]) => !est.erRol[k]) : false;
-    const avisos = [
-      !est.papel ? 'Falta escolher o Papel (passo 1).' : null,
-      sa > 0 ? (sa === 1 ? 'Sobrou 1 ponto de atributo.' : `Sobraram ${sa} pontos de atributo.`) : null,
-      sp > 0 ? (sp === 1 ? 'Sobrou 1 ponto de perícia.' : `Sobraram ${sp} pontos de perícia.`) : null,
-      spEr > 0 ? `Sobraram ${spEr} pontos de perícia.` : spEr < 0 ? `Passou ${-spEr} pontos de perícia.` : null,
-      semAtr ? `Falta girar os atributos (passo ${numDo('atributos')}).` : null,
-      lista.some((it) => !it.p) ? `Tem perícia do livro sem par na ficha (passo ${numDo('pericias')}): ela fica de fora.` : null,
-      !est.lingua.trim() ? `A língua de origem ficou sem nome (passo ${numDo('lifepath')}).` : null,
-      ...avisosEtapas(),
-    ].filter(Boolean);
-    const { per, nomes } = periciasFinais();
-    const perTxt = TODAS.filter((p) => p[3] !== 'lingua' && (per[p[0]] || 0) > (pc && ehBasica(p) ? PER_BASICA : 0))
-      .map((p) => `${nomeDe(p) && nomes[nomeDe(p)] ? `${p[1]} (${nomes[nomeDe(p)]})` : p[1]} ${per[p[0]]}`);
-    const din = pc ? `${fmt(DINHEIRO)} eb no campo Dinheiro (+ ${MODA} eb pra moda)` : `${DINHEIRO_RAPIDO} eb no campo Dinheiro`;
-    const eq = pc ? null : ['armas', 'armaduras', 'equipamento', 'moda', 'cyber'].reduce((s, k) => s + T.listaTxt(doPapel() && doPapel()[k]).length, 0);
-    return [...titulo('Pronto', 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),
-      avisos.length ? h('ul', { class: 'sk-cria-avisos' }, avisos.map((a) => h('li', { text: a }))) : null,
-      h('dl', { class: 'sk-cria-resumo' },
-        h('dt', { text: 'Personagem' }), h('dd', { text: [est.nome.trim() || 'sem nome', pp ? `${pp[0]} (${pp[1]} ${PAPEL_NIVEL})` : null, METODOS[est.metodo]].filter(Boolean).join(' · ') }),
-        h('dt', { text: 'Lifepath' }), h('dd', { text: lifepathFeito() ? `${lifepathFeito()} resultado(s) pros campos da página 2` : 'nada sorteado' }),
-        h('dt', { text: 'Atributos' }), h('dd', { text: ATRS.map(([k, r]) => `${r} ${est.atr[k]}`).join(' · ') }),
-        h('dt', { text: 'Calculados' }), h('dd', { text: `Vida ${d.pv} · Gravemente Ferido ${d.ferido} · Resistência à Morte ${d.morte} · Humanidade ${d.hum}` }),
-        h('dt', { text: 'Perícias' }), h('dd', { text: `${pc ? `Básicas no ${PER_BASICA}` : ''}${perTxt.length ? (pc ? ' · ' : '') + perTxt.join(' · ') : ''}${est.lingua.trim() ? ` · Idioma ${est.lingua.trim()} ${LINGUA_NIVEL}` : ''}`.replace(/^ · /, '') || 'nenhuma' }),
-        eq != null ? h('dt', { text: 'Equipamento' }) : null, eq != null ? h('dd', { text: eq ? `${eq} item(ns) do ${est.papel}` : 'nada configurado' }) : null,
-        h('dt', { text: 'Dinheiro' }), h('dd', { text: est.dinheiro ? din : 'não mexe no campo Dinheiro' }),
-        etapasValendo().flatMap((e) => {
-          const v = valoresEtapa(e), curto = (x) => (x.length > 50 ? x.slice(0, 48) + '…' : x);
-          return [h('dt', { text: e.nome || 'Etapa do mestre' }), h('dd', { text: v.length ? v.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
-        }))];
-  }
-
-  // ---------- etapas do mestre (criadas no Configurar) ----------
-  const chaveBl = (e, b) => `e:${e.id}:${b.id}`;
-  const rotuloCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.rotulo(k.replace(/\+$/, '')) : k);
   // pontos: cada campo de min a max; gasta valor × custo
   const ptsLim = (b) => { const min = Math.max(0, +b.min || 0); return [min, Math.max(min, +b.max || 0)]; };
   const ptsVal = (e, b) => { const v = est.ex[chaveBl(e, b)] || {}, [min, max] = ptsLim(b); return (it) => Math.max(min, Math.min(max, v[it.campo] == null ? min : +v[it.campo])); };
   const ptsUsados = (e, b) => { const val = ptsVal(e, b); return b.itens.filter((it) => it.campo).reduce((s, it) => s + val(it) * (it.custo || 1), 0); };
-  function passoExtra(e) {
+
+  // ---------- uma etapa do mestre ----------
+  function passoEtapa(e) {
     const rodas = [], refs = [];
     const partes = e.blocos.map((b) => {
       const k = chaveBl(e, b);
       switch (b.tipo) {
-        case 'texto': return b.txt.trim() ? h('p', { class: 'sk-cria-txt', text: b.txt }) : null;
+        case 'texto': return b.txt.trim() ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: b.txt }) : null;
         case 'roleta': return cartaoRoleta(b, k, rodas);
         case 'escolha': {
           const v = est.ex[k] || '';
           return h('section', { class: 'sk-cria-grupo' }, h('h4', { text: b.nome || 'Escolha' }),
-            b.opcoes.length ? h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, b.opcoes.map((o) => h('button', {
-              type: 'button', role: 'radio', class: 'sk-cria-opc' + (v === o ? ' on' : ''), 'aria-checked': v === o ? 'true' : 'false', 'aria-label': o,
-              onclick: () => { est.ex[k] = v === o ? '' : o; repintarFoco('.sk-cria-opc'); },
-            }, o))) : h('p', { class: 'sk-cria-txt', text: 'O mestre ainda não pôs as opções.' }));
+            b.opcoes.length ? h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, b.opcoes.map((o) => {
+              const { txt } = opcao(o), on = v === txt;
+              return h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': txt,
+                onclick: () => { est.ex[k] = on ? '' : txt; repintarFoco('.sk-cria-opc'); } }, txt);
+            })) : h('p', { class: 'sk-cria-txt', text: 'O mestre ainda não pôs as opções.' }));
         }
         case 'livre': {
           const i = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 400, placeholder: b.dica || 'Escreva aqui', 'aria-label': b.nome || 'Texto livre', value: est.ex[k] || '' });
@@ -3769,16 +3204,20 @@ function tabelasDaPagina(itens) {
       await Promise.all(rodasAtuais.map((f) => f()));
       b.disabled = false;
     } }, h('span', { text: 'Girar tudo' }))) : null;
-    return [...titulo(e.nome || 'Etapa do mestre', e.texto.trim() || null), h('p', { class: 'sk-cria-mestre', text: 'Etapa do mestre' }), tudo, ...partes, refs.length ? noLivro(refs) : null];
+    return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), tudo, ...partes, refs.length ? noLivro(refs) : null];
   }
-  // o que cada etapa manda pra ficha: [{ campo, nome, v, soma }]
+  // o que uma etapa manda pra ficha: [{ campo, nome, v, soma }]
   function valoresEtapa(e) {
     const out = [];
     for (const b of e.blocos) {
       const k = chaveBl(e, b);
       if (b.tipo === 'roleta') out.push({ campo: b.campo, nome: b.nome, v: est.lp[k] });
-      else if (b.tipo === 'escolha' || b.tipo === 'livre') out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
-      else if (b.tipo === 'pontos') {
+      else if (b.tipo === 'livre') out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
+      else if (b.tipo === 'escolha') {
+        out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
+        const o = est.ex[k] && b.opcoes.map(opcao).find((x) => x.txt === est.ex[k]);
+        if (o) for (const [c, v] of o.extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
+      } else if (b.tipo === 'pontos') {
         const val = ptsVal(e, b);
         for (const it of b.itens) if (it.campo && !(b.modo === 'somar' && !val(it))) out.push({ campo: it.campo, nome: it.nome || rotuloCampo(it.campo), v: val(it), soma: b.modo === 'somar' });
       } else if (b.tipo === 'valor') out.push({ campo: b.campo, nome: '', v: b.valor, soma: b.modo === 'somar' });
@@ -3788,25 +3227,41 @@ function tabelasDaPagina(itens) {
   function avisosEtapas() {
     const out = [];
     for (const e of etapasValendo()) for (const b of e.blocos) {
-      if (b.tipo !== 'pontos' || !b.itens.some((it) => it.campo)) continue;
-      const sobra = b.total - ptsUsados(e, b);
-      if (sobra > 0) out.push(`${sobra === 1 ? 'Sobrou 1 ponto' : `Sobraram ${sobra} pontos`} em ${b.nome || e.nome || 'pontos'} (passo ${numDo('e:' + e.id)}).`);
+      const n = numDo(e.id);
+      if (b.tipo === 'pontos' && b.itens.some((it) => it.campo)) {
+        const sobra = b.total - ptsUsados(e, b);
+        if (sobra > 0) out.push(`${sobra === 1 ? 'Sobrou 1 ponto' : `Sobraram ${sobra} pontos`} em ${b.nome || e.nome || 'pontos'} (passo ${n}).`);
+      } else if (b.tipo === 'escolha' && b.opcoes.length && !est.ex[chaveBl(e, b)]) out.push(`Falta escolher: ${b.nome || 'escolha'} (passo ${n}).`);
     }
     return out;
   }
-  // escreve na ficha: troca, ou junta (campo com + no fim, Fluxo de Vida e Notas) ou soma (números); devolve os campos mexidos
+
+  // ---------- Pronto ----------
+  function passoPronto() {
+    const avisos = avisosEtapas(), curto = (x) => (x.length > 60 ? x.slice(0, 58) + '…' : x);
+    const resumo = etapasValendo().flatMap((e) => {
+      const v = valoresEtapa(e);
+      return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: v.length ? v.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
+    });
+    return [...titulo('Pronto', 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),
+      avisos.length ? h('ul', { class: 'sk-cria-avisos' }, avisos.map((a) => h('li', { text: a }))) : null,
+      h('dl', { class: 'sk-cria-resumo' }, resumo)];
+  }
+
+  // ---------- preencher a ficha ----------
+  // troca; junta (campo com + no fim, Fluxo de Vida e Notas) com os outros blocos do mesmo campo; ou soma (números,
+  // sobre o que já está na ficha quando a criação não pôs nada no campo). Devolve os campos mexidos.
   function dadosEtapas(o) {
     const mexeu = new Set();
-    let atual = null;
+    let ficha = null;
     const numero = (x) => /^\s*-?\d+([.,]\d+)?\s*$/.test(String(x));
+    const n = (t) => parseFloat(String(t || 0).replace(',', '.'));
     for (const e of etapasValendo()) for (const x of valoresEtapa(e)) {
-      const junta = x.campo.endsWith('+'), k = junta ? x.campo.slice(0, -1) : x.campo, lista = k === 'FLUXO DE VIDA' || k === 'NOTAS';
+      const junta = x.campo.endsWith('+'), k = semMais(x.campo), lista = k === 'FLUXO DE VIDA' || k === 'NOTAS';
       const v = String(x.v).trim(), txt = lista && x.nome ? `${x.nome}: ${v}` : v;
-      // somar parte do que a criação pôs; se ela não mexe no campo, do que está na ficha agora
       let antes = o[k];
-      if (antes == null && x.soma) { atual = atual || collect(); antes = atual[k]; }
+      if (antes == null && x.soma) { ficha = ficha || collect(); antes = ficha[k]; }
       antes = String(antes == null ? '' : antes).trim();
-      const n = (t) => parseFloat(String(t || 0).replace(',', '.'));
       if (x.soma && numero(v) && (!antes || numero(antes))) o[k] = String(Math.round((n(antes) + n(v)) * 100) / 100);
       else if ((x.soma || junta || lista) && antes) o[k] = antes + (lista ? '\n' : ' · ') + txt;
       else o[k] = txt;
@@ -3814,87 +3269,27 @@ function tabelasDaPagina(itens) {
     }
     return mexeu;
   }
-
-  // ---------- preencher a ficha ----------
-  // o Lifepath: cada tabela no campo dela; tabelas no mesmo campo se juntam; as do Papel vão no Fluxo de Vida
-  function dadosLifepath(o) {
-    const c = cfg(), junta = {};
-    const por = (campo, nome, v) => {
-      v = String(v || '').trim();
-      if (!campo || !v) return;
-      const soma = campo.endsWith('+'), k = soma ? campo.slice(0, -1) : campo;
-      (junta[k] = junta[k] || []).push(k === 'FLUXO DE VIDA' || k === 'NOTAS' ? `${nome}: ${v}` : v);
-    };
-    for (const t of c.lifepath) {
-      if (t.grupo) { for (let i = 0; i < est.qtd[t.grupo]; i++) por(t.campo.replace('#', String(i + 1)), t.nome, est.lp[`${t.id}#${i}`]); }
-      else por(t.campo, t.nome, est.lp[t.id]);
-    }
-    const dp = doPapel();
-    if (dp) for (const t of dp.lifepath) por(t.campo || 'FLUXO DE VIDA', t.nome, est.lp[`p:${est.papel}:${t.id}`]);
-    for (const [k, v] of Object.entries(junta)) o[k] = v.join(k === 'FLUXO DE VIDA' || k === 'NOTAS' ? '\n' : ' · ');
-  }
-  // equipamento dos Ratos de Rua e Edgerunners: cada lista nos campos dela
-  function dadosEquipamento(o) {
-    const p = doPapel();
-    if (!p) return;
-    const encher = (pref, max, lista) => lista.slice(0, max).forEach((x, i) => { o[`${pref} ${i + 1}`] = x; });
-    encher('ARMA', 6, T.listaTxt(p.armas));
-    encher('ARMADURA', 4, T.listaTxt(p.armaduras));
-    encher('EQUIPAMENTO', 19, T.listaTxt(p.equipamento));
-    const moda = T.listaTxt(p.moda);
-    if (moda.length) o['MODA/ESTILO'] = moda.join('\n');
-    const cy = { 'CYBERWARE INTERNO': [], 'CYBERWARE EXTERNO': [], 'EQUIPAMENTO NEURAL': [], CIBERMODA: [] };
-    for (const x of T.listaTxt(p.cyber)) {
-      const m = /^(externo|neural|moda|interno)\s*:\s*(.+)$/i.exec(x), tipo = m ? m[1].toLowerCase() : 'interno', nome = m ? m[2] : x;
-      cy[{ interno: 'CYBERWARE INTERNO', externo: 'CYBERWARE EXTERNO', neural: 'EQUIPAMENTO NEURAL', moda: 'CIBERMODA' }[tipo]].push(nome);
-    }
-    for (const [pref, l] of Object.entries(cy)) encher(pref, pref === 'EQUIPAMENTO NEURAL' ? 5 : 7, l);
-  }
   function dados() {
-    const d = derivados(), pp = PAPEIS.find(([p]) => p === est.papel), o = {};
-    if (est.nome.trim()) o.NOME = est.nome.trim();
-    if (pp) { o.PAPEL = pp[0]; o['HABILIDADE DO PAPEL'] = pp[1]; o.NIVEL = String(PAPEL_NIVEL); }
-    for (const [k] of ATRS) o[k] = String(est.atr[k]);
-    o['SOR TOTAL'] = String(est.atr.SOR); o['EMP TOTAL'] = String(est.atr.EMP);
-    porDerivados(o, d);
-    const { per, nomes } = periciasFinais();
-    const semPericias = est.metodo !== 'pc' && !periciasDoPapel().length;
-    for (const p of TODAS) {
-      if (p[3] === 'lingua') { o['IDIOMA 1'] = est.lingua.trim(); o[p[0]] = est.lingua.trim() ? String(LINGUA_NIVEL) : ''; continue; }
-      if (semPericias) continue; // perícias não configuradas: não apaga as que já estão na ficha
-      const nv = per[p[0]] || 0;
-      o[p[0]] = nv ? String(nv) : '';
-      const cn = nomeDe(p);
-      if (cn) o[cn] = nv ? (nomes[cn] || '').trim() : '';
-    }
-    dadosLifepath(o);
-    if (est.metodo !== 'pc') dadosEquipamento(o);
-    if (est.dinheiro) o.DINHEIRO = String(est.metodo === 'pc' ? DINHEIRO : DINHEIRO_RAPIDO);
-    // as etapas do mestre vão por último (podem somar no que a criação já pôs); se mexeram num atributo, refaz as contas
-    const mexeu = dadosEtapas(o);
-    if (ATRS.some(([k]) => mexeu.has(k))) {
-      const atr = Object.fromEntries(ATRS.map(([k]) => [k, parseInt(o[k], 10) || est.atr[k]]));
-      porDerivados(o, derivados(atr), mexeu);
-      if (!mexeu.has('SOR TOTAL')) o['SOR TOTAL'] = String(atr.SOR);
-      if (!mexeu.has('EMP TOTAL')) o['EMP TOTAL'] = String(atr.EMP);
+    const o = {}, mexeu = dadosEtapas(o);
+    // mexeu num atributo: refaz as contas que dependem dele (a não ser que a criação tenha posto o valor)
+    if (ATRS.some((k) => mexeu.has(k))) {
+      const ficha = collect(), a = Object.fromEntries(ATRS.map((k) => [k, parseInt(o[k] != null ? o[k] : ficha[k], 10) || 0])), d = derivados(a);
+      const por = (k, v) => { if (!mexeu.has(k)) o[k] = String(v); };
+      if (mexeu.has('TCO') || mexeu.has('FVO')) { por('PONTOS DE VIDA', d.pv); por('PONTOS DE VIDA 1', d.pv); por('GRAVEMENTE FERIDO', d.ferido); por('RESISTÊNCIA A MORTE', d.morte); }
+      if (mexeu.has('EMP')) { por('HUMANIDADE', d.hum); por('HUMANIDADE TOTAL', d.hum); por('EMP TOTAL', a.EMP); }
+      if (mexeu.has('SOR')) por('SOR TOTAL', a.SOR);
     }
     return o;
   }
-  function porDerivados(o, d, pular = new Set()) {
-    const por = (k, v) => { if (!pular.has(k)) o[k] = String(v); };
-    por('HUMANIDADE', d.hum); por('HUMANIDADE TOTAL', d.hum);
-    por('PONTOS DE VIDA', d.pv); por('PONTOS DE VIDA 1', d.pv);
-    por('GRAVEMENTE FERIDO', d.ferido); por('RESISTÊNCIA A MORTE', d.morte);
-  }
   async function aplicar() {
-    if (!est.papel) { ir(0); return; }
     const novos = dados(), atual = collect();
+    if (!Object.keys(novos).length) { avisar('Nada pra preencher ainda: as etapas não mandaram nenhum valor pra ficha.'); return; }
     const troca = Object.keys(novos).some((k) => String(atual[k] == null ? '' : atual[k]).trim() !== '' && String(atual[k]) !== novos[k]);
-    if (troca && !(await confirmar('A ficha já tem coisas preenchidas. Trocar Papel, atributos, perícias, Lifepath e o resto que a criação preenche pelos valores novos?', 'Preencher'))) return;
+    if (troca && !(await confirmar('A ficha já tem coisas preenchidas. Trocar pelos valores da criação?', 'Preencher'))) return;
     window.__fichaAplicar({ ...atual, ...novos }, Object.keys(novos));
     save();
     fechar();
-    zerar(est.metodo);
+    zerar();
     showPage(0);
     status.textContent = 'Ficha preenchida pela Criação rápida';
   }
@@ -3932,7 +3327,7 @@ function tabelasDaPagina(itens) {
     if (bt) bt.classList.add('on');
     const b = livroEscolhido();
     if (!b) {
-      livroBox.replaceChildren(h('p', { class: 'sk-cria-sem', text: `Pra ver a página ${n} aqui, adicione o PDF do Livro Básico do Cyberpunk RED na página 6 · Livros da ficha. O arquivo fica só no seu aparelho.` }));
+      livroBox.replaceChildren(h('p', { class: 'sk-cria-sem', text: `Pra ver a página ${n} aqui, adicione o PDF do livro na página 6 · Livros da ficha. O arquivo fica só no seu aparelho.` }));
       return;
     }
     const ids = livrosComPdf();
@@ -3950,10 +3345,8 @@ function tabelasDaPagina(itens) {
   }
 
   // ---------- menu ----------
-  $('#btn-criar-ratos').addEventListener('click', () => abrir('rr'));
-  $('#btn-criar-edge').addEventListener('click', () => abrir('er'));
-  $('#btn-criar-completo').addEventListener('click', () => abrir('pc'));
-  window.__criacaoRapida = { abrir, fechar, pintar, estado: () => est, paginaNoPdf, livroEscolhido, dados, regras: { ATRS, PERICIAS, PAPEIS } };
+  $('#btn-criar').addEventListener('click', () => abrir());
+  window.__criacaoRapida = { abrir, fechar, pintar, estado: () => est, paginaNoPdf, livroEscolhido, dados };
 })();
 /* ================= impressão: materializa todas as páginas ================= */
 function buildPrintPages() {

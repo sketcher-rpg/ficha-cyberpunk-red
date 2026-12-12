@@ -121,16 +121,6 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    `chaveLocal(nome)` / `chaveDe(sistema, nome)` (chave no navegador) e `trocarSistema(id)`.
 3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha, no vidro de visor do menu ☰ (título solto em cima, com mira
    e régua; cada RPG é um grupo do menu: faixa com o nome e corpo com a prévia e "Jogar"; tocar no bloco escolhe): abre sozinha toda vez que o site abre (por cima da
-   O Cyberpunk RED tem ainda `sistemas/cpr/criacao.js` (+ `.css`): a Criação rápida do menu ☰ nos 3 jeitos do livro
-   (Ratos de Rua, Edgerunners, Pacote Completo), guia em 6 passos com roleta no Lifepath e nos atributos, que faz as
-   contas, mostra a página do livro do PDF carregado e preenche a ficha. As tabelas da roleta ficam em
-   `criacao-tabelas.js` (estrutura, editor do mestre, roleta; guardadas no aparelho em `sk-cpr-criacao-tabelas`) e NÃO
-   vêm com o texto do livro: o mestre lê do PDF dele (`criacao-pdf.js` acha as tabelas pela posição do texto, usando
-   `__livroItensPag` do `livros_local.js`) ou digita. Numa sessão, o mestre manda pra mesa (`conteudo/criacao`, um
-   campo `dados` com o JSON; `window.__cmCriacao` em `comunidade/assinaturas.js`) e os players usam as da mesa.
-   O botão Configurar abre `criacao-etapas.js`: o mestre cria etapas dele e encaixa entre as prontas (campo `etapas`
-   do mesmo JSON, então vão junto no arquivo e na mesa). Cada etapa tem blocos (texto, roleta, escolha, texto livre,
-   pontos, valor, página do livro) que escrevem em qualquer campo da ficha; `criacao.js` mostra e aplica por último.
    entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem ao abrir é sempre:
    escolher o RPG → Termos, se faltar aceitar (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa
@@ -143,6 +133,16 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    1–3 são da ficha e Anotações, Quadro (o antigo "História") e Livros são sempre as páginas 3, 4 e 5 (contando do 0).
    A ficha do sistema se registra com `registrarFicha(id, { montar(dados), remontar(dados),
    recalcular(), gatilhoCalculo })` — ver `nucleo/sistemas.js`.
+
+**Criação rápida (Cyberpunk RED)**: a do menu ☰ (`sistemas/cpr/criacao.js` + `.css`). Nada vem pronto: o
+mestre monta tudo no Configurar (`criacao-etapas.js`), em etapas com blocos (texto, roleta, escolha, texto livre,
+pontos, valor, página do livro) que escrevem em qualquer campo da ficha; uma etapa pode valer só pra um Papel (o
+que algum bloco escreve no campo PAPEL). O guia mostra as etapas na ordem e termina no Pronto, que preenche a
+ficha e refaz as contas que dependem dos atributos. Os dados ficam em `criacao-dados.js` (no aparelho em
+`sk-cpr-criacao-tabelas`, formato `{v:2, etapas}`; a configuração antiga, com Tabelas, vira etapas "Tabelas
+antigas"), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao`, um campo `dados` com o JSON;
+`window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a roleta pode ler a
+tabela de uma página do PDF que o mestre carregou (`criacao-pdf.js`, com `__livroItensPag` do `livros_local.js`).
 
 Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos` de `cabeca/sistema.js`
 (o `<head>` roda antes do registro) e o conteúdo próprio em `src/sistemas/<id>/` (`ficha.js`, `ficha.css`,

@@ -1,12 +1,12 @@
-/* ================= Criação rápida: as etapas do mestre (botão "Configurar") =================
-   O mestre cria etapas dele e encaixa entre as prontas (depois do Papel, do Lifepath…). Cada etapa junta blocos
-   que fazem o mesmo que os passos prontos: texto, roleta (tabela com dado), escolha, texto livre, pontos pra
-   dividir, valor fixo e página do livro. Cada bloco escreve num campo da ficha (qualquer um).
-   As etapas moram junto com as tabelas (criacao-tabelas.js): mesmo aparelho, mesmo arquivo, mesmo "Mandar pra mesa".
-   O guia (criacao.js) mostra e aplica; aqui fica só o editor. */
+/* ================= Criação rápida: o editor do mestre (botão "Configurar") =================
+   Nada vem pronto: o mestre monta a criação inteira aqui. Cada etapa vira um passo do guia, na ordem da lista, e
+   junta blocos: texto, roleta (tabela com dado; dá pra ler a tabela do PDF carregado em Livros), escolha, texto
+   livre, pontos pra dividir, valor fixo e página do livro. Cada bloco escreve num campo da ficha (qualquer um).
+   Uma etapa pode valer só pra alguns Papéis: o que algum bloco escreve no campo PAPEL.
+   Os dados ficam em criacao-dados.js (aparelho, arquivo .json, "Mandar pra mesa"); o guia (criacao.js) mostra e aplica. */
 (function criacaoEtapas() {
   if (typeof SISTEMA === 'undefined' || SISTEMA.id !== 'cpr') return;
-  const T = window.__criacaoTab;
+  const T = window.__criacaoDados;
   if (!T) return;
   const { h, uid } = T;
 
@@ -103,12 +103,13 @@
         area.addEventListener('change', () => { b.linhas = T.lerLinhas(area.value); T.mudou(); info.textContent = b.linhas.length ? `${b.linhas.length} linhas` : 'vazia'; });
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Nome da roleta', rot: 'Nome da roleta' }), sel(b, 'dado', DADOS, 'Dado'), info),
           h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Vai pro campo' }), campoFicha(b, 'campo', rot, true)),
+          lerDoPdf(b, ctx),
           h('p', { class: 'sk-cria-et-dica', text: 'Uma linha por resultado, começando pelo número (ou pela faixa, como 3-4). O player gira ou escolhe.' }), area];
       }
       case 'escolha':
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Pergunta (ex.: Qual a sua gangue?)', rot: 'Pergunta da escolha' })),
           h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Vai pro campo' }), campoFicha(b, 'campo', rot, true)),
-          h('p', { class: 'sk-cria-et-dica', text: 'Uma opção por linha. O player toca numa.' }),
+          h('p', { class: 'sk-cria-et-dica', text: 'Uma opção por linha; o player toca numa. Pra preencher mais campos junto: Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4' }),
           (() => { const a = h('textarea', { class: 'sk-cria-area', rows: Math.min(10, Math.max(3, b.opcoes.length + 1)), spellcheck: 'false', 'aria-label': `Opções de ${rot}` }); a.value = b.opcoes.join('\n'); a.addEventListener('change', () => { b.opcoes = T.listaTxt(a.value).slice(0, 60); T.mudou(); }); return a; })()];
       case 'livre':
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Pergunta (ex.: Quem te deve um favor?)', rot: 'Pergunta do texto livre' })),
@@ -138,6 +139,44 @@
           h('p', { class: 'sk-cria-et-dica', text: 'Vira um botão "No livro de regras" que mostra a página do PDF carregado em Livros.' })];
     }
   }
+  // roleta: tira a tabela de uma página do PDF que o mestre carregou em Livros (criacao-pdf.js acha as tabelas)
+  function lerDoPdf(b, ctx) {
+    const pag = h('input', { class: 'sk-cria-in mini num', type: 'number', min: 1, max: 9999, placeholder: 'pág.', 'aria-label': `${b.nome || 'Roleta'}: página impressa da tabela no livro` });
+    const qual = h('select', { class: 'sk-cria-sel mini', hidden: true, 'aria-label': `${b.nome || 'Roleta'}: qual tabela da página` });
+    const msg = h('small', { class: 'sk-cria-et-erro', role: 'status' });
+    let achadas = [];
+    const usar = (i) => {
+      const a = achadas[i];
+      b.linhas = a.linhas.slice(0, 100);
+      if (a.dado) b.dado = a.dado;
+      if (!b.nome || b.nome === 'Nova roleta') b.nome = a.nome.slice(0, 120);
+      T.mudou(); ctx.repintar();
+    };
+    qual.addEventListener('change', () => { if (qual.value !== '') usar(+qual.value); });
+    const ler = async () => {
+      const livro = ctx.livro(), n = Math.round(+pag.value);
+      if (!livro) { msg.textContent = 'Adicione o PDF do livro na página 6 · Livros. Ele fica só no seu aparelho.'; return; }
+      if (!n) { msg.textContent = 'Diga a página impressa no livro.'; pag.focus(); return; }
+      if (!window.__livroItensPag || typeof tabelasDaPagina !== 'function') { msg.textContent = 'O leitor de PDF não carregou.'; return; }
+      msg.textContent = 'Lendo a página…';
+      try {
+        const cr = window.__criacaoRapida, p = cr ? await cr.paginaNoPdf(livro, n) : n;
+        achadas = [];
+        for (const t of tabelasDaPagina(await window.__livroItensPag(livro, p))) {
+          const de = (k) => t.linhas.map((l) => ({ de: l.de, ate: l.ate, txt: k == null ? l.cols.filter(Boolean).join(' — ') : l.cols[k] || '' })).filter((l) => l.txt);
+          if (t.colunas.length > 1) achadas.push({ nome: `${t.titulo || 'Tabela'} (todas as colunas)`, dado: t.dado, linhas: de(null) });
+          t.colunas.forEach((c, k) => achadas.push({ nome: [t.titulo, c].filter(Boolean).join(' · ') || 'Tabela', dado: t.dado, linhas: de(k) }));
+        }
+        achadas = achadas.filter((a) => a.linhas.length);
+        if (!achadas.length) { msg.textContent = 'Não achei tabela nessa página.'; qual.hidden = true; return; }
+        msg.textContent = '';
+        if (achadas.length === 1) { usar(0); return; }
+        qual.replaceChildren(h('option', { value: '', text: `${achadas.length} achadas: qual?` }), ...achadas.map((a, i) => h('option', { value: String(i), text: `${a.nome} (${a.linhas.length} linhas)` })));
+        qual.hidden = false; qual.focus();
+      } catch { msg.textContent = 'Não deu pra ler essa página.'; }
+    };
+    return h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Do PDF' }), pag, bt('Ler a tabela', ler), qual, msg);
+  }
   function novoBloco(tipo) {
     const id = uid();
     return T.bloco({ texto: { tipo, id }, roleta: { tipo, id, nome: 'Nova roleta', dado: 10 }, escolha: { tipo, id }, livre: { tipo, id }, pontos: { tipo, id, total: 10, min: 0, max: 6, itens: [{ campo: '', nome: '', custo: 1 }] },
@@ -145,14 +184,20 @@
   }
 
   const abertas = new Set();
+  // os Papéis possíveis: as opções das escolhas que vão pro campo PAPEL (e os que a etapa já tem)
+  function papeisDe(todas, e) {
+    const out = [];
+    for (const x of todas) for (const b of x.blocos) if (b.tipo === 'escolha' && String(b.campo).replace(/\+$/, '') === 'PAPEL') for (const o of b.opcoes) out.push(o.split('|')[0].trim());
+    return [...new Set([...out, ...e.papeis].filter(Boolean))];
+  }
   function cartaoEtapa(e, i, todas, ctx) {
+    const papeis = papeisDe(todas, e);
     const aberta = abertas.has(e.id);
     const det = h('details', { class: 'sk-cria-et', open: aberta || null });
     det.addEventListener('toggle', () => { if (det.open) abertas.add(e.id); else abertas.delete(e.id); });
-    const onde = T.ONDE.find(([k]) => k === e.onde);
-    const resumo = h('summary', null, h('b', { text: e.nome || 'Etapa sem nome' }), h('small', { text: `depois de ${onde ? onde[1] : '?'} · ${e.blocos.length} bloco(s)` }));
+    const resumo = h('summary', null, h('b', { text: `${i + 1}. ${e.nome || 'Etapa sem nome'}` }), h('small', { text: `${e.blocos.length} bloco(s)${e.papeis.length ? ' · só ' + e.papeis.join(', ') : ''}` }));
     const topo = h('div', { class: 'sk-cria-linha' },
-      entrada(e, 'nome', { cls: 'nome', max: 60, ph: 'Nome da etapa (aparece na barra de passos)', rot: 'Nome da etapa' }, () => { resumo.firstChild.textContent = e.nome || 'Etapa sem nome'; }),
+      entrada(e, 'nome', { cls: 'nome', max: 60, ph: 'Nome da etapa (aparece na barra de passos)', rot: 'Nome da etapa' }, () => { resumo.firstChild.textContent = `${i + 1}. ${e.nome || 'Etapa sem nome'}`; }),
       btIc('seta-baixo', 'Subir a etapa', () => mover(todas, i, -1, ctx), i === 0, 'cima'),
       btIc('seta-baixo', 'Descer a etapa', () => mover(todas, i, 1, ctx), i === todas.length - 1),
       btIc('lixeira', 'Apagar a etapa', async () => {
@@ -169,9 +214,9 @@
     add.addEventListener('change', () => { if (!add.value) return; abertas.add(e.id); e.blocos.push(novoBloco(add.value)); T.mudou(); ctx.repintar(); });
     det.append(resumo, h('div', { class: 'sk-cria-et-corpo' },
       topo,
-      h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Entra depois de' }), sel(e, 'onde', T.ONDE, 'Entra depois de qual passo', () => { resumo.lastChild.textContent = `depois de ${T.ONDE.find(([k]) => k === e.onde)[1]} · ${e.blocos.length} bloco(s)`; })),
-      h('p', { class: 'sk-cria-et-rot', text: 'Jeitos de criar' }), chips(e, 'metodos', T.METODOS, 'Em quais jeitos de criar', ctx),
-      h('p', { class: 'sk-cria-et-rot', text: 'Papéis' }), chips(e, 'papeis', T.PAPEIS.map((p) => [p, p]), 'Pra quais Papéis', ctx),
+      h('p', { class: 'sk-cria-et-rot', text: 'Pra quais Papéis' }), papeis.length
+        ? chips(e, 'papeis', papeis.map((p) => [p, p]), 'Pra quais Papéis', ctx)
+        : h('p', { class: 'sk-cria-et-dica', text: 'Vale pra todos. Pra separar por Papel, crie uma escolha que vai pro campo PAPEL: as opções dela aparecem aqui.' }),
       h('p', { class: 'sk-cria-et-rot', text: 'Explicação (aparece no topo da etapa)' }), entrada(e, 'texto', { area: true, rows: 2, max: 2000, rot: 'Explicação da etapa' }),
       blocos, h('div', { class: 'sk-cria-linha' }, add)));
     return det;
@@ -180,15 +225,31 @@
   // ctx: { repintar(), avisar(texto) }
   function editor(ctx) {
     const c = T.local(), msg = h('p', { class: 'sk-cria-ed-msg', role: 'status' });
+    const avisar = (t) => { msg.textContent = t; };
     const nova = bt('+ Etapa', () => {
-      const e = { id: uid(), nome: 'Nova etapa', texto: '', onde: 'equip', metodos: [], papeis: [], blocos: [] };
+      const e = { id: uid(), nome: 'Nova etapa', texto: '', papeis: [], blocos: [] };
       c.etapas.push(e); abertas.add(e.id); T.mudou(); ctx.repintar();
     }, 'pri');
+    // arquivo .json: levar pra outro aparelho ou guardar uma cópia
+    const arq = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    arq.addEventListener('change', async () => {
+      const f = arq.files[0]; arq.value = '';
+      if (!f) return;
+      let novo;
+      try { novo = JSON.parse(await f.text()); } catch { avisar('Esse arquivo não é de uma criação.'); return; }
+      if (c.etapas.length && !(await confirmar('Trocar a criação deste aparelho pela do arquivo?', 'Trocar'))) return;
+      T.trocar(novo); ctx.repintar(); ctx.avisar('Criação carregada do arquivo.');
+    });
+    const salvar = bt('Salvar arquivo', () => {
+      const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(T.local(), null, 1)], { type: 'application/json' })), download: 'criacao-cpr.json' });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    });
     return [
-      h('h3', { tabindex: '-1', text: 'Etapas do mestre' }),
-      h('p', { class: 'sk-cria-txt', text: 'Crie etapas suas e escolha entre quais passos prontos elas entram. Cada etapa junta blocos que fazem o mesmo que os passos prontos: roleta, escolha, texto livre, pontos pra dividir, valor fixo e página do livro. Cada um escreve num campo da ficha.' }),
-      h('p', { class: 'sk-cria-txt', text: 'Ficam salvas neste aparelho, junto com as Tabelas: vão no "Salvar arquivo" e no "Mandar pra mesa".' }),
-      msg, T.caixaMesa(ctx, (t) => { msg.textContent = t; }),
+      h('h3', { tabindex: '-1', text: 'Montar a criação' }),
+      h('p', { class: 'sk-cria-txt', text: 'Nada vem pronto. Cada etapa vira um passo pro player, na ordem desta lista; no fim, o passo Pronto confere e preenche a ficha. Cada etapa junta blocos: roleta, escolha, texto livre, pontos pra dividir, valor fixo, página do livro e texto. Cada bloco escreve num campo da ficha.' }),
+      h('p', { class: 'sk-cria-txt', text: 'Fica salva neste aparelho. Dá pra levar num arquivo ou mandar pra mesa.' }),
+      h('div', { class: 'sk-cria-linha' }, salvar, bt('Abrir arquivo', () => arq.click()), arq),
+      msg, T.caixaMesa(ctx, avisar),
       c.etapas.length ? null : h('div', { class: 'sk-cria-fonte falta' }, h('p', { text: 'Nenhuma etapa ainda. Toque em + Etapa.' })),
       c.etapas.map((e, i) => cartaoEtapa(e, i, c.etapas, ctx)),
       h('div', { class: 'sk-cria-linha' }, nova)];
