@@ -321,7 +321,12 @@ html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
 .portrait .ph{color:var(--red);font-size:17px;font-weight:700;text-align:center;padding:20px;text-transform:uppercase;opacity:0;transition:opacity .15s}
 .portrait:hover .ph,.portrait:focus-visible .ph{opacity:.8}
 .portrait.hasimg .ph{display:none}
-/* ============ PÁGINA 4 — ANOTAÇÕES (editor) ============ */
+/* ============ PÁGINA 4 — ANOTAÇÕES ============
+   A base (.p4, .notepad, .npedit) é a folha de papel: é o que sai na impressão (nucleo/impressao.js).
+   Na tela, a página ganha .tm e vira o terminal (scripts/anotacoes/editor.js e terminal.js): sempre escuro,
+   fonte de código, linhas numeradas, abas ARQ-01…, formatação flutuando sobre o texto selecionado e as
+   animações (ligar, trocar, digitar, salvar, buscar, apagar). As cores neutras do terminal ficam em variáveis
+   (--tm-*) pro gerador do modo escuro não inverter. */
 .p4{padding:14px;display:flex;flex-direction:column;gap:8px}
 .p4 .phead{background:#000;color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
   padding:8px 22px 8px 12px;align-self:flex-start;min-width:320px;
@@ -331,21 +336,126 @@ html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
 .npedit:focus{outline:none;background-color:var(--tint)}
 .npedit:empty::before{content:attr(data-ph);color:#9a9a9a}
 .npedit ul{margin:0;padding-left:38px}
-.p4 .board-tools.notes-tools{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
-.notes-tools .btool{padding:6px 12px;white-space:nowrap}
-.notes-tools .btool.fmt{min-width:40px;padding:6px 10px}
-.notes-tools .btool.swatch{padding:6px 8px}
-.notes-tools .board-hint{margin-left:auto;flex-shrink:1;min-width:0}
 
-/* barra de páginas (anotações + quadro) */
+/* barra de páginas (usada pelo quadro da Comunidade e pelos testes antigos) */
 .pgbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.p4 .pgbar{justify-content:center}
 .pglabel{font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;min-width:150px;text-align:center}
 .btool:disabled{opacity:.35;cursor:default}
 .btool:disabled:hover{background:#fff;color:var(--ink)}
 .btool.fmt{min-width:46px;font-size:18px}
 #print-root{display:none}
 
+/* ---------- o terminal ---------- */
+.p4.tm{--hud:color-mix(in srgb,var(--red) 80%,#fff);--hud-brilho:color-mix(in srgb,var(--hud) 45%,transparent);
+  --tm-fundo:#06090c;--tm-gut:#0a0e13;--tm-tx:#dfe6ee;--tm-mu:#7d8794;--tm-ciano:#4de1ff;--tm-verde:#7cff6b;--tm-amarelo:#ffd23f;
+  --tm-sombra:rgba(0,0,0,.55);--tm-claro:rgba(255,255,255,.035);--tm-mono:ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,"Liberation Mono",Menlo,monospace;
+  --tm-fs:24px;--tm-gw:78px;gap:10px}
+@supports (color:oklch(from red l c h)){.p4.tm{--hud:oklch(from var(--red) max(l,.64) c h)}}
+.tm-topo{display:flex;align-items:center;gap:8px;min-width:0}
+.tm-topo .phead{margin-right:6px;flex:0 0 auto}
+.tm-abas{position:relative;display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent;flex:0 1 auto}
+.tm-aba{flex:0 0 auto;display:flex;align-items:baseline;gap:8px;max-width:300px;height:40px;padding:0 14px;cursor:pointer;
+  font:500 16px var(--tm-mono);background:var(--tm-fundo);color:var(--tm-mu);border:1px solid color-mix(in srgb,var(--hud) 45%,transparent);align-items:center}
+.tm-aba b{font-weight:700;letter-spacing:1px;white-space:nowrap}
+.tm-aba span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tm-tx)}
+.tm-aba.on{background:color-mix(in srgb,var(--hud) 22%,var(--tm-fundo));color:var(--hud);border-color:var(--hud);box-shadow:inset 0 -3px 0 var(--hud)}
+.tm-aba:focus-visible,.tm-bt:focus-visible,.tm-fb:focus-visible{outline:2px solid var(--tm-ciano);outline-offset:2px}
+.tm-bt{font:600 15px var(--tm-mono);height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer;
+  background:transparent;color:var(--tm-tx);border:1px solid color-mix(in srgb,var(--hud) 55%,transparent);text-transform:lowercase}
+.tm-bt::before{content:"[";color:var(--hud)}
+.tm-bt::after{content:"]";color:var(--hud)}
+@media (hover:hover){.tm-bt:hover:not(:disabled){background:color-mix(in srgb,var(--hud) 18%,transparent);border-color:var(--hud)}}
+.tm-bt:disabled{opacity:.35;cursor:default}
+.tm-bt .ic{width:17px;height:17px;filter:invert(1)}
+.tm-bt.tm-perigo{color:var(--hud)}
+.tm-topo .tm-mais{height:40px;font-size:22px;background:var(--tm-fundo);flex:0 0 auto}
+.tm-topo .tm-mais::before,.tm-topo .tm-mais::after{content:none}
+
+/* a tela: contorno na cor do site com os cantos cortados (fundo colorido recortado + miolo escuro recortado por dentro) */
+.tm-tela{--corte:22px;position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--hud);
+  clip-path:polygon(0 0,calc(100% - var(--corte)) 0,100% var(--corte),100% 100%,var(--corte) 100%,0 calc(100% - var(--corte)));padding:2px}
+.tm-tela::before{content:"";position:absolute;inset:2px;background:var(--tm-fundo);
+  clip-path:polygon(0 0,calc(100% - var(--corte) + 1px) 0,100% calc(var(--corte) - 1px),100% 100%,calc(var(--corte) - 1px) 100%,0 calc(100% - var(--corte) + 1px))}
+.tm-tela>*{position:relative;z-index:1}
+.tm-cab{display:flex;align-items:center;gap:10px;padding:12px 26px 10px 18px;border-bottom:1px solid color-mix(in srgb,var(--hud) 35%,transparent)}
+.tm-prompt{font:700 26px var(--tm-mono);color:var(--hud)}
+.p4.tm .nt-titulo{flex:1 1 auto;min-width:0;font:600 26px var(--tm-mono);color:var(--tm-ciano);background:transparent;border:0;padding:4px 2px;caret-color:var(--hud)}
+.p4.tm .nt-titulo::placeholder{color:var(--tm-mu)}
+.p4.tm .nt-titulo:focus{outline:none;box-shadow:inset 0 -2px 0 var(--hud)}
+.tm-acoes{display:flex;gap:6px;flex:0 0 auto}
+.p4.tm .notepad{flex:1 1 auto;border:0;background:transparent;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent}
+.p4.tm .npedit{min-height:100%;background:linear-gradient(90deg,var(--tm-gut) 0 calc(var(--tm-gw) - 14px),color-mix(in srgb,var(--hud) 30%,transparent) calc(var(--tm-gw) - 14px) calc(var(--tm-gw) - 13px),transparent 0);
+  font:500 var(--tm-fs)/1.6 var(--tm-mono);color:var(--tm-tx);padding:14px 26px 40px var(--tm-gw);caret-color:var(--hud);counter-reset:ln}
+@supports (caret-shape:block){.p4.tm .npedit{caret-shape:block}}
+.p4.tm .npedit:focus{background-color:transparent}
+.p4.tm .npedit:empty::before{color:var(--tm-mu);content:attr(data-ph)}
+.p4.tm .npedit>:not(ul):not(ol),.p4.tm .npedit li{counter-increment:ln;position:relative}
+.p4.tm .npedit>:not(ul):not(ol)::before,.p4.tm .npedit li::before{content:counter(ln,decimal-leading-zero);position:absolute;top:0;
+  left:calc(-1 * var(--tm-gw) + 4px);width:calc(var(--tm-gw) - 26px);text-align:right;font:500 calc(var(--tm-fs) * .72)/calc(var(--tm-fs) * 1.6) var(--tm-mono);color:var(--tm-mu);pointer-events:none}
+.p4.tm .npedit li::before{left:calc(-1 * var(--tm-gw) + 4px - 38px)}
+.p4.tm .npedit b,.p4.tm .npedit strong{color:var(--tm-ciano);font-weight:700}
+.p4.tm .npedit [style*="rgb(17, 17, 17)"],.p4.tm .npedit font[color="#111111"]{color:inherit!important}
+.p4.tm .npedit ul{padding-left:38px}
+.p4.tm .npedit li::marker{color:var(--hud)}
+.p4.tm .npedit ::selection{background:color-mix(in srgb,var(--hud) 45%,transparent)}
+.p4.tm .bimg{z-index:2}
+.tm-status{display:flex;gap:22px;align-items:center;padding:6px 30px 8px 18px;font:500 17px var(--tm-mono);color:var(--tm-mu);border-top:1px solid color-mix(in srgb,var(--hud) 35%,transparent);white-space:nowrap;overflow:hidden}
+#tm-st-arq{color:var(--hud);font-weight:700;letter-spacing:1px}
+#tm-st-salvo{color:var(--tm-verde)}
+.tm-st-dica{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+
+/* camadas de efeito por cima da tela */
+.tm-fx{position:absolute!important;inset:0;z-index:3!important;pointer-events:none;overflow:hidden}
+.tm-fx>div{position:absolute;pointer-events:none}
+.tm-luz{inset:0;background:radial-gradient(circle 260px at var(--mx,-400px) var(--my,-400px),color-mix(in srgb,var(--hud) 13%,transparent),transparent 70%)}
+.tm-crt{inset:0;background:repeating-linear-gradient(0deg,var(--tm-claro) 0 1px,transparent 1px 4px)}
+.tm-scan{left:0;right:0;height:90px;top:-100px;background:linear-gradient(transparent,color-mix(in srgb,var(--tm-ciano) 18%,transparent),transparent)}
+.tm-linha{left:0;top:0;height:3px;width:100%;background:var(--hud);transform:scaleX(0);transform-origin:left}
+
+/* formatação flutuante */
+.tm-fmt{position:absolute;z-index:6!important;display:flex;gap:2px;padding:4px;background:var(--tm-fundo);border:1px solid var(--hud);box-shadow:0 6px 18px var(--tm-sombra)}
+.tm-fmt[hidden]{display:none}
+.tm-fb{min-width:40px;height:38px;padding:0 8px;font:600 18px var(--tm-mono);color:var(--tm-tx);background:transparent;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+@media (hover:hover){.tm-fb:hover{background:color-mix(in srgb,var(--hud) 25%,transparent)}}
+.tm-fb .ic{width:18px;height:18px;filter:invert(1)}
+.tm-cor i{display:block;width:18px;height:18px;background:var(--c);border:1px solid var(--tm-tx)}
+
+/* animações (terminal.js) */
+.tm-fantasma{position:absolute!important;left:0;top:0;width:100%;pointer-events:none;z-index:1}
+.notepad.tm-cobre>.npedit:not(.tm-fantasma){opacity:0}
+.tm-gl .notepad,.tm-gl .tm-cab{animation:tm-gl .36s steps(2)}
+@keyframes tm-gl{0%{clip-path:inset(10% 0 60% 0);transform:translateX(-14px)}25%{clip-path:inset(55% 0 15% 0);transform:translateX(10px)}50%{clip-path:inset(0 0 78% 0);transform:translateX(-6px)}75%{clip-path:inset(72% 0 0 0);transform:translateX(5px)}100%{clip-path:inset(0);transform:none}}
+.tm-cai{display:inline-block;white-space:pre;transition:transform .9s ease-in,opacity .9s ease-in}
+.tm-faisca{position:absolute;z-index:4;pointer-events:none;white-space:pre;color:var(--tm-ciano);text-shadow:0 0 10px var(--tm-ciano);animation:tm-faisca .65s ease-out forwards}
+@keyframes tm-faisca{from{opacity:1}to{opacity:0}}
+.tm-mira{position:absolute;z-index:4;pointer-events:none;outline:2px solid var(--tm-amarelo);background:color-mix(in srgb,var(--tm-amarelo) 20%,transparent);animation:tm-mira .45s ease-out,tm-some .5s ease-in 2.2s forwards}
+@keyframes tm-mira{from{outline-offset:16px;outline-color:transparent}to{outline-offset:2px}}
+@keyframes tm-some{to{opacity:0}}
+#tm-st-salvo.pisca{animation:tm-pisca .9s steps(1)}
+@keyframes tm-pisca{0%,50%{opacity:1}25%,75%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.tm-faisca,.tm-mira,#tm-st-salvo.pisca{animation:none}.tm-mira{animation:tm-some .5s ease-in 2.2s forwards}}
+
+/* celular: tudo menor, abas rolando, botões só com ícone, formatação presa embaixo da tela */
+body.mob .p4.tm,body.land .p4.tm{--tm-fs:15px;--tm-gw:44px;padding:6px;gap:6px}
+body.mob .p4.tm .phead,body.land .p4.tm .phead{display:none}
+body.mob .tm-aba,body.land .tm-aba{height:36px;padding:0 10px;font-size:13px;max-width:160px;gap:6px}
+body.mob .tm-topo .tm-mais,body.land .tm-topo .tm-mais{height:36px;padding:0 8px}
+body.mob .tm-tela,body.land .tm-tela{--corte:14px}
+body.mob .tm-cab,body.land .tm-cab{flex-wrap:wrap;padding:8px 16px 6px 10px;gap:6px}
+body.mob .tm-prompt,body.land .tm-prompt{font-size:17px}
+body.mob .p4.tm .nt-titulo,body.land .p4.tm .nt-titulo{font-size:17px;flex-basis:60%}
+body.mob .tm-acoes,body.land .tm-acoes{flex:1 1 100%;gap:4px}
+body.land .tm-acoes{flex:0 0 auto}
+body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt{flex:1 1 0;justify-content:center;padding:0 4px;height:36px;min-width:0}
+body.mob .tm-acoes .tm-bt span,body.land .tm-acoes .tm-bt span,body.mob .tm-acoes .tm-bt::before,body.mob .tm-acoes .tm-bt::after,body.land .tm-acoes .tm-bt::before,body.land .tm-acoes .tm-bt::after{display:none}
+body.mob .p4.tm .npedit,body.land .p4.tm .npedit{padding:10px 14px 30px var(--tm-gw)}
+body.mob .p4.tm .npedit>:not(ul):not(ol)::before,body.mob .p4.tm .npedit li::before,body.land .p4.tm .npedit>:not(ul):not(ol)::before,body.land .p4.tm .npedit li::before{width:calc(var(--tm-gw) - 16px)}
+body.mob .p4.tm .npedit ul,body.land .p4.tm .npedit ul{padding-left:24px}
+body.mob .p4.tm .npedit li::before,body.land .p4.tm .npedit li::before{left:calc(-1 * var(--tm-gw) + 4px - 24px)}
+body.mob .tm-status,body.land .tm-status{font-size:11px;gap:12px;padding:5px 18px 6px 10px}
+body.mob .tm-st-dica,body.land .tm-st-dica{display:none}
+body.mob .tm-fmt,body.land .tm-fmt{left:8px!important;right:8px;top:auto!important;bottom:34px;justify-content:space-between;flex-wrap:wrap}
+body.mob .tm-fb,body.land .tm-fb{min-width:0;flex:1 1 0;height:36px;font-size:15px;padding:0}
 /* ============ PÁGINA 5 — HISTÓRIA (QUADRO): a mesa tática (scripts/historia/quadro.js) ============
    O quadro tem tamanho fixo (1860 × 840) e aparece com zoom dentro da tela de HUD (moldura de scripts/criacao/hud.js).
    A tela é sempre escura; as cores neutras ficam em variáveis (--qd-*) pro gerador do modo escuro não inverter.

@@ -1,4 +1,6 @@
-/* ================= anotações (editor tipo word) — com páginas ================= */
+/* ================= anotações (editor tipo word) — com páginas =================
+   Na tela é o terminal: abas ARQ-01… em cima, linhas numeradas (cada parágrafo é um <div>; o CSS numera),
+   formatação flutuando sobre o texto selecionado e as animações de terminal.js (window.__tm). */
 const NOTES_KEY = chaveLocal('notas');
 
 function setupNotes() {
@@ -47,47 +49,79 @@ function setupNotes() {
       scheduleSave(); // atualiza o status "salvo às…"
     } catch { status.textContent = 'Anotações grandes demais pro armazenamento do navegador'; }
   }
-  function saveNotes() { snapshot(); persist(); }
+  function saveNotes() { snapshot(); persist(); T().salvo(); }
+  const T = () => window.__tm || { trocar: (f) => f(), apagar: (f) => f(), salvo() { }, marcar() { }, status() { }, ligar() { } };
+
+  // cada linha solta (texto direto no editor, ou separada por <br>) vira um <div>: é o parágrafo que o CSS numera
+  const BLOCO = /^(DIV|P|UL|OL|H[1-6]|BLOCKQUOTE|PRE|TABLE|HR)$/;
+  function emBlocos() {
+    let atual = null;
+    for (const n of [...edit.childNodes]) {
+      if (n.nodeType === 1 && BLOCO.test(n.tagName)) { atual = null; continue; }
+      if (n.nodeType === 1 && n.tagName === 'BR') {
+        if (!atual) { const d = document.createElement('div'); d.append(document.createElement('br')); edit.insertBefore(d, n); }
+        n.remove(); atual = null; continue;
+      }
+      if (n.nodeType === 3 && !n.textContent.trim() && !atual) { n.remove(); continue; }
+      if (!atual) { atual = document.createElement('div'); edit.insertBefore(atual, n); }
+      atual.append(n);
+    }
+  }
+  try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch { /* ok */ }
 
   function renderPage(i) {
     nCur = Math.max(0, Math.min(i, nPages.length - 1));
     const pg = nPages[nCur] || { html: '', imgs: [] };
     edit.innerHTML = pg.html || '';
+    emBlocos();
     pad.querySelectorAll('.nimg').forEach(w => w.remove());
     for (const im of (pg.imgs || [])) addImg(im.src, im);
     updateBar();
     persist();
   }
+  // abas ARQ-01, ARQ-02… com o título de cada página
+  const arq = (k) => `ARQ-${String(k + 1).padStart(2, '0')}`;
   function updateBar() {
-    $('#np-label').textContent = `Página ${nCur + 1} de ${nPages.length}`;
-    const sel = $('#np-sel');
-    sel.replaceChildren(...nPages.map((p, k) => { const o = el('option', '', `${k + 1} · ${p.title || 'Sem título'}`); o.value = k; return o; }));
-    sel.value = nCur;
+    $('#np-abas').replaceChildren(...nPages.map((p, k) => {
+      const b = el('button', `tm-aba${k === nCur ? ' on' : ''}`);
+      b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === nCur));
+      b.title = `${arq(k)} · ${p.title || 'Sem título'}`;
+      b.append(el('b', '', arq(k)), el('span', '', p.title || 'sem título'));
+      b.addEventListener('click', () => gotoPage(k));
+      return b;
+    }));
+    const abas = $('#np-abas'), on = abas.querySelector('.on'); // a aba atual sempre à vista (sem rolar a página)
+    if (on && on.offsetLeft < abas.scrollLeft) abas.scrollLeft = on.offsetLeft;
+    else if (on && on.offsetLeft + on.offsetWidth > abas.scrollLeft + abas.clientWidth) abas.scrollLeft = on.offsetLeft + on.offsetWidth - abas.clientWidth;
     if (document.activeElement !== $('#np-title')) $('#np-title').value = nPages[nCur].title || '';
-    $('#np-prev').disabled = nCur === 0;
-    $('#np-next').disabled = nCur === nPages.length - 1;
     $('#np-del').disabled = nPages.length <= 1;
+    statusBar();
   }
-  function gotoPage(i) {
-    if (i === nCur || i < 0 || i >= nPages.length) return;
+  function statusBar() {
+    // conta pelos pedaços de texto (innerText junta as linhas quando a página está escondida)
+    const partes = [], w = document.createTreeWalker(edit, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) partes.push(w.currentNode.textContent);
+    const palavras = partes.join(' ').trim().split(/\s+/).filter(Boolean).length;
+    T().status(arq(nCur), `${palavras} ${palavras === 1 ? 'palavra' : 'palavras'}`);
+  }
+  function gotoPage(i, depois) {
+    if (i === nCur || i < 0 || i >= nPages.length) { if (depois) depois(); return; }
     snapshot();
-    renderPage(i);
+    T().trocar(() => renderPage(i), depois);
   }
-  $('#np-prev').addEventListener('click', () => gotoPage(nCur - 1));
-  $('#np-next').addEventListener('click', () => gotoPage(nCur + 1));
   $('#np-add').addEventListener('click', () => {
     escolherModelo('Nova página', (m) => {
       snapshot();
       nPages.push({ html: modeloHTML(m), imgs: [], title: m.titulo(), tipo: m.tipo });
-      renderPage(nPages.length - 1);
-      if (m.campos && nPages[nCur].title.endsWith('— ')) { $('#np-title').focus(); } else edit.focus();
+      T().trocar(() => renderPage(nPages.length - 1), () => {
+        if (m.campos && nPages[nCur].title.endsWith('— ')) { $('#np-title').focus(); } else edit.focus();
+      });
     });
   });
-  $('#np-sel').addEventListener('change', (e) => gotoPage(+e.target.value));
   $('#np-title').addEventListener('input', (e) => {
     nPages[nCur].title = e.target.value;
-    const o = $('#np-sel').options[nCur];
-    if (o) o.textContent = `${nCur + 1} · ${e.target.value || 'Sem título'}`;
+    const a = $('#np-abas').children[nCur];
+    if (a) { a.lastChild.textContent = e.target.value || 'sem título'; a.title = `${arq(nCur)} · ${e.target.value || 'Sem título'}`; }
     scheduleNotesSave();
   });
   $('#np-title').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); edit.focus(); } });
@@ -140,7 +174,7 @@ ${tmp.innerText || tmp.textContent || ''}`; });
         sp.append(el('mark', '', t.slice(at, at + termo.length)));
         sp.append(t.slice(at + termo.length, fim).replace(/\s+/g, ' ') + (fim < t.length ? '…' : ''));
         b.append(sp);
-        b.addEventListener('click', () => { j.fechar(); gotoPage(k); });
+        b.addEventListener('click', () => { j.fechar(); gotoPage(k, () => T().marcar(q.value.trim())); });
         res.append(b);
       });
       if (!n) res.append(el('div', 'jn-vazio', 'Nada encontrado, choom.'));
@@ -152,24 +186,35 @@ ${tmp.innerText || tmp.textContent || ''}`; });
   $('#np-del').addEventListener('click', async () => {
     if (nPages.length <= 1) return;
     if (!(await confirmar(`Apagar a página ${nCur + 1} das anotações? Isso não tem volta.`))) return;
-    nPages.splice(nCur, 1);
-    renderPage(Math.min(nCur, nPages.length - 1));
+    T().apagar(() => {
+      nPages.splice(nCur, 1);
+      renderPage(Math.min(nCur, nPages.length - 1));
+    });
   });
 
   // --- formatação (pointerdown com preventDefault mantém a seleção do texto) ---
   try { document.execCommand('styleWithCSS', false, true); } catch { /* ok */ }
-  for (const b of document.querySelectorAll('.notes-tools .btool')) {
+  for (const b of document.querySelectorAll('#tm-fmt button, .tm-acoes button')) {
     b.addEventListener('pointerdown', (e) => e.preventDefault());
   }
-  for (const b of document.querySelectorAll('.notes-tools .fmt')) {
+  for (const b of document.querySelectorAll('#tm-fmt .fmt')) {
     b.addEventListener('click', () => { document.execCommand(b.dataset.cmd, false, null); scheduleNotesSave(); });
   }
   $('#nt-big').addEventListener('click', () => { document.execCommand('fontSize', false, '7'); scheduleNotesSave(); });
   $('#nt-small').addEventListener('click', () => { document.execCommand('fontSize', false, '3'); scheduleNotesSave(); });
-  $('#nt-c1').addEventListener('click', () => { document.execCommand('foreColor', false, '#111111'); scheduleNotesSave(); });
+  $('#nt-c1').addEventListener('click', () => { document.execCommand('foreColor', false, '#4de1ff'); scheduleNotesSave(); });
   $('#nt-c2').addEventListener('click', () => { document.execCommand('foreColor', false, corDaFicha()); scheduleNotesSave(); });
   $('#nt-clearfmt').addEventListener('click', () => { document.execCommand('removeFormat', false, null); scheduleNotesSave(); });
-  edit.addEventListener('input', scheduleNotesSave);
+  edit.addEventListener('input', () => {
+    // a primeira linha digitada numa página vazia entra solta: vira parágrafo sem tirar o cursor do lugar
+    if ([...edit.childNodes].some((n) => n.nodeType === 3 && n.textContent)) {
+      const s = document.getSelection(), no = s.anchorNode, pos = s.anchorOffset;
+      emBlocos();
+      if (no && edit.contains(no)) { try { s.collapse(no, pos); } catch { /* ok */ } }
+    }
+    statusBar();
+    scheduleNotesSave();
+  });
   edit.addEventListener('keydown', (e) => { e.stopPropagation(); });
 
   // --- imagens flutuantes (movem livremente por cima do texto) ---

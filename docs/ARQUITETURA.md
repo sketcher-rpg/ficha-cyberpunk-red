@@ -180,6 +180,8 @@ anotações `cpr-notas-v2`, quadro `cpr-quadro-v2`, livros/marcações `cpr-livr
 Sketcher); dos outros sistemas, `sk-<id>-ficha`, `sk-<id>-notas`, `sk-<id>-quadro`, `sk-<id>-livros`;
 aparência `cpr-tema-v2`/`cpr-escuro`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
 do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde saiu).
+As anotações (`scripts/anotacoes/editor.js` + `terminal.js`, o terminal) guardam `{cur, pages:[{html, imgs, title, tipo}]}`;
+cada linha do texto é um `<div>` (o CSS numera); as animações são cópias por cima e nunca mexem no texto salvo.
 O quadro da ficha (`scripts/historia/quadro.js`, a mesa tática) guarda `{cur, pages:[{draw, items, links, title, fundo}]}`:
 `draw` é o desenho transparente (WebP; PNG onde não tem) num quadro fixo de 1860 × 840, `items` são notas/textos/imagens/pings
 com `id`, `links` ligam dois `id`. Páginas antigas (JPEG sobre branco) ganham `fundo: 'branco'` e o branco vira transparente.

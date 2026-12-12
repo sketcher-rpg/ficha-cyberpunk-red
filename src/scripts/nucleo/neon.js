@@ -36,7 +36,7 @@
       } else {
         // páginas em HTML (Anotações, História): a luz corre pelas bordas dos botões,
         // do texto, do quadro e de quem pedir com data-neon
-        acender(sheet.querySelectorAll('.notepad,.board,.btool,.pgsel,.pgtitle,[data-neon]'), 0.9, 0.6);
+        acender(sheet.querySelectorAll('.notepad,.board,.btool,.tm-bt,.tm-aba,.pgsel,.pgtitle,[data-neon]'), 0.9, 0.6);
       }
       sheet.classList.add('brilha'); fim.push(() => sheet.classList.remove('brilha'));
     }

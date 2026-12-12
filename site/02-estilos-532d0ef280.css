@@ -33,40 +33,6 @@
 #bt-cor-lbl{position:relative}
 #bt-cor-lbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 #bt-cor-lbl i{background:conic-gradient(#e33,#fd3,#3d6,#3cf,#86f,#f4c,#e33)}
-
-/* ---- anotações organizadas ---- */
-.p4 .nt-barras{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
-.p4 .nt-barras .notes-tools{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
-.p4 .nt-acoes{flex:1 1 auto;min-width:0}
-.p4 .nt-fmt{padding-right:10px;border-right:3px solid #ddd}
-.p4 .sh{display:none}
-.p4 .nt-titulo{flex:0 0 auto;font:700 24px var(--font);border:0;border-bottom:3px solid var(--red);padding:4px 6px;background:transparent;color:#111;min-width:0;width:100%}
-.p4 .nt-titulo:focus{outline:none;background:var(--tint)}
-.p4 .nt-titulo::placeholder{color:#aaa}
-.p4 .nt-pgbar{flex-wrap:nowrap}
-.p4 .nt-pgbar .pgsel{max-width:420px;min-width:0;flex:0 1 auto}
-/* celular (em pé e deitado): duas barras limpas, título em cima, rodapé numa linha */
-body.mob .p4,body.land .p4{gap:6px}
-body.mob .p4 .nt-barras,body.land .p4 .nt-barras{flex-direction:column;align-items:stretch;gap:6px}
-body.mob .p4 .nt-barras .notes-tools,body.land .p4 .nt-barras .notes-tools{flex-wrap:nowrap!important;gap:4px}
-body.mob .p4 .nt-fmt,body.land .p4 .nt-fmt{border-right:0;padding-right:0}
-body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{flex:1 1 0;min-width:0;height:38px;padding:0 2px;font-size:14px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
-body.mob .p4 .nt-barras .btool.swatch i,body.land .p4 .nt-barras .btool.swatch i{width:16px;height:16px}
-body.mob .p4 .lg{display:none}
-body.mob .p4 .sh{display:inline}
-body.mob .p4 .nt-acoes .board-hint,body.land .p4 .nt-acoes .board-hint{display:none}
-body.mob .p4 .nt-titulo,body.land .p4 .nt-titulo{font-size:19px;padding:2px 4px}
-body.mob .p4 .nt-pgbar,body.land .p4 .nt-pgbar{gap:4px;justify-content:stretch}
-body.mob .p4 .nt-pgbar .btool,body.land .p4 .nt-pgbar .btool{height:40px;min-width:40px;padding:0 8px;font-size:15px;flex:0 0 auto}
-body.mob .p4 .nt-pgbar .pgsel,body.land .p4 .nt-pgbar .pgsel{flex:1 1 auto;max-width:none;height:40px;font-size:15px}
-body.land .p4 .nt-barras{flex-direction:row}
-body.land .p4 .nt-fmt{flex:0 0 auto}
-body.land .p4 .nt-fmt .btool{flex:0 0 38px}
-body.land .p4 .nt-acoes{flex:1 1 auto}
-body.land .p4 .nt-acoes .btool{flex:1 1 auto;padding:0 6px;font-size:13px}
-body.land .p4 .lg{display:none}
-body.land .p4 .sh{display:inline}
-body.mob .p4 .nt-acoes .btool{font-size:13px;letter-spacing:0}
 /* ---- neon: as linhas acendem na primeira vez que a página abre ---- */
 @keyframes cprNeonArte{
   0%{opacity:.15;filter:brightness(.4)}
@@ -1515,19 +1481,19 @@ html.cpr-escuro #menu .fold-body.fx-abre::before,html.cpr-escuro #menu .fold-bod
    - os cartões grandes de escolha (.sk-escolha: Mestre/Player, os RPGs), que já são do tamanho da tela;
    - a barra da leitura de livros (.lvbar): no celular os botões já repartem a largura toda, então crescem em altura
      (40px × escala), com letra e ícones na mesma escala, e a gaveta e a página descem junto;
-   - as barras do celular em que os botões já dividem a largura (anotações): só ficam mais altas, senão o texto
-     seria cortado.
+   - as barras do celular em que os botões já dividem a largura (ações e formatação do terminal das Anotações): só
+     ficam mais altas, senão o texto seria cortado.
    A ficha não usa <button> (os campos clicáveis são div role=button no desenho do PDF), então não muda. */
 :root{--zb:1.25}
 button:not(.sk-escolha,.sk-rpg-cartao){zoom:var(--zb)}
 .lvbar button{zoom:1;height:calc(40px * var(--zb));font-size:calc(17px * var(--zb))}
+body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .tm-fb{zoom:1;height:calc(36px * var(--zb))}
 .lvbar input.lvb-pg{height:calc(40px * var(--zb));font-size:calc(15px * var(--zb))}
 .lvbar .lvb-tot{font-size:calc(13px * var(--zb))}
 @media (min-width:700px){.lvbar button{min-width:calc(44px * var(--zb));padding:0 calc(10px * var(--zb))}#lvb-app .ic,#lvb-menu .ic{width:calc(30px * var(--zb));height:calc(30px * var(--zb))}}
 /* a barra tem 6px de distância do topo + 5px de folga em cima e embaixo + 2px de borda em cima e embaixo */
 .lvdrawer{top:calc(22px + 40px * var(--zb))!important}
 .lv-view.reading .lv-stack{padding-top:calc(22px + 40px * var(--zb))}
-body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:calc(38px * var(--zb))}
 /* conta (perfil) na barra da leitura (comunidade/painel.js): só a foto, do tamanho dos outros botões da barra */
 .lvbar .cm-conta{zoom:1;height:calc(40px * var(--zb));padding:0 calc(4px * var(--zb));gap:0;justify-content:center;max-width:none}
 .lvbar .cm-conta .cm-conta-txt,.lvbar .cm-conta .cm-conta-seta{display:none}
