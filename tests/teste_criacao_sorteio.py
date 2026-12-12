@@ -32,7 +32,7 @@ ABRIR = "(e)=>{__criacaoDados.trocar({v:2,etapas:e});__criacaoRapida.abrir()}"
 FASE = "(()=>{const s=document.querySelector('.sk-sorte:not(.saindo)');return s?(s.classList.contains('fim')?'fim':s.classList.contains('revelou')?'revelou':'anim'):'fechado'})()"
 # hora (no relógio da página) em que o sorteio abriu, revelou e terminou: não depende de o teste estar lento
 MARCAS = """(()=>{window.__marcas={};new MutationObserver(()=>{const s=document.querySelector('.sk-sorte:not(.saindo)'),m=window.__marcas,t=performance.now();
-  if(!s)return;if(!m.abriu)m.abriu=t;if(s.classList.contains('revelou')&&!m.revelou)m.revelou=t;if(s.classList.contains('fim')&&!m.fim)m.fim=t})
+  if(!s)return;if(!m.abriu)m.abriu=t;if(s.classList.contains('gl'))m.gl=1;if(s.querySelector('.sk-sorte-res.decod'))m.decod=1;if(s.classList.contains('revelou')&&!m.revelou)m.revelou=t;if(s.classList.contains('fim')&&!m.fim)m.fim=t})
   .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})})()"""
 AGORA = "(()=>{const m=window.__marcas,s=document.querySelector('.sk-sorte:not(.saindo)');return [(performance.now()-m.abriu)/1000,s?(s.classList.contains('fim')?'fim':s.classList.contains('revelou')?'revelou':'anim'):'fechado']})()"
 
@@ -48,6 +48,12 @@ async def pular(pg, segura=True):
     await pg.wait_for_function("!!document.querySelector('.sk-sorte.fim')", timeout=6000)
     if segura:
         await pg.keyboard.up('Space'); await pg.wait_for_timeout(120)
+    await assentou(pg)
+
+
+async def assentou(pg):
+    """espera o resultado terminar de decodificar"""
+    await pg.wait_for_function("!document.querySelector('.sk-sorte-res.decod')", timeout=4000)
 
 
 async def fechou(pg):
@@ -110,7 +116,8 @@ async def main():
         m = await pg.evaluate("window.__marcas")
         dur, rev = (m['fim'] - m['abriu']) / 1000, (m['revelou'] - m['abriu']) / 1000
         checar(9.5 <= dur <= 11.0 and 8.8 <= rev <= dur, f'leva uns 10 segundos: revela em {rev:.1f} s, pronto em {dur:.1f} s')
-        await pg.wait_for_timeout(400)
+        await assentou(pg); await pg.wait_for_timeout(200)
+        checar(m.get('gl') == 1 and m.get('decod') == 1, f'teve glitch e o resultado chegou decodificando: {m}')
         await pg.screenshot(path=os.path.join(SAIDA, 'sorteio-5-resultado.png'))
         num = await txt(pg, '.sk-sorte-num b')
         texto = await txt(pg, '.sk-sorte-txt')
@@ -133,7 +140,7 @@ async def main():
         await pg.keyboard.down('Space'); t0 = time.time()
         await pg.wait_for_function("!!document.querySelector('.sk-sorte.fim')", timeout=6000)
         checar(time.time() - t0 >= 0.45, f'segurou meio segundo: pula pro resultado ({time.time() - t0:.2f} s)')
-        await pg.keyboard.up('Space'); await pg.wait_for_timeout(200)
+        await pg.keyboard.up('Space'); await pg.wait_for_timeout(200); await assentou(pg)
         checar(await pg.evaluate(FASE) == 'fim', 'soltar o ESPAÇO que pulou não fecha')
         papel = await txt(pg, '.sk-sorte-txt')
         await pg.screenshot(path=os.path.join(SAIDA, 'sorteio-6-escolha.png'))

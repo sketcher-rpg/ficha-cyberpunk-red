@@ -145,7 +145,8 @@ tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer pá
 artista mandar o desenho; troca em `iconeSorte`) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
 Sortear tudo da etapa: o guia decide o resultado na hora e `sorteio.js` (+ `estilos/criacao/sorteio.css`) mostra a
 animação de pontos que se apagam até sobrar o do meio, que cresce com o resultado (uns 10 s; segurar ESPAÇO ou o
-dedo pula); só depois de fechar o resultado vai pro guia. As contas que a ficha não faz
+dedo pula), com glitch nas rajadas (faixas deslocadas, separação em ciano, a linha do corte com números) e o
+resultado chegando decodificado; só depois de fechar o resultado vai pro guia. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
 `sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). O sistema pode ter um `modeloDono`
 (no CPR, `sistemas/cpr/criacao-modelo.json`: a criação do jeito do livro, com as roletas vazias): só a conta do

@@ -3,7 +3,11 @@
    grade de pontos acesos, vermelhos e rosa, com uma luz girando como roleta. Eles vão se apagando de fora pra dentro
    até sobrar só o do meio, que pulsa, cresce e mostra o resultado. Leva uns 10 segundos; segurar ESPAÇO (no celular,
    o dedo na tela) pula pro resultado. Quem chama já sorteou: aqui é só o show. Com "menos movimento" ligado no
-   aparelho, vai direto pro resultado.
+   aparelho, vai direto pro resultado (sem glitch).
+   Glitch: rajadas nos momentos fortes (acendem, começam a apagar, sobra um, o zoom, o resultado), umas pequenas ao
+   acaso e mais forte enquanto segura ESPAÇO. Na rajada, faixas da tela escorregam pro lado, sai uma cópia em ciano
+   deslocada, a linha do corte na cor do site com números piscando (como o glitch dos botões) e blocos de ruído; o
+   texto treme separado em vermelho e ciano. O resultado chega "decodificando" de símbolos até o texto certo.
    Ícone: por enquanto o emoji 🎲 (iconeSorte). Quando o artista mandar o desenho: src/icones/sortear.svg, a linha em
    estilos/nucleo/icones.css e iconeSorte passa a devolver icone('sortear'). */
 (function criacaoSorteio() {
@@ -21,6 +25,8 @@
   const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
   const mistura = (a, b, u) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * u)).join(',')})`; };
 
+  const GLIFOS = '01#%&*+=<>/\\|ABCDEFXZ7';
+  const sorteia = (l) => l[Math.floor(Math.random() * l.length)];
   const iconeSorte = () => h('span', { class: 'sk-sorte-ic', 'aria-hidden': 'true', text: '🎲' });
 
   // os pontos, nas cores da referência: miolo com anel claro em volta, alguns apagados, um ou outro amarelo
@@ -92,13 +98,21 @@
     const ctx = tela.getContext('2d');
     let W = 0, H = 0, dpr = 1, pontos = [], sprites = [], centro = { x: 0, y: 0, r: 10 }, rFinal = 100;
     let inicio = performance.now(), ultimo = 0, teta = 0, raf = 0;
-    let fase = 'anim', revelou = false, segura = 0, esperaSoltar = false, apertouNa = '', fechado = false;
+    let fase = 'anim', revelou = false, segura = 0, esperaSoltar = false, apertouNa = '', fechado = false, pulou = false;
+    // glitch: cópias da tela (pra deslocar faixas e tingir de ciano) e as rajadas [início, duração, força] em segundos
+    const calmo = semMovimento();
+    const copia = document.createElement('canvas'), tinta = document.createElement('canvas');
+    const cc = copia.getContext('2d'), tc = tinta.getContext('2d');
+    let fonte = '';
+    const rajadas = [[T.acende, 0.25, 0.45], [T.apaga, 0.3, 0.55], [T.sobra, 0.45, 0.9], [T.pulsa, 0.35, 1], [T.zoom - 0.35, 0.3, 0.7]];
 
     // a grade cobre a tela com um ponto bem no meio; cada ponto tem a hora de acender e a de apagar
     function medir() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = raiz.clientWidth; H = raiz.clientHeight;
-      tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr);
+      tela.width = copia.width = tinta.width = Math.round(W * dpr);
+      tela.height = copia.height = tinta.height = Math.round(H * dpr);
+      fonte = `700 ${Math.round(10 * dpr)}px ${getComputedStyle(raiz).fontFamily}`;
       const s = Math.max(26, Math.min(46, Math.min(W, H) / 14)), r = s * 0.36;
       sprites = ESTILOS.map((e) => sprite(e, r, dpr));
       const cx = W / 2, cy = H / 2, nx = Math.ceil(cx / s), ny = Math.ceil(cy / s);
@@ -118,18 +132,23 @@
       rFinal = Math.min(Math.max(W, H) * 0.8, Math.max(Math.min(W, H) * 0.36, Math.hypot(caixa.offsetWidth / 2, caixa.offsetHeight / 2) + 22));
     }
 
-    function desenhar(t) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
+    function desenhar(t, f) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, tela.width, tela.height);
+      // tremor: forte quando o do meio começa a crescer, um pouco em cada rajada
+      const treme = (t >= T.pulsa && t < T.pulsa + 0.35 ? 8 * (1 - (t - T.pulsa) / 0.35) : 0) + 4 * f;
+      ctx.setTransform(dpr, 0, 0, dpr, (Math.random() - 0.5) * 2 * treme * dpr, (Math.random() - 0.5) * 2 * treme * dpr);
       if (t < T.sobra + 0.5) for (const p of pontos) {
         if (t < p.liga) continue;
         let a = lim((t - p.liga) / 0.25), esc = 1;
-        // a luz da roleta passa girando (cada vez mais devagar) e cada ponto pisca um pouco
-        let b = 0.3 + 0.7 * Math.pow(Math.max(0, Math.cos(p.ang - teta)), 12) + 0.12 * Math.sin(t * 6 + p.fase);
+        // a luz da roleta passa girando (cada vez mais devagar), com um rastro atrás, e cada ponto pisca um pouco
+        const d = ((teta - p.ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        let b = 0.28 + 0.72 * Math.max(Math.pow(Math.max(0, Math.cos(d)), 14), 0.55 * Math.exp(-d * 2.2)) + 0.12 * Math.sin(t * 6 + p.fase);
         if (t >= p.morre) {
+          // apaga como neon com defeito: falha umas vezes, dá um clarão e some
           const k = (t - p.morre) / 0.42;
           if (k >= 1) continue;
-          b = 1; esc = 1 + 0.55 * Math.sin(lim(k * 2.2) * Math.PI); a *= 1 - sai(k);
+          b = 1; esc = 1 + 0.55 * Math.sin(lim(k * 2.2) * Math.PI); a *= (k < 0.55 && !calmo && Math.random() < 0.3 ? 0.15 : 1) * (1 - sai(k));
         }
         b = Math.max(0.14, Math.min(1, b));
         const sp = sprites[p.e], g = sp.g * esc * (0.82 + 0.26 * b);
@@ -138,6 +157,74 @@
       }
       ctx.globalAlpha = 1;
       meio(t);
+      glitch(f);
+    }
+    function forcaEm(t) {
+      if (calmo) return 0;
+      let f = 0;
+      for (const [ini, dur, forca] of rajadas) if (t >= ini && t < ini + dur) f = Math.max(f, forca * Math.sqrt(1 - (t - ini) / dur));
+      if (segura) f = Math.max(f, 0.12 + 0.5 * lim((performance.now() - segura) / (SEGURAR * 1000)));
+      return f * (0.55 + 0.45 * Math.random());
+    }
+    // por cima do quadro pronto: cópia em ciano deslocada, faixas escorregando, a linha do corte com números, ruído
+    function glitch(f) {
+      const forte = f > 0.3;
+      raiz.classList.toggle('gl', forte);
+      if (forte) raiz.style.setProperty('--gx', `${((Math.random() - 0.5) * 12 * f).toFixed(1)}px`);
+      if (f < 0.04) return;
+      const w = tela.width, hh = tela.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      cc.globalCompositeOperation = 'copy'; cc.drawImage(tela, 0, 0);
+      tc.globalCompositeOperation = 'copy'; tc.drawImage(copia, 0, 0);
+      tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#00e5ff'; tc.fillRect(0, 0, w, hh);
+      // a cópia em ciano vai por baixo: só aparece na borda que sobra (separação de cor, sem lavar o que está em cima)
+      ctx.globalCompositeOperation = 'destination-over'; ctx.globalAlpha = Math.min(0.85, 0.35 + 0.5 * f);
+      ctx.drawImage(tinta, (4 + 14 * f) * dpr * (Math.random() < 0.5 ? -1 : 1), 0);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.font = fonte; ctx.textBaseline = 'middle';
+      for (let i = 0, n = 1 + Math.floor(f * 7); i < n; i++) {
+        const y = Math.random() * hh, a = (2 + Math.random() * 34 * f) * dpr, dx = (Math.random() - 0.5) * 2 * (6 + 70 * f) * dpr;
+        ctx.clearRect(0, y, w, a);
+        ctx.drawImage(copia, 0, y, w, a, dx, y, w, a);
+        if (Math.random() < 0.6) {
+          const x0 = Math.random() * w * 0.6, lw = (40 + Math.random() * 260) * dpr;
+          ctx.fillStyle = Math.random() < 0.7 ? '#ff2a5a' : '#ffe3ec';
+          ctx.fillRect(x0, y, lw, Math.random() < 0.5 ? dpr : 2 * dpr);
+          ctx.fillText(Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, '0'), x0 + lw + 6 * dpr, y);
+        }
+      }
+      for (let i = 0, m = Math.floor(f * 6); i < m; i++) {
+        ctx.fillStyle = ['rgba(255,42,90,.5)', 'rgba(0,229,255,.35)', 'rgba(255,255,255,.25)'][i % 3];
+        ctx.fillRect(Math.random() * w, Math.random() * hh, (8 + Math.random() * 120) * dpr, (2 + Math.random() * 8) * dpr);
+      }
+    }
+    // o resultado chega decodificando: símbolos que viram o texto certo (os números correm até o certo)
+    function decodificar(dur) {
+      const lados = +((/d(\d+)/.exec(String(res.dado || '')) || [])[1] || 10);
+      const alvos = [...caixa.querySelectorAll('.sk-sorte-num b, .sk-sorte-txt, .sk-sorte-itens dd')].map((el) => {
+        const fim = el.textContent, num = /^\d+$/.test(fim);
+        // o número do dado corre só pelas faces dele
+        const max = !num ? 0 : el.matches('.sk-sorte-num b') ? Math.max(lados, +fim) : Math.max(9, +fim);
+        return { el, fim, num, max, ordem: [...fim].map(() => 0.1 + Math.random() * 0.85) };
+      });
+      if (calmo || !alvos.length) return;
+      caixa.classList.add('decod');
+      const ini = performance.now();
+      let ult = 0;
+      function passo(agora) {
+        if (fechado) return;
+        const u = (agora - ini) / dur;
+        if (u >= 1) { alvos.forEach((a) => { a.el.textContent = a.fim; }); caixa.classList.remove('decod'); return; }
+        if (agora - ult > 45) {
+          ult = agora;
+          for (const a of alvos) {
+            a.el.textContent = a.num ? (u > 0.8 ? a.fim : String(1 + Math.floor(Math.random() * a.max)))
+              : [...a.fim].map((c, i) => (c === ' ' || u >= a.ordem[i] ? c : sorteia(GLIFOS))).join('');
+          }
+        }
+        requestAnimationFrame(passo);
+      }
+      requestAnimationFrame(passo);
     }
     // o ponto do meio: aceso como os outros, pulsa quando fica sozinho, cresce e escurece por dentro pro texto
     function meio(t) {
@@ -178,6 +265,7 @@
       raiz.classList.add('revelou');
       caixa.removeAttribute('aria-hidden');
       falar.textContent = falado(res);
+      decodificar(fase === 'anim' && !pulou ? 900 : 600);
     }
     function terminar() {
       fase = 'fim';
@@ -197,7 +285,12 @@
       const tt = (agora - inicio) / 1000;
       if (!revelou && tt >= T.zoom - 0.35) revelar();
       if (fase === 'anim' && tt >= T.fim) terminar();
-      desenhar(tt);
+      // umas rajadas pequenas ao acaso enquanto gira e, de vez em quando, no resultado parado
+      if (!calmo && Math.random() < dt * (tt > 0.8 && tt < T.sobra ? 1.3 : fase === 'fim' ? 0.3 : 0)) {
+        rajadas.push([tt, 0.1 + Math.random() * 0.15, 0.2 + Math.random() * 0.3]);
+        if (rajadas.length > 40) rajadas.splice(5, rajadas.length - 30);
+      }
+      desenhar(tt, forcaEm(tt));
       raf = requestAnimationFrame(quadro);
     }
     function segurar() { if (fase !== 'anim' || segura) return; segura = performance.now(); raiz.classList.add('segurando'); }
@@ -205,11 +298,13 @@
       // aparelho lento: segurou o tempo todo mas nenhum quadro passou da marca; pula do mesmo jeito
       const ja = segura && fase === 'anim' && performance.now() - segura >= SEGURAR * 1000;
       segura = 0; esperaSoltar = false; raiz.classList.remove('segurando');
-      if (ja) inicio = performance.now() - T.fim * 1000;
+      if (ja) irProFim();
       else barra.style.transform = 'scaleX(0)';
     }
-    // segurou o bastante: vai direto pro fim (e o ESPAÇO que ainda está apertado não fecha)
-    function pularPro() { inicio = performance.now() - T.fim * 1000; segura = 0; esperaSoltar = true; barra.style.transform = 'scaleX(1)'; }
+    // pular: uma rajada forte e direto pro fim
+    function irProFim() { pulou = true; inicio = performance.now() - T.fim * 1000; rajadas.push([T.fim, 0.4, 1]); }
+    // segurou o bastante (e o ESPAÇO que ainda está apertado não fecha)
+    function pularPro() { irProFim(); segura = 0; esperaSoltar = true; barra.style.transform = 'scaleX(1)'; }
 
     function tecla(e) {
       if (e.key === 'Escape') return; // a camada de Esc fecha

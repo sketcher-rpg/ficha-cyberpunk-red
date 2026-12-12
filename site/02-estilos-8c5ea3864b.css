@@ -1765,6 +1765,7 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
    variáveis pro gerador do modo escuro não mexer. */
 .sk-sorte{--ln:2px;--vd-faixa:rgba(0,0,0,.42);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78);--sorte-fundo:#07030a;
   --sorte-rosa:#ff9bb8;--sorte-caixa:rgba(0,0,0,.45);--sorte-trilho:rgba(255,255,255,.16);--sorte-faixa:rgba(0,0,0,.72);
+  --sorte-ciano:#00e5ff;--sorte-linha:rgba(0,0,0,.24);
   position:fixed;inset:0;z-index:400;overflow:hidden;color:var(--vd-texto);font-family:var(--font);outline:none;
   background:radial-gradient(ellipse at center,color-mix(in srgb,#ff2a5a 14%,var(--sorte-fundo)) 0,var(--sorte-fundo) 72%);
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;animation:sk-sorte-entra .25s ease-out}
@@ -1772,6 +1773,13 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
 @keyframes sk-sorte-entra{from{opacity:0}}
 .sk-sorte button{zoom:1}
 .sk-sorte-tela{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* linhas de monitor por cima de tudo */
+.sk-sorte::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,var(--sorte-linha) 2px 3px)}
+/* glitch (o JS liga .gl nas rajadas fortes e sorteia --gx): o texto treme separado em vermelho e ciano */
+.sk-sorte.gl .sk-sorte-topo,.sk-sorte.gl .sk-sorte-res>*{translate:var(--gx,0px) 0;text-shadow:-2px 0 var(--sorte-ciano),2px 0 #ff2a5a}
+.sk-sorte.gl .sk-sorte-pular{translate:calc(var(--gx,0px) * -1) 0}
+/* o resultado decodificando: separado em vermelho e ciano até assentar */
+.sk-sorte-res.decod .sk-sorte-num b,.sk-sorte-res.decod .sk-sorte-txt,.sk-sorte-res.decod dd{text-shadow:-3px 0 var(--sorte-ciano),3px 0 #ff2a5a}
 
 /* faixa de cima: "Sorteando · Papel" */
 .sk-sorte-topo{position:absolute;top:clamp(10px,3vh,26px);left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);margin:0;
