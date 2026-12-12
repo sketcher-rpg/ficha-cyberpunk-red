@@ -38,6 +38,9 @@ function registrarFicha(id, ficha) { if (SISTEMAS[id]) SISTEMAS[id].ficha = fich
 // o que a Criação rápida (scripts/criacao/) precisa saber de um sistema: depois(o, mexeu, ficha) refaz os campos
 // calculados que a ficha não faz sozinha, quando as etapas do mestre mexem nos campos de que eles dependem
 function registrarCriacao(id, criacao) { if (SISTEMAS[id]) SISTEMAS[id].criacao = criacao; }
+// a conta do responsável pelo site (e-mail do login): é mestre sempre e tem a criação do sistema pronta
+const DONOS_DO_SITE = ['matheus95533@gmail.com'];
+function ehDonoDoSite() { return DONOS_DO_SITE.includes(((window.__cmConta || {}).email || '').toLowerCase()); }
 
 // troca o sistema e recarrega (o endereço perde só o rpg=… do #, pra não voltar pro anterior)
 function trocarSistema(id) {
@@ -48,4 +51,4 @@ function trocarSistema(id) {
   history.replaceState(null, '', location.pathname + location.search + (resto.length ? '#' + resto.join('&') : ''));
   location.reload();
 }
-window.SK = { SISTEMAS, SISTEMA, chaveDe, chaveLocal, trocarSistema, registrarFicha, registrarCriacao };
+window.SK = { SISTEMAS, SISTEMA, chaveDe, chaveLocal, trocarSistema, registrarFicha, registrarCriacao, ehDonoDoSite };

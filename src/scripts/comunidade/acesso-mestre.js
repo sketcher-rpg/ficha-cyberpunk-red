@@ -7,7 +7,7 @@
   async function conferirAcessoMestre() {
     if (!S.me || !S.db) return;
     // a conta do responsável é mestre sempre, mesmo sem o documento (as regras e o servidor da sala conferem igual)
-    const dono = ['matheus95533@gmail.com'].includes(((window.__cmConta || {}).email || '').toLowerCase());
+    const dono = ehDonoDoSite();
     try { const d = dono ? null : await S.db.doc('chaves/' + S.me).get(); S.lob.acessoMestre = dono || !!d.exists; } catch { S.lob.acessoMestre = false; }
     if (S.aberto && noLobby()) atualizarLobby();
   }

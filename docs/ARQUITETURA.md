@@ -143,7 +143,10 @@ colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cad
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
 (`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha; as contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
-`sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). Os dados ficam em `dados.js` (no
+`sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). O sistema pode ter um `modeloDono`
+(no CPR, `sistemas/cpr/criacao-modelo.json`: a criação do jeito do livro, com as roletas vazias): só a conta do
+responsável pelo site (`ehDonoDoSite()` em `nucleo/sistemas.js`) começa com ele, e quando essa conta é mestre numa
+sessão sem criação, ela vai sozinha pra mesa. Os dados ficam em `dados.js` (no
 aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
 vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o
 JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a

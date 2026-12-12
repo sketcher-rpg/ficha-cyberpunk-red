@@ -109,7 +109,24 @@
     try { return limpar(JSON.parse(d.dados)); } catch { return null; }
   }
   // a que vale agora: na sessão, a da mesa (se o mestre mandou); senão, a do aparelho
-  function atual() { return daMesa() || local; }
+  function atual() { modeloDoDono(); return daMesa() || local; }
+  // a conta do responsável pelo site começa com a criação pronta do sistema (se a dele estiver vazia) e, quando é
+  // mestre numa sessão sem criação, ela vai pra mesa sozinha (só os players dessa sessão recebem)
+  const vazia = (c) => !c.etapas.some((e) => e.blocos.length);
+  function modeloDoDono() {
+    const modelo = SISTEMA.criacao && SISTEMA.criacao.modeloDono;
+    if (!modelo || !window.SK.ehDonoDoSite() || !vazia(local)) return;
+    local = limpar(modelo); guardar();
+  }
+  const mandadas = new Set();
+  window.addEventListener('sk-criacao-mesa', () => {
+    const m = mesa();
+    if (!m || !m.naSala() || !m.mestre() || m.tabelas() || !window.SK.ehDonoDoSite() || mandadas.has(m.nome())) return;
+    modeloDoDono();
+    if (vazia(local)) return;
+    mandadas.add(m.nome());
+    m.salvar({ dados: JSON.stringify(local) }).catch(() => mandadas.delete(m.nome()));
+  });
   function origem() {
     const m = mesa();
     if (daMesa()) return m.mestre() ? 'mesa-mestre' : 'mesa';

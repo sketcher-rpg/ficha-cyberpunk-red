@@ -1,7 +1,11 @@
 /* Criação rápida (scripts/criacao/): o que é do Cyberpunk RED. A ficha não faz sozinha as contas que dependem dos
    atributos; quando uma etapa do mestre mexe num deles, a criação refaz essas contas (a não ser que a própria etapa
-   ponha o valor). Os campos COOL, FVO e TCO aparecem na ficha como CAR, VON e BODY. */
+   ponha o valor). Os campos COOL, FVO e TCO aparecem na ficha como CAR, VON e BODY.
+   modeloDono: a criação do jeito do livro (os 3 jeitos, Papéis, Lifepath, atributos, perícias, compras, com as
+   páginas), só pra conta do responsável pelo site (ehDonoDoSite) e pras sessões em que ele é mestre. As roletas vêm
+   vazias: nada do texto do livro vai no site; o mestre preenche com "Ler a tabela" do PDF dele. */
 registrarCriacao('cpr', {
+  modeloDono: {{> sistemas/cpr/criacao-modelo.json}},
   depois(o, mexeu, ficha) {
     const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
     if (!ATRS.some((k) => mexeu.has(k))) return;
