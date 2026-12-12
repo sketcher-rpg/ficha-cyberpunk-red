@@ -389,7 +389,7 @@ html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='121'%3E%3Cpath d='M35 0 70 20v40L35 80 0 60V20zM35 80v41M0 121V60M70 121V60' fill='none' stroke='%234de1ff' stroke-opacity='.28'/%3E%3C/svg%3E")}
 .p5 .board[data-fundo=circuito]{background-color:var(--qd-f);background-size:160px 160px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%234de1ff' stroke-opacity='.3'%3E%3Cpath d='M0 40h50l20 20h40l20-20h30M40 160v-50l20-20V0M120 160v-30l-20-20H70M160 120h-30'/%3E%3C/g%3E%3Cg fill='%234de1ff' fill-opacity='.45'%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Ccircle cx='100' cy='110' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E")}
-.p5 .board[data-fundo=branco]{background:#fff}
+.p5 .board[data-fundo=branco]{--qd-papel:#fff;background:var(--qd-papel)} /* papel branco fica branco no modo escuro também */
 
 /* ---------- a mesa tática ---------- */
 .p5.qd{--hud:color-mix(in srgb,var(--red) 80%,#fff);--hud-brilho:color-mix(in srgb,var(--hud) 45%,transparent);
@@ -419,7 +419,7 @@ html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
 .qd-zoom .qd-bt{padding:0 10px;min-width:38px}
 #qd-encaixar{min-width:90px;font-family:monospace}
 
-.qd-tela{position:relative;flex:1 1 auto;min-height:0;background:var(--qd-fundo);padding:14px}
+.qd-tela{position:relative;flex:1 1 auto;min-height:0;background:var(--qd-fundo);padding:30px 22px 30px 26px} /* o quadro fica dentro da moldura de dentro */
 .qd-tela>.sk-hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .qd-tela .sk-hud .hd-fd{fill:none}
 .qd-palco{position:relative;width:100%;height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent;z-index:1}
@@ -493,7 +493,7 @@ body.qd-cheio .p5.qd .qd-titulo{background:var(--qd-fundo);color:var(--qd-tx)}
 body.mob .p5.qd,body.land .p5.qd{padding:6px;gap:6px}
 body.mob .p5.qd .phead,body.land .p5.qd .phead{font-size:18px;padding:6px 16px 6px 10px}
 body.mob .qd-topo .qd-campo span,body.land .qd-topo .qd-campo span{display:none}
-body.mob .qd-tela,body.land .qd-tela{padding:8px}
+body.mob .qd-tela,body.land .qd-tela{padding:26px 14px 26px 18px}
 body.mob .qd-dock,body.land .qd-dock{order:3}
 body.mob .qd-ferr,body.land .qd-ferr{flex-wrap:wrap;width:100%;gap:4px}
 body.mob .qd-ferr>.qd-bt,body.land .qd-ferr>.qd-bt{flex:1 1 0;min-width:0;padding:0 4px;font-size:12px}
@@ -503,7 +503,14 @@ body.mob .qd-dock,body.land .qd-dock{position:relative}
 body.mob .qd-dock.aberto .qd-extra,body.land .qd-dock.aberto .qd-extra{display:flex;flex-wrap:wrap;gap:4px;position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;
   padding:8px;background:var(--hud-painel);border:1px solid var(--hud);box-shadow:0 0 18px var(--hud-brilho);backdrop-filter:blur(4px)}
 body.mob .qd-extra .qd-bt,body.land .qd-extra .qd-bt{flex:1 1 30%;font-size:12px;padding:0 6px}
-body.land .p5.qd .phead{display:none}
+body.land .p5.qd .phead,body.mob .p5.qd .phead{display:none}
+body.mob .qd-topo{gap:6px}
+body.mob .qd-topo .qd-titulo{flex:1 1 120px;min-width:0}
+body.mob .qd-campo{flex:1 1 0;min-width:90px}
+body.mob .qd-campo select{width:100%;min-width:0}
+body.mob .qd-zoom .qd-bt,body.mob #qd-cheia{min-width:34px;padding:0 6px}
+body.mob #qd-encaixar{min-width:0;font-size:12px;letter-spacing:0;padding:0 6px}
+body.mob .qd-zoom{gap:3px}
 body.land .qd-topo{flex-wrap:nowrap}
 body.land .qd-topo .qd-titulo{min-width:80px}
 .qd-bt .ic{filter:invert(1)}

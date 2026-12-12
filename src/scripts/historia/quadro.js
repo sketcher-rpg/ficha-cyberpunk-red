@@ -211,8 +211,8 @@ function setupBoard() {
   function encaixe() {
     const w = palco.clientWidth, h = palco.clientHeight;
     if (!w || !h) return 1;
-    // em pé (tela mais alta que larga), enche a altura e rola pro lado; senão, cabe inteiro
-    return h > w * 1.1 ? h / QH : Math.min(w / QW, h / QH);
+    // no celular em pé (ou tela mais alta que larga), enche a altura e rola pro lado; senão, cabe inteiro
+    return document.body.classList.contains('mob') || h > w ? h / QH : Math.min(w / QW, h / QH);
   }
   function zoom(novo, cx, cy) {
     const antes = k;
