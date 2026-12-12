@@ -136,7 +136,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
 
 **Criação rápida** (menu ☰, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (visual de tela de
 HUD: a moldura em SVG de `hud.js`, refeita quando muda de tamanho; luz que segue o mouse acendendo a grade; passos em
-setas; botões e opções com contorno e cantos cortados; tudo a partir de `--red` e `--acc2`, sempre escura). Nada
+setas; botões e opções com contorno e cantos cortados; tudo a partir de `--red` e `--acc2`, sempre escura). Trocar de
+passo atravessa um túnel de anéis com números, queda de energia e dano (`passagem.js`, canvas por cima; o passo novo já
+está na tela na hora), e a moldura se desgasta a cada passo (pixels mortos, rachadura). Nada
 vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
 livre, pontos, valor, página do livro) que escrevem nos campos da ficha aberta (os `[data-f]`); uma etapa pode
 aparecer só pra quem respondeu algo em escolhas de outras etapas (`conds`, todas têm que valer: ex.: jeito E Papel).

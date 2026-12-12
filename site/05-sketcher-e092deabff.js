@@ -3097,16 +3097,21 @@ function tabelasDaPagina(itens) {
    chanfros (o de baixo à direita é o canto cortado do site), uma aba em cima com listras, uma barra cheia embaixo, a
    moldura fina de dentro, uma faixa listrada na esquerda, cantoneiras grossas e, nas margens, os detalhes de visor
    (linhas de dados, setas, bolinhas, +, barrinhas de gráfico e os encaixes do lado direito). Tudo em currentColor:
-   segue a cor do site. O conteúdo fica por cima, dentro da moldura de dentro (as margens estão em criacao.css). */
+   segue a cor do site. O conteúdo fica por cima, dentro da moldura de dentro (as margens estão em criacao.css).
+   As peças vêm em três grupos (em cima, lados, embaixo) pra religar em pedaços depois de uma queda de energia
+   (passagem.js). E a moldura se desgasta: a cada passo passado, mais pixels mortos no contorno e uma rachadura no canto
+   de cima à direita que cresce (desgaste(n)); a rachadura acende quando a energia cai. */
 (function criacaoHud() {
   const NS = 'http://www.w3.org/2000/svg';
   const P = (pts) => pts.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(' ');
   const pol = (cls, pts) => `<polygon class="${cls}" points="${P(pts)}"/>`;
   const lin = (cls, pts) => `<polyline class="${cls}" points="${P(pts)}"/>`;
   const GRAFICO = [10, 6, 13, 4, 8, 15, 6, 11, 5, 9, 13, 7, 10, 4];
+  // sorteio fixo (a mesma cicatriz no mesmo lugar toda vez que redesenha)
+  function semente(n) { let a = n >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  function pecas(w, h) {
-    const T = 12, B = h - 12, L = 1, R = w - 1, s = [];
+  function pecas(w, h, desgaste) {
+    const T = 12, B = h - 12, L = 1, R = w - 1, cima = [], lados = [], baixo = [], dano = [];
     const peq = w < 560;
     const ta = peq ? 24 : 34 + w * 0.04, tb = ta + Math.min(peq ? 120 : 250, w * 0.34);
     const bw = Math.min(peq ? 110 : 220, w * 0.3), ba = (w - bw) / 2;
@@ -3114,53 +3119,350 @@ function tabelasDaPagina(itens) {
     const fora = [[L, T + 22], [L + 22, T], [ta, T], [ta + 11, L], [tb, L], [tb + 11, T], [R - 30, T], [R, T + 30],
       [R, ny], [R - 6, ny + 6], [R - 6, ny + nh], [R, ny + nh + 6], [R, B - 24], [R - 24, B],
       [ba + bw + 11, B], [ba + bw, h - 1], [ba, h - 1], [ba - 11, B], [L + 14, B], [L, B - 14]];
-    s.push(pol('hd-fd', fora));
-    // a aba de cima, listrada
-    for (let x = ta + 18; x < tb - 8; x += 13) s.push(pol('hd-f', [[x, T - 2], [x + 7, 3], [x + 12, 3], [x + 5, T - 2]]));
-    // a barra de baixo
-    s.push(pol('hd-f', [[ba - 5, B + 3], [ba + bw + 5, B + 3], [ba + bw - 1, h - 4], [ba + 1, h - 4]]));
-    // o contorno e a moldura fina de dentro
-    s.push(pol('hd-l', fora));
-    s.push(pol('hd-l2', [[L + 15, T + 24], [L + 31, T + 8], [R - 33, T + 8], [R - 11, T + 30], [R - 11, B - 26], [R - 29, B - 8], [L + 25, B - 8], [L + 15, B - 18]]));
-    // faixa listrada na esquerda, entre o contorno e a moldura de dentro
+    // em cima: a aba listrada, a cantoneira, as linhas de dados e as setas
+    for (let x = ta + 18; x < tb - 8; x += 13) cima.push(pol('hd-f', [[x, T - 2], [x + 7, 3], [x + 12, 3], [x + 5, T - 2]]));
+    cima.push(pol('hd-f', [[L, T + 22], [L + 22, T], [L + 72, T], [L + 72, T + 4], [L + 24, T + 4], [L + 4, T + 24], [L + 4, T + 72], [L, T + 72]]));
+    [[30, 0], [16, 4], [23, 8]].forEach(([lw, dy]) => cima.push(`<rect class="hd-d" x="${L + 36}" y="${T + 12 + dy}" width="${lw}" height="2"/>`));
+    for (let k = 0; k < 3; k++) { const x = R - 96 + k * 8, y = T + 18; cima.push(lin('hd-c', [[x, y - 5], [x + 5, y], [x, y + 5]])); }
+    // lados: o contorno, a moldura fina de dentro, a faixa listrada da esquerda e os encaixes da direita
+    lados.push(pol('hd-l', fora));
+    lados.push(pol('hd-l2', [[L + 15, T + 24], [L + 31, T + 8], [R - 33, T + 8], [R - 11, T + 30], [R - 11, B - 26], [R - 29, B - 8], [L + 25, B - 8], [L + 15, B - 18]]));
     const y0 = h * 0.5, y1 = Math.min(B - 46, y0 + Math.max(90, h * 0.24));
-    for (let y = y0; y < y1; y += 9) s.push(pol('hd-f', [[L + 3, y + 7], [L + 11, y], [L + 11, y + 4], [L + 3, y + 11]]));
-    // cantoneiras grossas
-    s.push(pol('hd-f', [[L, T + 22], [L + 22, T], [L + 72, T], [L + 72, T + 4], [L + 24, T + 4], [L + 4, T + 24], [L + 4, T + 72], [L, T + 72]]));
-    s.push(pol('hd-f', [[R, B - 72], [R, B - 24], [R - 24, B], [R - 72, B], [R - 72, B - 4], [R - 26, B - 4], [R - 4, B - 26], [R - 4, B - 72]]));
-    // encaixes no recuo da direita
-    for (let k = 0; k < 3; k++) s.push(`<rect class="hd-f" x="${R - 4}" y="${Math.round(ny + 14 + k * 16)}" width="4" height="9"/>`);
-    // em cima: linhas de dados à esquerda, setas à direita
-    [[30, 0], [16, 4], [23, 8]].forEach(([lw, dy]) => s.push(`<rect class="hd-d" x="${L + 36}" y="${T + 12 + dy}" width="${lw}" height="2"/>`));
-    for (let k = 0; k < 3; k++) { const x = R - 96 + k * 8, y = T + 18; s.push(lin('hd-c', [[x, y - 5], [x + 5, y], [x, y + 5]])); }
-    // embaixo: bolinhas e + à esquerda, gráfico de barrinhas à direita
-    for (let k = 0; k < 4; k++) s.push(`<circle class="${k ? 'hd-c' : 'hd-f'}" cx="${L + 38 + k * 12}" cy="${B - 18}" r="3"/>`);
-    s.push(lin('hd-c', [[L + 92, B - 18], [L + 102, B - 18]]), lin('hd-c', [[L + 97, B - 23], [L + 97, B - 13]]));
-    if (!peq) GRAFICO.forEach((a, k) => s.push(`<rect class="hd-d" x="${R - 46 - k * 6}" y="${B - 12 - a}" width="2" height="${a}"/>`));
-    return s.join('');
+    for (let y = y0; y < y1; y += 9) lados.push(pol('hd-f', [[L + 3, y + 7], [L + 11, y], [L + 11, y + 4], [L + 3, y + 11]]));
+    for (let k = 0; k < 3; k++) lados.push(`<rect class="hd-f" x="${R - 4}" y="${Math.round(ny + 14 + k * 16)}" width="4" height="9"/>`);
+    // embaixo: a barra, a cantoneira, as bolinhas, o + e o gráfico de barrinhas
+    baixo.push(pol('hd-f', [[ba - 5, B + 3], [ba + bw + 5, B + 3], [ba + bw - 1, h - 4], [ba + 1, h - 4]]));
+    baixo.push(pol('hd-f', [[R, B - 72], [R, B - 24], [R - 24, B], [R - 72, B], [R - 72, B - 4], [R - 26, B - 4], [R - 4, B - 26], [R - 4, B - 72]]));
+    for (let k = 0; k < 4; k++) baixo.push(`<circle class="${k ? 'hd-c' : 'hd-f'}" cx="${L + 38 + k * 12}" cy="${B - 18}" r="3"/>`);
+    baixo.push(lin('hd-c', [[L + 92, B - 18], [L + 102, B - 18]]), lin('hd-c', [[L + 97, B - 23], [L + 97, B - 13]]));
+    if (!peq) GRAFICO.forEach((a, k) => baixo.push(`<rect class="hd-d" x="${R - 46 - k * 6}" y="${B - 12 - a}" width="2" height="${a}"/>`));
+    // o desgaste: pixels mortos cortando o contorno e a rachadura no canto de cima à direita
+    if (desgaste > 0) {
+      const r = semente(97);
+      const pontos = [() => [L + 30 + r() * (ta - 40), T], () => [tb + 20 + r() * (R - 60 - tb), T], () => [L, T + 80 + r() * (B - T - 180)],
+        () => [R, T + 40 + r() * (ny - T - 50)], () => [L + 30 + r() * (ba - 50), B], () => [ba + bw + 20 + r() * (R - ba - bw - 110), B]];
+      for (let i = 0; i < Math.min(24, desgaste * 3); i++) {
+        const [x, y] = pontos[i % pontos.length](), s = 3 + Math.floor(r() * 4);
+        dano.push(`<rect class="hd-morto" x="${Math.round(x - s / 2)}" y="${Math.round(y - s / 2)}" width="${s}" height="${s}"/>`);
+        if (r() < 0.5) dano.push(`<rect class="hd-d" x="${Math.round(x + s)}" y="${Math.round(y - 1)}" width="2" height="2"/>`);
+      }
+      if (desgaste >= 2) {
+        const passos = Math.min(9, 2 + desgaste), tr = [[R - 14, T + 15]];
+        for (let i = 1; i <= passos; i++) tr.push([R - 14 - i * 15 - r() * 8, T + 15 + i * 11 + (r() - 0.5) * 14]);
+        dano.push(lin('hd-trinca', tr));
+        if (desgaste >= 4) { const m = tr[Math.floor(tr.length / 2)]; dano.push(lin('hd-trinca', [m, [m[0] - 20 - r() * 10, m[1] - 18], [m[0] - 34, m[1] - 24 - r() * 8]])); }
+      }
+    }
+    return pol('hd-fd', fora) + `<g class="hd-g1">${cima.join('')}</g><g class="hd-g2">${lados.join('')}</g><g class="hd-g3">${baixo.join('')}</g><g class="hd-g4">${dano.join('')}</g>`;
   }
 
-  // põe a moldura em el (que precisa de position) e refaz quando el muda de tamanho
+  // põe a moldura em el (que precisa de position) e refaz quando el muda de tamanho ou de desgaste
   function moldura(el) {
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'sk-hud');
     svg.setAttribute('aria-hidden', 'true');
     el.prepend(svg);
-    let antes = '';
+    let antes = '', desgaste = 0;
     const desenhar = () => {
       const w = el.clientWidth, h = el.clientHeight;
-      if (!w || !h || antes === `${w}x${h}`) return;
-      antes = `${w}x${h}`;
+      if (!w || !h || antes === `${w}x${h}x${desgaste}`) return;
+      antes = `${w}x${h}x${desgaste}`;
       svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-      svg.innerHTML = pecas(w, h);
+      svg.innerHTML = pecas(w, h, desgaste);
     };
     if (window.ResizeObserver) new ResizeObserver(desenhar).observe(el);
     else window.addEventListener('resize', desenhar);
     desenhar();
-    return svg;
+    return { svg, desgaste(n) { desgaste = Math.max(0, Math.min(8, n | 0)); desenhar(); }, nivel: () => desgaste };
   }
 
   window.__criacaoHud = { moldura };
+})();
+/* ================= Criação rápida: a passagem de passo (o túnel) =================
+   Trocar de passo (Próximo, Voltar ou tocando num passo) atravessa um túnel de anéis por cima da tela de HUD, com a
+   infraestrutura parecendo avariada. O passo novo já está na tela desde o começo (o guia pinta na hora); aqui é só o
+   show por cima, uns 1,5 s:
+   - números: o contador de passo rodando como placar (01 / 07 → 02 / 07), a profundidade em cada anel (Z-04.2),
+     colunas de código nas margens, a barra de sincronização que trava em 87% antes de completar e o relógio T+;
+   - piscadas: a energia cai e volta algumas vezes, a moldura religa em pedaços (em cima, lados, embaixo), uma linha
+     de varredura desce e o brilho fica instável um instante depois que chega;
+   - dano: anéis quebrados (um desalinhado e um que falha e some), faixas que escorregam, estática, avisos piscando,
+     pixels mortos, faíscas nos encaixes da direita, tremor no meio do túnel e o título do passo chegando corrompido.
+   O dano piora a cada passo (desgaste, que também deixa cicatriz na moldura: hud.js). Tocar de novo pula. Com "menos
+   movimento" ligado no aparelho não tem animação. */
+(function criacaoPassagem() {
+  const DUR = 1500, TROCA = 0.55;
+  const ERROS = ['ERR 0x3F · SINAL INSTÁVEL', 'PERDA DE PACOTE 12%', 'SETOR 07 SEM RESPOSTA', 'REROTEANDO ENERGIA…', 'FALHA NO NÚCLEO 0x1C'];
+  const GLIFOS = '#%&01X7/\\<>';
+  const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const leve = () => matchMedia('(max-width: 760px)').matches;
+  const R = (a, b) => a + Math.random() * (b - a);
+  const hex = (n = 4) => Math.floor(Math.random() * 16 ** n).toString(16).toUpperCase().padStart(n, '0');
+  const dentro = (t, a, b) => t >= a && t < b;
+  let atual = null;
+
+  // a cor do site já resolvida (a --hud pode ser color-mix/oklch, que o canvas nem sempre entende)
+  function corDe(el) {
+    const s = getComputedStyle(el).color, c = document.createElement('canvas');
+    c.width = c.height = 1;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#000'; x.fillStyle = s; x.fillRect(0, 0, 1, 1);
+    const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+    return r + g + b > 30 ? [r, g, b] : [255, 77, 106];
+  }
+
+  function tocar(o) {
+    if (atual) atual.fim();
+    if (semMovimento()) return;
+    atual = rodar(o);
+  }
+
+  function rodar({ raiz, vidro, corpo, velho, rolou, de, para, total, desgaste }) {
+    const dir = para >= de ? 1 : -1, k = Math.min(1, 0.55 + 0.09 * desgaste), pouco = leve();
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = vidro.clientWidth, H = vidro.clientHeight;
+    const svg = vidro.querySelector('.sk-hud');
+    const [cr, cg, cb] = corDe(svg || vidro);
+    const cor = (a) => `rgba(${cr},${cg},${cb},${a})`, clara = (a) => `rgba(${(cr + 255) >> 1},${(cg + 255) >> 1},${(cb + 255) >> 1},${a})`;
+    const CIANO = (a) => `rgba(77,225,255,${a})`;
+    const fonte = getComputedStyle(vidro).getPropertyValue('--font-titulo').trim() || 'sans-serif';
+
+    // o passo que sai, por cima, indo embora; o que chega, por baixo, aparecendo
+    // (uma caixa parada no lugar do corpo, que corta; dentro, a cópia do passo de antes, que cresce e some)
+    let fantasma = null, sai = null;
+    if (velho && velho.length) {
+      fantasma = document.createElement('div');
+      fantasma.className = 'sk-cria-fantasma' + (dir < 0 ? ' volta' : '');
+      fantasma.setAttribute('aria-hidden', 'true');
+      fantasma.inert = true;
+      Object.assign(fantasma.style, { top: corpo.offsetTop + 'px', left: corpo.offsetLeft + 'px', width: corpo.offsetWidth + 'px', height: corpo.offsetHeight + 'px' });
+      sai = document.createElement('div');
+      sai.className = 'sk-cria-corpo';
+      sai.append(...velho);
+      fantasma.append(sai);
+      vidro.append(fantasma);
+      sai.scrollTop = rolou || 0;
+    }
+    corpo.classList.remove('chegando', 'volta');
+    void corpo.offsetWidth;
+    corpo.classList.add('chegando');
+    if (dir < 0) corpo.classList.add('volta');
+    const cv = document.createElement('canvas');
+    cv.className = 'sk-cria-tunel';
+    cv.setAttribute('aria-hidden', 'true');
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    vidro.append(cv);
+    const x = cv.getContext('2d');
+
+    // o título do passo novo chega corrompido
+    const titulo = corpo.querySelector('h3'), certo = titulo ? titulo.textContent : '';
+    // piscadas (queda de energia): janelas de tempo; com desgaste, mais uma
+    const quedas = [[0.03, 0.07], [0.47, 0.5], [0.56, 0.59], [0.86, 0.9], ...(desgaste >= 3 ? [[0.71, 0.73]] : [])].map(([a, b]) => ({ a, b, vista: false }));
+    const rajadas = [[0.1, 0.16], [0.5, 0.56], [0.7, 0.74]];
+    const centro = [W / 2, H / 2 + 6], base = Math.min(W, H) * 0.34;
+    const ny = Math.max(82, H * 0.38), faiscas = [];
+    const ini = performance.now();
+    let raf = 0, fechado = false, religou = false, corrompeu = false;
+    const tPassado = desgaste * 1.5;
+
+    function anel(i, t) {
+      let z = 6 - ((t * 7 + i * 0.8) % 6.4);
+      if (dir < 0) z = 6.2 - z;
+      if (z <= 0.2) return;
+      const r = (base * 0.28) / z * 3.4, a = Math.min(1, (6 - z) / 2) * Math.min(1, z / 0.6);
+      if (i === 5 && t > 0.4 && (t > 0.48 || Math.random() < 0.5)) return; // o anel que falha e some
+      const quebrado = i % 2 === 0 && Math.random() < 0.6 + 0.4 * k, rot = t * (i % 2 ? 2 : -1.5) + i;
+      const dx = i === 2 ? R(-5, 5) * k : 0;
+      x.save();
+      x.globalAlpha = a * 0.9;
+      x.strokeStyle = i % 2 ? cor(1) : clara(1);
+      x.lineWidth = i % 3 === 0 ? 2 : 1.2;
+      if (quebrado) {
+        const n = 5, abre = 0.95 - 0.35 * k;
+        for (let j = 0; j < n; j++) { const g = rot + (j * Math.PI * 2) / n; x.beginPath(); x.ellipse(centro[0] + dx, centro[1], r, r * 0.9, 0, g, g + abre); x.stroke(); }
+      } else {
+        if (i % 3 === 1) x.setLineDash([8, 6]);
+        x.beginPath(); x.ellipse(centro[0] + dx, centro[1], r, r * 0.9, 0, 0, Math.PI * 2); x.stroke();
+      }
+      // a profundidade do anel
+      if (r > 40 && r < Math.max(W, H)) {
+        const g = t * 2 + i;
+        x.setLineDash([]);
+        x.globalAlpha = a * 0.85;
+        x.fillStyle = clara(1);
+        x.font = '11px monospace';
+        x.fillText(`Z-${(z * 10).toFixed(1)}`, centro[0] + Math.cos(g) * r, centro[1] + Math.sin(g) * r * 0.9);
+      }
+      x.restore();
+    }
+    // o contador rodando como placar
+    function contador(t) {
+      const u = Math.max(0, Math.min(1, (t - 0.45) / 0.17)), sob = u < 1 ? 1 - Math.pow(1 - u, 3) : 1;
+      const y = 42, alto = 30;
+      x.save();
+      x.font = `700 28px ${fonte}`;
+      x.textAlign = 'right';
+      x.textBaseline = 'middle';
+      x.beginPath(); x.rect(centro[0] - 90, y - alto / 2 - 2, 70, alto + 4); x.clip();
+      x.fillStyle = cor(1);
+      x.shadowColor = cor(0.8); x.shadowBlur = 10;
+      x.fillText(String(de).padStart(2, '0'), centro[0] - 24, y - sob * alto * dir);
+      x.fillText(String(para).padStart(2, '0'), centro[0] - 24, y + (1 - sob) * alto * dir);
+      x.restore();
+      x.save();
+      x.font = `700 28px ${fonte}`;
+      x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.fillStyle = clara(0.9);
+      x.fillText(`/ ${String(total).padStart(2, '0')}`, centro[0] - 14, y);
+      x.restore();
+    }
+    function numeros(t, agora) {
+      x.save();
+      x.font = '11px monospace';
+      x.textBaseline = 'middle';
+      const linhas = Math.floor((H - 130) / 18);
+      for (let i = 0; i < linhas; i++) {
+        x.globalAlpha = 0.25 + 0.5 * Math.random();
+        x.fillStyle = clara(1);
+        x.fillText(`${hex()} ${hex(2)}`, 34, 70 + i * 18);
+        if (!pouco) x.fillText(hex(), W - 74, 70 + i * 18);
+      }
+      x.globalAlpha = 1;
+      // sincronização: sobe, trava em 87% e completa
+      const pc = t < 0.35 ? Math.round((t / 0.35) * 87) : t < 0.55 ? 87 : Math.min(100, Math.round(87 + ((t - 0.55) / 0.25) * 13));
+      const travado = t >= 0.35 && t < 0.55, bx = centro[0] - 110, by = H - 50;
+      if (!travado || Math.floor(agora / 120) % 2) {
+        x.fillStyle = travado ? CIANO(1) : cor(1);
+        x.font = '12px monospace';
+        x.fillText(`SINC ${String(pc).padStart(3, '0')}%${travado ? ' · AGUARDANDO' : ''}`, bx, by - 10);
+      }
+      for (let i = 0; i < 22; i++) { x.fillStyle = i < Math.round(pc / 100 * 22) ? cor(1) : cor(0.18); x.fillRect(bx + i * 10, by, 7, 6); }
+      // relógio de missão
+      x.fillStyle = clara(0.9);
+      x.font = '12px monospace';
+      x.fillText(`T+00:${String(Math.floor(tPassado + t * 1.5)).padStart(2, '0')}.${String(Math.floor(((tPassado + t * 1.5) % 1) * 100)).padStart(2, '0')}`, W < 560 ? W - 122 : W - 150, W < 560 ? 72 : 40);
+      x.restore();
+    }
+    function dano(t, agora) {
+      // faixas que escorregam e a linha do corte
+      const forte = rajadas.some(([a, b]) => dentro(t, a, b));
+      if (forte || Math.random() < 0.25 * k) {
+        const n = (pouco ? 1 : 2) + Math.floor(Math.random() * (forte ? 4 : 2) * k);
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        for (let i = 0; i < n; i++) {
+          const y = R(0, cv.height), h = R(3, 22) * dpr, dx = R(-40, 40) * k * dpr;
+          x.drawImage(cv, 0, y, cv.width, h, dx, y, cv.width, h);
+          x.fillStyle = Math.random() < 0.5 ? cor(0.7) : CIANO(0.6);
+          x.fillRect(R(0, cv.width * 0.6), y, R(40, 220) * dpr, dpr);
+        }
+        x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      // estática
+      if (dentro(t, 0.15, 0.35) || dentro(t, 0.7, 0.8)) {
+        const n = (pouco ? 70 : 170) * k;
+        for (let i = 0; i < n; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.35)' : cor(0.35); x.fillRect(R(0, W), R(0, H), R(1, 3), 1); }
+      }
+      // pixels mortos
+      for (let i = 0; i < 6 * k; i++) { x.fillStyle = Math.random() < 0.3 ? CIANO(0.9) : cor(0.9); x.fillRect(R(0, W), R(0, H), R(4, 10), R(4, 10)); }
+      // aviso piscando, com listras
+      if (Math.floor(agora / 90) % 2) {
+        const e = ERROS[(Math.floor(t * 4) + desgaste) % ERROS.length], ax = W - 300, ay = H - 76;
+        x.fillStyle = cor(1);
+        x.fillRect(ax, ay, 262, 22);
+        x.fillStyle = 'rgba(0,0,0,.25)';
+        for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(ax + 232 + i * 8, ay + 22); x.lineTo(ax + 240 + i * 8, ay); x.lineTo(ax + 244 + i * 8, ay); x.lineTo(ax + 236 + i * 8, ay + 22); x.fill(); }
+        x.fillStyle = '#07070b';
+        x.font = '700 12px monospace';
+        x.textBaseline = 'middle';
+        x.fillText(`⚠ ${e}`, ax + 8, ay + 11);
+      }
+      // faíscas nos encaixes da direita
+      if (dentro(t, 0.45, 0.75) && !pouco) for (let i = 0; i < 3 * k; i++) {
+        const j = Math.floor(R(0, 3));
+        faiscas.push({ x: W - 4, y: ny + 18 + j * 16, vx: R(-260, -60), vy: R(-160, 60), v: 0, max: R(0.15, 0.4) });
+      }
+    }
+    let antes = ini;
+    function voar(agora) {
+      const dt = Math.min(0.05, (agora - antes) / 1000);
+      antes = agora;
+      for (let i = faiscas.length - 1; i >= 0; i--) {
+        const f = faiscas[i];
+        f.v += dt;
+        if (f.v > f.max) { faiscas.splice(i, 1); continue; }
+        const px = f.x, py = f.y;
+        f.vy += 600 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+        x.strokeStyle = Math.random() < 0.3 ? 'rgba(255,255,255,.95)' : clara(1);
+        x.lineWidth = 1.5;
+        x.beginPath(); x.moveTo(px, py); x.lineTo(f.x, f.y); x.stroke();
+      }
+    }
+
+    function quadro(agora) {
+      if (fechado) return;
+      const t = (agora - ini) / DUR;
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.clearRect(0, 0, W, H);
+      // escurece o meio enquanto atravessa
+      if (t < 0.7) {
+        const g = x.createRadialGradient(centro[0], centro[1], 0, centro[0], centro[1], Math.max(W, H) * 0.6);
+        g.addColorStop(0, `rgba(0,0,0,${0.55 * Math.min(1, t * 6) * (1 - Math.max(0, (t - 0.55) / 0.15))})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.fillRect(0, 0, W, H);
+      }
+      if (t < 1) for (let i = 0; i < 8; i++) anel(i, t);
+      contador(t);
+      numeros(t, agora);
+      // linha de varredura
+      if (dentro(t, 0.62, 0.9)) {
+        const y = ((t - 0.62) / 0.28) * H, g = x.createLinearGradient(0, y - 40, 0, y + 4);
+        g.addColorStop(0, cor(0)); g.addColorStop(1, clara(0.35));
+        x.fillStyle = g; x.fillRect(0, y - 40, W, 44);
+        x.fillStyle = clara(0.8); x.fillRect(0, y + 3, W, 1);
+      }
+      voar(agora);
+      dano(t, agora);
+      // queda de energia, rachadura acesa, moldura religando
+      // (aparelho lento: cada queda apaga ao menos um quadro, mesmo se nenhum caiu dentro da janela)
+      let apaga = false;
+      for (const q of quedas) if (dentro(t, q.a, q.b) || (t >= q.b && !q.vista && t < 1)) { apaga = true; q.vista = true; break; }
+      raiz.classList.toggle('apagada', apaga);
+      vidro.classList.toggle('queda', dentro(t, 0.03, 0.95) && (apaga || Math.random() < 0.15));
+      if (!religou && t >= 0.6) { religou = true; vidro.classList.add('religa'); }
+      // tremor no meio do túnel
+      vidro.style.translate = dentro(t, 0.45, 0.62) ? `${(R(-6, 6) * k).toFixed(1)}px ${(R(-4, 4) * k).toFixed(1)}px` : '';
+      // o conteúdo treme separado em vermelho e ciano nas rajadas
+      const gl = rajadas.some(([a, b]) => dentro(t, a, b)) || Math.random() < 0.06 * k;
+      corpo.classList.toggle('gl', gl);
+      if (sai) sai.classList.toggle('gl', gl);
+      if (gl) vidro.style.setProperty('--gx', `${(R(-8, 8) * k).toFixed(1)}px`);
+      // o título chega corrompido e vai se consertando
+      if (titulo && certo) {
+        let u = (t - TROCA) / 0.32;
+        if (u >= 1 && !corrompeu) u = 0.2; // aparelho lento: corrompe ao menos um quadro
+        if (u < 1) corrompeu = true;
+        titulo.textContent = u >= 1 ? certo : [...certo].map((c, i) => (c === ' ' || (u > 0 && Math.random() < u + (i % 3) * 0.05) ? c : GLIFOS[Math.floor(Math.random() * GLIFOS.length)])).join('');
+      }
+      if (t >= 1.05) { fim(); return; }
+      raf = requestAnimationFrame(quadro);
+    }
+    function fim() {
+      if (fechado) return;
+      fechado = true; atual = null;
+      cancelAnimationFrame(raf);
+      cv.remove();
+      if (fantasma) fantasma.remove();
+      if (titulo && certo) titulo.textContent = certo;
+      raiz.classList.remove('apagada');
+      vidro.classList.remove('queda', 'religa');
+      vidro.style.translate = '';
+      corpo.classList.remove('chegando', 'volta', 'gl');
+      // o brilho fica instável um instante
+      vidro.classList.remove('oscila'); void vidro.offsetWidth; vidro.classList.add('oscila');
+    }
+    raf = requestAnimationFrame(quadro);
+    return { fim };
+  }
+
+  window.__criacaoPassagem = { tocar, pular: () => { if (atual) atual.fim(); }, ativa: () => !!atual };
 })();
 /* ================= Criação rápida: o editor do mestre (botão "Configurar") =================
    Nada vem pronto: o mestre monta a criação inteira aqui. Cada etapa vira um passo do guia, na ordem da lista, e
@@ -3489,8 +3791,9 @@ function tabelasDaPagina(itens) {
   if (!grupo || !D) return;
 
   // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
-  let est;
-  function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false }; }
+  let est, hudMoldura = null;
+  // desgaste: a cada passo passado a infraestrutura fica mais avariada (passagem.js e a cicatriz na moldura, hud.js)
+  function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false, desgaste: 0 }; if (hudMoldura) hudMoldura.desgaste(0); }
   zerar();
   const cfg = () => D.atual();
   const chaveBl = (e, b) => `${e.id}:${b.id}`;
@@ -3524,7 +3827,7 @@ function tabelasDaPagina(itens) {
     corpo = h('div', { class: 'sk-cria-corpo' });
     // a tela de HUD: a moldura (hud.js) e a luz do mouse ficam nela; o corpo dentro é o que rola
     vidro = h('div', { class: 'sk-cria-vidro' }, corpo);
-    if (window.__criacaoHud) window.__criacaoHud.moldura(vidro);
+    if (window.__criacaoHud) hudMoldura = window.__criacaoHud.moldura(vidro);
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
     btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
@@ -3580,7 +3883,21 @@ function tabelasDaPagina(itens) {
     document.body.classList.remove('sk-criando');
     if (manter) volta.hidden = false;
   }
-  function ir(n) { est.editando = false; est.passo = Math.max(0, Math.min(passos().length - 1, n)); pintar(); corpo.scrollTop = 0; varrer(); focarTitulo(); }
+  // trocar de passo atravessa o túnel (passagem.js); tocar de novo enquanto passa pula direto
+  function ir(n) {
+    const P = window.__criacaoPassagem, pulou = !!(P && P.ativa());
+    if (pulou) P.pular();
+    const de = est.passo, novo = Math.max(0, Math.min(passos().length - 1, n));
+    const anima = !!(P && raiz && !raiz.hidden && !est.editando && novo !== de && !pulou);
+    const velho = anima ? [...corpo.childNodes].map((c) => c.cloneNode(true)) : null, rolou = corpo.scrollTop;
+    est.editando = false; est.passo = novo; pintar(); corpo.scrollTop = 0;
+    if (anima) {
+      if (novo > de) est.desgaste = Math.min(8, est.desgaste + 1);
+      if (hudMoldura) hudMoldura.desgaste(est.desgaste);
+      P.tocar({ raiz, vidro, corpo, velho, rolou, de: de + 1, para: novo + 1, total: passos().length, desgaste: est.desgaste });
+    } else varrer();
+    focarTitulo();
+  }
   // trocou de passo (ou abriu): a moldura pisca como tela ligando
   function varrer() { vidro.classList.remove('liga'); void vidro.offsetWidth; vidro.classList.add('liga'); }
 

@@ -1811,6 +1811,30 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
 .sk-cria-et-erro:empty{display:none}
 .sk-cria-et-num{display:inline-flex;align-items:center}
 
+/* a passagem de passo (passagem.js): o túnel em canvas por cima, o passo que sai indo embora, o que chega aparecendo,
+   a energia caindo, a moldura religando em pedaços, o brilho instável e a cicatriz da moldura (pixels mortos, rachadura) */
+.sk-cria-tunel{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none}
+.sk-cria-fantasma{position:absolute;z-index:3;overflow:hidden;pointer-events:none}
+.sk-cria-fantasma>.sk-cria-corpo{margin:0;height:100%;overflow:hidden;animation:sk-cria-sai .55s ease-in forwards}
+.sk-cria-fantasma.volta>.sk-cria-corpo{animation-name:sk-cria-sai-volta}
+@keyframes sk-cria-sai{to{opacity:0;transform:scale(1.35)}}
+@keyframes sk-cria-sai-volta{to{opacity:0;transform:scale(.7)}}
+.sk-cria-corpo.chegando{animation:sk-cria-chega 1.5s linear both}
+.sk-cria-corpo.chegando.volta{animation-name:sk-cria-chega-volta}
+@keyframes sk-cria-chega{0%,55%{opacity:0;transform:scale(.88)}72%{opacity:1;transform:scale(1.015)}100%{opacity:1;transform:none}}
+@keyframes sk-cria-chega-volta{0%,55%{opacity:0;transform:scale(1.15)}72%{opacity:1;transform:scale(.99)}100%{opacity:1;transform:none}}
+.sk-cria-corpo.gl{translate:var(--gx,0px) 0;text-shadow:-2px 0 rgba(77,225,255,.8),2px 0 var(--hud)}
+.sk-cria.apagada .sk-cria-folha{filter:brightness(.14)}
+.sk-cria-vidro.religa .hd-g1{animation:sk-hud-religa .5s steps(1,end) both}
+.sk-cria-vidro.religa .hd-g2{animation:sk-hud-religa .5s steps(1,end) .09s both}
+.sk-cria-vidro.religa .hd-g3{animation:sk-hud-religa .5s steps(1,end) .18s both}
+@keyframes sk-hud-religa{0%{opacity:0}30%{opacity:1}45%{opacity:.15}60%{opacity:1}}
+.sk-cria-vidro.oscila{animation:sk-cria-oscila .7s steps(1,end)}
+@keyframes sk-cria-oscila{0%{filter:brightness(1.25)}15%{filter:brightness(.75)}30%{filter:brightness(1.1)}45%{filter:brightness(.88)}60%{filter:brightness(1.05)}80%{filter:none}}
+.sk-hud .hd-morto{fill:var(--hud-fundo);stroke:none}
+.sk-hud .hd-trinca{fill:none;stroke:currentColor;stroke-width:1;opacity:.5}
+.sk-cria-vidro.queda .sk-hud .hd-trinca{stroke:#fff;stroke-width:1.5;opacity:1}
+
 @media (max-width:760px){
   .sk-cria{padding:8px 6px}
   .sk-cria-folha{gap:10px}
@@ -1823,7 +1847,7 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
   .sk-cria-bt{padding:6px 15px}
 }
 @media (prefers-reduced-motion:reduce){
-  .sk-cria-topo h2 small::before,.sk-cria-vidro.liga .sk-hud{animation:none}
+  .sk-cria-topo h2 small::before,.sk-cria-vidro.liga .sk-hud,.sk-cria-vidro.oscila{animation:none}
 }
 /* ---------- Criação rápida: o sorteio animado (scripts/criacao/sorteio.js) ----------
    Tela cheia por cima do guia: a grade de pontos no canvas, a faixa preta "Sorteando" em cima, o "Segure ESPAÇO"

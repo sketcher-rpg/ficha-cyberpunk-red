@@ -14,8 +14,9 @@
   if (!grupo || !D) return;
 
   // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
-  let est;
-  function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false }; }
+  let est, hudMoldura = null;
+  // desgaste: a cada passo passado a infraestrutura fica mais avariada (passagem.js e a cicatriz na moldura, hud.js)
+  function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false, desgaste: 0 }; if (hudMoldura) hudMoldura.desgaste(0); }
   zerar();
   const cfg = () => D.atual();
   const chaveBl = (e, b) => `${e.id}:${b.id}`;
@@ -49,7 +50,7 @@
     corpo = h('div', { class: 'sk-cria-corpo' });
     // a tela de HUD: a moldura (hud.js) e a luz do mouse ficam nela; o corpo dentro é o que rola
     vidro = h('div', { class: 'sk-cria-vidro' }, corpo);
-    if (window.__criacaoHud) window.__criacaoHud.moldura(vidro);
+    if (window.__criacaoHud) hudMoldura = window.__criacaoHud.moldura(vidro);
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
     btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
@@ -105,7 +106,21 @@
     document.body.classList.remove('sk-criando');
     if (manter) volta.hidden = false;
   }
-  function ir(n) { est.editando = false; est.passo = Math.max(0, Math.min(passos().length - 1, n)); pintar(); corpo.scrollTop = 0; varrer(); focarTitulo(); }
+  // trocar de passo atravessa o túnel (passagem.js); tocar de novo enquanto passa pula direto
+  function ir(n) {
+    const P = window.__criacaoPassagem, pulou = !!(P && P.ativa());
+    if (pulou) P.pular();
+    const de = est.passo, novo = Math.max(0, Math.min(passos().length - 1, n));
+    const anima = !!(P && raiz && !raiz.hidden && !est.editando && novo !== de && !pulou);
+    const velho = anima ? [...corpo.childNodes].map((c) => c.cloneNode(true)) : null, rolou = corpo.scrollTop;
+    est.editando = false; est.passo = novo; pintar(); corpo.scrollTop = 0;
+    if (anima) {
+      if (novo > de) est.desgaste = Math.min(8, est.desgaste + 1);
+      if (hudMoldura) hudMoldura.desgaste(est.desgaste);
+      P.tocar({ raiz, vidro, corpo, velho, rolou, de: de + 1, para: novo + 1, total: passos().length, desgaste: est.desgaste });
+    } else varrer();
+    focarTitulo();
+  }
   // trocou de passo (ou abriu): a moldura pisca como tela ligando
   function varrer() { vidro.classList.remove('liga'); void vidro.offsetWidth; vidro.classList.add('liga'); }
 
