@@ -3,8 +3,11 @@
    ponha o valor). Os campos COOL, FVO e TCO aparecem na ficha como CAR, VON e BODY.
    modelo: a criação do jeito do livro (os 3 jeitos, Papéis, Lifepath, atributos, perícias, compras, com as
    páginas), a de todo mundo até cada um mudar (e a que vai pra mesa de quem é mestre). As roletas vêm
-   vazias: nada do texto do livro vai no site; o mestre preenche com "Ler a tabela" do PDF dele. */
+   vazias: nada do texto do livro vai no site. Cada uma diz onde está a tabela no livro (livro: { pag, tab, col }) e o
+   guia lê do PDF da pessoa na hora; o mestre também pode preencher com "Ler a tabela". versao: subir quando o modelo
+   mudar (quem está com o de antes, sem etapas próprias, passa pro novo: dados.js). */
 registrarCriacao('cpr', {
+  versao: 2,
   modelo: {{> sistemas/cpr/criacao-modelo.json}},
   depois(o, mexeu, ficha) {
     const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];

@@ -191,17 +191,10 @@
 .sk-cria-volta{position:fixed;left:12px;bottom:12px;z-index:240;min-height:44px;padding:6px 20px;font-size:14px}
 .sk-cria-volta .ic{width:18px;height:18px}
 
-/* a roleta: janela escura com a faixa do meio acesa entre duas linhas */
-.sk-rol{position:relative;display:none;height:102px;overflow:hidden;margin:8px 0 0;background:var(--hud-poco);border:1px solid var(--hud-fio);
   -webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
-.sk-rol[data-on]{display:block}
-.sk-rol::after{content:'';position:absolute;left:0;right:0;top:33px;height:34px;pointer-events:none;border-top:2px solid var(--hud);border-bottom:2px solid var(--hud);
   background:color-mix(in srgb,var(--red) 18%,transparent);box-shadow:0 0 10px var(--hud-brilho)}
-.sk-rol-i{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;font-size:15px;white-space:nowrap;overflow:hidden}
-.sk-rol-i b{flex:0 0 auto;min-width:2.4ch;color:var(--acc2);font-size:14px;font-variant-numeric:tabular-nums}
-.sk-rol-i span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
-/* cartão de uma tabela: nome, Girar (com o sorteio de sorteio.css), Escolher, a roleta e o texto que vai pra ficha */
+/* cartão de uma tabela: nome, Girar, as linhas pra marcar (com o número da linha) e "Outra coisa" com o campo dela */
 .sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)}
 .sk-cria-rcard::after{content:'';position:absolute;right:-1px;top:-1px;width:12px;height:12px;background:var(--hud);clip-path:polygon(0 0,100% 0,100% 100%)}
 .sk-cria-rcard.vazio{border-left-color:var(--hud-dim)}
@@ -225,6 +218,15 @@
 .sk-cria-opc.on{--linha:var(--hud);color:#fff;filter:drop-shadow(0 0 7px var(--hud-brilho));
   --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/24px 100% no-repeat,var(--red)}
 .sk-cria-bltxt{white-space:pre-line}
+.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin:10px 0 0}
+.sk-cria-lin{display:flex;align-items:baseline;gap:10px;padding:9px 14px;font-size:14px;line-height:1.35}
+.sk-cria-lin>b{flex:0 0 auto;min-width:2.6ch;color:var(--acc2);font-size:13px;font-variant-numeric:tabular-nums}
+.sk-cria-lin.on>b{color:#fff}
+.sk-cria-outra{font-style:italic}
+.sk-cria-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:620px;margin:10px 0 0}
+.sk-cria-num{display:flex;flex-direction:column;gap:3px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto2)}
+.sk-cria-num .sk-cria-in{width:100%;min-height:38px;font-size:17px;text-align:center}
+.sk-cria-semlivro{margin:0 0 12px;padding:8px 12px;border:1px dashed var(--hud-dim);font-size:14px;color:var(--vd-texto2)}
 
 /* peças do editor (Configurar): etapas em caixas com a barra grossa; os blocos tracejados dentro delas */
 .sk-cria-ed-abas{display:flex;gap:6px;margin:0 0 16px}

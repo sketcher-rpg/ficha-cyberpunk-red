@@ -146,15 +146,20 @@ Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = 
 colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
 (`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha. O ícone de sorteio (🎲 até o
-artista mandar o desenho; troca em `iconeSorte`) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
-Sortear tudo da etapa: o guia decide o resultado na hora e `sorteio.js` (+ `estilos/criacao/sorteio.css`) mostra a
-animação de pontos que se apagam até sobrar o do meio, que cresce com o resultado (uns 10 s; segurar ESPAÇO ou o
-dedo pula), com glitch nas rajadas (faixas deslocadas, separação em ciano, a linha do corte com números) e o
-resultado chegando decodificado; só depois de fechar o resultado vai pro guia. As contas que a ficha não faz
+artista mandar o desenho; troca em `sorteio.js`) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
+Sortear tudo da etapa: o guia decide e põe o resultado na hora (a animação de sorteio saiu em dez/2026). A roleta mostra
+as linhas pra marcar e "Outra coisa" (pra escrever a sua); sem linhas, se o bloco diz onde está a tabela no livro
+(`livro: { pag, tab, col, campos?, segue? }`; numa criação de antes ou da mesa vale a do modelo com o mesmo id), o guia
+lê a tabela do PDF que a pessoa pôs em Livros (`tabelasDaPagina` de `pdf.js`), na hora e só na memória; sem o PDF,
+um campo pra escrever. `campos`: tabela de atributos (cada linha preenche os 10; "Outros números" e sem o livro: à
+mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a língua, das línguas da região). A página
+impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
 `sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). O sistema pode ter um `modelo`
-(no CPR, `sistemas/cpr/criacao-modelo.json`: a criação do jeito do livro, com as roletas vazias): todo mundo começa
-com ele (uma vez só; quem apagar tudo pra montar do zero não ganha de novo, marca `<chave>-modelo`), e quem é mestre
+(no CPR, `sistemas/cpr/criacao-modelo.json`: a criação do jeito do livro, com as roletas vazias e onde está cada
+tabela no livro): todo mundo começa com ele (uma vez só; quem apagar tudo pra montar do zero não ganha de novo, marca
+`<chave>-modelo` com a `versao` do modelo; modelo novo: quem tem o de antes sem etapas próprias passa pro novo,
+guardando as linhas que leu), e quem é mestre
 numa sessão sem criação manda a sua sozinho pra mesa. Os dados ficam em `dados.js` (no
 aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
 vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o

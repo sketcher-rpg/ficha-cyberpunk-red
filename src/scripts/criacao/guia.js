@@ -6,8 +6,13 @@
    Vale pra qualquer RPG do Sketcher. O que for regra de um sistema (contas que a ficha não faz sozinha) vem de
    SISTEMA.criacao.depois, registrado com registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
    Os dados (aparelho, arquivo, mesa) e a roleta moram em dados.js; a leitura de tabelas do PDF em pdf.js.
-   Sortear (o ícone de sorteio na roleta, na escolha, nos pontos e o "Sortear tudo" da etapa) decide o resultado na
-   hora, mostra a animação de sorteio.js (uns 10 segundos; segurar ESPAÇO pula) e só depois põe no guia. */
+   Sortear (o ícone de sorteio na roleta, na escolha, nos pontos e o "Sortear tudo" da etapa) decide o resultado e
+   põe no guia na hora (sem animação).
+   Roleta: as linhas pra marcar (ou "Outra coisa", pra escrever a sua). Sem linhas, se o bloco diz onde está a tabela
+   no livro (livro: { pag, tab, col }; numa criação de antes ou da mesa, vale a do modelo do sistema com o mesmo id),
+   a tabela é lida do PDF que a pessoa pôs na página Livros, na hora, e fica só na memória (nada do livro fica no site);
+   sem o PDF, vira um campo pra escrever. Tabela de atributos (livro.campos): cada linha preenche os campos, e
+   "Outros números" (ou sem o livro) são os valores à mão. */
 (function criacaoRapida() {
   const D = window.__criacaoDados;
   if (!$('#btn-criar') || !D) return; // o botão "Criar personagem" fica no grupo Ficha do menu
@@ -82,8 +87,8 @@
     volta = h('button', { type: 'button', class: 'sk-cria-volta', hidden: true, onclick: () => abrir() }, icone('anterior'), h('span', { text: 'Voltar pra criação' }));
     document.body.append(volta);
     aoEsc(45, () => { if (!raiz || raiz.hidden) return false; fechar(); return true; });
-    // a mesa mandou (ou trocou) a criação: repinta se não estiver sorteando nada
-    window.addEventListener('sk-criacao-mesa', () => { if (raiz && !raiz.hidden && !sorteando()) pintar(); });
+    // a mesa mandou (ou trocou) a criação: repinta
+    window.addEventListener('sk-criacao-mesa', () => { if (raiz && !raiz.hidden) pintar(); });
   }
   let avisoT = 0;
   function avisar(t) { if (!avisoTopo) return; avisoTopo.textContent = t; avisoTopo.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { avisoTopo.hidden = true; }, 9000); }
@@ -175,62 +180,150 @@
       livroBox);
   }
 
-  // ---------- sortear ----------
-  const sorteio = () => window.__criacaoSorteio || null;
-  const sorteando = () => !!(sorteio() && sorteio().aberto());
-  const iconeSorte = () => (sorteio() ? sorteio().icone() : null);
-  // o que a linha/opção preenche junto ("| CAMPO = valor"), com o nome do campo da ficha
-  const extrasCampos = (ex) => ex.map(([c, v]) => [rotuloCampo(acharCampo(c) || c), v]);
+  // ---------- sortear: decide e põe no guia na hora ----------
+  const iconeSorte = () => (window.__criacaoSorteio ? window.__criacaoSorteio.icone() : null);
   function botaoSorte(rot, txt, fn, mini = true) {
-    return h('button', { type: 'button', class: `sk-cria-bt pri sk-sorte-bt${mini ? ' mini' : ''}`, 'aria-label': rot, title: 'Sortear (segure ESPAÇO pra pular a animação)', onclick: fn },
+    return h('button', { type: 'button', class: `sk-cria-bt pri sk-sorte-bt${mini ? ' mini' : ''}`, 'aria-label': rot, title: 'Sortear', onclick: fn },
       iconeSorte(), h('span', { text: txt }));
   }
-  // cada coisa sorteável: { nome, sortear() → s, aplicar(s), resultado(s) → o que a animação mostra, resumo(s) }
-  // sorteia agora, mostra a animação e só depois põe no guia (o botão clicado continua com o foco)
-  async function sortearComShow(lista, titulo) {
-    if (!lista.length || sorteando()) return;
+  // cada coisa sorteável: { sortear() → s, aplicar(s) } (o botão clicado continua com o foco)
+  function sortear(lista) {
+    if (!lista.length) return;
     const ativo = document.activeElement, rot = ativo && ativo.getAttribute && ativo.getAttribute('aria-label');
-    const rs = lista.map((f) => ({ f, s: f.sortear() }));
-    const show = rs.length === 1 ? rs[0].f.resultado(rs[0].s) : { titulo, linhas: true, itens: rs.map(({ f, s }) => [f.nome, f.resumo(s)]) };
-    try { if (sorteio()) await sorteio().mostrar(show); } finally {
-      rs.forEach(({ f, s }) => f.aplicar(s));
-      if (raiz && !raiz.hidden && !est.editando) {
-        pintarMantendo();
-        const alvo = rot && corpo.querySelector(`.sk-sorte-bt[aria-label="${CSS.escape(rot)}"]`);
-        if (alvo) alvo.focus({ preventScroll: true });
-      }
+    lista.forEach((f) => f.aplicar(f.sortear()));
+    if (raiz && !raiz.hidden && !est.editando) {
+      pintarMantendo();
+      const alvo = rot && corpo.querySelector(`.sk-sorte-bt[aria-label="${CSS.escape(rot)}"]`);
+      if (alvo) alvo.focus({ preventScroll: true });
     }
   }
 
+  // ---------- as tabelas do livro (do PDF da pessoa, lidas na hora e guardadas só na memória) ----------
+  const lidas = {}; // `${livro}:${página impressa}` → tabelas da página · 'lendo' · null (não deu)
+  function refDe(e, b) {
+    if (b.livro) return b.livro;
+    const m = SISTEMA.criacao && SISTEMA.criacao.modelo, me = m && (m.etapas || []).find((x) => x.id === e.id);
+    const mb = me && (me.blocos || []).find((x) => x.id === b.id && x.tipo === b.tipo);
+    return (mb && mb.livro) || null;
+  }
+  // a tabela (objeto) · 'lendo' · 'falta' (ainda não leu) · null (sem livro ou não achou)
+  function tabelaDe(ref) {
+    const L = ref && livroEscolhido();
+    if (!L) return null;
+    const t = lidas[`${L}:${ref.pag}`];
+    if (t === undefined) return 'falta';
+    return Array.isArray(t) ? t[ref.tab] || null : t;
+  }
+  function linhasDoLivro(ref) {
+    const t = ref && tabelaDe(ref);
+    if (!t || typeof t !== 'object') return [];
+    return t.linhas.map((l) => {
+      let txt;
+      if (ref.campos) {
+        const ps = ref.campos.map((c, k) => [c, String(l.cols[k] || '').trim()]).filter(([c, v]) => c && v);
+        txt = [ps.map(([c, v]) => `${curtoCampo(c)} ${v}`).join(' · '), ...ps.map(([c, v]) => `${c} = ${v}`)].join(' | ');
+      } else txt = ref.col < 0 ? l.cols.filter(Boolean).join(' — ') : String(l.cols[ref.col] || '');
+      return { de: l.de, ate: l.ate, txt: txt.trim() };
+    }).filter((l) => l.txt);
+  }
+  const curtoCampo = (c) => rotuloCampo(c).replace(/\s*\(.*\)$/, ''); // "CAR (COOL)" → "CAR"
+  const linhasDe = (e, b) => (b.linhas.length ? b.linhas : linhasDoLivro(refDe(e, b)));
+  async function lerDoLivro(refs) {
+    const L = livroEscolhido();
+    if (!L || !window.__livroItensPag || typeof tabelasDaPagina !== 'function') return;
+    const pags = [...new Set(refs.map((r) => r.pag))].filter((p) => lidas[`${L}:${p}`] === undefined);
+    if (!pags.length) return;
+    pags.forEach((p) => { lidas[`${L}:${p}`] = 'lendo'; });
+    await Promise.all(pags.map(async (p) => {
+      try { lidas[`${L}:${p}`] = tabelasDaPagina(await window.__livroItensPag(L, await paginaNoPdf(L, p))); } catch { lidas[`${L}:${p}`] = null; }
+    }));
+    if (raiz && !raiz.hidden && !est.editando) pintarMantendo();
+  }
+
   // ---------- peças dos blocos ----------
-  // roleta: nome, Girar (com o sorteio), "escolher", a fita parada na linha e o texto (editável) que vai pra ficha
-  function cartaoRoleta(t, chave, sorteaveis) {
-    const itens = t.linhas.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: opcao(l.txt).txt }));
-    const valor = h('input', { class: 'sk-cria-in sk-cria-res', type: 'text', maxlength: 400, value: est.lp[chave] || '', placeholder: itens.length ? 'Gire ou escolha' : 'Escreva aqui', 'aria-label': t.nome || 'Roleta' });
-    valor.addEventListener('input', () => { est.lp[chave] = valor.value; });
-    if (!itens.length) return h('div', { class: 'sk-cria-rcard vazio' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome || 'Roleta' }), h('small', { text: 'sem linhas' })), valor);
-    const rol = D.roleta(itens, t.nome);
-    const escolha = h('select', { class: 'sk-cria-sel mini', 'aria-label': `Escolher: ${t.nome}` },
-      h('option', { value: '', text: 'Escolher…' }), itens.map((it, i) => h('option', { value: String(i), selected: est.lpN[chave] === i || null, text: `${it.n} · ${it.txt.length > 60 ? it.txt.slice(0, 58) + '…' : it.txt}` })));
-    const lado = D.ladoMax(t), nome = t.nome || 'Roleta';
-    const temLinha = est.lpN[chave] != null && itens[est.lpN[chave]];
-    const res = h('span', { class: 'sk-cria-sr', 'aria-live': 'polite', text: temLinha && est.lpR[chave] ? `Saiu ${est.lpR[chave]} no 1d${lado}` : '' });
+  // os valores à mão de uma tabela de atributos (um número por campo)
+  function numeros(chave, campos, rotulo) {
+    const v = (est.ex[`${chave}#n`] = est.ex[`${chave}#n`] || {});
+    return h('div', { class: 'sk-cria-nums', role: 'group', 'aria-label': rotulo }, campos.map((c) => {
+      const i = h('input', { class: 'sk-cria-in mini num', type: 'number', min: 0, max: 20, inputmode: 'numeric', value: v[c] == null ? '' : String(v[c]), 'aria-label': `${rotulo}: ${curtoCampo(c)}` });
+      i.addEventListener('input', () => { v[c] = i.value; });
+      return h('label', { class: 'sk-cria-num' }, h('span', { text: curtoCampo(c) }), i);
+    }));
+  }
+  // roleta: nome, Girar, as linhas pra marcar e "Outra coisa" (o texto da pessoa); sem linhas, um campo pra escrever
+  function cartaoRoleta(e, t, chave, sorteaveis) {
+    const nome = t.nome || 'Roleta', ref = refDe(e, t), ls = linhasDe(e, t), campos = ref && ref.campos;
+    const itens = ls.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: opcao(l.txt).txt }));
+    // o que a pessoa escreveu antes de a tabela aparecer vira "Outra coisa"
+    if (est.lpN[chave] == null && est.lp[chave] && itens.length) { est.lpN[chave] = -1; est.ex[`${chave}#o`] = est.lp[chave]; }
+    if (est.lpN[chave] == null && campos && itens.length && Object.values(est.ex[`${chave}#n`] || {}).some((x) => String(x).trim())) est.lpN[chave] = -1;
+    const escrever = (ph) => {
+      if (campos) return numeros(chave, campos, nome);
+      const i = h('input', { class: 'sk-cria-in sk-cria-res', type: 'text', maxlength: 400, placeholder: ph, 'aria-label': itens.length ? `${nome}: outra coisa` : nome,
+        value: (itens.length ? est.ex[`${chave}#o`] : est.lp[chave]) || '' });
+      i.addEventListener('input', () => { est.lp[chave] = i.value; if (itens.length) est.ex[`${chave}#o`] = i.value; });
+      return i;
+    };
+    if (!itens.length) {
+      const st = ref ? tabelaDe(ref) : null;
+      const nota = !ref ? 'sem tabela' : !livroEscolhido() ? 'sem o livro' : st === 'lendo' || st === 'falta' ? 'lendo o livro…' : 'tabela não achada';
+      return h('div', { class: 'sk-cria-rcard vazio' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: nome }), h('small', { text: nota })), escrever('Escreva aqui'));
+    }
+    // o dado: o do bloco; na tabela lida do livro, o da própria tabela (a última linha)
+    const lado = t.linhas.length ? D.ladoMax(t) : Math.max(...ls.map((l) => l.ate)), atual = est.lpN[chave], outra = atual === -1;
+    const saiu = est.lpR[chave];
+    const res = h('span', { class: 'sk-cria-sr', 'aria-live': 'polite', text: !saiu ? '' : atual >= 0 ? `Saiu ${saiu} no 1d${lado}` : atual == null ? `Saiu ${saiu} no 1d${lado}: nenhuma linha tem esse número` : '' });
     const sorte = {
-      nome,
-      sortear: () => { const r = D.d(lado), l = D.linhaDo(t, r); return { r, i: l ? t.linhas.indexOf(l) : -1 }; },
-      aplicar: ({ r, i }) => { if (i < 0) return; est.lpN[chave] = i; est.lp[chave] = itens[i].txt; est.lpR[chave] = r; },
-      resultado: ({ r, i }) => ({ titulo: nome, dado: `1d${lado}`, numero: String(r), texto: i < 0 ? 'Nenhuma linha da tabela tem esse número.' : itens[i].txt, itens: i < 0 ? [] : extrasCampos(opcao(t.linhas[i].txt).extras) }),
-      resumo: ({ r, i }) => (i < 0 ? `${r} · nenhuma linha` : `${r} · ${itens[i].txt}`),
+      sortear: () => { const r = D.d(lado), l = D.linhaDo({ linhas: ls }, r); return { r, i: l ? ls.indexOf(l) : -1 }; },
+      aplicar: ({ r, i }) => {
+        est.lpR[chave] = r;
+        if (i < 0) { delete est.lpN[chave]; est.lp[chave] = ''; return; }
+        est.lpN[chave] = i; est.lp[chave] = itens[i].txt;
+      },
     };
     sorteaveis.push(sorte);
-    const bt = botaoSorte(`Girar: ${t.nome}`, `Girar 1d${lado}`, () => sortearComShow([sorte]));
-    escolha.addEventListener('change', () => {
-      if (escolha.value === '') return;
-      const i = +escolha.value;
-      rol.mostrar(i); est.lpN[chave] = i; est.lp[chave] = itens[i].txt; delete est.lpR[chave]; valor.value = itens[i].txt; res.textContent = '';
-    });
-    if (temLinha) rol.mostrar(est.lpN[chave]);
-    return h('div', { class: 'sk-cria-rcard' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: nome }), bt, escolha), rol.el, valor, res);
+    const marcar = (i) => {
+      if (est.lpN[chave] === i) { delete est.lpN[chave]; est.lp[chave] = ''; }
+      else { est.lpN[chave] = i; est.lp[chave] = i >= 0 ? itens[i].txt : est.ex[`${chave}#o`] || ''; }
+      delete est.lpR[chave];
+      repintarFoco('.sk-cria-opc');
+    };
+    const rotOutra = campos ? 'Outros números' : 'Outra coisa';
+    const ops = h('div', { class: 'sk-cria-opcs sk-cria-linhas', role: 'radiogroup', 'aria-label': nome },
+      itens.map((it, i) => {
+        const on = atual === i;
+        return h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin' + (on ? ' on' : ''), 'aria-checked': String(on), 'aria-label': `${nome}: ${it.n} · ${it.txt}`, onclick: () => marcar(i) },
+          h('b', { text: it.n }), h('span', { text: it.txt }));
+      }),
+      h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin sk-cria-outra' + (outra ? ' on' : ''), 'aria-checked': String(outra), 'aria-label': `${nome}: ${rotOutra}`, onclick: () => marcar(-1) },
+        h('b', { text: '+' }), h('span', { text: rotOutra })));
+    return h('div', { class: 'sk-cria-rcard' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: nome }), botaoSorte(`Girar: ${nome}`, `Girar 1d${lado}`, () => sortear([sorte]))),
+      ops, outra ? escrever('Escreva a sua') : null, res);
+  }
+  // texto livre que segue uma roleta (ex.: a língua, das línguas da região que saiu): as opções pra marcar + "Outra coisa"
+  function livreSegue(e, b, k, ref) {
+    const nome = b.nome || 'Escreva';
+    const rb = e.blocos.find((x) => x.id === ref.segue && x.tipo === 'roleta'), kr = rb && chaveBl(e, rb), i = kr != null ? est.lpN[kr] : null;
+    const linha = rb && i != null && i >= 0 && linhasDe(e, rb)[i], t = tabelaDe(ref);
+    const cel = linha && t && typeof t === 'object' && t.linhas.find((l) => l.de === linha.de);
+    const ops = cel ? String(cel.cols[ref.col] || '').split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean) : [];
+    const campo = (ph) => {
+      const inp = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 400, placeholder: ph, 'aria-label': ops.length ? `${nome}: outra coisa` : nome, value: (ops.length ? est.ex[`${k}#o`] : est.ex[k]) || '' });
+      inp.addEventListener('input', () => { est.ex[k] = inp.value; if (ops.length) est.ex[`${k}#o`] = inp.value; });
+      return inp;
+    };
+    if (!ops.length) return h('label', { class: 'sk-cria-campo' }, h('span', { text: nome }), campo(t && livroEscolhido() && rb ? `Marque a ${rb.nome || 'linha'} primeiro, ou escreva` : b.dica || 'Escreva aqui'));
+    const v = est.ex[k] || '', outra = est.ex[`${k}#outra`] === true || (!!v && !ops.includes(v));
+    const marcar = (x) => {
+      if (x == null) { const on = !outra; est.ex[`${k}#outra`] = on; est.ex[k] = on ? est.ex[`${k}#o`] || '' : ''; }
+      else { est.ex[`${k}#outra`] = false; est.ex[k] = v === x && !outra ? '' : x; }
+      repintarFoco('.sk-cria-opc');
+    };
+    return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: nome })),
+      h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': nome },
+        ops.map((o) => { const on = !outra && v === o; return h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': String(on), 'aria-label': `${nome}: ${o}`, onclick: () => marcar(o) }, o); }),
+        h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-outra' + (outra ? ' on' : ''), 'aria-checked': String(outra), 'aria-label': `${nome}: Outra coisa`, onclick: () => marcar(null) }, 'Outra coisa')),
+      outra ? campo('Escreva a sua') : null);
   }
   function stepper(valor, min, max, podeMais, mudar, rotulo) {
     const v = h('output', { class: 'sk-cria-v', text: String(valor) });
@@ -275,11 +368,6 @@
     }
     return v;
   }
-  // o que a animação mostra (lista comprida: só o que ganhou ponto)
-  function ptsLista(b, v) {
-    const l = b.itens.filter((it) => it.campo).map((it) => [it.nome || rotuloCampo(it.campo), v[it.campo]]);
-    return l.length > 16 ? l.filter(([, x]) => x > 0) : l;
-  }
 
   // ---------- uma etapa do mestre ----------
   function passoEtapa(e) {
@@ -288,15 +376,14 @@
       const k = chaveBl(e, b);
       switch (b.tipo) {
         case 'texto': return b.txt.trim() ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: b.txt }) : null;
-        case 'roleta': return cartaoRoleta(b, k, sorteaveis);
+        case 'roleta': return cartaoRoleta(e, b, k, sorteaveis);
         case 'escolha': {
           const v = est.ex[k] || '', nome = b.nome || 'Escolha';
           let bt = null;
           if (b.opcoes.length > 1) {
-            const sorte = { nome, sortear: () => opcao(b.opcoes[D.d(b.opcoes.length) - 1]), aplicar: (o) => { est.ex[k] = o.txt; },
-              resultado: (o) => ({ titulo: nome, texto: o.txt, itens: extrasCampos(o.extras) }), resumo: (o) => o.txt };
+            const sorte = { sortear: () => opcao(b.opcoes[D.d(b.opcoes.length) - 1]), aplicar: (o) => { est.ex[k] = o.txt; } };
             sorteaveis.push(sorte);
-            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortearComShow([sorte]));
+            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
           }
           return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: nome }), bt),
             b.opcoes.length ? h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, b.opcoes.map((o) => {
@@ -306,6 +393,8 @@
             })) : h('p', { class: 'sk-cria-txt', text: 'O mestre ainda não pôs as opções.' }));
         }
         case 'livre': {
+          const ref = refDe(e, b);
+          if (ref && ref.segue) return livreSegue(e, b, k, ref);
           const i = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 400, placeholder: b.dica || 'Escreva aqui', 'aria-label': b.nome || 'Texto livre', value: est.ex[k] || '' });
           i.addEventListener('input', () => { est.ex[k] = i.value; });
           return h('label', { class: 'sk-cria-campo' }, h('span', { text: b.nome || 'Escreva' }), i);
@@ -314,10 +403,9 @@
           const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b), nome = b.nome || 'Pontos';
           let bt = null;
           if (itens.length) {
-            const sorte = { nome, sortear: () => ptsSortear(b), aplicar: (v) => { est.ex[k] = v; },
-              resultado: (v) => ({ titulo: nome, itens: ptsLista(b, v) }), resumo: (v) => ptsLista(b, v).map(([a, x]) => `${a} ${x}`).join(' · ') };
+            const sorte = { sortear: () => ptsSortear(b), aplicar: (v) => { est.ex[k] = v; } };
             sorteaveis.push(sorte);
-            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortearComShow([sorte]));
+            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
           }
           return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, b.nome ? h('h4', { text: b.nome }) : h('span'), bt),
             contador(ptsUsados(e, b), b.total, 'pontos'),
@@ -334,9 +422,14 @@
         default: return null;
       }
     });
-    // mais de uma coisa pra sortear: uma animação só pra todas
-    const tudo = sorteaveis.length > 1 ? h('div', { class: 'sk-cria-linha' }, botaoSorte('Sortear tudo', 'Sortear tudo', () => sortearComShow(sorteaveis, e.nome || 'Etapa'), false)) : null;
-    return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), tudo, ...partes, refs.length ? noLivro(refs) : null];
+    // mais de uma coisa pra sortear: um botão pra todas
+    const tudo = sorteaveis.length > 1 ? h('div', { class: 'sk-cria-linha' }, botaoSorte('Sortear tudo', 'Sortear tudo', () => sortear(sorteaveis), false)) : null;
+    // as tabelas que vêm do livro: lê as que faltam; sem o PDF, um aviso só (não um por tabela)
+    const doLivro = e.blocos.map((b) => ((b.tipo === 'roleta' && !b.linhas.length) || b.tipo === 'livre' ? refDe(e, b) : null)).filter(Boolean);
+    if (doLivro.some((r) => tabelaDe(r) === 'falta')) lerDoLivro(doLivro);
+    const semLivro = doLivro.length && !livroEscolhido()
+      ? h('p', { class: 'sk-cria-txt sk-cria-semlivro', text: 'Pondo o PDF do livro na página 6 · Livros, as tabelas aparecem aqui pra marcar. Ele fica só no seu aparelho.' }) : null;
+    return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), semLivro, tudo, ...partes, refs.length ? noLivro(refs) : null];
   }
   // o que uma etapa manda pra ficha: [{ campo, nome, v, soma }]
   function valoresEtapa(e) {
@@ -344,8 +437,15 @@
     for (const b of e.blocos) {
       const k = chaveBl(e, b);
       if (b.tipo === 'roleta') {
+        const ref = refDe(e, b), ls = linhasDe(e, b), i = est.lpN[k];
+        // tabela de atributos à mão ("Outros números", ou sem a tabela): um valor por campo
+        if (ref && ref.campos && (i === -1 || !ls.length)) {
+          const v = est.ex[`${k}#n`] || {};
+          for (const c of ref.campos) if (String(v[c] == null ? '' : v[c]).trim()) out.push({ campo: c, nome: '', v: String(v[c]).trim() });
+          continue;
+        }
         out.push({ campo: b.campo, nome: b.nome, v: est.lp[k] });
-        const l = est.lpN[k] != null && b.linhas[est.lpN[k]];
+        const l = i != null && i >= 0 && ls[i];
         if (l) for (const [c, v] of opcao(l.txt).extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
       }
       else if (b.tipo === 'livre') out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
@@ -430,17 +530,28 @@
   // o número impresso no rodapé quase nunca é o número da página no PDF (capa, sumário…): procura perto a página
   // que começa ou termina com o número impresso e guarda o achado
   const achadas = {};
+  // a página do PDF com o número impresso n: o deslocamento (PDF − impresso) que mais aparece nas páginas em volta,
+  // pelo número no começo ou no fim do texto da página ("Página 54" no fim é chamada pra outra página: não conta).
+  // Sem nenhum número por perto, a página n mesmo.
+  const textos = {};
   async function paginaNoPdf(b, n) {
     const L = LIVROS[b], memo = (achadas[b] = achadas[b] || {});
     if (memo[n]) return memo[n];
     if (!L || !L.local || !window.__livroTextoPag) return n;
-    const marca = async (i, v) => { if (i < 1 || i > L.paginas) return false; const t = (await window.__livroTextoPag(b, i)).split(' '); return t[0] === String(v) || t[t.length - 1] === String(v); };
-    const perto = async (v) => { for (let d = 0; d <= 14; d++) for (const s of d ? [d, -d] : [0]) if (await marca(v + s, v)) return v + s; return 0; };
+    const tx = (textos[b] = textos[b] || {});
+    const ler = async (i) => (tx[i] = tx[i] || window.__livroTextoPag(b, i).then((t) => t.split(' ')));
     try {
-      let i = await perto(n);
-      // abertura de capítulo não traz o número: usa o deslocamento da página seguinte ou da anterior
-      if (!i) { const v = (await perto(n + 1)) ? n + 1 : (await perto(n - 1)) ? n - 1 : 0; if (v) i = (await perto(v)) - (v - n); }
-      return (memo[n] = i > 0 ? i : n);
+      const votos = new Map();
+      const de = Math.max(1, n - 6), ate = Math.min(L.paginas || n + 20, n + 20);
+      await Promise.all(Array.from({ length: ate - de + 1 }, (_, k) => de + k).map(async (i) => {
+        const t = await ler(i), num = (x) => (/^\d{1,4}$/.test(x || '') ? +x : null);
+        const ini = num(t[0]), fim = /^p?á?gina$/i.test(t[t.length - 2] || '') || /^ágina$/i.test(t[t.length - 2] || '') ? null : num(t[t.length - 1]);
+        for (const v of new Set([ini, fim])) if (v != null && Math.abs(v - n) <= 20 && i - v >= -5 && i - v <= 40) votos.set(i - v, (votos.get(i - v) || 0) + 1 / (1 + Math.abs(v - n) / 4));
+      }));
+      let off = null, melhor = 0;
+      for (const [o, p] of votos) if (p > melhor) { melhor = p; off = o; }
+      const i = off == null ? n : n + off;
+      return (memo[n] = i >= 1 && (!L.paginas || i <= L.paginas) ? i : n);
     } catch { return n; }
   }
   // só os livros com o PDF no aparelho; o padrão é o maior que o sistema conhece (o livro básico, quase sempre)

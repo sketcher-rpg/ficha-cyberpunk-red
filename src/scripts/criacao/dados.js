@@ -11,6 +11,10 @@
      (opção "Elfo | NOTAS = Visão no escuro" preenche outros campos junto) · livre { nome,
      campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
      modo } · pagina { nome, pag }. Campo terminado em + junta com os outros blocos que escrevem no mesmo campo.
+   - roleta e texto livre podem ter livro: { pag, tab, col, campos?, segue? }: onde está a tabela no livro (página
+     impressa, qual tabela da página, qual coluna; -1 = todas). Sem linhas, o guia lê essa tabela do PDF da pessoa na
+     hora (nada do livro fica no site). campos: as colunas vão pra esses campos (atributos); segue: no texto livre, as
+     opções saem da linha que a roleta "segue" (id na mesma etapa) tirou (ex.: as línguas da região).
    Fica no aparelho (localStorage, na chave de antes). Numa sessão, o mestre manda pra mesa (conteudo/criacao, pelo
    window.__cmCriacao da Comunidade) e os players passam a usar a criação da mesa.
    As configurações de antes (v1, com Tabelas de Lifepath por Papel) viram etapas "Tabelas antigas" com as roletas,
@@ -28,14 +32,24 @@
 
   // ---------- o formato ----------
   const linhas = (l) => lista(l).slice(0, 100).map((x) => ({ de: +x.de || 1, ate: +x.ate || +x.de || 1, txt: str(x.txt, 600) }));
+  // onde está a tabela no livro (ver o formato acima)
+  function noLivro(r) {
+    if (!r || typeof r !== 'object' || !(+r.pag > 0)) return null;
+    const o = { pag: num(r.pag, 1, 9999, 1), tab: num(r.tab, 0, 20, 0), col: num(r.col, -1, 20, 0) };
+    const cs = lista(r.campos).map((c) => str(c, 80)).slice(0, 20);
+    if (cs.length) o.campos = cs;
+    if (r.segue) o.segue = str(r.segue, 40);
+    return o;
+  }
+  const comLivro = (o, b) => { const r = noLivro(b.livro); if (r) o.livro = r; return o; };
   function bloco(b) {
     if (!b || typeof b !== 'object' || !BLOCOS.some(([t]) => t === b.tipo)) return null;
     const id = str(b.id || uid(), 40), nome = str(b.nome, 120), campo = str(b.campo, 80);
     switch (b.tipo) {
       case 'texto': return { tipo: 'texto', id, txt: str(b.txt, 2000) };
-      case 'roleta': return { tipo: 'roleta', id, nome, dado: num(b.dado, 2, 100, 10), campo, linhas: linhas(b.linhas) };
+      case 'roleta': return comLivro({ tipo: 'roleta', id, nome, dado: num(b.dado, 2, 100, 10), campo, linhas: linhas(b.linhas) }, b);
       case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 300).trim()).filter(Boolean).slice(0, 60) };
-      case 'livre': return { tipo: 'livre', id, nome, campo, dica: str(b.dica, 200) };
+      case 'livre': return comLivro({ tipo: 'livre', id, nome, campo, dica: str(b.dica, 200) }, b);
       case 'pontos': {
         const min = num(b.min, 0, 99, 0);
         return { tipo: 'pontos', id, nome, total: num(b.total, 0, 999, 10), min, max: num(b.max, min, 99, Math.max(min, 6)), modo: b.modo === 'somar' ? 'somar' : 'definir',
@@ -112,13 +126,33 @@
   function atual() { modeloPadrao(); return daMesa() || local; }
   // todo mundo começa com a criação pronta do sistema (o modelo, se o sistema tem um), uma vez só: se depois apagar
   // tudo pra montar do zero, não volta. Quando é mestre numa sessão sem criação, ela vai pra mesa sozinha.
+  // Modelo novo (versao do sistema): quem está com o modelo de antes, sem etapas próprias, passa pro novo (as linhas
+  // que o mestre leu do PDF nas roletas de mesmo id ficam); quem criou etapas próprias continua com a sua.
   const vazia = (c) => !c.etapas.some((e) => e.blocos.length);
   const MARCA = `${CHAVE}-modelo`;
   function modeloPadrao() {
     const modelo = SISTEMA.criacao && SISTEMA.criacao.modelo;
-    if (!modelo || !vazia(local)) return;
-    try { if (localStorage.getItem(MARCA)) return; localStorage.setItem(MARCA, '1'); } catch { /* sem armazenamento: aplica */ }
-    local = limpar(modelo); guardar();
+    if (!modelo) return;
+    const versao = String(SISTEMA.criacao.versao || 1);
+    let marca = null;
+    try { marca = localStorage.getItem(MARCA); } catch { /* sem armazenamento */ }
+    if (marca === versao) return;
+    if (vazia(local)) {
+      if (!marca) { local = limpar(modelo); guardar(); }
+    } else if (marca) {
+      const novo = limpar(modelo), ids = new Set(novo.etapas.map((e) => e.id));
+      if (local.etapas.every((e) => ids.has(e.id))) {
+        for (const e of novo.etapas) {
+          const velha = local.etapas.find((x) => x.id === e.id);
+          for (const b of e.blocos) {
+            const vb = velha && velha.blocos.find((x) => x.id === b.id && x.tipo === 'roleta');
+            if (b.tipo === 'roleta' && vb && vb.linhas.length) b.linhas = vb.linhas;
+          }
+        }
+        local = novo; guardar();
+      }
+    } else return; // montou a própria antes de existir modelo: fica como está
+    try { localStorage.setItem(MARCA, versao); } catch { /* ok */ }
   }
   const mandadas = new Set();
   window.addEventListener('sk-criacao-mesa', () => {
@@ -159,25 +193,6 @@
 
   // ---------- a roleta: uma fita de palavras parada na linha que saiu, entre as linhas vermelhas ----------
   // (o sorteio em si, com a animação, é o de sorteio.js) itens: [{ n: '1', txt }]; devolve { el, mostrar(indice) }
-  function roleta(itens, rotulo) {
-    const fita = document.createElement('div');
-    fita.className = 'sk-rol-fita';
-    const el = document.createElement('div');
-    el.className = 'sk-rol';
-    el.setAttribute('aria-hidden', 'true');
-    el.append(fita);
-    const item = (it) => { const d0 = document.createElement('div'); d0.className = 'sk-rol-i'; const b0 = document.createElement('b'); b0.textContent = it.n; const s0 = document.createElement('span'); s0.textContent = it.txt; d0.append(b0, s0); return d0; };
-    // o vizinho de cima, o sorteado e o vizinho de baixo
-    function mostrar(i) {
-      if (!itens.length) return;
-      fita.replaceChildren(item(itens[(i - 1 + itens.length) % itens.length]), item(itens[i]), item(itens[(i + 1) % itens.length]));
-      fita.style.transform = 'translateY(0)';
-      el.dataset.on = '1';
-    }
-    if (rotulo) el.title = rotulo;
-    return { el, mostrar };
-  }
-
   // ---------- peças de tela ----------
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
@@ -210,6 +225,6 @@
 
   window.__criacaoDados = {
     atual, local: () => local, trocar, mudou, origem, podeEditar, limpar, vazio, bloco, uid, BLOCOS,
-    ladoMax, linhaDo, d, roleta, lerLinhas, linhasTxt, listaTxt, h, caixaMesa, sujo: () => sujo,
+    ladoMax, linhaDo, d, lerLinhas, linhasTxt, listaTxt, h, caixaMesa, sujo: () => sujo,
   };
 })();

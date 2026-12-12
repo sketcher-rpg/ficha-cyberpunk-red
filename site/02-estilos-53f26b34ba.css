@@ -1699,17 +1699,10 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .sk-cria-volta{position:fixed;left:12px;bottom:12px;z-index:240;min-height:44px;padding:6px 20px;font-size:14px}
 .sk-cria-volta .ic{width:18px;height:18px}
 
-/* a roleta: janela escura com a faixa do meio acesa entre duas linhas */
-.sk-rol{position:relative;display:none;height:102px;overflow:hidden;margin:8px 0 0;background:var(--hud-poco);border:1px solid var(--hud-fio);
   -webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
-.sk-rol[data-on]{display:block}
-.sk-rol::after{content:'';position:absolute;left:0;right:0;top:33px;height:34px;pointer-events:none;border-top:2px solid var(--hud);border-bottom:2px solid var(--hud);
   background:color-mix(in srgb,var(--red) 18%,transparent);box-shadow:0 0 10px var(--hud-brilho)}
-.sk-rol-i{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;font-size:15px;white-space:nowrap;overflow:hidden}
-.sk-rol-i b{flex:0 0 auto;min-width:2.4ch;color:var(--acc2);font-size:14px;font-variant-numeric:tabular-nums}
-.sk-rol-i span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
-/* cartão de uma tabela: nome, Girar (com o sorteio de sorteio.css), Escolher, a roleta e o texto que vai pra ficha */
+/* cartão de uma tabela: nome, Girar, as linhas pra marcar (com o número da linha) e "Outra coisa" com o campo dela */
 .sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)}
 .sk-cria-rcard::after{content:'';position:absolute;right:-1px;top:-1px;width:12px;height:12px;background:var(--hud);clip-path:polygon(0 0,100% 0,100% 100%)}
 .sk-cria-rcard.vazio{border-left-color:var(--hud-dim)}
@@ -1733,6 +1726,15 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .sk-cria-opc.on{--linha:var(--hud);color:#fff;filter:drop-shadow(0 0 7px var(--hud-brilho));
   --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/24px 100% no-repeat,var(--red)}
 .sk-cria-bltxt{white-space:pre-line}
+.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin:10px 0 0}
+.sk-cria-lin{display:flex;align-items:baseline;gap:10px;padding:9px 14px;font-size:14px;line-height:1.35}
+.sk-cria-lin>b{flex:0 0 auto;min-width:2.6ch;color:var(--acc2);font-size:13px;font-variant-numeric:tabular-nums}
+.sk-cria-lin.on>b{color:#fff}
+.sk-cria-outra{font-style:italic}
+.sk-cria-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:620px;margin:10px 0 0}
+.sk-cria-num{display:flex;flex-direction:column;gap:3px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto2)}
+.sk-cria-num .sk-cria-in{width:100%;min-height:38px;font-size:17px;text-align:center}
+.sk-cria-semlivro{margin:0 0 12px;padding:8px 12px;border:1px dashed var(--hud-dim);font-size:14px;color:var(--vd-texto2)}
 
 /* peças do editor (Configurar): etapas em caixas com a barra grossa; os blocos tracejados dentro delas */
 .sk-cria-ed-abas{display:flex;gap:6px;margin:0 0 16px}
@@ -1815,71 +1817,5 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 @media (prefers-reduced-motion:reduce){
   .sk-cria-topo h2 small::before,.sk-cria-vidro.liga .sk-hud,.sk-cria-vidro.oscila{animation:none}
 }
-/* ---------- Criação rápida: o sorteio animado (scripts/criacao/sorteio.js) ----------
-   Tela cheia por cima do guia: a grade de pontos no canvas, a faixa preta "Sorteando" em cima, o "Segure ESPAÇO"
-   embaixo e o resultado no meio do ponto que cresce. Sempre escura (nos dois modos): as cores neutras ficam em
-   variáveis pro gerador do modo escuro não mexer. */
-.sk-sorte{--ln:2px;--vd-faixa:rgba(0,0,0,.42);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78);--sorte-fundo:#07030a;
-  --sorte-rosa:#ff9bb8;--sorte-caixa:rgba(0,0,0,.45);--sorte-trilho:rgba(255,255,255,.16);--sorte-faixa:rgba(0,0,0,.72);
-  --sorte-ciano:#00e5ff;--sorte-linha:rgba(0,0,0,.24);
-  position:fixed;inset:0;z-index:400;overflow:hidden;color:var(--vd-texto);font-family:var(--font);outline:none;
-  background:radial-gradient(ellipse at center,color-mix(in srgb,#ff2a5a 14%,var(--sorte-fundo)) 0,var(--sorte-fundo) 72%);
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;animation:sk-sorte-entra .25s ease-out}
-.sk-sorte.saindo{opacity:0;pointer-events:none;transition:opacity .18s}
-@keyframes sk-sorte-entra{from{opacity:0}}
-.sk-sorte button{zoom:1}
-.sk-sorte-tela{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* linhas de monitor por cima de tudo */
-.sk-sorte::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,var(--sorte-linha) 2px 3px)}
-/* glitch (o JS liga .gl nas rajadas fortes e sorteia --gx): o texto treme separado em vermelho e ciano */
-.sk-sorte.gl .sk-sorte-topo,.sk-sorte.gl .sk-sorte-res>*{translate:var(--gx,0px) 0;text-shadow:-2px 0 var(--sorte-ciano),2px 0 #ff2a5a}
-.sk-sorte.gl .sk-sorte-pular{translate:calc(var(--gx,0px) * -1) 0}
-/* o resultado decodificando: separado em vermelho e ciano até assentar */
-.sk-sorte-res.decod .sk-sorte-num b,.sk-sorte-res.decod .sk-sorte-txt,.sk-sorte-res.decod dd{text-shadow:-3px 0 var(--sorte-ciano),3px 0 #ff2a5a}
-
-/* faixa de cima: "Sorteando · Papel" */
-.sk-sorte-topo{position:absolute;top:clamp(10px,3vh,26px);left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);margin:0;
-  display:flex;align-items:center;gap:10px;padding:7px 18px 7px 14px;white-space:nowrap;pointer-events:none;
-  font:700 14px var(--font-titulo);letter-spacing:2px;text-transform:uppercase;color:var(--vd-texto2);
-  background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),var(--sorte-faixa);
-  border-top:1px solid var(--emi-cl);border-bottom:1px solid var(--emi-cl);box-shadow:0 0 18px -4px color-mix(in srgb,var(--red) 70%,transparent);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
-.sk-sorte-topo b{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--vd-texto)}
-.sk-sorte-topo .sk-sorte-ic{font-size:18px}
-
-/* embaixo: segure pra pular, com a barrinha enchendo */
-.sk-sorte-pular{position:absolute;bottom:clamp(14px,4vh,34px);left:50%;transform:translateX(-50%);margin:0;display:flex;flex-direction:column;align-items:center;gap:7px;
-  pointer-events:none;white-space:nowrap;font:700 13px var(--font);letter-spacing:1.5px;text-transform:uppercase;color:var(--vd-texto2);text-shadow:0 1px 3px #000;transition:opacity .3s}
-.sk-sorte-barra{display:block;width:160px;height:4px;overflow:hidden;background:var(--sorte-trilho)}
-.sk-sorte-barra i{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
-.sk-sorte.segurando .sk-sorte-pular{color:var(--vd-texto)}
-.sk-sorte.fim .sk-sorte-pular{opacity:0}
-
-/* o resultado, no meio do ponto que cresceu */
-.sk-sorte-res{position:absolute;left:50%;top:50%;box-sizing:border-box;width:max-content;max-width:min(520px,84vw);max-height:70vh;overflow:auto;padding:6px 10px;
-  text-align:center;opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.9);transition:opacity .5s ease-out,transform .6s cubic-bezier(.2,.8,.2,1)}
-.sk-sorte.revelou .sk-sorte-res{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
-.sk-sorte-rot{margin:0 0 6px;font:700 12px var(--font);letter-spacing:2px;text-transform:uppercase;color:var(--sorte-rosa)}
-.sk-sorte-num{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:0;line-height:1}
-.sk-sorte-num b{font-size:clamp(54px,12vw,84px);font-weight:700;text-shadow:0 0 18px #ff2a5a}
-.sk-sorte-num small{font-size:16px;letter-spacing:1px;color:var(--vd-texto2)}
-.sk-sorte-txt{max-width:30ch;margin:8px auto 0;font-size:clamp(20px,4.6vw,28px);font-weight:700;line-height:1.2;letter-spacing:1px;text-transform:uppercase;text-shadow:0 2px 8px #000;overflow-wrap:anywhere}
-.sk-sorte-txt.longo{max-width:44ch;font-size:16px;font-weight:400;line-height:1.4;letter-spacing:0;text-transform:none}
-.sk-sorte-itens{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0 0}
-.sk-sorte-itens div{flex:0 1 auto;min-width:84px;max-width:170px;padding:4px 6px;background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),var(--sorte-caixa);border:1px solid color-mix(in srgb,var(--emi-cl) 55%,transparent);
-  clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
-.sk-sorte-itens dt{overflow:hidden;font-size:11px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis;color:var(--vd-texto2)}
-.sk-sorte-itens dd{margin:0;font-size:20px;font-weight:700}
-.sk-sorte-itens.linhas{display:grid;grid-template-columns:minmax(0,1fr);text-align:left}
-.sk-sorte-itens.linhas dd{font-size:15px;line-height:1.3}
-.sk-sorte-ok{margin-top:14px;visibility:hidden}
-.sk-sorte.fim .sk-sorte-ok{visibility:visible}
-.sk-sorte-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* o ícone de sortear nos botões (emoji até o artista mandar o desenho) */
+/* ---------- Criação rápida: o ícone de sorteio (scripts/criacao/sorteio.js) ---------- */
 .sk-sorte-ic{display:inline-block;font-size:17px;line-height:1;font-style:normal;letter-spacing:0}
-.sk-cria-gtopo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 6px}
-.sk-cria-corpo .sk-cria-gtopo h4{flex:1 1 auto;margin:0}
-
-@media (prefers-reduced-motion:reduce){
-  .sk-sorte,.sk-sorte-res,.sk-sorte-pular{animation:none;transition:none}
-}
