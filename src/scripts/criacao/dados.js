@@ -155,11 +155,9 @@
   }
   const listaTxt = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
-  // ---------- a roleta: uma fita de palavras que gira e para entre as linhas vermelhas ----------
-  const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // itens: [{ n: '1', txt }]; devolve { el, girar(indice) → Promise, mostrar(indice) }
+  // ---------- a roleta: uma fita de palavras parada na linha que saiu, entre as linhas vermelhas ----------
+  // (o sorteio em si, com a animação, é o de sorteio.js) itens: [{ n: '1', txt }]; devolve { el, mostrar(indice) }
   function roleta(itens, rotulo) {
-    const ALT = 34;
     const fita = document.createElement('div');
     fita.className = 'sk-rol-fita';
     const el = document.createElement('div');
@@ -167,32 +165,15 @@
     el.setAttribute('aria-hidden', 'true');
     el.append(fita);
     const item = (it) => { const d0 = document.createElement('div'); d0.className = 'sk-rol-i'; const b0 = document.createElement('b'); b0.textContent = it.n; const s0 = document.createElement('span'); s0.textContent = it.txt; d0.append(b0, s0); return d0; };
-    let anim = null;
-    // fita: o vizinho de cima, as voltas, até o sorteado e o vizinho de baixo; devolve a posição do sorteado
-    function por(voltas, fim) {
-      const lista = [itens[itens.length - 1]];
-      for (let v = 0; v < voltas; v++) lista.push(...itens);
-      lista.push(...itens.slice(0, fim + 1), itens[(fim + 1) % itens.length]);
-      fita.replaceChildren(...lista.map(item));
-      return 1 + voltas * itens.length + fim;
-    }
-    const y = (pos) => -(pos - 1) * ALT;
-    function mostrar(i) { if (anim) anim.cancel(); const pos = por(0, i); fita.style.transform = `translateY(${y(pos)}px)`; el.dataset.on = '1'; }
-    function girar(i) {
-      if (anim) anim.cancel();
-      if (!itens.length) return Promise.resolve();
-      const voltas = Math.max(2, Math.ceil(24 / itens.length));
-      const pos = por(voltas, i);
+    // o vizinho de cima, o sorteado e o vizinho de baixo
+    function mostrar(i) {
+      if (!itens.length) return;
+      fita.replaceChildren(item(itens[(i - 1 + itens.length) % itens.length]), item(itens[i]), item(itens[(i + 1) % itens.length]));
+      fita.style.transform = 'translateY(0)';
       el.dataset.on = '1';
-      if (semMovimento()) { fita.style.transform = `translateY(${y(pos)}px)`; return Promise.resolve(); }
-      fita.style.transform = `translateY(${y(pos)}px)`;
-      anim = fita.animate([{ transform: `translateY(${y(1)}px)` }, { transform: `translateY(${y(pos)}px)` }],
-        { duration: 1300 + Math.random() * 500, easing: 'cubic-bezier(.12,.62,.16,1)' });
-      el.classList.add('girando');
-      return anim.finished.catch(() => {}).then(() => { el.classList.remove('girando'); anim = null; });
     }
     if (rotulo) el.title = rotulo;
-    return { el, girar, mostrar };
+    return { el, mostrar };
   }
 
   // ---------- peças de tela ----------

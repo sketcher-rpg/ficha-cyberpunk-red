@@ -128,19 +128,17 @@
 .sk-cria-fonte.falta{border-left-color:var(--acc2)}
 .sk-cria-fonte.falta p{color:var(--vd-texto)}
 
-/* a roleta: fita de palavras que gira e para entre as duas linhas vermelhas do meio */
+/* a roleta: fita de palavras parada na linha que saiu, entre as duas linhas vermelhas do meio */
 .sk-rol{position:relative;display:none;height:102px;overflow:hidden;margin:6px 0 0;background:var(--vd-campo);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);
   -webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
 .sk-rol[data-on]{display:block}
 .sk-rol::after{content:'';position:absolute;left:0;right:0;top:33px;height:34px;pointer-events:none;
   border-top:2px solid var(--red);border-bottom:2px solid var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)}
-.sk-rol-fita{will-change:transform}
 .sk-rol-i{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;font-size:15px;white-space:nowrap;overflow:hidden}
 .sk-rol-i b{flex:0 0 auto;min-width:2.4ch;color:var(--acc2);font-size:14px}
 .sk-rol-i span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.sk-rol.girando .sk-rol-i{filter:blur(.4px)}
 
-/* cartão de uma tabela: nome, Girar, Escolher, a roleta e o texto que vai pra ficha */
+/* cartão de uma tabela: nome, Girar (com o sorteio de sorteio.css), Escolher, a roleta e o texto que vai pra ficha */
 .sk-cria-rcard{margin:0 0 10px;padding:8px 10px 10px;background:var(--vd-faixa);border-left:3px solid var(--red)}
 .sk-cria-rcard.vazio{border-left-color:var(--vd-borda)}
 .sk-cria-rtopo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}

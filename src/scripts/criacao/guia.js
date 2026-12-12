@@ -5,7 +5,9 @@
    PDF carregado em Livros). Cada um escreve num campo da ficha.
    Vale pra qualquer RPG do Sketcher. O que for regra de um sistema (contas que a ficha não faz sozinha) vem de
    SISTEMA.criacao.depois, registrado com registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
-   Os dados (aparelho, arquivo, mesa) e a roleta moram em dados.js; a leitura de tabelas do PDF em pdf.js. */
+   Os dados (aparelho, arquivo, mesa) e a roleta moram em dados.js; a leitura de tabelas do PDF em pdf.js.
+   Sortear (o ícone de sorteio na roleta, na escolha, nos pontos e o "Sortear tudo" da etapa) decide o resultado na
+   hora, mostra a animação de sorteio.js (uns 10 segundos; segurar ESPAÇO pula) e só depois põe no guia. */
 (function criacaoRapida() {
   const grupo = $('#menu [data-fold="fold-criacao"]');
   const D = window.__criacaoDados;
@@ -13,7 +15,7 @@
 
   // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
   let est;
-  function zerar() { est = { passo: 0, lp: {}, lpN: {}, ex: {}, editando: false }; }
+  function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false }; }
   zerar();
   const cfg = () => D.atual();
   const chaveBl = (e, b) => `${e.id}:${b.id}`;
@@ -61,8 +63,8 @@
     volta = h('button', { type: 'button', class: 'sk-cria-volta', hidden: true, onclick: () => abrir() }, icone('anterior'), h('span', { text: 'Voltar pra criação' }));
     document.body.append(volta);
     aoEsc(45, () => { if (!raiz || raiz.hidden) return false; fechar(); return true; });
-    // a mesa mandou (ou trocou) a criação: repinta se não estiver girando nada
-    window.addEventListener('sk-criacao-mesa', () => { if (raiz && !raiz.hidden && !corpo.querySelector('.sk-rol.girando')) pintar(); });
+    // a mesa mandou (ou trocou) a criação: repinta se não estiver sorteando nada
+    window.addEventListener('sk-criacao-mesa', () => { if (raiz && !raiz.hidden && !sorteando()) pintar(); });
   }
   let avisoT = 0;
   function avisar(t) { if (!avisoTopo) return; avisoTopo.textContent = t; avisoTopo.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { avisoTopo.hidden = true; }, 9000); }
@@ -136,9 +138,36 @@
       livroBox);
   }
 
+  // ---------- sortear ----------
+  const sorteio = () => window.__criacaoSorteio || null;
+  const sorteando = () => !!(sorteio() && sorteio().aberto());
+  const iconeSorte = () => (sorteio() ? sorteio().icone() : null);
+  // o que a linha/opção preenche junto ("| CAMPO = valor"), com o nome do campo da ficha
+  const extrasCampos = (ex) => ex.map(([c, v]) => [rotuloCampo(acharCampo(c) || c), v]);
+  function botaoSorte(rot, txt, fn, mini = true) {
+    return h('button', { type: 'button', class: `sk-cria-bt pri sk-sorte-bt${mini ? ' mini' : ''}`, 'aria-label': rot, title: 'Sortear (segure ESPAÇO pra pular a animação)', onclick: fn },
+      iconeSorte(), h('span', { text: txt }));
+  }
+  // cada coisa sorteável: { nome, sortear() → s, aplicar(s), resultado(s) → o que a animação mostra, resumo(s) }
+  // sorteia agora, mostra a animação e só depois põe no guia (o botão clicado continua com o foco)
+  async function sortearComShow(lista, titulo) {
+    if (!lista.length || sorteando()) return;
+    const ativo = document.activeElement, rot = ativo && ativo.getAttribute && ativo.getAttribute('aria-label');
+    const rs = lista.map((f) => ({ f, s: f.sortear() }));
+    const show = rs.length === 1 ? rs[0].f.resultado(rs[0].s) : { titulo, linhas: true, itens: rs.map(({ f, s }) => [f.nome, f.resumo(s)]) };
+    try { if (sorteio()) await sorteio().mostrar(show); } finally {
+      rs.forEach(({ f, s }) => f.aplicar(s));
+      if (raiz && !raiz.hidden && !est.editando) {
+        pintarMantendo();
+        const alvo = rot && corpo.querySelector(`.sk-sorte-bt[aria-label="${CSS.escape(rot)}"]`);
+        if (alvo) alvo.focus({ preventScroll: true });
+      }
+    }
+  }
+
   // ---------- peças dos blocos ----------
-  // roleta: nome, a fita que gira, "escolher" e o texto (editável) que vai pra ficha
-  function cartaoRoleta(t, chave, rodas) {
+  // roleta: nome, Girar (com o sorteio), "escolher", a fita parada na linha e o texto (editável) que vai pra ficha
+  function cartaoRoleta(t, chave, sorteaveis) {
     const itens = t.linhas.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: opcao(l.txt).txt }));
     const valor = h('input', { class: 'sk-cria-in sk-cria-res', type: 'text', maxlength: 400, value: est.lp[chave] || '', placeholder: itens.length ? 'Gire ou escolha' : 'Escreva aqui', 'aria-label': t.nome || 'Roleta' });
     valor.addEventListener('input', () => { est.lp[chave] = valor.value; });
@@ -146,28 +175,26 @@
     const rol = D.roleta(itens, t.nome);
     const escolha = h('select', { class: 'sk-cria-sel mini', 'aria-label': `Escolher: ${t.nome}` },
       h('option', { value: '', text: 'Escolher…' }), itens.map((it, i) => h('option', { value: String(i), selected: est.lpN[chave] === i || null, text: `${it.n} · ${it.txt.length > 60 ? it.txt.slice(0, 58) + '…' : it.txt}` })));
-    const lado = D.ladoMax(t);
-    const bt = h('button', { type: 'button', class: 'sk-cria-bt mini pri', 'aria-label': `Girar: ${t.nome}` }, h('span', { text: `Girar 1d${lado}` }));
-    const res = h('span', { class: 'sk-cria-sr', 'aria-live': 'polite' });
-    const por = (i, r) => {
-      est.lpN[chave] = i; est.lp[chave] = itens[i].txt; valor.value = itens[i].txt; escolha.value = String(i);
-      res.textContent = r ? `Saiu ${r}: ${itens[i].txt}` : itens[i].txt;
+    const lado = D.ladoMax(t), nome = t.nome || 'Roleta';
+    const temLinha = est.lpN[chave] != null && itens[est.lpN[chave]];
+    const res = h('span', { class: 'sk-cria-sr', 'aria-live': 'polite', text: temLinha && est.lpR[chave] ? `Saiu ${est.lpR[chave]} no 1d${lado}` : '' });
+    const sorte = {
+      nome,
+      sortear: () => { const r = D.d(lado), l = D.linhaDo(t, r); return { r, i: l ? t.linhas.indexOf(l) : -1 }; },
+      aplicar: ({ r, i }) => { if (i < 0) return; est.lpN[chave] = i; est.lp[chave] = itens[i].txt; est.lpR[chave] = r; },
+      resultado: ({ r, i }) => ({ titulo: nome, dado: `1d${lado}`, numero: String(r), texto: i < 0 ? 'Nenhuma linha da tabela tem esse número.' : itens[i].txt, itens: i < 0 ? [] : extrasCampos(opcao(t.linhas[i].txt).extras) }),
+      resumo: ({ r, i }) => (i < 0 ? `${r} · nenhuma linha` : `${r} · ${itens[i].txt}`),
     };
-    async function girar() {
-      const r = D.d(lado), l = D.linhaDo(t, r), i = l ? t.linhas.indexOf(l) : -1;
-      if (i < 0) { res.textContent = `Saiu ${r}: nenhuma linha da tabela tem esse número.`; return; }
-      bt.disabled = true;
-      await rol.girar(i);
-      bt.disabled = false;
-      por(i, r);
-    }
-    bt.addEventListener('click', girar);
-    escolha.addEventListener('change', () => { if (escolha.value === '') return; const i = +escolha.value; rol.mostrar(i); por(i, 0); });
-    if (est.lpN[chave] != null && itens[est.lpN[chave]]) rol.mostrar(est.lpN[chave]);
-    rodas.push(girar);
-    return h('div', { class: 'sk-cria-rcard' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome || 'Roleta' }), bt, escolha), rol.el, valor, res);
+    sorteaveis.push(sorte);
+    const bt = botaoSorte(`Girar: ${t.nome}`, `Girar 1d${lado}`, () => sortearComShow([sorte]));
+    escolha.addEventListener('change', () => {
+      if (escolha.value === '') return;
+      const i = +escolha.value;
+      rol.mostrar(i); est.lpN[chave] = i; est.lp[chave] = itens[i].txt; delete est.lpR[chave]; valor.value = itens[i].txt; res.textContent = '';
+    });
+    if (temLinha) rol.mostrar(est.lpN[chave]);
+    return h('div', { class: 'sk-cria-rcard' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: nome }), bt, escolha), rol.el, valor, res);
   }
-  let rodasAtuais = [];
   function stepper(valor, min, max, podeMais, mudar, rotulo) {
     const v = h('output', { class: 'sk-cria-v', text: String(valor) });
     const menos = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': `Diminuir ${rotulo}`, disabled: valor <= min || null, onclick: () => mudar(-1) }, icone('menos'));
@@ -195,18 +222,45 @@
   const ptsLim = (b, it) => { const min = Math.max(0, it && it.min != null ? +it.min : +b.min || 0); return [min, Math.max(min, +b.max || 0)]; };
   const ptsVal = (e, b) => { const v = est.ex[chaveBl(e, b)] || {}; return (it) => { const [min, max] = ptsLim(b, it); return Math.max(min, Math.min(max, v[it.campo] == null ? min : +v[it.campo])); }; };
   const ptsUsados = (e, b) => { const val = ptsVal(e, b); return b.itens.filter((it) => it.campo).reduce((s, it) => s + val(it) * (it.custo || 1), 0); };
+  // pontos ao acaso: cada item começa no mínimo e ganha um ponto por vez (uns com mais sorte que outros) até acabar
+  // o total ou todos chegarem no máximo
+  function ptsSortear(b) {
+    const itens = b.itens.filter((it) => it.campo), v = {}, peso = new Map();
+    let resta = b.total;
+    for (const it of itens) { v[it.campo] = ptsLim(b, it)[0]; resta -= v[it.campo] * (it.custo || 1); peso.set(it, 0.3 + Math.random()); }
+    for (let n = 0; n < 10000; n++) {
+      const cands = itens.filter((it) => v[it.campo] < ptsLim(b, it)[1] && (it.custo || 1) <= resta);
+      if (!cands.length) break;
+      let x = Math.random() * cands.reduce((s, it) => s + peso.get(it), 0);
+      const it = cands.find((c) => (x -= peso.get(c)) <= 0) || cands[cands.length - 1];
+      v[it.campo]++; resta -= it.custo || 1;
+    }
+    return v;
+  }
+  // o que a animação mostra (lista comprida: só o que ganhou ponto)
+  function ptsLista(b, v) {
+    const l = b.itens.filter((it) => it.campo).map((it) => [it.nome || rotuloCampo(it.campo), v[it.campo]]);
+    return l.length > 16 ? l.filter(([, x]) => x > 0) : l;
+  }
 
   // ---------- uma etapa do mestre ----------
   function passoEtapa(e) {
-    const rodas = [], refs = [];
+    const sorteaveis = [], refs = [];
     const partes = e.blocos.map((b) => {
       const k = chaveBl(e, b);
       switch (b.tipo) {
         case 'texto': return b.txt.trim() ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: b.txt }) : null;
-        case 'roleta': return cartaoRoleta(b, k, rodas);
+        case 'roleta': return cartaoRoleta(b, k, sorteaveis);
         case 'escolha': {
-          const v = est.ex[k] || '';
-          return h('section', { class: 'sk-cria-grupo' }, h('h4', { text: b.nome || 'Escolha' }),
+          const v = est.ex[k] || '', nome = b.nome || 'Escolha';
+          let bt = null;
+          if (b.opcoes.length > 1) {
+            const sorte = { nome, sortear: () => opcao(b.opcoes[D.d(b.opcoes.length) - 1]), aplicar: (o) => { est.ex[k] = o.txt; },
+              resultado: (o) => ({ titulo: nome, texto: o.txt, itens: extrasCampos(o.extras) }), resumo: (o) => o.txt };
+            sorteaveis.push(sorte);
+            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortearComShow([sorte]));
+          }
+          return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: nome }), bt),
             b.opcoes.length ? h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, b.opcoes.map((o) => {
               const { txt } = opcao(o), on = v === txt;
               return h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': txt,
@@ -219,8 +273,15 @@
           return h('label', { class: 'sk-cria-campo' }, h('span', { text: b.nome || 'Escreva' }), i);
         }
         case 'pontos': {
-          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b);
-          return h('section', { class: 'sk-cria-grupo' }, b.nome ? h('h4', { text: b.nome }) : null,
+          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b), nome = b.nome || 'Pontos';
+          let bt = null;
+          if (itens.length) {
+            const sorte = { nome, sortear: () => ptsSortear(b), aplicar: (v) => { est.ex[k] = v; },
+              resultado: (v) => ({ titulo: nome, itens: ptsLista(b, v) }), resumo: (v) => ptsLista(b, v).map(([a, x]) => `${a} ${x}`).join(' · ') };
+            sorteaveis.push(sorte);
+            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortearComShow([sorte]));
+          }
+          return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, b.nome ? h('h4', { text: b.nome }) : h('span'), bt),
             contador(ptsUsados(e, b), b.total, 'pontos'),
             itens.map((it) => {
               const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
@@ -235,12 +296,8 @@
         default: return null;
       }
     });
-    rodasAtuais = rodas;
-    const tudo = rodas.length > 1 ? h('div', { class: 'sk-cria-linha' }, h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: async (ev) => {
-      const b = ev.currentTarget; b.disabled = true;
-      await Promise.all(rodasAtuais.map((f) => f()));
-      b.disabled = false;
-    } }, h('span', { text: 'Girar tudo' }))) : null;
+    // mais de uma coisa pra sortear: uma animação só pra todas
+    const tudo = sorteaveis.length > 1 ? h('div', { class: 'sk-cria-linha' }, botaoSorte('Sortear tudo', 'Sortear tudo', () => sortearComShow(sorteaveis, e.nome || 'Etapa'), false)) : null;
     return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), tudo, ...partes, refs.length ? noLivro(refs) : null];
   }
   // o que uma etapa manda pra ficha: [{ campo, nome, v, soma }]
