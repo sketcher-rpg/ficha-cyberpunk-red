@@ -128,6 +128,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    vêm com o texto do livro: o mestre lê do PDF dele (`criacao-pdf.js` acha as tabelas pela posição do texto, usando
    `__livroItensPag` do `livros_local.js`) ou digita. Numa sessão, o mestre manda pra mesa (`conteudo/criacao`, um
    campo `dados` com o JSON; `window.__cmCriacao` em `comunidade/assinaturas.js`) e os players usam as da mesa.
+   O botão Configurar abre `criacao-etapas.js`: o mestre cria etapas dele e encaixa entre as prontas (campo `etapas`
+   do mesmo JSON, então vão junto no arquivo e na mesa). Cada etapa tem blocos (texto, roleta, escolha, texto livre,
+   pontos, valor, página do livro) que escrevem em qualquer campo da ficha; `criacao.js` mostra e aplica por último.
    entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem ao abrir é sempre:
    escolher o RPG → Termos, se faltar aceitar (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa

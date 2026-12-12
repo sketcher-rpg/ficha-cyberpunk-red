@@ -191,6 +191,84 @@ async def main():
             larg = await pg.evaluate("(()=>{const c=document.querySelector('.sk-cria-corpo');return [c.scrollWidth,c.clientWidth]})()")
             checar(larg[0] <= larg[1] + 1, f'celular, passo {passo + 1}: sem rolagem de lado {larg}')
             await pg.screenshot(path=os.path.join(SAIDA, f'criacao-celular-{passo + 1}.png'))
+        # ---------- etapas do mestre (Configurar) ----------
+        await pg.set_viewport_size({'width': 1300, 'height': 860}); await pg.wait_for_timeout(200)
+        await pg.evaluate("(()=>{const e=__criacaoRapida.estado();e.editando=false;e.passo=0;__criacaoRapida.pintar()})()"); await pg.wait_for_timeout(150)
+        bts = await pg.evaluate("[...document.querySelectorAll('.sk-cria-topo-bts button')].map(b=>b.getAttribute('aria-label')||b.textContent)")
+        checar(len(bts) == 3 and bts[1].startswith('Configurar'), f'Configurar fica entre Tabelas e o ✕: {bts}')
+        await pg.click('.sk-cria-topo-bts button:has-text("Configurar")'); await pg.wait_for_timeout(200)
+        checar(await txt(pg, '.sk-cria-corpo h3') == 'Etapas do mestre', 'Configurar abre o editor de etapas')
+        await pg.click('.sk-cria-corpo button:has-text("+ Etapa")'); await pg.wait_for_timeout(200)
+        await pg.fill('[aria-label="Nome da etapa"]', 'Contatos'); await pg.press('[aria-label="Nome da etapa"]', 'Tab')
+        await pg.select_option('[aria-label="Entra depois de qual passo"]', 'lifepath')
+        await pg.select_option('[aria-label="Adicionar bloco"]', 'escolha'); await pg.wait_for_timeout(200)
+        await pg.fill('[aria-label="Escolha: campo da ficha"]', 'notas'); await pg.press('[aria-label="Escolha: campo da ficha"]', 'Tab')
+        await pg.fill('[aria-label="Opções de Escolha"]', 'Fixer\nPolicial'); await pg.press('[aria-label="Opções de Escolha"]', 'Tab')
+        salvo = await pg.evaluate("JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas')).etapas")
+        ok = len(salvo) == 1 and salvo[0]['nome'] == 'Contatos' and salvo[0]['onde'] == 'lifepath' and salvo[0]['blocos'][0]['campo'] == 'NOTAS' and salvo[0]['blocos'][0]['opcoes'] == ['Fixer', 'Policial']
+        checar(ok, f'o editor grava a etapa no aparelho (o campo digitado vira o da ficha): {salvo}')
+        await pg.select_option('[aria-label="Adicionar bloco"]', 'valor'); await pg.wait_for_timeout(200)
+        await pg.fill('[aria-label="Valor: campo da ficha"]', 'campo que nao tem'); await pg.press('[aria-label="Valor: campo da ficha"]', 'Tab')
+        checar('não existe' in (await txt(pg, '.sk-cria-et-erro:not(:empty)') or ''), 'avisa quando o campo não existe na ficha')
+        await pg.screenshot(path=os.path.join(SAIDA, 'criacao-etapas-editor.png'))
+        await pg.click('.sk-cria-topo-bts button:has-text("Configurar")'); await pg.wait_for_timeout(200)
+        await pg.evaluate("(()=>{const e=__criacaoRapida.estado();e.papel='Solo';e.metodo='pc';__criacaoRapida.pintar()})()"); await pg.wait_for_timeout(150)
+        nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
+        checar(nav == ['Papel', 'Lifepath', 'Contatos', 'Atributos', 'Perícias', 'Compras', 'Pronto'], f'a etapa entra depois do Lifepath: {nav}')
+
+        # etapas completas (todas as funções), como viriam de um arquivo ou da mesa
+        etapas = [
+            {'id': 'gang', 'nome': 'Gangue', 'texto': 'De onde você veio.', 'onde': 'atributos', 'metodos': [], 'papeis': [], 'blocos': [
+                {'tipo': 'texto', 'id': 't', 'txt': 'Escolha a sua gangue.'},
+                {'tipo': 'escolha', 'id': 'e', 'nome': 'Gangue', 'campo': 'NOTAS', 'opcoes': ['Maelstrom', 'Valentinos', 'Tyger Claws']},
+                {'tipo': 'roleta', 'id': 'r', 'nome': 'Rival', 'dado': 6, 'campo': 'FLUXO DE VIDA', 'linhas': [{'de': 1, 'ate': 6, 'txt': 'Os Animals'}]},
+                {'tipo': 'livre', 'id': 'l', 'nome': 'Lembrança da gangue', 'campo': 'EQUIPAMENTO 1', 'dica': 'um objeto'},
+                {'tipo': 'pontos', 'id': 'p', 'nome': 'Treino', 'total': 2, 'min': 0, 'max': 2, 'modo': 'somar', 'itens': [{'campo': 'TCO', 'nome': 'BODY', 'custo': 1}, {'campo': 'REF', 'nome': '', 'custo': 1}]},
+                {'tipo': 'valor', 'id': 'v', 'campo': 'DINHEIRO', 'valor': '200', 'modo': 'somar'},
+                {'tipo': 'pagina', 'id': 'g', 'nome': 'Gangues', 'pag': 12}]},
+            {'id': 'deck', 'nome': 'Deck', 'onde': 'papel', 'papeis': ['Netrunner'], 'blocos': [{'tipo': 'valor', 'id': 'v', 'campo': 'NOTAS', 'valor': 'deck'}]},
+            {'id': 'rr', 'nome': 'Só Ratos', 'onde': 'papel', 'metodos': ['rr'], 'blocos': []},
+            {'id': 'lixo', 'nome': 'x', 'onde': 'nada', 'blocos': [{'tipo': 'virus'}, 'oi']}]
+        await pg.evaluate("(e)=>{const c=JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas'));c.etapas=e;localStorage.setItem('sk-cpr-criacao-tabelas',JSON.stringify(c))}", etapas)
+        await pg.reload(); await pg.wait_for_timeout(1200)
+        await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(500)
+        lido = await pg.evaluate("__criacaoTab.atual().etapas.map(e=>e.id+':'+e.onde+':'+e.blocos.length)")
+        checar(lido == ['gang:atributos:7', 'deck:papel:1', 'rr:papel:0', 'lixo:equip:0'], f'confere o que veio (tipo de bloco desconhecido sai): {lido}')
+        await pg.evaluate("(()=>{const c=__criacaoTab.local();c.etapas=c.etapas.filter(e=>e.id!=='lixo');__criacaoTab.mudou()})()")
+        await pg.click('#btn-menu'); await pg.wait_for_timeout(250)
+        await pg.click('#btn-criar-completo'); await pg.wait_for_timeout(200)
+        await pg.click('.sk-cria-papel:has-text("Netrunner")'); await pg.wait_for_timeout(150)
+        nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
+        checar(nav == ['Papel', 'Deck', 'Lifepath', 'Atributos', 'Gangue', 'Perícias', 'Compras', 'Pronto'], f'etapa só de um Papel aparece pra ele (e a só dos Ratos de Rua não): {nav}')
+        await pg.click('.sk-cria-papel:has-text("Solo")'); await pg.wait_for_timeout(150)
+        await pg.click('.sk-cria-passos li:nth-child(4) button'); await pg.wait_for_timeout(200)
+        checar(await txt(pg, '.sk-cria-corpo h3') == 'Gangue', 'a etapa abre pela barra de passos')
+        corpo = await txt(pg, '.sk-cria-corpo')
+        checar('De onde você veio.' in corpo and 'Escolha a sua gangue.' in corpo and 'DINHEIRO' in corpo and '200' in corpo, f'mostra a explicação, o texto e o valor fixo: {corpo[:200]}')
+        await pg.click('.sk-cria-opc:has-text("Valentinos")'); await pg.wait_for_timeout(100)
+        checar(await pg.evaluate("document.querySelector('.sk-cria-opc.on').textContent") == 'Valentinos', 'a escolha marca a opção')
+        await pg.click('[aria-label="Girar: Rival"]'); await pg.wait_for_timeout(2300)
+        checar(await pg.evaluate("document.querySelector('.sk-cria-res').value") == 'Os Animals', 'a roleta da etapa sorteia')
+        await pg.fill('[aria-label="Lembrança da gangue"]', 'Jaqueta dos Valentinos')
+        await pg.click('[aria-label="Aumentar BODY"]'); await pg.wait_for_timeout(80)
+        await pg.click('[aria-label="Aumentar BODY"]'); await pg.wait_for_timeout(80)
+        cont = await txt(pg, '.sk-cria-corpo .sk-cria-cont')
+        trava = await pg.evaluate("document.querySelector('[aria-label=\"Aumentar REF\"]').disabled")
+        checar(cont.startswith('2 de 2') and trava, f'os pontos da etapa: gastou 2 de 2 e trava o resto ({cont})')
+        checar(bool(await pg.evaluate("[...document.querySelectorAll('.sk-cria-ref')].some(b=>b.textContent.includes('Gangues')&&b.textContent.includes('12'))")), 'a página do livro vira um botão de referência')
+        await pg.screenshot(path=os.path.join(SAIDA, 'criacao-etapa.png'))
+        await pg.click('.sk-cria-passos li:last-child button'); await pg.wait_for_timeout(200)
+        resumo = await txt(pg, '.sk-cria-resumo')
+        checar('Gangue' in resumo and 'Valentinos' in resumo and 'Os Animals' in resumo, f'o Pronto mostra o que a etapa manda pra ficha: {resumo[-200:]}')
+        await pg.click('.sk-cria-rodape .pri'); await pg.wait_for_timeout(250)
+        if await pg.evaluate("!!document.querySelector('.cfm')"):
+            await pg.click('.cfm .ok'); await pg.wait_for_timeout(700)
+        vals = {k: await pg.evaluate(CAMPO, k) for k in ['TCO', 'REF', 'PONTOS DE VIDA', 'RESISTÊNCIA A MORTE', 'DINHEIRO', 'EQUIPAMENTO 1', 'NOTAS', 'FLUXO DE VIDA']}
+        esperado = {'TCO': '8', 'REF': '6', 'PONTOS DE VIDA': '45', 'RESISTÊNCIA A MORTE': '8', 'DINHEIRO': '2750', 'EQUIPAMENTO 1': 'Jaqueta dos Valentinos'}
+        dif = {k: (vals[k], v) for k, v in esperado.items() if vals[k] != v}
+        checar(not dif and 'Gangue: Valentinos' in (vals['NOTAS'] or '') and 'Rival: Os Animals' in (vals['FLUXO DE VIDA'] or ''),
+               f'a etapa preenche a ficha (soma no BODY refaz a Vida; soma no dinheiro; Notas e Fluxo de Vida juntam): {dif or vals}')
+
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()
     print('\ntudo certo' if not FALHAS else f'\n{len(FALHAS)} falha(s)')

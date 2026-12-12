@@ -1570,7 +1570,7 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
 .sk-cria-x:hover,.sk-cria-x:focus-visible{background:var(--red);outline:none}
 
 /* os passos: faixas de vidro numeradas; o atual acende, os feitos ficam com o número amarelo */
-.sk-cria-passos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
+.sk-cria-passos{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
 .sk-cria-passos button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 14px 4px 10px;border:0;cursor:pointer;
   font:700 13px var(--font);letter-spacing:1px;text-transform:uppercase;color:var(--vd-texto2);text-shadow:0 1px 2px var(--vd-sombra);
   background:linear-gradient(180deg,var(--vd-fio),transparent 40%),color-mix(in srgb,var(--red) 18%,var(--vd-faixa));
@@ -1778,13 +1778,47 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
 .sk-cria-area::placeholder{color:var(--vd-texto2);opacity:.7}
 .sk-cria-corpo>small{display:block;margin:0 0 4px;font-size:13px;color:var(--vd-texto2)}
 
+/* etapas do mestre: no guia */
+.sk-cria-passos .mestre button{box-shadow:inset 0 -2px 0 var(--acc2)}
+.sk-cria-mestre{margin:-8px 0 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--acc2)}
+.sk-cria-opcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin-bottom:12px}
+.sk-cria-opc{padding:8px 12px;text-align:left;cursor:pointer;font:15px var(--font);color:var(--vd-texto);background:var(--vd-faixa);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);border-left-width:4px}
+.sk-cria-opc:hover,.sk-cria-opc:focus-visible{background:color-mix(in srgb,var(--red) 30%,var(--vd-faixa));outline:none}
+.sk-cria-opc.on{background:color-mix(in srgb,var(--red) 55%,var(--vd-faixa));border-left-color:var(--acc2)}
+.sk-cria-val{margin:0 0 12px;padding:6px 10px;font-size:15px;border-left:4px solid var(--acc2);background:var(--vd-faixa)}
+/* etapas do mestre: o editor (Configurar) */
+.sk-cria-et{margin:0 0 12px;background:var(--vd-faixa);border-left:3px solid var(--red)}
+.sk-cria-et>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:8px 10px;cursor:pointer}
+.sk-cria-et>summary b{font-size:16px;letter-spacing:1px;text-transform:uppercase}
+.sk-cria-et>summary small{font-size:13px;color:var(--vd-texto2)}
+.sk-cria-et>summary:focus-visible{outline:1px solid var(--acc2);outline-offset:-1px}
+.sk-cria-et-corpo{padding:0 10px 10px}
+.sk-cria-et-rot{margin:8px 0 4px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--acc2)}
+.sk-cria-et-chips{display:flex;flex-wrap:wrap;gap:4px}
+.sk-cria-chip.on{background:color-mix(in srgb,var(--red) 60%,var(--vd-faixa));border-color:var(--acc2)}
+.sk-cria-et-dica{margin:0 0 6px;font-size:13px;color:var(--vd-texto2);line-height:1.35}
+.sk-cria-bl{margin:10px 0;padding:8px 10px;background:color-mix(in srgb,var(--vd-faixa) 60%,transparent);border:1px dashed color-mix(in srgb,var(--red) 60%,transparent)}
+.sk-cria-bl-topo{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sk-cria-bl-topo .sk-cria-tag{margin-right:auto}
+.sk-cria-bl .sk-cria-linha{margin-bottom:6px}
+.sk-cria-bl .sk-cria-linha>span,.sk-cria-et-num>span{font-size:14px;color:var(--vd-texto2)}
+.sk-cria-st.cima .ic{transform:rotate(180deg)}
+.sk-cria-et-campo{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.sk-cria-in.mini.campo{width:15em;margin:0}
+.sk-cria-in.mini.curto{width:9em;margin:0}
+.sk-cria-in.mini.num{width:5em;margin:0 0 0 4px}
+.sk-cria-et-junta{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--vd-texto2);cursor:pointer}
+.sk-cria-et-erro{font-size:13px;color:var(--acc2)}
+.sk-cria-et-erro:empty{display:none}
+.sk-cria-et-num{display:inline-flex;align-items:center}
+
 /* no menu ☰: "Calculado" do lado, como o "Trocar" do RPG */
 #menu .m-cria{display:flex;align-items:center;gap:8px}
 #menu .m-cria small{margin-left:auto;font-size:12px;letter-spacing:1px;color:var(--acc2)}
 
 @media (max-width:760px){
   .sk-cria{padding:8px 6px}
-  .sk-cria-passos{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .sk-cria-passos{grid-template-columns:repeat(var(--n,6),minmax(0,1fr))}
   .sk-cria-passos button{justify-content:center;padding:4px 8px 4px 6px}
   .sk-cria-passos button span{display:none}
   .sk-cria-passos .on button span{display:none}
