@@ -259,7 +259,12 @@ function setupBoard() {
     return false;
   });
   // a moldura de HUD (a mesma da criação)
-  setTimeout(() => { if (window.__criacaoHud) window.__criacaoHud.moldura(tela); }, 0);
+  // duas: a de trás pinta o painel com o recorte dos cantos, a da frente desenha as linhas por cima do quadro
+  setTimeout(() => {
+    if (!window.__criacaoHud) return;
+    window.__criacaoHud.moldura(tela).svg.classList.add('qd-hud-fundo');
+    window.__criacaoHud.moldura(tela);
+  }, 0);
 
   // ---------- ferramentas ----------
   function setTool(t) {

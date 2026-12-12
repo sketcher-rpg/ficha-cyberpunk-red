@@ -363,7 +363,7 @@ html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
 .btool.swatch i{display:inline-block;width:20px;height:20px;border:2px solid #000}
 .btool.danger{border-color:#000;color:#000}
 .board-hint{font-size:15px;color:#666;font-weight:700;margin-left:auto}
-.p5 .board{flex:1 1 auto;position:relative;border:3px solid var(--red);background:#fff;overflow:hidden;min-height:0}
+.p5 .board{--qd-papel:#fff;flex:1 1 auto;position:relative;border:3px solid var(--red);background-color:var(--qd-papel);overflow:hidden;min-height:0}
 #board-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .bimg{position:absolute;border:2px dashed transparent;touch-action:none}
 .bimg:hover,.bimg.moving{border-color:var(--red)}
@@ -375,21 +375,23 @@ html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
   cursor:nwse-resize;display:none;z-index:3}
 .bimg:hover .brsz,.bimg.moving .brsz{display:block}
 
-/* ---------- fundos de página (também na impressão) ---------- */
+/* ---------- fundos de página (também na impressão) ----------
+   Linhas grossas: o quadro aparece reduzido (no celular, pela metade) e linha de 1 ponto some. As cores ficam em
+   variáveis pro modo escuro não trocar o fundo da página por cinza. */
 .board[data-fundo]{--qd-f:#05080c;--qd-g:color-mix(in srgb,var(--hud,#4de1ff) 16%,transparent);
   --qd-g2:color-mix(in srgb,var(--hud,#4de1ff) 34%,transparent)}
 .p5 .board[data-fundo=grade]{background-color:var(--qd-f);
-  background-image:linear-gradient(var(--qd-g2) 1px,transparent 1px),linear-gradient(90deg,var(--qd-g2) 1px,transparent 1px),
-    linear-gradient(var(--qd-g) 1px,transparent 1px),linear-gradient(90deg,var(--qd-g) 1px,transparent 1px);
+  background-image:linear-gradient(var(--qd-g2) 3px,transparent 3px),linear-gradient(90deg,var(--qd-g2) 3px,transparent 3px),
+    linear-gradient(var(--qd-g) 2px,transparent 2px),linear-gradient(90deg,var(--qd-g) 2px,transparent 2px);
   background-size:200px 200px,200px 200px,40px 40px,40px 40px}
 .p5 .board[data-fundo=relevo]{background-color:var(--qd-f);
-  background-image:repeating-radial-gradient(circle at 30% 40%,transparent 0 34px,var(--qd-g2) 35px 36px,transparent 37px 60px),
-    repeating-radial-gradient(circle at 78% 70%,transparent 0 28px,var(--qd-g) 29px 30px,transparent 31px 52px)}
+  background-image:repeating-radial-gradient(circle at 30% 40%,transparent 0 33px,var(--qd-g2) 34px 37px,transparent 38px 60px),
+    repeating-radial-gradient(circle at 78% 70%,transparent 0 27px,var(--qd-g) 28px 31px,transparent 32px 52px)}
 .p5 .board[data-fundo=hex]{background-color:var(--qd-f);background-size:70px 121px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='121'%3E%3Cpath d='M35 0 70 20v40L35 80 0 60V20zM35 80v41M0 121V60M70 121V60' fill='none' stroke='%234de1ff' stroke-opacity='.28'/%3E%3C/svg%3E")}
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='121'%3E%3Cpath d='M35 0 70 20v40L35 80 0 60V20zM35 80v41M0 121V60M70 121V60' fill='none' stroke='%234de1ff' stroke-opacity='.3' stroke-width='2.5'/%3E%3C/svg%3E")}
 .p5 .board[data-fundo=circuito]{background-color:var(--qd-f);background-size:160px 160px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%234de1ff' stroke-opacity='.3'%3E%3Cpath d='M0 40h50l20 20h40l20-20h30M40 160v-50l20-20V0M120 160v-30l-20-20H70M160 120h-30'/%3E%3C/g%3E%3Cg fill='%234de1ff' fill-opacity='.45'%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Ccircle cx='100' cy='110' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E")}
-.p5 .board[data-fundo=branco]{--qd-papel:#fff;background:var(--qd-papel)} /* papel branco fica branco no modo escuro também */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%234de1ff' stroke-opacity='.32' stroke-width='2.5'%3E%3Cpath d='M0 40h50l20 20h40l20-20h30M40 160v-50l20-20V0M120 160v-30l-20-20H70M160 120h-30'/%3E%3C/g%3E%3Cg fill='%234de1ff' fill-opacity='.45'%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Ccircle cx='100' cy='110' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E")}
+.p5 .board[data-fundo=branco]{background-color:var(--qd-papel);background-image:none}
 
 /* ---------- a mesa tática ---------- */
 .p5.qd{--hud:color-mix(in srgb,var(--red) 80%,#fff);--hud-brilho:color-mix(in srgb,var(--hud) 45%,transparent);
@@ -421,9 +423,14 @@ body.mob .qd-quebra{display:block}
 .qd-zoom .qd-bt{padding:0 10px;min-width:38px}
 #qd-encaixar{min-width:90px;font-family:monospace}
 
-.qd-tela{position:relative;flex:1 1 auto;min-height:0;background:var(--qd-fundo);padding:30px 22px 30px 26px} /* o quadro fica dentro da moldura de dentro */
+.qd-tela{position:relative;flex:1 1 auto;min-height:0;padding:30px 22px 30px 26px} /* o quadro fica dentro da moldura de dentro */
+/* o fundo da tela é o painel da moldura (mesmo recorte dos cantos): nada de retângulo preto saindo pra fora dela */
 .qd-tela>.sk-hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .qd-tela .sk-hud .hd-fd{fill:none}
+/* duas molduras iguais: a de trás só pinta o painel; a da frente só as linhas, por cima do quadro */
+.qd-tela>.sk-hud.qd-hud-fundo{z-index:0;filter:none;visibility:hidden}
+.qd-tela>.sk-hud.qd-hud-fundo .hd-fd{visibility:visible;fill:var(--qd-fundo)}
+.qd-palco{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
 .qd-palco{position:relative;width:100%;height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent;z-index:1}
 .qd-area{position:relative;margin:0 auto}
 .p5.qd .board{position:absolute;left:0;top:0;width:1860px;height:840px;flex:none;border:0;transform-origin:0 0;overflow:hidden}
