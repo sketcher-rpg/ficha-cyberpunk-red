@@ -180,6 +180,9 @@ anotações `cpr-notas-v2`, quadro `cpr-quadro-v2`, livros/marcações `cpr-livr
 Sketcher); dos outros sistemas, `sk-<id>-ficha`, `sk-<id>-notas`, `sk-<id>-quadro`, `sk-<id>-livros`;
 aparência `cpr-tema-v2`/`cpr-escuro`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
 do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde saiu).
+O quadro da ficha (`scripts/historia/quadro.js`, a mesa tática) guarda `{cur, pages:[{draw, items, links, title, fundo}]}`:
+`draw` é o desenho transparente (WebP; PNG onde não tem) num quadro fixo de 1860 × 840, `items` são notas/textos/imagens/pings
+com `id`, `links` ligam dois `id`. Páginas antigas (JPEG sobre branco) ganham `fundo: 'branco'` e o branco vira transparente.
 
 **No Firestore** (Comunidade), em resumo:
 

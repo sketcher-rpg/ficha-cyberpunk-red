@@ -16,6 +16,4 @@ body.mob .p6 .lv-side{flex:0 0 42%}
 body.mob .p6 .lv-tools{gap:6px}
 body.mob .p6 .lvpage{width:70px}
 body.mob .bkbadge{top:-8px;right:-6px}
-/* aviso de girar: só no quadro de desenho */
-body.mob.on-board .rotatehint{display:block}
 
