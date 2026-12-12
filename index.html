@@ -18,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="cfc5b8a0fd63">
+<meta name="cpr-build" content="60802e4c2813">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'cfc5b8a0fd63', avisou = false;
+  var atual = '60802e4c2813', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -46,7 +46,7 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
-<link rel="stylesheet" href="site/01-estilos-a2ca3d2272.css">
+<link rel="stylesheet" href="site/01-estilos-de54028cf3.css">
 <link rel="stylesheet" href="site/02-estilos-deeed3fa5a.css">
 <script>// confirmar(mensagem, sim, não): janela de confirmação no visual do site, no lugar do confirm() do navegador.
 // Devolve uma Promise<boolean>; Esc ou clicar fora = não.
@@ -202,6 +202,7 @@ window.confirmar = function (msg, sim = 'Sim', nao = 'Cancelar') {
         <div class="qd-pgs" id="bp-chips" role="tablist" aria-label="Páginas do quadro"></div>
         <button class="qd-bt qd-mini" id="bp-add" type="button" title="Nova página" aria-label="Nova página">+</button>
         <input class="qd-titulo" id="bp-title" type="text" maxlength="60" placeholder="Título da página" aria-label="Título da página do quadro">
+        <span class="qd-quebra" aria-hidden="true"></span>
         <label class="qd-campo"><span>Fundo</span><select id="qd-fundo" aria-label="Fundo da página"></select></label>
         <span class="qd-zoom">
           <button class="qd-bt qd-mini" id="qd-menos" type="button" aria-label="Diminuir o zoom">−</button>
@@ -368,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/05-sketcher-0c7970d838.js"></script>
+<script src="site/05-sketcher-6ecc812d94.js"></script>
 <script src="site/06-sketcher-a5a4ed7d2b.js"></script>
 <script src="site/07-comunidade-e1c1c7d8e1.js"></script>
 </body>

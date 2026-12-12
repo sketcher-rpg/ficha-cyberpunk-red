@@ -1278,8 +1278,10 @@ function setupBoard() {
     return document.body.classList.contains('mob') || h > w ? h / QH : Math.min(w / QW, h / QH);
   }
   function zoom(novo, cx, cy) {
-    const antes = k;
-    k = Math.max(0.15, Math.min(3, novo));
+    const antes = k, minimo = encaixe();
+    // nunca menor que o encaixe: o quadro sempre preenche a tela (no celular em pé, a altura toda)
+    k = Math.max(minimo, Math.min(3, novo));
+    if (k <= minimo + 0.001) encaixado = true;
     // mantém o ponto (cx, cy) do palco no mesmo lugar
     const px = cx == null ? palco.clientWidth / 2 : cx, py = cy == null ? palco.clientHeight / 2 : cy;
     const lx = (palco.scrollLeft + px - area.offsetLeft) / antes, ly = (palco.scrollTop + py - area.offsetTop) / antes;
@@ -1288,14 +1290,15 @@ function setupBoard() {
     board.style.transform = `scale(${k})`;
     palco.scrollLeft = lx * k - px + area.offsetLeft;
     palco.scrollTop = ly * k - py + area.offsetTop;
-    $('#qd-encaixar').textContent = encaixado ? 'Encaixar' : `${Math.round(k * 100)}%`;
+    $('#qd-encaixar').textContent = `${Math.round(k * 100)}%`;
+    $('#qd-encaixar').setAttribute('aria-label', `Encaixar o quadro (zoom ${Math.round(k * 100)}%)`);
   }
   function reencaixar(centro) {
     encaixado = true;
     zoom(encaixe());
     if (centro) { palco.scrollLeft = (area.offsetWidth - palco.clientWidth) / 2; palco.scrollTop = 0; }
   }
-  if (window.ResizeObserver) new ResizeObserver(() => { if (encaixado) reencaixar(); }).observe(palco);
+  if (window.ResizeObserver) new ResizeObserver(() => { if (encaixado || k < encaixe()) reencaixar(); }).observe(palco);
   $('#qd-mais').addEventListener('click', () => { encaixado = false; zoom(k * 1.25); });
   $('#qd-menos').addEventListener('click', () => { encaixado = false; zoom(k / 1.25); });
   $('#qd-encaixar').addEventListener('click', () => reencaixar(true));
