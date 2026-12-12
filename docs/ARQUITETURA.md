@@ -134,9 +134,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    A ficha do sistema se registra com `registrarFicha(id, { montar(dados), remontar(dados),
    recalcular(), gatilhoCalculo })` — ver `nucleo/sistemas.js`.
 
-**Criação rápida** (menu ☰, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (visual de lâmina de
-vidro de display: moldura cromada com chanfro, reflexo que segue o mouse, varredura de luz ao trocar de passo, trilho de
-progresso e medidor de LEDs; tudo a partir de `--red` e `--acc2`, sempre escura). Nada
+**Criação rápida** (menu ☰, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (visual de tela de
+HUD: a moldura em SVG de `hud.js`, refeita quando muda de tamanho; luz que segue o mouse acendendo a grade; passos em
+setas; botões e opções com contorno e cantos cortados; tudo a partir de `--red` e `--acc2`, sempre escura). Nada
 vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
 livre, pontos, valor, página do livro) que escrevem nos campos da ficha aberta (os `[data-f]`); uma etapa pode
 aparecer só pra quem respondeu algo em escolhas de outras etapas (`conds`, todas têm que valer: ex.: jeito E Papel).

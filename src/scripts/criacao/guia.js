@@ -47,8 +47,9 @@
     raiz = h('div', { class: 'sk-cria', id: 'sk-cria', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-cria-tit', hidden: true });
     passosNav = h('ol', { class: 'sk-cria-passos' });
     corpo = h('div', { class: 'sk-cria-corpo' });
-    // a lâmina de vidro: a moldura e a luz ficam nela; o corpo dentro é o que rola
+    // a tela de HUD: a moldura (hud.js) e a luz do mouse ficam nela; o corpo dentro é o que rola
     vidro = h('div', { class: 'sk-cria-vidro' }, corpo);
+    if (window.__criacaoHud) window.__criacaoHud.moldura(vidro);
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
     btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
@@ -61,7 +62,7 @@
           h('button', { type: 'button', class: 'sk-cria-x', 'aria-label': 'Fechar a criação rápida', title: 'Fechar', onclick: () => fechar() }, icone('fechar')))),
       passosNav, avisoTopo, vidro,
       h('div', { class: 'sk-cria-rodape' }, btVoltar, btSeguir)));
-    // o reflexo do vidro acompanha o mouse (no toque fica parado no canto de cima)
+    // a luz acompanha o mouse: no fundo e, mais forte, dentro da tela (acendendo a grade); no toque fica parada em cima
     let luzQuadro = 0, luzX = 0, luzY = 0;
     raiz.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
@@ -69,12 +70,14 @@
       if (luzQuadro) return;
       luzQuadro = requestAnimationFrame(() => {
         luzQuadro = 0;
-        const r = corpo.getBoundingClientRect();
-        corpo.style.setProperty('--mx', `${Math.round(luzX - r.left)}px`);
-        corpo.style.setProperty('--my', `${Math.round(luzY - r.top)}px`);
+        const r = vidro.getBoundingClientRect();
+        raiz.style.setProperty('--fx', `${Math.round(luzX)}px`);
+        raiz.style.setProperty('--fy', `${Math.round(luzY)}px`);
+        vidro.style.setProperty('--mx', `${Math.round(luzX - r.left)}px`);
+        vidro.style.setProperty('--my', `${Math.round(luzY - r.top)}px`);
       });
     });
-    corpo.addEventListener('animationend', () => corpo.classList.remove('varre'));
+    vidro.addEventListener('animationend', () => vidro.classList.remove('liga'));
     document.body.append(raiz);
     volta = h('button', { type: 'button', class: 'sk-cria-volta', hidden: true, onclick: () => abrir() }, icone('anterior'), h('span', { text: 'Voltar pra criação' }));
     document.body.append(volta);
@@ -103,8 +106,8 @@
     if (manter) volta.hidden = false;
   }
   function ir(n) { est.editando = false; est.passo = Math.max(0, Math.min(passos().length - 1, n)); pintar(); corpo.scrollTop = 0; varrer(); focarTitulo(); }
-  // trocou de passo (ou abriu): uma luz varre a lâmina
-  function varrer() { corpo.classList.remove('varre'); void corpo.offsetWidth; corpo.classList.add('varre'); }
+  // trocou de passo (ou abriu): a moldura pisca como tela ligando
+  function varrer() { vidro.classList.remove('liga'); void vidro.offsetWidth; vidro.classList.add('liga'); }
 
   // os passos devolvem listas com buracos (null quando uma parte não aparece)
   const limpos = (l) => l.flat(Infinity).filter((x) => x != null && x !== false);

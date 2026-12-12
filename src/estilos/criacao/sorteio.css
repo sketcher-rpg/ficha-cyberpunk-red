@@ -61,7 +61,7 @@
 /* o ícone de sortear nos botões (emoji até o artista mandar o desenho) */
 .sk-sorte-ic{display:inline-block;font-size:17px;line-height:1;font-style:normal;letter-spacing:0}
 .sk-cria-gtopo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 6px}
-.sk-cria-corpo .sk-cria-gtopo h4{margin:0}
+.sk-cria-corpo .sk-cria-gtopo h4{flex:1 1 auto;margin:0}
 
 @media (prefers-reduced-motion:reduce){
   .sk-sorte,.sk-sorte-res,.sk-sorte-pular{animation:none;transition:none}
