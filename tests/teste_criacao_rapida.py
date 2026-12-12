@@ -1,4 +1,4 @@
-"""Criação rápida montada pelo mestre: nada vem pronto (começa vazia), o mestre monta as etapas no Configurar
+"""Criação rápida: todo mundo começa com a criação do Cyberpunk; apagando tudo, fica vazia e o mestre monta as etapas no Configurar
 (escolha, texto livre, pontos, roleta, valor, página do livro, etapa só pra uma resposta, tabela lida do PDF, aba
 Livro, exemplos de temas sorteados), o player
 segue os passos e o Pronto preenche a ficha (com as contas que dependem dos atributos). Também: a configuração de
@@ -79,7 +79,7 @@ async def main():
         await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(500)
         await pg.fill('[data-f="NOME"]', 'Antigo'); await pg.wait_for_timeout(600)
 
-        # ---------- menu: um botão só; a criação começa vazia ----------
+        # ---------- menu: um botão só; todo mundo começa com a criação do Cyberpunk; apagando, fica vazia ----------
         await pg.click('#btn-menu'); await pg.wait_for_timeout(300)
         grupos = await pg.evaluate("[...document.querySelectorAll('#menu .m-sec')].map(b=>b.textContent.replace('▾','').trim())")
         checar(grupos[-1].startswith('Criação rápida') and 'Ficha' in grupos[-2], f'"Criação rápida" é o último grupo do menu, depois de Ficha: {grupos}')
@@ -87,6 +87,11 @@ async def main():
         checar(itens == ['Criar personagem'], f'no menu, um botão só (os 3 jeitos prontos saíram): {itens}')
         await pg.click('#btn-criar'); await pg.wait_for_timeout(300)
         checar(await pg.evaluate("!document.getElementById('sk-cria').hidden && !document.getElementById('menu').classList.contains('open')"), 'abre o guia e fecha o menu')
+        nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
+        checar(nav == ['Papel', 'Lifepath', 'Pronto'], f'qualquer conta começa com a criação do Cyberpunk: {nav}')
+        await pg.click('.sk-cria-x'); await pg.wait_for_timeout(150)
+        await pg.evaluate("__criacaoDados.trocar({v:2,etapas:[]})")
+        await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(300)
         vazio = await txt(pg, '.sk-cria-corpo h3')
         sem = await pg.evaluate("document.querySelector('.sk-cria-passos').hidden && document.querySelector('.sk-cria-rodape .pri').hidden")
         checar(vazio == 'Criação vazia' and sem, f'sem etapas do mestre, nada de passo pronto: {vazio}')
@@ -261,21 +266,20 @@ async def main():
         larg = await pg.evaluate("(()=>{const c=document.querySelector('.sk-cria-corpo');return [c.scrollWidth,c.clientWidth]})()")
         checar(larg[0] <= larg[1] + 1, f'celular, Configurar: sem rolagem de lado {larg}')
         await pg.screenshot(path=os.path.join(SAIDA, 'criacao-celular-configurar.png'))
-        # ---------- a conta do responsável pelo site começa com a criação do Cyberpunk ----------
+        # ---------- quem já montou a sua continua com ela; aparelho novo ganha a do Cyberpunk ----------
         await pg.click('.sk-cria-x'); await pg.wait_for_timeout(150)
-        await pg.evaluate("(()=>{const e=__criacaoRapida.estado();e.editando=false;e.passo=0;__criacaoDados.trocar({v:2,etapas:[{id:'x',nome:'Nova etapa',blocos:[]}]});window.__cmConta={nome:'Outro',email:'outro@exemplo.com'}})()")
+        await pg.evaluate("(()=>{const e=__criacaoRapida.estado();e.editando=false;e.passo=0;__criacaoDados.trocar({v:2,etapas:[{id:'x',nome:'Nova etapa',blocos:[]}]})})()")
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(200)
-        checar(await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent).join()") == 'Nova etapa,Pronto', 'outra conta continua com a criação dela')
+        checar(await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent).join()") == 'Nova etapa,Pronto', 'quem já mexeu continua com a criação dela')
         await pg.click('.sk-cria-x'); await pg.wait_for_timeout(150)
-        await pg.evaluate("window.__cmConta={nome:'Matheus',email:'matheus95533@gmail.com'}")
+        await pg.evaluate("localStorage.removeItem('sk-cpr-criacao-tabelas-modelo')")
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(200)
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         refs = await pg.evaluate("[...document.querySelectorAll('.sk-cria-ref')].map(b=>b.textContent)")
-        checar(nav == ['Papel', 'Lifepath', 'Pronto'] and len(refs) == 2, f'a conta do responsável, com a criação vazia, ganha a do Cyberpunk com as páginas do livro: {nav} {refs}')
+        checar(nav == ['Papel', 'Lifepath', 'Pronto'] and len(refs) == 2, f'aparelho novo ganha a do Cyberpunk com as páginas do livro: {nav} {refs}')
         await pg.click('.sk-cria-opc:has-text("Pacote Completo")'); await pg.click('.sk-cria-opc:has-text("Solo")'); await pg.wait_for_timeout(100)
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         checar(nav == ['Papel', 'Lifepath', 'Lifepath do Solo', 'Atributos', 'Perícias', 'Compras', 'Pronto'], f'Pacote Completo do Solo: {nav}')
-        await pg.evaluate("window.__cmConta=null")
 
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()
