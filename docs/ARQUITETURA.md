@@ -134,15 +134,19 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    A ficha do sistema se registra com `registrarFicha(id, { montar(dados), remontar(dados),
    recalcular(), gatilhoCalculo })` — ver `nucleo/sistemas.js`.
 
-**Criação rápida (Cyberpunk RED)**: a do menu ☰ (`sistemas/cpr/criacao.js` + `.css`). Nada vem pronto: o
-mestre monta tudo no Configurar (`criacao-etapas.js`), em etapas com blocos (texto, roleta, escolha, texto livre,
-pontos, valor, página do livro) que escrevem em qualquer campo da ficha; uma etapa pode valer só pra um Papel (o
-que algum bloco escreve no campo PAPEL). O guia mostra as etapas na ordem e termina no Pronto, que preenche a
-ficha e refaz as contas que dependem dos atributos. Os dados ficam em `criacao-dados.js` (no aparelho em
-`sk-cpr-criacao-tabelas`, formato `{v:2, etapas}`; a configuração antiga, com Tabelas, vira etapas "Tabelas
-antigas"), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao`, um campo `dados` com o JSON;
-`window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a roleta pode ler a
-tabela de uma página do PDF que o mestre carregou (`criacao-pdf.js`, com `__livroItensPag` do `livros_local.js`).
+**Criação rápida** (menu ☰, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css`. Nada
+vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
+livre, pontos, valor, página do livro) que escrevem nos campos da ficha aberta (os `[data-f]`); uma etapa pode
+aparecer só pra quem respondeu algo numa escolha de outra etapa (`cond`). As dicas do editor trazem exemplos de um
+tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
+(`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha; as contas que a ficha não faz
+sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
+`sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). Os dados ficam em `dados.js` (no
+aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
+vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o
+JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a
+roleta pode ler a tabela de uma página do PDF que o mestre carregou (`pdf.js`, com `__livroItensPag` do
+`livros_local.js`).
 
 Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos` de `cabeca/sistema.js`
 (o `<head>` roda antes do registro) e o conteúdo próprio em `src/sistemas/<id>/` (`ficha.js`, `ficha.css`,

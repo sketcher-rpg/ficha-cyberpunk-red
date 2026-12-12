@@ -51,6 +51,9 @@ function chaveLocal(nome) { return chaveDe(SISTEMA.id, nome); }
 //   remontar(dados) refaz os campos quando chegam dados de outra ficha (backup, ficha do player) — opcional
 //   recalcular()    refaz os valores calculados — opcional; gatilhoCalculo: campos que pedem recálculo
 function registrarFicha(id, ficha) { if (SISTEMAS[id]) SISTEMAS[id].ficha = ficha; }
+// o que a Criação rápida (scripts/criacao/) precisa saber de um sistema: depois(o, mexeu, ficha) refaz os campos
+// calculados que a ficha não faz sozinha, quando as etapas do mestre mexem nos campos de que eles dependem
+function registrarCriacao(id, criacao) { if (SISTEMAS[id]) SISTEMAS[id].criacao = criacao; }
 
 // troca o sistema e recarrega (o endereço perde só o rpg=… do #, pra não voltar pro anterior)
 function trocarSistema(id) {
@@ -61,7 +64,7 @@ function trocarSistema(id) {
   history.replaceState(null, '', location.pathname + location.search + (resto.length ? '#' + resto.join('&') : ''));
   location.reload();
 }
-window.SK = { SISTEMAS, SISTEMA, chaveDe, chaveLocal, trocarSistema, registrarFicha };
+window.SK = { SISTEMAS, SISTEMA, chaveDe, chaveLocal, trocarSistema, registrarFicha, registrarCriacao };
 /* ================= Cyberpunk RED: a ficha é o desenho do PDF oficial =================
    Três páginas (ficha/paginas.html: o desenho de cada uma + uma camada pros campos) e os campos postos
    nas posições exatas do PDF a partir do FIELDMAP (ficha/campos.json): por página, cada campo
@@ -132,6 +135,23 @@ registrarFicha('cpr', {
   montar: buildPdfPages,
   recalcular: recalcCpr,
   gatilhoCalculo: 'input[data-stat], input[data-nvl], input[data-f="EMP TOTAL"]', // campos que mudam os valores calculados
+});
+/* Criação rápida (scripts/criacao/): o que é do Cyberpunk RED. A ficha não faz sozinha as contas que dependem dos
+   atributos; quando uma etapa do mestre mexe num deles, a criação refaz essas contas (a não ser que a própria etapa
+   ponha o valor). Os campos COOL, FVO e TCO aparecem na ficha como CAR, VON e BODY. */
+registrarCriacao('cpr', {
+  depois(o, mexeu, ficha) {
+    const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
+    if (!ATRS.some((k) => mexeu.has(k))) return;
+    const f = ficha(), a = Object.fromEntries(ATRS.map((k) => [k, parseInt(o[k] != null ? o[k] : f[k], 10) || 0]));
+    const por = (k, v) => { if (!mexeu.has(k)) o[k] = String(v); };
+    if (mexeu.has('TCO') || mexeu.has('FVO')) {
+      const pv = 10 + 5 * Math.ceil((a.TCO + a.FVO) / 2);
+      por('PONTOS DE VIDA', pv); por('PONTOS DE VIDA 1', pv); por('GRAVEMENTE FERIDO', Math.ceil(pv / 2)); por('RESISTÊNCIA A MORTE', a.TCO);
+    }
+    if (mexeu.has('EMP')) { por('HUMANIDADE', a.EMP * 10); por('HUMANIDADE TOTAL', a.EMP * 10); por('EMP TOTAL', a.EMP); }
+    if (mexeu.has('SOR')) por('SOR TOTAL', a.SOR);
+  },
 });
 /* ================= a ficha do sistema aberto =================
    As abas 1–3 são as páginas de ficha do sistema (SISTEMA.paginas); 4–6 são Anotações, História e Livros,
@@ -2502,10 +2522,13 @@ function tabelasDaPagina(itens) {
 /* ================= Criação rápida: os dados que o mestre monta, a mesa e a roleta =================
    Nada vem pronto. O mestre monta a criação no Configurar (criacao-etapas.js): etapas, cada uma com blocos que
    escrevem nos campos da ficha. O guia (criacao.js) mostra as etapas na ordem e no fim preenche a ficha.
+   Vale pra qualquer RPG do Sketcher: os campos são os da ficha do sistema aberto; o que for regra de um sistema
+   (contas que a ficha não faz) vem de registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
    Formato: { v: 2, etapas: [etapa] }
-   - etapa: { id, nome, texto, papeis ([] = todos; senão só pra quem escolheu esse valor no campo PAPEL), blocos }
+   - etapa: { id, nome, texto, cond, blocos }; cond = { bloco: 'etapa:bloco' de uma escolha, valores } faz a etapa
+     aparecer só pra quem respondeu um desses valores (sem cond, ou sem valores, aparece sempre)
    - bloco: texto { txt } · roleta { nome, dado, campo, linhas: [{ de, ate, txt }] } · escolha { nome, campo, opcoes }
-     (opção "Solo | HABILIDADE DO PAPEL = Consciência de Combate" preenche outros campos junto) · livre { nome,
+     (opção "Elfo | NOTAS = Visão no escuro" preenche outros campos junto) · livre { nome,
      campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
      modo } · pagina { nome, pag }. Campo terminado em + junta com os outros blocos que escrevem no mesmo campo.
    Fica no aparelho (localStorage, na chave de antes). Numa sessão, o mestre manda pra mesa (conteudo/criacao, pelo
@@ -2513,8 +2536,9 @@ function tabelasDaPagina(itens) {
    As configurações de antes (v1, com Tabelas de Lifepath por Papel) viram etapas "Tabelas antigas" com as roletas,
    pra nada do que o mestre digitou se perder. */
 (function criacaoDados() {
-  if (typeof SISTEMA === 'undefined' || SISTEMA.id !== 'cpr') return;
-  const CHAVE = 'sk-cpr-criacao-tabelas';
+  // o Cyberpunk RED guarda na chave de antes (as configurações de antes continuam)
+  const CHAVE = SISTEMA.id === 'cpr' ? 'sk-cpr-criacao-tabelas' : `sk-${SISTEMA.id}-criacao`;
+  const TAM_MESA = 1200000; // o servidor da sala aceita documentos de até 1,5 MB (com folga pro JSON dentro do JSON)
   const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro']];
   const ETAPAS_MAX = 30, BLOCOS_MAX = 40;
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -2545,7 +2569,8 @@ function tabelasDaPagina(itens) {
     if (!e || typeof e !== 'object') return null;
     return {
       id: str(e.id || uid(), 40), nome: str(e.nome, 60), texto: str(e.texto, 2000),
-      papeis: lista(e.papeis).map((p) => str(p, 60).trim()).filter(Boolean).slice(0, 30),
+      cond: e.cond && typeof e.cond === 'object' && e.cond.bloco
+        ? { bloco: str(e.cond.bloco, 90), valores: lista(e.cond.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) } : null,
       blocos: lista(e.blocos).map(bloco).filter(Boolean).slice(0, BLOCOS_MAX),
     };
   }
@@ -2573,7 +2598,15 @@ function tabelasDaPagina(itens) {
   // confere e completa o que veio do aparelho, da mesa ou de um arquivo
   function limpar(c) {
     if (!c || typeof c !== 'object') return vazio();
-    const etapas = lista(c.etapas).map(etapa).filter(Boolean);
+    const brutas = lista(c.etapas), etapas = brutas.map(etapa);
+    // antes: "papeis" = só pra quem escolheu esse valor no campo PAPEL; vira cond na escolha que escreve em PAPEL
+    let papel = null;
+    for (const e of etapas) for (const b of (e && e.blocos) || []) if (!papel && b.tipo === 'escolha' && b.campo.replace(/\+$/, '') === 'PAPEL') papel = `${e.id}:${b.id}`;
+    brutas.forEach((b, i) => {
+      const e = etapas[i], p = b && lista(b.papeis).map((x) => str(x, 300).trim()).filter(Boolean);
+      if (e && !e.cond && papel && p && p.length) e.cond = { bloco: papel, valores: p };
+    });
+    etapas.splice(0, etapas.length, ...etapas.filter(Boolean));
     if (c.v !== 2) etapas.push(...deV1(c));
     return { v: 2, etapas: etapas.slice(0, ETAPAS_MAX) };
   }
@@ -2686,7 +2719,9 @@ function tabelasDaPagina(itens) {
       h('p', { text: daMesa() ? `A mesa "${m.nome()}" já usa a sua criação. Mande de novo quando mudar alguma coisa.` : `Os players da mesa "${m.nome()}" só usam esta criação depois que você mandar.` }),
       h('div', { class: 'sk-cria-linha' },
         bt('Mandar pra mesa', async () => {
-          try { await m.salvar({ dados: JSON.stringify(local) }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch { avisar('Não deu pra mandar. Tente de novo.'); }
+          const json = JSON.stringify(local), grande = 'A criação ficou grande demais pra mandar pra mesa (passa de 1,2 MB). Tire linhas de roleta ou textos longos.';
+          if (json.length > TAM_MESA) { avisar(grande); return; }
+          try { await m.salvar({ dados: json }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch (e) { avisar(e && e.sala === 'grande' ? grande : 'Não deu pra mandar. Tente de novo.'); }
         }, 'pri'),
         daMesa() ? bt('Trazer a da mesa', async () => { if (await confirmar('Trocar a criação deste aparelho pela que está na mesa?', 'Trocar')) { local = daMesa(); mudou(); ctx.repintar(); } }) : null));
   }
@@ -2700,39 +2735,59 @@ function tabelasDaPagina(itens) {
    Nada vem pronto: o mestre monta a criação inteira aqui. Cada etapa vira um passo do guia, na ordem da lista, e
    junta blocos: texto, roleta (tabela com dado; dá pra ler a tabela do PDF carregado em Livros), escolha, texto
    livre, pontos pra dividir, valor fixo e página do livro. Cada bloco escreve num campo da ficha (qualquer um).
-   Uma etapa pode valer só pra alguns Papéis: o que algum bloco escreve no campo PAPEL.
-   Os dados ficam em criacao-dados.js (aparelho, arquivo .json, "Mandar pra mesa"); o guia (criacao.js) mostra e aplica. */
+   Uma etapa pode aparecer só pra quem respondeu algo numa escolha de outra etapa (uma classe, uma origem…).
+   Vale pra qualquer RPG: os campos vêm da ficha aberta e os exemplos das dicas são de temas sorteados.
+   Duas abas: Etapas e Livro (uma página do PDF carregado em Livros, pra consultar enquanto monta).
+   Os dados ficam em dados.js (aparelho, arquivo .json, "Mandar pra mesa"); o guia (guia.js) mostra e aplica. */
 (function criacaoEtapas() {
-  if (typeof SISTEMA === 'undefined' || SISTEMA.id !== 'cpr') return;
   const T = window.__criacaoDados;
   if (!T) return;
   const { h, uid } = T;
 
   // ---------- os campos da ficha (pra escolher onde cada bloco escreve) ----------
+  // os campos de texto e número da ficha montada (data-f), com o nome que a ficha mostra (aria-label)
   const CAMPOS = [];
-  if (typeof FIELDMAP !== 'undefined') {
+  function campos() {
+    if (CAMPOS.length) return CAMPOS;
     const vistos = new Set();
-    for (const lista of Object.values(FIELDMAP)) for (const c of lista) {
-      if (!c.k || vistos.has(c.k) || !['t', 'n', 'a'].includes(c.t)) continue;
-      vistos.add(c.k); CAMPOS.push({ k: c.k, lab: c.lab && c.lab !== c.k ? c.lab : '', n: c.t === 'n' });
+    for (const el of document.querySelectorAll('[data-f]')) {
+      const k = el.dataset.f;
+      if (!k || vistos.has(k) || el.type === 'checkbox' || el.type === 'file') continue;
+      const lab = el.getAttribute('aria-label') || '';
+      vistos.add(k); CAMPOS.push({ k, lab: lab && lab !== k ? lab : '', n: el.type === 'number' });
     }
+    return CAMPOS;
   }
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
   // o que a pessoa digitou → a chave do campo (aceita o nome mostrado também: CAR, BODY…)
   function acharCampo(txt) {
     const s = norm(txt);
     if (!s) return '';
-    const c = CAMPOS.find((x) => norm(x.k) === s) || CAMPOS.find((x) => x.lab && norm(x.lab) === s);
+    const c = campos().find((x) => norm(x.k) === s) || campos().find((x) => x.lab && norm(x.lab) === s);
     return c ? c.k : null;
   }
-  const rotulo = (k) => { const c = CAMPOS.find((x) => x.k === k); return c && c.lab ? `${c.lab} (${k})` : k; };
+  const rotulo = (k) => { const c = campos().find((x) => x.k === k); return c && c.lab ? `${c.lab} (${k})` : k; };
   let lista = null;
   function listaCampos() {
     if (lista && document.body.contains(lista)) return lista;
-    lista = h('datalist', { id: 'sk-cria-campos' }, CAMPOS.map((c) => h('option', { value: c.k, label: c.lab || null })));
+    lista = h('datalist', { id: 'sk-cria-campos' }, campos().map((c) => h('option', { value: c.k, label: c.lab || null })));
     document.body.append(lista);
     return lista;
   }
+
+  // ---------- exemplos das dicas: um tema sorteado (sorteia de novo cada vez que o Configurar abre) ----------
+  const TEMAS = [
+    { tema: 'fantasia', etapa: 'Raça', pergunta: 'Qual a sua raça?', opcoes: ['Elfo', 'Anão', 'Humano'], extra: 'Visão no escuro', livre: 'Quem te ensinou a lutar?', pontos: 'Treino na guilda', roleta: ['Um dragão queimou a sua vila', 'Você achou um mapa antigo', 'Seu mestre sumiu sem aviso'], pagina: 'Raças', valor: 'Corda de 15 m' },
+    { tema: 'terror', etapa: 'Trauma', pergunta: 'O que você viu naquela noite?', opcoes: ['Um vulto', 'Uma voz', 'Nada, e foi pior'], extra: 'Medo do escuro', livre: 'Quem ainda acredita em você?', pontos: 'Sangue-frio', roleta: ['Acorda sempre às 3h', 'Ouve o próprio nome no rádio', 'Não aparece em fotos'], pagina: 'Sanidade', valor: 'Lanterna' },
+    { tema: 'faroeste', etapa: 'Passado', pergunta: 'Por que tem a cabeça a prêmio?', opcoes: ['Roubo de trem', 'Duelo', 'Engano da lei'], extra: 'Procurado em Tombstone', livre: 'Quem te deve um favor?', pontos: 'Anos na estrada', roleta: ['Um xerife te persegue', 'Ganhou um cavalo no pôquer', 'Tem uma mina no mapa'], pagina: 'Duelos', valor: 'Revólver com 6 balas' },
+    { tema: 'espacial', etapa: 'Origem', pergunta: 'Onde você nasceu?', opcoes: ['Estação orbital', 'Colônia em Marte', 'Nave cargueira'], extra: 'Acostumado com gravidade zero', livre: 'Qual o nome da sua nave?', pontos: 'Treino da academia', roleta: ['Sobreviveu a um motim', 'Deve créditos a um sindicato', 'Achou um sinal alienígena'], pagina: 'Naves', valor: 'Traje espacial' },
+    { tema: 'pós-apocalipse', etapa: 'Abrigo', pergunta: 'De onde você veio?', opcoes: ['Bunker', 'Caravana', 'Ruínas da cidade'], extra: 'Resistente à radiação', livre: 'O que você perdeu no fim do mundo?', pontos: 'Sobrevivência', roleta: ['Tem um cão fiel', 'Carrega um rádio quebrado', 'Conhece uma fonte limpa'], pagina: 'Mutações', valor: '3 latas de comida' },
+    { tema: 'samurai', etapa: 'Clã', pergunta: 'A qual clã você serve?', opcoes: ['Clã do Dragão', 'Clã da Garça', 'Ronin, sem clã'], extra: 'Juramento de lealdade', livre: 'Quem foi o seu sensei?', pontos: 'Caminho da espada', roleta: ['Seu senhor foi traído', 'Herdou uma espada antiga', 'Tem uma dívida de honra'], pagina: 'Honra', valor: 'Katana' },
+    { tema: 'super-heróis', etapa: 'Poder', pergunta: 'Como ganhou seus poderes?', opcoes: ['Acidente no laboratório', 'Nasceu assim', 'Tecnologia'], extra: 'Identidade secreta', livre: 'Quem sabe quem você é de verdade?', pontos: 'Treino com o mentor', roleta: ['Um vilão sabe seu nome', 'Seu traje foi um presente', 'Você salvou o prefeito'], pagina: 'Poderes', valor: 'Máscara' },
+    { tema: 'cyberpunk', etapa: 'Gangue', pergunta: 'Qual a sua gangue?', opcoes: ['Valentinos', 'Maelstrom', 'Tyger Claws'], extra: 'Tatuagem da gangue', livre: 'Quem te deve um favor?', pontos: 'Treino da gangue', roleta: ['Um fixer te quer morto', 'Tem um chip roubado', 'Deve dinheiro pra um ripperdoc'], pagina: 'Gangues', valor: 'Agenda' },
+  ];
+  let ex = TEMAS[Math.floor(Math.random() * TEMAS.length)];
+  function sortearTema() { const outros = TEMAS.filter((t) => t !== ex); ex = outros[Math.floor(Math.random() * outros.length)]; }
 
   // ---------- peças do editor ----------
   const bt = (txt, fn, cls = '') => h('button', { type: 'button', class: 'sk-cria-bt mini ' + cls, onclick: fn }, h('span', { text: txt }));
@@ -2770,20 +2825,6 @@ function tabelasDaPagina(itens) {
     s.addEventListener('change', () => { obj[k] = typeof obj[k] === 'number' ? +s.value : s.value; T.mudou(); if (depois) depois(); });
     return s;
   };
-  // botões de liga/desliga (jeitos de criar, Papéis): lista vazia = todos
-  function chips(obj, k, ops, rot, ctx) {
-    const todos = !obj[k].length;
-    return h('div', { class: 'sk-cria-et-chips', role: 'group', 'aria-label': rot },
-      h('button', { type: 'button', class: 'sk-cria-chip' + (todos ? ' on' : ''), 'aria-pressed': todos ? 'true' : 'false', onclick: () => { obj[k] = []; T.mudou(); ctx.repintar(); } }, 'Todos'),
-      ops.map(([v, t]) => {
-        const on = obj[k].includes(v);
-        return h('button', { type: 'button', class: 'sk-cria-chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: () => {
-          obj[k] = on ? obj[k].filter((x) => x !== v) : [...obj[k], v];
-          if (obj[k].length === ops.length) obj[k] = [];
-          T.mudou(); ctx.repintar();
-        } }, t);
-      }));
-  }
   const mover = (arr, i, d, ctx) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; T.mudou(); ctx.repintar(); };
   const NOME_BLOCO = Object.fromEntries(T.BLOCOS);
   const DADOS = [4, 6, 8, 10, 12, 20, 100].map((n) => [n, `1d${n}`]);
@@ -2795,7 +2836,7 @@ function tabelasDaPagina(itens) {
       case 'texto':
         return [h('p', { class: 'sk-cria-et-dica', text: 'Aparece na etapa como explicação.' }), entrada(b, 'txt', { area: true, rows: 3, max: 2000, rot: 'Texto' })];
       case 'roleta': {
-        const area = h('textarea', { class: 'sk-cria-area', rows: Math.min(12, Math.max(4, b.linhas.length + 1)), spellcheck: 'false', 'aria-label': `Linhas da roleta ${rot}`, placeholder: '1 primeira linha\n2 segunda linha\n3-4 linha com faixa…' });
+        const area = h('textarea', { class: 'sk-cria-area', rows: Math.min(12, Math.max(4, b.linhas.length + 1)), spellcheck: 'false', 'aria-label': `Linhas da roleta ${rot}`, placeholder: `1 ${ex.roleta[0]}\n2 ${ex.roleta[1]}\n3-4 ${ex.roleta[2]}` });
         area.value = T.linhasTxt(b);
         const info = h('small', { text: b.linhas.length ? `${b.linhas.length} linhas` : 'vazia' });
         area.addEventListener('change', () => { b.linhas = T.lerLinhas(area.value); T.mudou(); info.textContent = b.linhas.length ? `${b.linhas.length} linhas` : 'vazia'; });
@@ -2805,12 +2846,12 @@ function tabelasDaPagina(itens) {
           h('p', { class: 'sk-cria-et-dica', text: 'Uma linha por resultado, começando pelo número (ou pela faixa, como 3-4). O player gira ou escolhe.' }), area];
       }
       case 'escolha':
-        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Pergunta (ex.: Qual a sua gangue?)', rot: 'Pergunta da escolha' })),
+        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: `Pergunta (ex.: ${ex.pergunta})`, rot: 'Pergunta da escolha' })),
           h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Vai pro campo' }), campoFicha(b, 'campo', rot, true)),
-          h('p', { class: 'sk-cria-et-dica', text: 'Uma opção por linha; o player toca numa. Pra preencher mais campos junto: Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4' }),
-          (() => { const a = h('textarea', { class: 'sk-cria-area', rows: Math.min(10, Math.max(3, b.opcoes.length + 1)), spellcheck: 'false', 'aria-label': `Opções de ${rot}` }); a.value = b.opcoes.join('\n'); a.addEventListener('change', () => { b.opcoes = T.listaTxt(a.value).slice(0, 60); T.mudou(); }); return a; })()];
+          h('p', { class: 'sk-cria-et-dica', text: `Uma opção por linha; o player toca numa. Pra preencher mais campos junto: ${ex.opcoes[0]} | NOME DO CAMPO = ${ex.extra}` }),
+          (() => { const a = h('textarea', { class: 'sk-cria-area', rows: Math.min(10, Math.max(3, b.opcoes.length + 1)), spellcheck: 'false', 'aria-label': `Opções de ${rot}` }); a.value = b.opcoes.join('\n'); a.placeholder = ex.opcoes.join('\n'); a.addEventListener('change', () => { b.opcoes = T.listaTxt(a.value).slice(0, 60); T.mudou(); }); return a; })()];
       case 'livre':
-        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Pergunta (ex.: Quem te deve um favor?)', rot: 'Pergunta do texto livre' })),
+        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: `Pergunta (ex.: ${ex.livre})`, rot: 'Pergunta do texto livre' })),
           h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Vai pro campo' }), campoFicha(b, 'campo', rot, true)),
           h('div', { class: 'sk-cria-linha' }, entrada(b, 'dica', { cls: 'nome', max: 200, ph: 'Dica que aparece dentro da caixa (opcional)', rot: 'Dica do texto livre' }))];
       case 'pontos': {
@@ -2820,19 +2861,19 @@ function tabelasDaPagina(itens) {
           sel(it, 'custo', [[1, 'custa 1'], [2, 'custa 2'], [3, 'custa 3']], `Item ${i + 1}: custo por ponto`),
           btIc('lixeira', `Tirar o item ${i + 1}`, () => { b.itens.splice(i, 1); T.mudou(); ctx.repintar(); }))));
         const n = (k, r, min, max) => h('label', { class: 'sk-cria-et-num' }, h('span', { text: r }), entrada(b, k, { type: 'number', cls: 'num', rot: `${rot}: ${r}`, min, maxN: max }));
-        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Nome (ex.: Treino da gangue)', rot: 'Nome dos pontos' })),
+        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: `Nome (ex.: ${ex.pontos})`, rot: 'Nome dos pontos' })),
           h('div', { class: 'sk-cria-linha' }, n('total', 'Pontos', 0, 999), n('min', 'Mínimo', 0, 99), n('max', 'Máximo', 0, 99),
             sel(b, 'modo', [['definir', 'O valor vai pro campo'], ['somar', 'Soma ao que o campo já tem']], `${rot}: como vai pra ficha`)),
-          h('p', { class: 'sk-cria-et-dica', text: 'O player divide os pontos entre os campos abaixo, como nos atributos e perícias. Ex.: INT, REF, NVL 4 ATENÇÃO…' }),
+          h('p', { class: 'sk-cria-et-dica', text: 'O player divide os pontos entre os campos abaixo (ex.: os atributos ou as perícias da ficha).' }),
           itens, bt('+ Campo', () => { b.itens.push({ campo: '', nome: '', custo: 1 }); T.mudou(); ctx.repintar(); })];
       }
       case 'valor':
-        return [h('p', { class: 'sk-cria-et-dica', text: 'Vai pra ficha sem o player escolher (ex.: 200 no DINHEIRO, um item no EQUIPAMENTO 1).' }),
+        return [h('p', { class: 'sk-cria-et-dica', text: `Vai pra ficha sem o player escolher (ex.: "${ex.valor}" num campo de equipamento, ou um número somado no dinheiro).` }),
           h('div', { class: 'sk-cria-linha' }, campoFicha(b, 'campo', 'Valor', false),
             sel(b, 'modo', [['definir', 'troca por'], ['somar', 'soma / junta']], 'Como vai pra ficha'),
             entrada(b, 'valor', { cls: 'nome', max: 600, ph: 'valor', rot: 'Valor' }))];
       default:
-        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Nome (ex.: Regras da gangue)', rot: 'Nome da página' }),
+        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: `Nome (ex.: ${ex.pagina})`, rot: 'Nome da página' }),
           h('label', { class: 'sk-cria-et-num' }, h('span', { text: 'Página impressa' }), entrada(b, 'pag', { type: 'number', cls: 'num', rot: 'Página impressa do livro', min: 1, maxN: 9999 }))),
           h('p', { class: 'sk-cria-et-dica', text: 'Vira um botão "No livro de regras" que mostra a página do PDF carregado em Livros.' })];
     }
@@ -2882,20 +2923,31 @@ function tabelasDaPagina(itens) {
   }
 
   const abertas = new Set();
-  // os Papéis possíveis: as opções das escolhas que vão pro campo PAPEL (e os que a etapa já tem)
-  function papeisDe(todas, e) {
-    const out = [];
-    for (const x of todas) for (const b of x.blocos) if (b.tipo === 'escolha' && String(b.campo).replace(/\+$/, '') === 'PAPEL') for (const o of b.opcoes) out.push(o.split('|')[0].trim());
-    return [...new Set([...out, ...e.papeis].filter(Boolean))];
+  // a etapa aparece só pra quem respondeu algo numa escolha de outra etapa
+  const escolhasDe = (todas, e) => todas.filter((x) => x !== e).flatMap((x) => x.blocos.filter((b) => b.tipo === 'escolha' && b.opcoes.length)
+    .map((b) => ({ chave: `${x.id}:${b.id}`, nome: `${x.nome || 'Etapa'}: ${b.nome || 'escolha'}`, opcoes: [...new Set(b.opcoes.map((o) => o.split('|')[0].trim()).filter(Boolean))] })));
+  function condicao(e, todas, ctx) {
+    const escolhas = escolhasDe(todas, e);
+    if (!escolhas.length) return h('p', { class: 'sk-cria-et-dica', text: 'Aparece sempre. Pra aparecer só pra quem escolheu algo (uma classe, uma origem…), crie numa outra etapa um bloco de escolha.' });
+    const cond = e.cond, atual = cond && escolhas.find((x) => x.chave === cond.bloco);
+    const s = h('select', { class: 'sk-cria-sel mini', 'aria-label': 'Quando a etapa aparece' }, h('option', { value: '', text: 'Sempre' }),
+      escolhas.map((x) => h('option', { value: x.chave, selected: (atual && atual.chave === x.chave) || null, text: `Só se: ${x.nome}` })));
+    s.addEventListener('change', () => { e.cond = s.value ? { bloco: s.value, valores: [] } : null; T.mudou(); ctx.repintar(); });
+    return [h('div', { class: 'sk-cria-linha' }, s),
+      atual ? h('div', { class: 'sk-cria-et-chips', role: 'group', 'aria-label': 'Pra quais respostas' }, atual.opcoes.map((o) => {
+        const on = cond.valores.includes(o);
+        return h('button', { type: 'button', class: 'sk-cria-chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false',
+          onclick: () => { cond.valores = on ? cond.valores.filter((v) => v !== o) : [...cond.valores, o]; T.mudou(); ctx.repintar(); } }, o);
+      })) : null,
+      atual && !cond.valores.length ? h('p', { class: 'sk-cria-et-dica', text: 'Marque pra quais respostas ela aparece (nenhuma marcada = sempre).' }) : null];
   }
   function cartaoEtapa(e, i, todas, ctx) {
-    const papeis = papeisDe(todas, e);
     const aberta = abertas.has(e.id);
     const det = h('details', { class: 'sk-cria-et', open: aberta || null });
     det.addEventListener('toggle', () => { if (det.open) abertas.add(e.id); else abertas.delete(e.id); });
-    const resumo = h('summary', null, h('b', { text: `${i + 1}. ${e.nome || 'Etapa sem nome'}` }), h('small', { text: `${e.blocos.length} bloco(s)${e.papeis.length ? ' · só ' + e.papeis.join(', ') : ''}` }));
+    const resumo = h('summary', null, h('b', { text: `${i + 1}. ${e.nome || 'Etapa sem nome'}` }), h('small', { text: `${e.blocos.length} bloco(s)${e.cond && e.cond.valores.length ? ' · só se ' + e.cond.valores.join(', ') : ''}` }));
     const topo = h('div', { class: 'sk-cria-linha' },
-      entrada(e, 'nome', { cls: 'nome', max: 60, ph: 'Nome da etapa (aparece na barra de passos)', rot: 'Nome da etapa' }, () => { resumo.firstChild.textContent = `${i + 1}. ${e.nome || 'Etapa sem nome'}`; }),
+      entrada(e, 'nome', { cls: 'nome', max: 60, ph: `Nome da etapa (ex.: ${ex.etapa})`, rot: 'Nome da etapa' }, () => { resumo.firstChild.textContent = `${i + 1}. ${e.nome || 'Etapa sem nome'}`; }),
       btIc('seta-baixo', 'Subir a etapa', () => mover(todas, i, -1, ctx), i === 0, 'cima'),
       btIc('seta-baixo', 'Descer a etapa', () => mover(todas, i, 1, ctx), i === todas.length - 1),
       btIc('lixeira', 'Apagar a etapa', async () => {
@@ -2912,20 +2964,33 @@ function tabelasDaPagina(itens) {
     add.addEventListener('change', () => { if (!add.value) return; abertas.add(e.id); e.blocos.push(novoBloco(add.value)); T.mudou(); ctx.repintar(); });
     det.append(resumo, h('div', { class: 'sk-cria-et-corpo' },
       topo,
-      h('p', { class: 'sk-cria-et-rot', text: 'Pra quais Papéis' }), papeis.length
-        ? chips(e, 'papeis', papeis.map((p) => [p, p]), 'Pra quais Papéis', ctx)
-        : h('p', { class: 'sk-cria-et-dica', text: 'Vale pra todos. Pra separar por Papel, crie uma escolha que vai pro campo PAPEL: as opções dela aparecem aqui.' }),
+      h('p', { class: 'sk-cria-et-rot', text: 'Quando aparece' }), condicao(e, todas, ctx),
       h('p', { class: 'sk-cria-et-rot', text: 'Explicação (aparece no topo da etapa)' }), entrada(e, 'texto', { area: true, rows: 2, max: 2000, rot: 'Explicação da etapa' }),
       blocos, h('div', { class: 'sk-cria-linha' }, add)));
     return det;
   }
 
   // ctx: { repintar(), avisar(texto) }
+  // aba Livro: qualquer página do PDF carregado em Livros, pra consultar enquanto monta
+  let aba = 'etapas', ultimaPag = 0;
+  function abaLivro(ctx) {
+    const box = h('div', { class: 'sk-cria-livro', 'aria-live': 'polite' });
+    const pag = h('input', { class: 'sk-cria-in mini num', type: 'number', min: 1, max: 9999, placeholder: 'pág.', 'aria-label': 'Página impressa no livro', value: ultimaPag || null });
+    const ver = () => { const n = Math.round(+pag.value); if (!n) { pag.focus(); return; } ultimaPag = n; ctx.verLivro(box, n); };
+    pag.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ver(); });
+    if (ultimaPag) setTimeout(() => ctx.verLivro(box, ultimaPag));
+    return [h('p', { class: 'sk-cria-txt', text: 'Veja qualquer página do livro enquanto monta as etapas. O PDF vem da página 6 · Livros e fica só no seu aparelho.' }),
+      h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Página' }), pag, bt('Ver', ver, 'pri')), box];
+  }
   function editor(ctx) {
+    const abas = h('div', { class: 'sk-cria-ed-abas', role: 'tablist', 'aria-label': 'Configurar' }, [['etapas', 'Etapas'], ['livro', 'Livro']].map(([k, n]) =>
+      h('button', { type: 'button', role: 'tab', class: 'sk-cria-bt mini sk-cria-tabs' + (aba === k ? ' on' : ''), 'aria-selected': aba === k ? 'true' : 'false', onclick: () => { aba = k; ctx.repintar(); } }, h('span', { text: n }))));
+    const topo = h('h3', { tabindex: '-1', text: 'Montar a criação' });
+    if (aba === 'livro') return [topo, abas, abaLivro(ctx)];
     const c = T.local(), msg = h('p', { class: 'sk-cria-ed-msg', role: 'status' });
     const avisar = (t) => { msg.textContent = t; };
     const nova = bt('+ Etapa', () => {
-      const e = { id: uid(), nome: 'Nova etapa', texto: '', papeis: [], blocos: [] };
+      const e = { id: uid(), nome: 'Nova etapa', texto: '', cond: null, blocos: [] };
       c.etapas.push(e); abertas.add(e.id); T.mudou(); ctx.repintar();
     }, 'pri');
     // arquivo .json: levar pra outro aparelho ou guardar uma cópia
@@ -2939,13 +3004,14 @@ function tabelasDaPagina(itens) {
       T.trocar(novo); ctx.repintar(); ctx.avisar('Criação carregada do arquivo.');
     });
     const salvar = bt('Salvar arquivo', () => {
-      const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(T.local(), null, 1)], { type: 'application/json' })), download: 'criacao-cpr.json' });
+      const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(T.local(), null, 1)], { type: 'application/json' })), download: `criacao-${SISTEMA.id}.json` });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     });
     return [
-      h('h3', { tabindex: '-1', text: 'Montar a criação' }),
+      topo, abas,
       h('p', { class: 'sk-cria-txt', text: 'Nada vem pronto. Cada etapa vira um passo pro player, na ordem desta lista; no fim, o passo Pronto confere e preenche a ficha. Cada etapa junta blocos: roleta, escolha, texto livre, pontos pra dividir, valor fixo, página do livro e texto. Cada bloco escreve num campo da ficha.' }),
       h('p', { class: 'sk-cria-txt', text: 'Fica salva neste aparelho. Dá pra levar num arquivo ou mandar pra mesa.' }),
+      h('p', { class: 'sk-cria-et-dica sk-cria-tema' }, `Exemplos das dicas: tema ${ex.tema}. `, h('button', { type: 'button', class: 'sk-cria-link', onclick: () => { sortearTema(); ctx.repintar(); } }, 'Sortear outro tema')),
       h('div', { class: 'sk-cria-linha' }, salvar, bt('Abrir arquivo', () => arq.click()), arq),
       msg, T.caixaMesa(ctx, avisar),
       c.etapas.length ? null : h('div', { class: 'sk-cria-fonte falta' }, h('p', { text: 'Nenhuma etapa ainda. Toque em + Etapa.' })),
@@ -2953,24 +3019,20 @@ function tabelasDaPagina(itens) {
       h('div', { class: 'sk-cria-linha' }, nova)];
   }
 
-  window.__criacaoEtapas = { editor, rotulo, acharCampo, campos: () => CAMPOS };
+  window.__criacaoEtapas = { editor, rotulo, acharCampo, campos, sortearTema, tema: () => ex.tema };
 })();
 /* ================= Criação rápida: o guia que o player segue pra preencher a ficha =================
    Nada vem pronto: o mestre monta a criação no Configurar (criacao-etapas.js). Cada etapa dele vira um passo
    do guia, na ordem, e no fim o passo Pronto confere e preenche a ficha. Os blocos de uma etapa: texto, roleta
    (tabela com dado), escolha, texto livre, pontos pra dividir, valor fixo e página do livro (mostra a página do
    PDF carregado em Livros). Cada um escreve num campo da ficha.
-   Os dados (aparelho, arquivo, mesa) e a roleta moram em criacao-dados.js; a leitura de tabelas do PDF em
-   criacao-pdf.js. A única regra do Cyberpunk RED aqui são as contas que dependem dos atributos (a ficha não faz). */
+   Vale pra qualquer RPG do Sketcher. O que for regra de um sistema (contas que a ficha não faz sozinha) vem de
+   SISTEMA.criacao.depois, registrado com registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
+   Os dados (aparelho, arquivo, mesa) e a roleta moram em dados.js; a leitura de tabelas do PDF em pdf.js. */
 (function criacaoRapida() {
-  const grupo = $('#menu [data-fold="fold-criacao"]'), corpoMenu = $('#fold-criacao');
-  if (!grupo) return;
-  if (SISTEMA.id !== 'cpr') { grupo.hidden = true; corpoMenu.hidden = true; return; }
+  const grupo = $('#menu [data-fold="fold-criacao"]');
   const D = window.__criacaoDados;
-
-  // ---------- contas da ficha que dependem dos atributos (campos COOL, FVO e TCO são CAR, VON e BODY) ----------
-  const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
-  const derivados = (a) => { const pv = 10 + 5 * Math.ceil((a.TCO + a.FVO) / 2); return { pv, ferido: Math.ceil(pv / 2), morte: a.TCO, hum: a.EMP * 10 }; };
+  if (!grupo || !D) return;
 
   // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
   let est;
@@ -2981,21 +3043,16 @@ function tabelasDaPagina(itens) {
   const semMais = (c) => String(c || '').replace(/\+$/, '');
   const acharCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.acharCampo(k) : String(k || '').trim().toUpperCase());
   const rotuloCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.rotulo(semMais(k)) : semMais(k));
-  // opção de escolha: "Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4"
+  // opção de escolha: "Elfo | NOTAS = Visão no escuro | NIVEL = 2" (o texto e, depois das barras, outros campos)
   function opcao(s) {
     const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
     return { txt, extras: resto.map((r) => { const m = /^(.+?)\s*=\s*(.*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean) };
   }
-  // o Papel: o que algum bloco escreve no campo PAPEL (as etapas marcadas pra um Papel só aparecem pra ele)
-  function papelEscolhido() {
-    for (const e of cfg().etapas) for (const b of e.blocos) {
-      if (semMais(b.campo) !== 'PAPEL') continue;
-      const v = b.tipo === 'roleta' ? est.lp[chaveBl(e, b)] : b.tipo === 'escolha' || b.tipo === 'livre' ? est.ex[chaveBl(e, b)] : '';
-      if (String(v || '').trim()) return String(v).trim();
-    }
-    return '';
+  // uma etapa com cond só aparece pra quem respondeu um dos valores na escolha dela (escolha apagada: aparece sempre)
+  function etapasValendo() {
+    const todas = cfg().etapas, escolhas = new Set(todas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => chaveBl(e, b))));
+    return todas.filter((e) => !e.cond || !e.cond.valores.length || !escolhas.has(e.cond.bloco) || e.cond.valores.includes(String(est.ex[e.cond.bloco] || '')));
   }
-  const etapasValendo = () => { const p = papelEscolhido(); return cfg().etapas.filter((e) => !e.papeis.length || e.papeis.includes(p)); };
   function passos() {
     const ex = etapasValendo();
     return ex.length ? [...ex.map((e) => ({ id: e.id, nome: e.nome || 'Etapa', fn: () => passoEtapa(e) })), { id: 'pronto', nome: 'Pronto', fn: passoPronto }] : [];
@@ -3012,7 +3069,7 @@ function tabelasDaPagina(itens) {
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
     btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
-      onclick: () => { est.editando = !est.editando; pintar(); corpo.scrollTop = 0; focarTitulo(); } }, h('span', { text: 'Configurar' }));
+      onclick: () => { est.editando = !est.editando; if (est.editando) window.__criacaoEtapas.sortearTema(); pintar(); corpo.scrollTop = 0; focarTitulo(); } }, h('span', { text: 'Configurar' }));
     avisoTopo = h('p', { class: 'sk-cria-aviso', role: 'status', hidden: true });
     raiz.append(h('div', { class: 'sk-cria-folha' },
       h('div', { class: 'sk-cria-topo' },
@@ -3061,7 +3118,7 @@ function tabelasDaPagina(itens) {
     btVoltar.hidden = false;
     if (est.editando) {
       passosNav.hidden = true;
-      corpo.replaceChildren(...limpos(window.__criacaoEtapas.editor({ repintar: pintarMantendo, livro: livroEscolhido, avisar })));
+      corpo.replaceChildren(...limpos(window.__criacaoEtapas.editor({ repintar: pintarMantendo, livro: livroEscolhido, verLivro: visor, avisar })));
       btVoltar.replaceChildren(icone('anterior'), h('span', { text: 'Voltar pra criação' }));
       btVoltar.disabled = false; btSeguir.hidden = true;
       return;
@@ -3089,7 +3146,7 @@ function tabelasDaPagina(itens) {
     const daMesa = D.origem() === 'mesa';
     return [...titulo('Criação vazia', daMesa ? 'O mestre da mesa ainda não montou a criação de personagem.'
       : 'Nada vem pronto: quem monta a criação é o mestre. Cada etapa criada no Configurar vira um passo pro player, com roleta, escolha, texto livre, pontos pra dividir, valor fixo e página do livro. No fim, o passo Pronto preenche a ficha.'),
-    pode ? h('div', { class: 'sk-cria-linha' }, h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => { est.editando = true; pintar(); focarTitulo(); } }, h('span', { text: 'Montar no Configurar' }))) : null];
+    pode ? h('div', { class: 'sk-cria-linha' }, h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => { est.editando = true; window.__criacaoEtapas.sortearTema(); pintar(); focarTitulo(); } }, h('span', { text: 'Montar no Configurar' }))) : null];
   }
   // referências ao livro: cada botão mostra a página aqui mesmo (do PDF carregado em Livros)
   function noLivro(refs) {
@@ -3270,15 +3327,9 @@ function tabelasDaPagina(itens) {
     return mexeu;
   }
   function dados() {
-    const o = {}, mexeu = dadosEtapas(o);
-    // mexeu num atributo: refaz as contas que dependem dele (a não ser que a criação tenha posto o valor)
-    if (ATRS.some((k) => mexeu.has(k))) {
-      const ficha = collect(), a = Object.fromEntries(ATRS.map((k) => [k, parseInt(o[k] != null ? o[k] : ficha[k], 10) || 0])), d = derivados(a);
-      const por = (k, v) => { if (!mexeu.has(k)) o[k] = String(v); };
-      if (mexeu.has('TCO') || mexeu.has('FVO')) { por('PONTOS DE VIDA', d.pv); por('PONTOS DE VIDA 1', d.pv); por('GRAVEMENTE FERIDO', d.ferido); por('RESISTÊNCIA A MORTE', d.morte); }
-      if (mexeu.has('EMP')) { por('HUMANIDADE', d.hum); por('HUMANIDADE TOTAL', d.hum); por('EMP TOTAL', a.EMP); }
-      if (mexeu.has('SOR')) por('SOR TOTAL', a.SOR);
-    }
+    const o = {}, mexeu = dadosEtapas(o), regras = SISTEMA.criacao;
+    // as contas do sistema que a ficha não faz sozinha (ex.: Pontos de Vida a partir do BODY no Cyberpunk RED)
+    if (regras && regras.depois && mexeu.size) regras.depois(o, mexeu, collect);
     return o;
   }
   async function aplicar() {
@@ -3311,7 +3362,7 @@ function tabelasDaPagina(itens) {
       return (memo[n] = i > 0 ? i : n);
     } catch { return n; }
   }
-  // só os livros com o PDF no aparelho; o padrão é o Livro Básico do Cyberpunk RED (id "red" no registro)
+  // só os livros com o PDF no aparelho; o padrão é o maior que o sistema conhece (o livro básico, quase sempre)
   const livrosComPdf = () => Object.keys(LIVROS).filter((id) => LIVROS[id].local);
   function livroEscolhido() {
     const ids = livrosComPdf();
@@ -3319,20 +3370,25 @@ function tabelasDaPagina(itens) {
     let b = null;
     try { b = localStorage.getItem('sk-cria-livro'); } catch { /* ok */ }
     if (b && ids.includes(b)) return b;
-    return ids.includes('red') ? 'red' : ids.find((id) => /b[aá]sico|core|rulebook/i.test(LIVROS[id].nome || '')) || ids[0];
+    const doSistema = ids.filter((id) => SISTEMA.livros && SISTEMA.livros[id]), pag = (id) => LIVROS[id].paginas || 0;
+    return (doSistema.length ? doSistema : ids).slice().sort((x, y) => pag(y) - pag(x))[0];
   }
-  async function verPagina(n, bt) {
+  function verPagina(n, bt) {
     if (!livroBox) return;
     corpo.querySelectorAll('.sk-cria-ref.on').forEach((x) => x.classList.remove('on'));
     if (bt) bt.classList.add('on');
+    visor(livroBox, n);
+  }
+  // a página n (impressa) do livro escolhido dentro de box, com troca de livro, anterior/próxima e "Abrir no leitor"
+  async function visor(box, n) {
     const b = livroEscolhido();
     if (!b) {
-      livroBox.replaceChildren(h('p', { class: 'sk-cria-sem', text: `Pra ver a página ${n} aqui, adicione o PDF do livro na página 6 · Livros da ficha. O arquivo fica só no seu aparelho.` }));
+      box.replaceChildren(h('p', { class: 'sk-cria-sem', text: `Pra ver a página ${n} aqui, adicione o PDF do livro na página 6 · Livros da ficha. O arquivo fica só no seu aparelho.` }));
       return;
     }
     const ids = livrosComPdf();
     const sel = ids.length > 1 ? h('select', { class: 'sk-cria-sel', 'aria-label': 'Livro' }, ids.map((id) => h('option', { value: id, selected: id === b || null, text: LIVROS[id].nome }))) : h('b', { text: LIVROS[b].nome });
-    if (ids.length > 1) sel.addEventListener('change', () => { try { localStorage.setItem('sk-cria-livro', sel.value); } catch { /* ok */ } verPagina(n, bt); });
+    if (ids.length > 1) sel.addEventListener('change', () => { try { localStorage.setItem('sk-cria-livro', sel.value); } catch { /* ok */ } visor(box, n); });
     const img = h('img', { class: 'sk-cria-pag', alt: `Página ${n} do livro` });
     const info = h('span', { class: 'sk-cria-pinfo', text: 'Procurando a página…' });
     let atual = n;
@@ -3340,7 +3396,7 @@ function tabelasDaPagina(itens) {
     const ant = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': 'Página anterior', onclick: () => mostrar(atual - 1) }, icone('anterior'));
     const prox = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': 'Próxima página', onclick: () => mostrar(atual + 1) }, icone('proximo'));
     const leitor = h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: () => { if (!window.__livroAbrir) return; fechar(true); window.__livroAbrir(b, atual); } }, icone('livro'), h('span', { text: 'Abrir no leitor' }));
-    livroBox.replaceChildren(h('div', { class: 'sk-cria-lbar' }, sel, ant, info, prox, leitor), img);
+    box.replaceChildren(h('div', { class: 'sk-cria-lbar' }, sel, ant, info, prox, leitor), img);
     mostrar(await paginaNoPdf(b, n));
   }
 

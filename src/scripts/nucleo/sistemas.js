@@ -35,6 +35,9 @@ function chaveLocal(nome) { return chaveDe(SISTEMA.id, nome); }
 //   remontar(dados) refaz os campos quando chegam dados de outra ficha (backup, ficha do player) — opcional
 //   recalcular()    refaz os valores calculados — opcional; gatilhoCalculo: campos que pedem recálculo
 function registrarFicha(id, ficha) { if (SISTEMAS[id]) SISTEMAS[id].ficha = ficha; }
+// o que a Criação rápida (scripts/criacao/) precisa saber de um sistema: depois(o, mexeu, ficha) refaz os campos
+// calculados que a ficha não faz sozinha, quando as etapas do mestre mexem nos campos de que eles dependem
+function registrarCriacao(id, criacao) { if (SISTEMAS[id]) SISTEMAS[id].criacao = criacao; }
 
 // troca o sistema e recarrega (o endereço perde só o rpg=… do #, pra não voltar pro anterior)
 function trocarSistema(id) {
@@ -45,4 +48,4 @@ function trocarSistema(id) {
   history.replaceState(null, '', location.pathname + location.search + (resto.length ? '#' + resto.join('&') : ''));
   location.reload();
 }
-window.SK = { SISTEMAS, SISTEMA, chaveDe, chaveLocal, trocarSistema, registrarFicha };
+window.SK = { SISTEMAS, SISTEMA, chaveDe, chaveLocal, trocarSistema, registrarFicha, registrarCriacao };

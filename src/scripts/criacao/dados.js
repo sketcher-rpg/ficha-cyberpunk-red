@@ -1,10 +1,13 @@
 /* ================= Criação rápida: os dados que o mestre monta, a mesa e a roleta =================
    Nada vem pronto. O mestre monta a criação no Configurar (criacao-etapas.js): etapas, cada uma com blocos que
    escrevem nos campos da ficha. O guia (criacao.js) mostra as etapas na ordem e no fim preenche a ficha.
+   Vale pra qualquer RPG do Sketcher: os campos são os da ficha do sistema aberto; o que for regra de um sistema
+   (contas que a ficha não faz) vem de registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
    Formato: { v: 2, etapas: [etapa] }
-   - etapa: { id, nome, texto, papeis ([] = todos; senão só pra quem escolheu esse valor no campo PAPEL), blocos }
+   - etapa: { id, nome, texto, cond, blocos }; cond = { bloco: 'etapa:bloco' de uma escolha, valores } faz a etapa
+     aparecer só pra quem respondeu um desses valores (sem cond, ou sem valores, aparece sempre)
    - bloco: texto { txt } · roleta { nome, dado, campo, linhas: [{ de, ate, txt }] } · escolha { nome, campo, opcoes }
-     (opção "Solo | HABILIDADE DO PAPEL = Consciência de Combate" preenche outros campos junto) · livre { nome,
+     (opção "Elfo | NOTAS = Visão no escuro" preenche outros campos junto) · livre { nome,
      campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
      modo } · pagina { nome, pag }. Campo terminado em + junta com os outros blocos que escrevem no mesmo campo.
    Fica no aparelho (localStorage, na chave de antes). Numa sessão, o mestre manda pra mesa (conteudo/criacao, pelo
@@ -12,8 +15,9 @@
    As configurações de antes (v1, com Tabelas de Lifepath por Papel) viram etapas "Tabelas antigas" com as roletas,
    pra nada do que o mestre digitou se perder. */
 (function criacaoDados() {
-  if (typeof SISTEMA === 'undefined' || SISTEMA.id !== 'cpr') return;
-  const CHAVE = 'sk-cpr-criacao-tabelas';
+  // o Cyberpunk RED guarda na chave de antes (as configurações de antes continuam)
+  const CHAVE = SISTEMA.id === 'cpr' ? 'sk-cpr-criacao-tabelas' : `sk-${SISTEMA.id}-criacao`;
+  const TAM_MESA = 1200000; // o servidor da sala aceita documentos de até 1,5 MB (com folga pro JSON dentro do JSON)
   const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro']];
   const ETAPAS_MAX = 30, BLOCOS_MAX = 40;
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -44,7 +48,8 @@
     if (!e || typeof e !== 'object') return null;
     return {
       id: str(e.id || uid(), 40), nome: str(e.nome, 60), texto: str(e.texto, 2000),
-      papeis: lista(e.papeis).map((p) => str(p, 60).trim()).filter(Boolean).slice(0, 30),
+      cond: e.cond && typeof e.cond === 'object' && e.cond.bloco
+        ? { bloco: str(e.cond.bloco, 90), valores: lista(e.cond.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) } : null,
       blocos: lista(e.blocos).map(bloco).filter(Boolean).slice(0, BLOCOS_MAX),
     };
   }
@@ -72,7 +77,15 @@
   // confere e completa o que veio do aparelho, da mesa ou de um arquivo
   function limpar(c) {
     if (!c || typeof c !== 'object') return vazio();
-    const etapas = lista(c.etapas).map(etapa).filter(Boolean);
+    const brutas = lista(c.etapas), etapas = brutas.map(etapa);
+    // antes: "papeis" = só pra quem escolheu esse valor no campo PAPEL; vira cond na escolha que escreve em PAPEL
+    let papel = null;
+    for (const e of etapas) for (const b of (e && e.blocos) || []) if (!papel && b.tipo === 'escolha' && b.campo.replace(/\+$/, '') === 'PAPEL') papel = `${e.id}:${b.id}`;
+    brutas.forEach((b, i) => {
+      const e = etapas[i], p = b && lista(b.papeis).map((x) => str(x, 300).trim()).filter(Boolean);
+      if (e && !e.cond && papel && p && p.length) e.cond = { bloco: papel, valores: p };
+    });
+    etapas.splice(0, etapas.length, ...etapas.filter(Boolean));
     if (c.v !== 2) etapas.push(...deV1(c));
     return { v: 2, etapas: etapas.slice(0, ETAPAS_MAX) };
   }
@@ -185,7 +198,9 @@
       h('p', { text: daMesa() ? `A mesa "${m.nome()}" já usa a sua criação. Mande de novo quando mudar alguma coisa.` : `Os players da mesa "${m.nome()}" só usam esta criação depois que você mandar.` }),
       h('div', { class: 'sk-cria-linha' },
         bt('Mandar pra mesa', async () => {
-          try { await m.salvar({ dados: JSON.stringify(local) }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch { avisar('Não deu pra mandar. Tente de novo.'); }
+          const json = JSON.stringify(local), grande = 'A criação ficou grande demais pra mandar pra mesa (passa de 1,2 MB). Tire linhas de roleta ou textos longos.';
+          if (json.length > TAM_MESA) { avisar(grande); return; }
+          try { await m.salvar({ dados: json }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch (e) { avisar(e && e.sala === 'grande' ? grande : 'Não deu pra mandar. Tente de novo.'); }
         }, 'pri'),
         daMesa() ? bt('Trazer a da mesa', async () => { if (await confirmar('Trocar a criação deste aparelho pela que está na mesa?', 'Trocar')) { local = daMesa(); mudou(); ctx.repintar(); } }) : null));
   }

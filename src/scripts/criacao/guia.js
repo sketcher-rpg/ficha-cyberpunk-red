@@ -3,17 +3,13 @@
    do guia, na ordem, e no fim o passo Pronto confere e preenche a ficha. Os blocos de uma etapa: texto, roleta
    (tabela com dado), escolha, texto livre, pontos pra dividir, valor fixo e página do livro (mostra a página do
    PDF carregado em Livros). Cada um escreve num campo da ficha.
-   Os dados (aparelho, arquivo, mesa) e a roleta moram em criacao-dados.js; a leitura de tabelas do PDF em
-   criacao-pdf.js. A única regra do Cyberpunk RED aqui são as contas que dependem dos atributos (a ficha não faz). */
+   Vale pra qualquer RPG do Sketcher. O que for regra de um sistema (contas que a ficha não faz sozinha) vem de
+   SISTEMA.criacao.depois, registrado com registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
+   Os dados (aparelho, arquivo, mesa) e a roleta moram em dados.js; a leitura de tabelas do PDF em pdf.js. */
 (function criacaoRapida() {
-  const grupo = $('#menu [data-fold="fold-criacao"]'), corpoMenu = $('#fold-criacao');
-  if (!grupo) return;
-  if (SISTEMA.id !== 'cpr') { grupo.hidden = true; corpoMenu.hidden = true; return; }
+  const grupo = $('#menu [data-fold="fold-criacao"]');
   const D = window.__criacaoDados;
-
-  // ---------- contas da ficha que dependem dos atributos (campos COOL, FVO e TCO são CAR, VON e BODY) ----------
-  const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
-  const derivados = (a) => { const pv = 10 + 5 * Math.ceil((a.TCO + a.FVO) / 2); return { pv, ferido: Math.ceil(pv / 2), morte: a.TCO, hum: a.EMP * 10 }; };
+  if (!grupo || !D) return;
 
   // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
   let est;
@@ -24,21 +20,16 @@
   const semMais = (c) => String(c || '').replace(/\+$/, '');
   const acharCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.acharCampo(k) : String(k || '').trim().toUpperCase());
   const rotuloCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.rotulo(semMais(k)) : semMais(k));
-  // opção de escolha: "Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4"
+  // opção de escolha: "Elfo | NOTAS = Visão no escuro | NIVEL = 2" (o texto e, depois das barras, outros campos)
   function opcao(s) {
     const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
     return { txt, extras: resto.map((r) => { const m = /^(.+?)\s*=\s*(.*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean) };
   }
-  // o Papel: o que algum bloco escreve no campo PAPEL (as etapas marcadas pra um Papel só aparecem pra ele)
-  function papelEscolhido() {
-    for (const e of cfg().etapas) for (const b of e.blocos) {
-      if (semMais(b.campo) !== 'PAPEL') continue;
-      const v = b.tipo === 'roleta' ? est.lp[chaveBl(e, b)] : b.tipo === 'escolha' || b.tipo === 'livre' ? est.ex[chaveBl(e, b)] : '';
-      if (String(v || '').trim()) return String(v).trim();
-    }
-    return '';
+  // uma etapa com cond só aparece pra quem respondeu um dos valores na escolha dela (escolha apagada: aparece sempre)
+  function etapasValendo() {
+    const todas = cfg().etapas, escolhas = new Set(todas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => chaveBl(e, b))));
+    return todas.filter((e) => !e.cond || !e.cond.valores.length || !escolhas.has(e.cond.bloco) || e.cond.valores.includes(String(est.ex[e.cond.bloco] || '')));
   }
-  const etapasValendo = () => { const p = papelEscolhido(); return cfg().etapas.filter((e) => !e.papeis.length || e.papeis.includes(p)); };
   function passos() {
     const ex = etapasValendo();
     return ex.length ? [...ex.map((e) => ({ id: e.id, nome: e.nome || 'Etapa', fn: () => passoEtapa(e) })), { id: 'pronto', nome: 'Pronto', fn: passoPronto }] : [];
@@ -55,7 +46,7 @@
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
     btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
-      onclick: () => { est.editando = !est.editando; pintar(); corpo.scrollTop = 0; focarTitulo(); } }, h('span', { text: 'Configurar' }));
+      onclick: () => { est.editando = !est.editando; if (est.editando) window.__criacaoEtapas.sortearTema(); pintar(); corpo.scrollTop = 0; focarTitulo(); } }, h('span', { text: 'Configurar' }));
     avisoTopo = h('p', { class: 'sk-cria-aviso', role: 'status', hidden: true });
     raiz.append(h('div', { class: 'sk-cria-folha' },
       h('div', { class: 'sk-cria-topo' },
@@ -104,7 +95,7 @@
     btVoltar.hidden = false;
     if (est.editando) {
       passosNav.hidden = true;
-      corpo.replaceChildren(...limpos(window.__criacaoEtapas.editor({ repintar: pintarMantendo, livro: livroEscolhido, avisar })));
+      corpo.replaceChildren(...limpos(window.__criacaoEtapas.editor({ repintar: pintarMantendo, livro: livroEscolhido, verLivro: visor, avisar })));
       btVoltar.replaceChildren(icone('anterior'), h('span', { text: 'Voltar pra criação' }));
       btVoltar.disabled = false; btSeguir.hidden = true;
       return;
@@ -132,7 +123,7 @@
     const daMesa = D.origem() === 'mesa';
     return [...titulo('Criação vazia', daMesa ? 'O mestre da mesa ainda não montou a criação de personagem.'
       : 'Nada vem pronto: quem monta a criação é o mestre. Cada etapa criada no Configurar vira um passo pro player, com roleta, escolha, texto livre, pontos pra dividir, valor fixo e página do livro. No fim, o passo Pronto preenche a ficha.'),
-    pode ? h('div', { class: 'sk-cria-linha' }, h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => { est.editando = true; pintar(); focarTitulo(); } }, h('span', { text: 'Montar no Configurar' }))) : null];
+    pode ? h('div', { class: 'sk-cria-linha' }, h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => { est.editando = true; window.__criacaoEtapas.sortearTema(); pintar(); focarTitulo(); } }, h('span', { text: 'Montar no Configurar' }))) : null];
   }
   // referências ao livro: cada botão mostra a página aqui mesmo (do PDF carregado em Livros)
   function noLivro(refs) {
@@ -313,15 +304,9 @@
     return mexeu;
   }
   function dados() {
-    const o = {}, mexeu = dadosEtapas(o);
-    // mexeu num atributo: refaz as contas que dependem dele (a não ser que a criação tenha posto o valor)
-    if (ATRS.some((k) => mexeu.has(k))) {
-      const ficha = collect(), a = Object.fromEntries(ATRS.map((k) => [k, parseInt(o[k] != null ? o[k] : ficha[k], 10) || 0])), d = derivados(a);
-      const por = (k, v) => { if (!mexeu.has(k)) o[k] = String(v); };
-      if (mexeu.has('TCO') || mexeu.has('FVO')) { por('PONTOS DE VIDA', d.pv); por('PONTOS DE VIDA 1', d.pv); por('GRAVEMENTE FERIDO', d.ferido); por('RESISTÊNCIA A MORTE', d.morte); }
-      if (mexeu.has('EMP')) { por('HUMANIDADE', d.hum); por('HUMANIDADE TOTAL', d.hum); por('EMP TOTAL', a.EMP); }
-      if (mexeu.has('SOR')) por('SOR TOTAL', a.SOR);
-    }
+    const o = {}, mexeu = dadosEtapas(o), regras = SISTEMA.criacao;
+    // as contas do sistema que a ficha não faz sozinha (ex.: Pontos de Vida a partir do BODY no Cyberpunk RED)
+    if (regras && regras.depois && mexeu.size) regras.depois(o, mexeu, collect);
     return o;
   }
   async function aplicar() {
@@ -354,7 +339,7 @@
       return (memo[n] = i > 0 ? i : n);
     } catch { return n; }
   }
-  // só os livros com o PDF no aparelho; o padrão é o Livro Básico do Cyberpunk RED (id "red" no registro)
+  // só os livros com o PDF no aparelho; o padrão é o maior que o sistema conhece (o livro básico, quase sempre)
   const livrosComPdf = () => Object.keys(LIVROS).filter((id) => LIVROS[id].local);
   function livroEscolhido() {
     const ids = livrosComPdf();
@@ -362,20 +347,25 @@
     let b = null;
     try { b = localStorage.getItem('sk-cria-livro'); } catch { /* ok */ }
     if (b && ids.includes(b)) return b;
-    return ids.includes('red') ? 'red' : ids.find((id) => /b[aá]sico|core|rulebook/i.test(LIVROS[id].nome || '')) || ids[0];
+    const doSistema = ids.filter((id) => SISTEMA.livros && SISTEMA.livros[id]), pag = (id) => LIVROS[id].paginas || 0;
+    return (doSistema.length ? doSistema : ids).slice().sort((x, y) => pag(y) - pag(x))[0];
   }
-  async function verPagina(n, bt) {
+  function verPagina(n, bt) {
     if (!livroBox) return;
     corpo.querySelectorAll('.sk-cria-ref.on').forEach((x) => x.classList.remove('on'));
     if (bt) bt.classList.add('on');
+    visor(livroBox, n);
+  }
+  // a página n (impressa) do livro escolhido dentro de box, com troca de livro, anterior/próxima e "Abrir no leitor"
+  async function visor(box, n) {
     const b = livroEscolhido();
     if (!b) {
-      livroBox.replaceChildren(h('p', { class: 'sk-cria-sem', text: `Pra ver a página ${n} aqui, adicione o PDF do livro na página 6 · Livros da ficha. O arquivo fica só no seu aparelho.` }));
+      box.replaceChildren(h('p', { class: 'sk-cria-sem', text: `Pra ver a página ${n} aqui, adicione o PDF do livro na página 6 · Livros da ficha. O arquivo fica só no seu aparelho.` }));
       return;
     }
     const ids = livrosComPdf();
     const sel = ids.length > 1 ? h('select', { class: 'sk-cria-sel', 'aria-label': 'Livro' }, ids.map((id) => h('option', { value: id, selected: id === b || null, text: LIVROS[id].nome }))) : h('b', { text: LIVROS[b].nome });
-    if (ids.length > 1) sel.addEventListener('change', () => { try { localStorage.setItem('sk-cria-livro', sel.value); } catch { /* ok */ } verPagina(n, bt); });
+    if (ids.length > 1) sel.addEventListener('change', () => { try { localStorage.setItem('sk-cria-livro', sel.value); } catch { /* ok */ } visor(box, n); });
     const img = h('img', { class: 'sk-cria-pag', alt: `Página ${n} do livro` });
     const info = h('span', { class: 'sk-cria-pinfo', text: 'Procurando a página…' });
     let atual = n;
@@ -383,7 +373,7 @@
     const ant = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': 'Página anterior', onclick: () => mostrar(atual - 1) }, icone('anterior'));
     const prox = h('button', { type: 'button', class: 'sk-cria-st', 'aria-label': 'Próxima página', onclick: () => mostrar(atual + 1) }, icone('proximo'));
     const leitor = h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: () => { if (!window.__livroAbrir) return; fechar(true); window.__livroAbrir(b, atual); } }, icone('livro'), h('span', { text: 'Abrir no leitor' }));
-    livroBox.replaceChildren(h('div', { class: 'sk-cria-lbar' }, sel, ant, info, prox, leitor), img);
+    box.replaceChildren(h('div', { class: 'sk-cria-lbar' }, sel, ant, info, prox, leitor), img);
     mostrar(await paginaNoPdf(b, n));
   }
 

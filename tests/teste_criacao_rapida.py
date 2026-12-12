@@ -1,5 +1,6 @@
 """Criação rápida montada pelo mestre: nada vem pronto (começa vazia), o mestre monta as etapas no Configurar
-(escolha, texto livre, pontos, roleta, valor, página do livro, etapa só de um Papel, tabela lida do PDF), o player
+(escolha, texto livre, pontos, roleta, valor, página do livro, etapa só pra uma resposta, tabela lida do PDF, aba
+Livro, exemplos de temas sorteados), o player
 segue os passos e o Pronto preenche a ficha (com as contas que dependem dos atributos). Também: a configuração de
 antes (Tabelas) vira etapas, a página do livro aparece no guia e no celular nada passa da largura."""
 import asyncio
@@ -99,13 +100,21 @@ async def main():
         await pg.fill('[aria-label="Valor: campo da ficha"]', 'campo que nao tem'); await pg.press('[aria-label="Valor: campo da ficha"]', 'Tab')
         checar('não existe' in (await txt(pg, '.sk-cria-et-erro:not(:empty)') or ''), 'avisa quando o campo não existe na ficha')
         await pg.click('.sk-cria-corpo button:has-text("+ Etapa")'); await pg.wait_for_timeout(200)
-        papeis = await pg.evaluate("[...document.querySelectorAll('.sk-cria-et')].pop().querySelector('[aria-label=\"Pra quais Papéis\"]')?.textContent")
-        checar(papeis == 'TodosSoloNetrunner', f'os Papéis da etapa saem das opções da escolha que vai pro campo PAPEL: {papeis}')
+        await pg.select_option('.sk-cria-et >> nth=1 >> [aria-label="Quando a etapa aparece"]', index=1); await pg.wait_for_timeout(200)
+        resp = await pg.evaluate("[...document.querySelectorAll('.sk-cria-et')].pop().querySelector('[aria-label=\"Pra quais respostas\"]')?.textContent")
+        checar(resp == 'SoloNetrunner', f'a etapa pode aparecer só pra uma resposta de uma escolha de outra etapa: {resp}')
+        await pg.click('.sk-cria-et >> nth=1 >> .sk-cria-chip:has-text("Netrunner")'); await pg.wait_for_timeout(200)
         salvo = await pg.evaluate("JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas'))")
         e0 = salvo['etapas'][0]
         ok = salvo['v'] == 2 and len(salvo['etapas']) == 2 and e0['nome'] == 'Papel' and e0['blocos'][0]['campo'] == 'PAPEL' and len(e0['blocos'][0]['opcoes']) == 2
+        ok = ok and salvo['etapas'][1]['cond'] == {'bloco': e0['id'] + ':' + e0['blocos'][0]['id'], 'valores': ['Netrunner']}
         checar(ok, f'o editor grava no aparelho (o campo digitado vira o da ficha): {salvo}')
         await pg.screenshot(path=os.path.join(SAIDA, 'criacao-configurar.png'))
+        tema = await pg.evaluate("__criacaoEtapas.tema()")
+        ph = await pg.evaluate("document.querySelector('[aria-label=\"Nome da etapa\"]').placeholder")
+        checar(tema in await txt(pg, '.sk-cria-tema') and ph.startswith('Nome da etapa (ex.: ') and 'Gangue' not in ph or tema == 'cyberpunk', f'as dicas trazem exemplos do tema sorteado ({tema}): {ph}')
+        await pg.click('.sk-cria-link:has-text("Sortear outro tema")'); await pg.wait_for_timeout(150)
+        checar(await pg.evaluate("__criacaoEtapas.tema()") != tema, 'dá pra sortear outro tema')
 
         # ---------- ler a tabela do PDF pra uma roleta ----------
         arq = os.path.join(SAIDA, 'Livro de Regras teste.pdf'); open(arq, 'wb').write(pdf_numerado())
@@ -119,6 +128,12 @@ async def main():
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250)
         await pg.click('#btn-criar'); await pg.wait_for_timeout(200)
         checar(await txt(pg, '.sk-cria-corpo h3') == 'Montar a criação', 'abrindo de novo, continua no Configurar')
+        await pg.click('.sk-cria-ed-abas button:has-text("Livro")'); await pg.wait_for_timeout(200)
+        await pg.fill('[aria-label="Página impressa no livro"]', '29'); await pg.press('[aria-label="Página impressa no livro"]', 'Enter'); await pg.wait_for_timeout(1500)
+        info = await txt(pg, '.sk-cria-pinfo')
+        checar(info == 'pág. 31 do PDF' and await pg.evaluate("document.querySelector('.sk-cria-pag').src.startsWith('blob:')"), f'a aba Livro do Configurar mostra a página do livro: {info}')
+        await pg.screenshot(path=os.path.join(SAIDA, 'criacao-aba-livro.png'))
+        await pg.click('.sk-cria-ed-abas button:has-text("Etapas")'); await pg.wait_for_timeout(200)
         await pg.select_option('[aria-label="Adicionar bloco"] >> nth=-1', 'roleta'); await pg.wait_for_timeout(200)
         await pg.fill('[aria-label$="página impressa da tabela no livro"]', '18')
         await pg.click('.sk-cria-corpo button:has-text("Ler a tabela")'); await pg.wait_for_timeout(1500)
@@ -140,6 +155,10 @@ async def main():
         mig = await pg.evaluate("__criacaoDados.atual().etapas.map(e=>[e.nome,e.blocos.map(b=>b.tipo+':'+(b.campo||'')+':'+(b.nome||''))])")
         checar(mig == [['Tabelas antigas', ['roleta:ORIGENS CULTURAIS:Região cultural', 'roleta:AMIGOS 1:Amigo', 'roleta:FLUXO DE VIDA:Solo: Tipo', 'texto::']]],
                f'o que o mestre tinha digitado nas Tabelas vira uma etapa de roletas: {mig}')
+        velho = {'v': 2, 'etapas': [{'id': 'a', 'nome': 'Papel', 'blocos': [{'tipo': 'escolha', 'id': 'p', 'campo': 'PAPEL', 'opcoes': ['Solo', 'Tech']}]},
+                                    {'id': 'b', 'nome': 'Só Tech', 'papeis': ['Tech'], 'blocos': []}]}
+        cond = await pg.evaluate("(c)=>__criacaoDados.limpar(c).etapas[1].cond", velho)
+        checar(cond == {'bloco': 'a:p', 'valores': ['Tech']}, f'"papeis" de antes vira a condição na escolha do campo PAPEL: {cond}')
 
         # ---------- o player segue a criação ----------
         etapas = [
@@ -148,17 +167,17 @@ async def main():
                 {'tipo': 'escolha', 'id': 'p', 'nome': 'Papel', 'campo': 'PAPEL', 'opcoes': ['Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4', 'Netrunner | HABILIDADE DO PAPEL = Interface']}]},
             {'id': 'atr', 'nome': 'Atributos', 'texto': 'Divida os pontos.', 'blocos': [
                 {'tipo': 'pontos', 'id': 'a', 'nome': 'Corpo', 'total': 6, 'min': 2, 'max': 4, 'modo': 'definir', 'itens': [{'campo': 'TCO', 'nome': 'BODY'}, {'campo': 'FVO', 'nome': 'VON'}]}]},
-            {'id': 'gang', 'nome': 'Gangue', 'papeis': ['Solo'], 'blocos': [
+            {'id': 'gang', 'nome': 'Gangue', 'cond': {'bloco': 'papel:p', 'valores': ['Solo']}, 'blocos': [
                 {'tipo': 'texto', 'id': 't', 'txt': 'Escolha a sua gangue.'},
                 {'tipo': 'roleta', 'id': 'r', 'nome': 'Rival', 'dado': 6, 'campo': 'FLUXO DE VIDA', 'linhas': [{'de': 1, 'ate': 6, 'txt': 'Os Animals'}]},
                 {'tipo': 'valor', 'id': 'v', 'campo': 'DINHEIRO', 'valor': '200', 'modo': 'somar'},
                 {'tipo': 'pagina', 'id': 'g', 'nome': 'Gangues', 'pag': 12}]},
-            {'id': 'deck', 'nome': 'Deck', 'papeis': ['Netrunner'], 'blocos': [{'tipo': 'valor', 'id': 'v', 'campo': 'NOTAS', 'valor': 'deck'}]}]
+            {'id': 'deck', 'nome': 'Deck', 'cond': {'bloco': 'papel:p', 'valores': ['Netrunner']}, 'blocos': [{'tipo': 'valor', 'id': 'v', 'campo': 'NOTAS', 'valor': 'deck'}]}]
         await pg.evaluate("(e)=>{__criacaoDados.trocar({v:2,etapas:e})}", etapas)
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250)
         await pg.click('#btn-criar'); await pg.wait_for_timeout(200)
         nav = lambda: pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
-        checar(await nav() == ['Papel', 'Atributos', 'Pronto'], f'sem Papel escolhido, as etapas de um Papel só ficam de fora: {await nav()}')
+        checar(await nav() == ['Papel', 'Atributos', 'Pronto'], f'sem resposta, as etapas que dependem dela ficam de fora: {await nav()}')
         await pg.fill('[aria-label="Nome do personagem"]', 'Kira')
         await pg.click('.sk-cria-opc:has-text("Netrunner")'); await pg.wait_for_timeout(100)
         checar(await nav() == ['Papel', 'Atributos', 'Deck', 'Pronto'], f'Netrunner: entra a etapa dele: {await nav()}')

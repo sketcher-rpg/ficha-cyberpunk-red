@@ -1700,6 +1700,8 @@ body.mob .p4 .nt-barras .btool,body.land .p4 .nt-barras .btool{zoom:1;height:cal
 .sk-cria-per.falta .sk-cria-sel{max-width:240px}
 
 /* peças do editor (Configurar) */
+.sk-cria-ed-abas{display:flex;gap:6px;margin:0 0 14px}
+.sk-cria-link{padding:0;border:0;background:none;color:var(--acc2);font:inherit;text-decoration:underline;cursor:pointer}
 .sk-cria-ed-msg{margin:0 0 8px;font-size:14px;color:var(--acc2)}
 .sk-cria-ed-msg:empty{display:none}
 .sk-cria-ed-mesa{margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--acc2);background:var(--vd-faixa)}
