@@ -25,10 +25,12 @@
     const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
     return { txt, extras: resto.map((r) => { const m = /^(.+?)\s*=\s*(.*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean) };
   }
-  // uma etapa com cond só aparece pra quem respondeu um dos valores na escolha dela (escolha apagada: aparece sempre)
+  // uma etapa só aparece quando todas as condições dela valem: a resposta da escolha é um dos valores
+  // (condição sem valores, ou de uma escolha que foi apagada, não conta)
   function etapasValendo() {
     const todas = cfg().etapas, escolhas = new Set(todas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => chaveBl(e, b))));
-    return todas.filter((e) => !e.cond || !e.cond.valores.length || !escolhas.has(e.cond.bloco) || e.cond.valores.includes(String(est.ex[e.cond.bloco] || '')));
+    const vale = (c) => !c.valores.length || !escolhas.has(c.bloco) || c.valores.includes(String(est.ex[c.bloco] || ''));
+    return todas.filter((e) => e.conds.every(vale));
   }
   function passos() {
     const ex = etapasValendo();
@@ -137,7 +139,7 @@
   // ---------- peças dos blocos ----------
   // roleta: nome, a fita que gira, "escolher" e o texto (editável) que vai pra ficha
   function cartaoRoleta(t, chave, rodas) {
-    const itens = t.linhas.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: l.txt }));
+    const itens = t.linhas.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: opcao(l.txt).txt }));
     const valor = h('input', { class: 'sk-cria-in sk-cria-res', type: 'text', maxlength: 400, value: est.lp[chave] || '', placeholder: itens.length ? 'Gire ou escolha' : 'Escreva aqui', 'aria-label': t.nome || 'Roleta' });
     valor.addEventListener('input', () => { est.lp[chave] = valor.value; });
     if (!itens.length) return h('div', { class: 'sk-cria-rcard vazio' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome || 'Roleta' }), h('small', { text: 'sem linhas' })), valor);
@@ -189,8 +191,9 @@
       h('b', { text: `${usados} de ${total}` }), ` ${oque} · `, h('span', { text: sobra === 0 ? 'todos usados' : sobra > 0 ? `faltam ${sobra}` : `passou ${-sobra}` }));
   }
   // pontos: cada campo de min a max; gasta valor × custo
-  const ptsLim = (b) => { const min = Math.max(0, +b.min || 0); return [min, Math.max(min, +b.max || 0)]; };
-  const ptsVal = (e, b) => { const v = est.ex[chaveBl(e, b)] || {}, [min, max] = ptsLim(b); return (it) => Math.max(min, Math.min(max, v[it.campo] == null ? min : +v[it.campo])); };
+  // o mínimo pode ser do item (ex.: as perícias básicas começam em 2)
+  const ptsLim = (b, it) => { const min = Math.max(0, it && it.min != null ? +it.min : +b.min || 0); return [min, Math.max(min, +b.max || 0)]; };
+  const ptsVal = (e, b) => { const v = est.ex[chaveBl(e, b)] || {}; return (it) => { const [min, max] = ptsLim(b, it); return Math.max(min, Math.min(max, v[it.campo] == null ? min : +v[it.campo])); }; };
   const ptsUsados = (e, b) => { const val = ptsVal(e, b); return b.itens.filter((it) => it.campo).reduce((s, it) => s + val(it) * (it.custo || 1), 0); };
 
   // ---------- uma etapa do mestre ----------
@@ -216,11 +219,11 @@
           return h('label', { class: 'sk-cria-campo' }, h('span', { text: b.nome || 'Escreva' }), i);
         }
         case 'pontos': {
-          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), [min, max] = ptsLim(b), sobra = b.total - ptsUsados(e, b);
+          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b);
           return h('section', { class: 'sk-cria-grupo' }, b.nome ? h('h4', { text: b.nome }) : null,
             contador(ptsUsados(e, b), b.total, 'pontos'),
             itens.map((it) => {
-              const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo);
+              const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
               return h('div', { class: 'sk-cria-per' + (nv > min ? ' tem' : '') },
                 h('span', { class: 'sk-cria-pn' }, rot, custo > 1 ? h('i', { class: 'x2', text: 'x' + custo }) : null),
                 h('span', { class: 'sk-cria-base', text: b.modo === 'somar' ? `soma ${nv}` : '' }),
@@ -245,7 +248,11 @@
     const out = [];
     for (const b of e.blocos) {
       const k = chaveBl(e, b);
-      if (b.tipo === 'roleta') out.push({ campo: b.campo, nome: b.nome, v: est.lp[k] });
+      if (b.tipo === 'roleta') {
+        out.push({ campo: b.campo, nome: b.nome, v: est.lp[k] });
+        const l = est.lpN[k] != null && b.linhas[est.lpN[k]];
+        if (l) for (const [c, v] of opcao(l.txt).extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
+      }
       else if (b.tipo === 'livre') out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
       else if (b.tipo === 'escolha') {
         out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
@@ -253,10 +260,11 @@
         if (o) for (const [c, v] of o.extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
       } else if (b.tipo === 'pontos') {
         const val = ptsVal(e, b);
-        for (const it of b.itens) if (it.campo && !(b.modo === 'somar' && !val(it))) out.push({ campo: it.campo, nome: it.nome || rotuloCampo(it.campo), v: val(it), soma: b.modo === 'somar' });
+        // "o valor vai pro campo": zero apaga o campo (como no papel: perícia sem nível fica em branco)
+        for (const it of b.itens) if (it.campo && !(b.modo === 'somar' && !val(it))) out.push({ campo: it.campo, nome: it.nome || rotuloCampo(it.campo), v: val(it) || '', soma: b.modo === 'somar', vazio: b.modo !== 'somar' });
       } else if (b.tipo === 'valor') out.push({ campo: b.campo, nome: '', v: b.valor, soma: b.modo === 'somar' });
     }
-    return out.filter((x) => x.campo && String(x.v == null ? '' : x.v).trim() !== '');
+    return out.filter((x) => x.campo && (x.vazio || String(x.v == null ? '' : x.v).trim() !== ''));
   }
   function avisosEtapas() {
     const out = [];
@@ -275,7 +283,8 @@
     const avisos = avisosEtapas(), curto = (x) => (x.length > 60 ? x.slice(0, 58) + '…' : x);
     const resumo = etapasValendo().flatMap((e) => {
       const v = valoresEtapa(e);
-      return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: v.length ? v.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
+      const cheios = v.filter((x) => String(x.v).trim() !== '');
+      return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: cheios.length ? cheios.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
     });
     return [...titulo('Pronto', 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),
       avisos.length ? h('ul', { class: 'sk-cria-avisos' }, avisos.map((a) => h('li', { text: a }))) : null,

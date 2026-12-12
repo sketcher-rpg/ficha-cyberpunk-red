@@ -4,8 +4,9 @@
    Vale pra qualquer RPG do Sketcher: os campos são os da ficha do sistema aberto; o que for regra de um sistema
    (contas que a ficha não faz) vem de registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
    Formato: { v: 2, etapas: [etapa] }
-   - etapa: { id, nome, texto, cond, blocos }; cond = { bloco: 'etapa:bloco' de uma escolha, valores } faz a etapa
-     aparecer só pra quem respondeu um desses valores (sem cond, ou sem valores, aparece sempre)
+   - etapa: { id, nome, texto, conds, blocos }; cada cond = { bloco: 'etapa:bloco' de uma escolha, valores } e a
+     etapa só aparece quando todas valem (a resposta daquela escolha é um dos valores); sem valores, a cond não conta
+   - roleta e escolha: linha/opção "texto | CAMPO = valor | …" preenche mais campos junto; pontos: item com min próprio
    - bloco: texto { txt } · roleta { nome, dado, campo, linhas: [{ de, ate, txt }] } · escolha { nome, campo, opcoes }
      (opção "Elfo | NOTAS = Visão no escuro" preenche outros campos junto) · livre { nome,
      campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
@@ -19,7 +20,7 @@
   const CHAVE = SISTEMA.id === 'cpr' ? 'sk-cpr-criacao-tabelas' : `sk-${SISTEMA.id}-criacao`;
   const TAM_MESA = 1200000; // o servidor da sala aceita documentos de até 1,5 MB (com folga pro JSON dentro do JSON)
   const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro']];
-  const ETAPAS_MAX = 30, BLOCOS_MAX = 40;
+  const ETAPAS_MAX = 60, BLOCOS_MAX = 80;
   const uid = () => Math.random().toString(36).slice(2, 9);
   const num = (x, min, max, pad) => { const n = Math.round(+x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : pad; };
   const str = (x, n) => String(x == null ? '' : x).slice(0, n);
@@ -38,7 +39,8 @@
       case 'pontos': {
         const min = num(b.min, 0, 99, 0);
         return { tipo: 'pontos', id, nome, total: num(b.total, 0, 999, 10), min, max: num(b.max, min, 99, Math.max(min, 6)), modo: b.modo === 'somar' ? 'somar' : 'definir',
-          itens: lista(b.itens).filter((i) => i && typeof i === 'object').map((i) => ({ campo: str(i.campo, 80), nome: str(i.nome, 60), custo: num(i.custo, 1, 9, 1) })).slice(0, 40) };
+          itens: lista(b.itens).filter((i) => i && typeof i === 'object').map((i) => ({ campo: str(i.campo, 80), nome: str(i.nome, 60), custo: num(i.custo, 1, 9, 1),
+            min: i.min === '' || i.min == null ? null : num(i.min, 0, 99, null) })).slice(0, 80) };
       }
       case 'valor': return { tipo: 'valor', id, campo, valor: str(b.valor, 600), modo: b.modo === 'somar' ? 'somar' : 'definir' };
       default: return { tipo: 'pagina', id, nome, pag: num(b.pag, 1, 9999, 1) };
@@ -48,8 +50,9 @@
     if (!e || typeof e !== 'object') return null;
     return {
       id: str(e.id || uid(), 40), nome: str(e.nome, 60), texto: str(e.texto, 2000),
-      cond: e.cond && typeof e.cond === 'object' && e.cond.bloco
-        ? { bloco: str(e.cond.bloco, 90), valores: lista(e.cond.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) } : null,
+      // "cond" (uma só) é o formato de antes
+      conds: [...lista(e.conds), ...(e.cond ? [e.cond] : [])].filter((c) => c && typeof c === 'object' && c.bloco)
+        .map((c) => ({ bloco: str(c.bloco, 90), valores: lista(c.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) })).slice(0, 4),
       blocos: lista(e.blocos).map(bloco).filter(Boolean).slice(0, BLOCOS_MAX),
     };
   }
@@ -78,12 +81,12 @@
   function limpar(c) {
     if (!c || typeof c !== 'object') return vazio();
     const brutas = lista(c.etapas), etapas = brutas.map(etapa);
-    // antes: "papeis" = só pra quem escolheu esse valor no campo PAPEL; vira cond na escolha que escreve em PAPEL
+    // antes: "papeis" = só pra quem escolheu esse valor no campo PAPEL; vira condição na escolha que escreve em PAPEL
     let papel = null;
     for (const e of etapas) for (const b of (e && e.blocos) || []) if (!papel && b.tipo === 'escolha' && b.campo.replace(/\+$/, '') === 'PAPEL') papel = `${e.id}:${b.id}`;
     brutas.forEach((b, i) => {
       const e = etapas[i], p = b && lista(b.papeis).map((x) => str(x, 300).trim()).filter(Boolean);
-      if (e && !e.cond && papel && p && p.length) e.cond = { bloco: papel, valores: p };
+      if (e && !e.conds.length && papel && p && p.length) e.conds.push({ bloco: papel, valores: p });
     });
     etapas.splice(0, etapas.length, ...etapas.filter(Boolean));
     if (c.v !== 2) etapas.push(...deV1(c));

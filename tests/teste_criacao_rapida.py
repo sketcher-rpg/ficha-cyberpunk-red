@@ -35,6 +35,12 @@ def pdf_numerado(paginas=40, desloc=2, sem_numero=(32,), tabela=20):
             for k, (a, g) in enumerate([('Timido e reservado', 'Musica'), ('Rebelde', 'Carros'), ('Arrogante', 'Armas')]):
                 y = 630 - 20 * k
                 linhas += [f'BT /F1 10 Tf 76 {y} Td ({k + 1}) Tj ET', f'BT /F1 10 Tf 160 {y} Td ({a}) Tj ET', f'BT /F1 10 Tf 360 {y} Td ({g}) Tj ET']
+        if i == tabela + 1:
+            linhas += ['BT /F1 12 Tf 72 680 Td (Atributos do Papel) Tj ET', 'BT /F1 10 Tf 72 650 Td (Roll) Tj ET',
+                       'BT /F1 10 Tf 160 650 Td (INT) Tj ET', 'BT /F1 10 Tf 260 650 Td (REF) Tj ET']
+            for k, (a, g) in enumerate([('6', '7'), ('8', '5')]):
+                y = 630 - 20 * k
+                linhas += [f'BT /F1 10 Tf 76 {y} Td ({k + 1}) Tj ET', f'BT /F1 10 Tf 160 {y} Td ({a}) Tj ET', f'BT /F1 10 Tf 260 {y} Td ({g}) Tj ET']
         if n >= 1 and i not in sem_numero:
             linhas.insert(0, f'BT /F1 12 Tf 300 40 Td ({n}) Tj ET')
         else:
@@ -100,14 +106,14 @@ async def main():
         await pg.fill('[aria-label="Valor: campo da ficha"]', 'campo que nao tem'); await pg.press('[aria-label="Valor: campo da ficha"]', 'Tab')
         checar('não existe' in (await txt(pg, '.sk-cria-et-erro:not(:empty)') or ''), 'avisa quando o campo não existe na ficha')
         await pg.click('.sk-cria-corpo button:has-text("+ Etapa")'); await pg.wait_for_timeout(200)
-        await pg.select_option('.sk-cria-et >> nth=1 >> [aria-label="Quando a etapa aparece"]', index=1); await pg.wait_for_timeout(200)
-        resp = await pg.evaluate("[...document.querySelectorAll('.sk-cria-et')].pop().querySelector('[aria-label=\"Pra quais respostas\"]')?.textContent")
+        await pg.click('.sk-cria-et >> nth=1 >> button:has-text("Só se")'); await pg.wait_for_timeout(200)
+        resp = await pg.evaluate("[...document.querySelectorAll('.sk-cria-et')].pop().querySelector('[aria-label=\"Condição 1: pra quais respostas\"]')?.textContent")
         checar(resp == 'SoloNetrunner', f'a etapa pode aparecer só pra uma resposta de uma escolha de outra etapa: {resp}')
         await pg.click('.sk-cria-et >> nth=1 >> .sk-cria-chip:has-text("Netrunner")'); await pg.wait_for_timeout(200)
         salvo = await pg.evaluate("JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas'))")
         e0 = salvo['etapas'][0]
         ok = salvo['v'] == 2 and len(salvo['etapas']) == 2 and e0['nome'] == 'Papel' and e0['blocos'][0]['campo'] == 'PAPEL' and len(e0['blocos'][0]['opcoes']) == 2
-        ok = ok and salvo['etapas'][1]['cond'] == {'bloco': e0['id'] + ':' + e0['blocos'][0]['id'], 'valores': ['Netrunner']}
+        ok = ok and salvo['etapas'][1]['conds'] == [{'bloco': e0['id'] + ':' + e0['blocos'][0]['id'], 'valores': ['Netrunner']}]
         checar(ok, f'o editor grava no aparelho (o campo digitado vira o da ficha): {salvo}')
         await pg.screenshot(path=os.path.join(SAIDA, 'criacao-configurar.png'))
         tema = await pg.evaluate("__criacaoEtapas.tema()")
@@ -143,6 +149,15 @@ async def main():
             await pg.select_option('[aria-label$="qual tabela da página"]', '1'); await pg.wait_for_timeout(300)
         lido = await pg.evaluate("(()=>{const c=__criacaoDados.local();const b=c.etapas[1].blocos[0];return b&&[b.nome,b.linhas.map(l=>l.de+' '+l.txt)]})()")
         checar(bool(lido) and lido[1] == ['1 Timido e reservado', '2 Rebelde', '3 Arrogante'], f'a roleta recebe as linhas da coluna: {lido}')
+        await pg.select_option('[aria-label="Adicionar bloco"] >> nth=-1', 'roleta'); await pg.wait_for_timeout(200)
+        await pg.fill('[aria-label$="página impressa da tabela no livro"] >> nth=-1', '19')
+        await pg.click('.sk-cria-corpo button:has-text("Ler a tabela") >> nth=-1'); await pg.wait_for_timeout(1500)
+        ops = await pg.evaluate("[...[...document.querySelectorAll('[aria-label$=\"qual tabela da página\"]')].pop().options].map(o=>o.textContent)")
+        checar(len(ops) > 1 and 'cada coluna no seu campo' in ops[1], f'colunas com nome de campo da ficha viram campos: {ops}')
+        if len(ops) > 1:
+            await pg.select_option('[aria-label$="qual tabela da página"] >> nth=-1', '0'); await pg.wait_for_timeout(300)
+        lido = await pg.evaluate("(()=>{const b=__criacaoDados.local().etapas[1].blocos[1];return b&&b.linhas.map(l=>l.txt)})()")
+        checar(lido == ['INT 6 · REF 7 | INT = 6 | REF = 7', 'INT 8 · REF 5 | INT = 8 | REF = 5'], f'cada linha preenche os campos das colunas: {lido}')
 
         # ---------- a configuração de antes (Tabelas) vira etapa ----------
         v1 = {'v': 1, 'lifepath': [{'id': 'origem', 'nome': 'Região cultural', 'dado': 10, 'campo': 'ORIGENS CULTURAIS', 'linhas': [{'de': 1, 'ate': 1, 'txt': 'América do Norte'}]},
@@ -157,19 +172,22 @@ async def main():
                f'o que o mestre tinha digitado nas Tabelas vira uma etapa de roletas: {mig}')
         velho = {'v': 2, 'etapas': [{'id': 'a', 'nome': 'Papel', 'blocos': [{'tipo': 'escolha', 'id': 'p', 'campo': 'PAPEL', 'opcoes': ['Solo', 'Tech']}]},
                                     {'id': 'b', 'nome': 'Só Tech', 'papeis': ['Tech'], 'blocos': []}]}
-        cond = await pg.evaluate("(c)=>__criacaoDados.limpar(c).etapas[1].cond", velho)
-        checar(cond == {'bloco': 'a:p', 'valores': ['Tech']}, f'"papeis" de antes vira a condição na escolha do campo PAPEL: {cond}')
+        cond = await pg.evaluate("(c)=>__criacaoDados.limpar(c).etapas[1].conds", velho)
+        checar(cond == [{'bloco': 'a:p', 'valores': ['Tech']}], f'"papeis" de antes vira a condição na escolha do campo PAPEL: {cond}')
+        cond = await pg.evaluate("()=>__criacaoDados.limpar({v:2,etapas:[{id:'x',cond:{bloco:'a:p',valores:['Solo']}}]}).etapas[0].conds")
+        checar(cond == [{'bloco': 'a:p', 'valores': ['Solo']}], f'"cond" (uma só) de antes vira a lista de condições: {cond}')
 
         # ---------- o player segue a criação ----------
         etapas = [
             {'id': 'papel', 'nome': 'Papel', 'blocos': [
                 {'tipo': 'livre', 'id': 'n', 'nome': 'Nome do personagem', 'campo': 'NOME'},
-                {'tipo': 'escolha', 'id': 'p', 'nome': 'Papel', 'campo': 'PAPEL', 'opcoes': ['Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4', 'Netrunner | HABILIDADE DO PAPEL = Interface']}]},
+                {'tipo': 'escolha', 'id': 'p', 'nome': 'Papel', 'campo': 'PAPEL', 'opcoes': ['Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4', 'Netrunner | HABILIDADE DO PAPEL = Interface']},
+                {'tipo': 'escolha', 'id': 'j', 'nome': 'Jeito', 'campo': '', 'opcoes': ['Rápido', 'Calculado']}]},
             {'id': 'atr', 'nome': 'Atributos', 'texto': 'Divida os pontos.', 'blocos': [
-                {'tipo': 'pontos', 'id': 'a', 'nome': 'Corpo', 'total': 6, 'min': 2, 'max': 4, 'modo': 'definir', 'itens': [{'campo': 'TCO', 'nome': 'BODY'}, {'campo': 'FVO', 'nome': 'VON'}]}]},
-            {'id': 'gang', 'nome': 'Gangue', 'cond': {'bloco': 'papel:p', 'valores': ['Solo']}, 'blocos': [
+                {'tipo': 'pontos', 'id': 'a', 'nome': 'Corpo', 'total': 7, 'min': 2, 'max': 4, 'modo': 'definir', 'itens': [{'campo': 'TCO', 'nome': 'BODY'}, {'campo': 'FVO', 'nome': 'VON', 'min': 3}]}]},
+            {'id': 'gang', 'nome': 'Gangue', 'conds': [{'bloco': 'papel:p', 'valores': ['Solo']}, {'bloco': 'papel:j', 'valores': ['Calculado']}], 'blocos': [
                 {'tipo': 'texto', 'id': 't', 'txt': 'Escolha a sua gangue.'},
-                {'tipo': 'roleta', 'id': 'r', 'nome': 'Rival', 'dado': 6, 'campo': 'FLUXO DE VIDA', 'linhas': [{'de': 1, 'ate': 6, 'txt': 'Os Animals'}]},
+                {'tipo': 'roleta', 'id': 'r', 'nome': 'Rival', 'dado': 6, 'campo': 'FLUXO DE VIDA', 'linhas': [{'de': 1, 'ate': 6, 'txt': 'Os Animals | NOTAS = Rival dos Animals'}]},
                 {'tipo': 'valor', 'id': 'v', 'campo': 'DINHEIRO', 'valor': '200', 'modo': 'somar'},
                 {'tipo': 'pagina', 'id': 'g', 'nome': 'Gangues', 'pag': 12}]},
             {'id': 'deck', 'nome': 'Deck', 'cond': {'bloco': 'papel:p', 'valores': ['Netrunner']}, 'blocos': [{'tipo': 'valor', 'id': 'v', 'campo': 'NOTAS', 'valor': 'deck'}]}]
@@ -182,15 +200,18 @@ async def main():
         await pg.click('.sk-cria-opc:has-text("Netrunner")'); await pg.wait_for_timeout(100)
         checar(await nav() == ['Papel', 'Atributos', 'Deck', 'Pronto'], f'Netrunner: entra a etapa dele: {await nav()}')
         await pg.click('.sk-cria-opc:has-text("Solo")'); await pg.wait_for_timeout(100)
-        checar(await nav() == ['Papel', 'Atributos', 'Gangue', 'Pronto'], f'Solo: troca pela etapa do Solo: {await nav()}')
+        checar(await nav() == ['Papel', 'Atributos', 'Pronto'], f'Solo, sem o jeito: a etapa com duas condições ainda fica de fora: {await nav()}')
+        await pg.click('.sk-cria-opc:has-text("Calculado")'); await pg.wait_for_timeout(100)
+        checar(await nav() == ['Papel', 'Atributos', 'Gangue', 'Pronto'], f'Solo e Calculado: entra a etapa (as duas condições valem): {await nav()}')
         checar(await pg.evaluate("document.querySelector('.sk-cria-opc.on').textContent") == 'Solo', 'a escolha marca a opção (sem o resto da linha)')
         await pg.click('.sk-cria-rodape .pri'); await pg.wait_for_timeout(150)
-        checar((await txt(pg, '.sk-cria-cont')).startswith('4 de 6'), f'pontos começam no mínimo: {await txt(pg, ".sk-cria-cont")}')
+        checar((await txt(pg, '.sk-cria-cont')).startswith('5 de 7'), f'pontos começam no mínimo (a VON tem mínimo 3 só dela): {await txt(pg, ".sk-cria-cont")}')
+        checar(await pg.evaluate("document.querySelector('[aria-label=\"Diminuir VON\"]').disabled"), 'não desce abaixo do mínimo do item')
         await pg.click('[aria-label="Aumentar BODY"]'); await pg.wait_for_timeout(80)
         await pg.click('[aria-label="Aumentar BODY"]'); await pg.wait_for_timeout(80)
         cont = await txt(pg, '.sk-cria-cont')
         trava = await pg.evaluate("document.querySelector('[aria-label=\"Aumentar VON\"]').disabled && document.querySelector('[aria-label=\"Aumentar BODY\"]').disabled")
-        checar(cont.startswith('6 de 6') and trava, f'gastou os pontos e trava (e o máximo também): {cont}')
+        checar(cont.startswith('7 de 7') and trava, f'gastou os pontos e trava (e o máximo também): {cont}')
         await pg.click('.sk-cria-rodape .pri'); await pg.wait_for_timeout(150)
         corpo = await txt(pg, '.sk-cria-corpo')
         checar('Escolha a sua gangue.' in corpo and 'DINHEIRO' in corpo and '200' in corpo, f'mostra o texto e o valor fixo: {corpo[:160]}')
@@ -214,19 +235,19 @@ async def main():
         checar(await pg.evaluate("!!document.querySelector('.cfm')"), 'pergunta antes de trocar o que já estava na ficha')
         await pg.click('.cfm .ok'); await pg.wait_for_timeout(700)
         vals = {k: await pg.evaluate(CAMPO, k) for k in ['NOME', 'PAPEL', 'HABILIDADE DO PAPEL', 'NIVEL', 'TCO', 'FVO', 'INT', 'PONTOS DE VIDA', 'PONTOS DE VIDA 1', 'GRAVEMENTE FERIDO', 'RESISTÊNCIA A MORTE', 'HUMANIDADE', 'DINHEIRO', 'NOTAS', 'FLUXO DE VIDA']}
-        esperado = {'NOME': 'Kira', 'PAPEL': 'Solo', 'HABILIDADE DO PAPEL': 'Consciência de Combate', 'NIVEL': '4', 'TCO': '4', 'FVO': '2', 'INT': '',
-                    'PONTOS DE VIDA': '25', 'PONTOS DE VIDA 1': '25', 'GRAVEMENTE FERIDO': '13', 'RESISTÊNCIA A MORTE': '4', 'HUMANIDADE': '', 'DINHEIRO': '200', 'NOTAS': '', 'FLUXO DE VIDA': 'Rival: Os Animals'}
+        esperado = {'NOME': 'Kira', 'PAPEL': 'Solo', 'HABILIDADE DO PAPEL': 'Consciência de Combate', 'NIVEL': '4', 'TCO': '4', 'FVO': '3', 'INT': '',
+                    'PONTOS DE VIDA': '30', 'PONTOS DE VIDA 1': '30', 'GRAVEMENTE FERIDO': '15', 'RESISTÊNCIA A MORTE': '4', 'HUMANIDADE': '', 'DINHEIRO': '200', 'NOTAS': 'Rival dos Animals', 'FLUXO DE VIDA': 'Rival: Os Animals'}
         dif = {k: (vals[k], v) for k, v in esperado.items() if vals[k] != v}
         checar(not dif, f'a ficha recebe só o que as etapas mandam (e as contas do BODY e da VON): {dif or "tudo certo"}')
         salvo = await pg.evaluate("(()=>{for(const k of Object.keys(localStorage)) if(k.includes('ficha')){try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.PAPEL)return d}catch(e){}}return null})()")
-        checar(bool(salvo) and salvo.get('PAPEL') == 'Solo' and salvo.get('PONTOS DE VIDA') == '25', 'e ficou salva no navegador')
+        checar(bool(salvo) and salvo.get('PAPEL') == 'Solo' and salvo.get('PONTOS DE VIDA') == '30', 'e ficou salva no navegador')
         checar(await pg.evaluate("document.getElementById('sk-cria').hidden"), 'o guia fecha depois de preencher')
 
         # ---------- celular ----------
         await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.wait_for_timeout(300)
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250)
         await pg.click('#btn-criar'); await pg.wait_for_timeout(200)
-        await pg.click('.sk-cria-opc:has-text("Solo")'); await pg.wait_for_timeout(100)
+        await pg.click('.sk-cria-opc:has-text("Solo")'); await pg.click('.sk-cria-opc:has-text("Calculado")'); await pg.wait_for_timeout(100)
         for passo in (0, 1, 2):
             await pg.evaluate(f"(()=>{{const e=__criacaoRapida.estado();e.passo={passo};__criacaoRapida.pintar()}})()"); await pg.wait_for_timeout(150)
             larg = await pg.evaluate("(()=>{const c=document.querySelector('.sk-cria-corpo');return [c.scrollWidth,c.clientWidth]})()")

@@ -137,7 +137,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
 **Criação rápida** (menu ☰, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css`. Nada
 vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
 livre, pontos, valor, página do livro) que escrevem nos campos da ficha aberta (os `[data-f]`); uma etapa pode
-aparecer só pra quem respondeu algo numa escolha de outra etapa (`cond`). As dicas do editor trazem exemplos de um
+aparecer só pra quem respondeu algo em escolhas de outras etapas (`conds`, todas têm que valer: ex.: jeito E Papel).
+Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = valor" (a tabela lida do PDF com
+colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
 (`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha; as contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,

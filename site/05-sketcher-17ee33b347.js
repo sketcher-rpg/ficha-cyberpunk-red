@@ -2525,8 +2525,9 @@ function tabelasDaPagina(itens) {
    Vale pra qualquer RPG do Sketcher: os campos são os da ficha do sistema aberto; o que for regra de um sistema
    (contas que a ficha não faz) vem de registrarCriacao() (ex.: sistemas/cpr/criacao-regras.js).
    Formato: { v: 2, etapas: [etapa] }
-   - etapa: { id, nome, texto, cond, blocos }; cond = { bloco: 'etapa:bloco' de uma escolha, valores } faz a etapa
-     aparecer só pra quem respondeu um desses valores (sem cond, ou sem valores, aparece sempre)
+   - etapa: { id, nome, texto, conds, blocos }; cada cond = { bloco: 'etapa:bloco' de uma escolha, valores } e a
+     etapa só aparece quando todas valem (a resposta daquela escolha é um dos valores); sem valores, a cond não conta
+   - roleta e escolha: linha/opção "texto | CAMPO = valor | …" preenche mais campos junto; pontos: item com min próprio
    - bloco: texto { txt } · roleta { nome, dado, campo, linhas: [{ de, ate, txt }] } · escolha { nome, campo, opcoes }
      (opção "Elfo | NOTAS = Visão no escuro" preenche outros campos junto) · livre { nome,
      campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
@@ -2540,7 +2541,7 @@ function tabelasDaPagina(itens) {
   const CHAVE = SISTEMA.id === 'cpr' ? 'sk-cpr-criacao-tabelas' : `sk-${SISTEMA.id}-criacao`;
   const TAM_MESA = 1200000; // o servidor da sala aceita documentos de até 1,5 MB (com folga pro JSON dentro do JSON)
   const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro']];
-  const ETAPAS_MAX = 30, BLOCOS_MAX = 40;
+  const ETAPAS_MAX = 60, BLOCOS_MAX = 80;
   const uid = () => Math.random().toString(36).slice(2, 9);
   const num = (x, min, max, pad) => { const n = Math.round(+x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : pad; };
   const str = (x, n) => String(x == null ? '' : x).slice(0, n);
@@ -2559,7 +2560,8 @@ function tabelasDaPagina(itens) {
       case 'pontos': {
         const min = num(b.min, 0, 99, 0);
         return { tipo: 'pontos', id, nome, total: num(b.total, 0, 999, 10), min, max: num(b.max, min, 99, Math.max(min, 6)), modo: b.modo === 'somar' ? 'somar' : 'definir',
-          itens: lista(b.itens).filter((i) => i && typeof i === 'object').map((i) => ({ campo: str(i.campo, 80), nome: str(i.nome, 60), custo: num(i.custo, 1, 9, 1) })).slice(0, 40) };
+          itens: lista(b.itens).filter((i) => i && typeof i === 'object').map((i) => ({ campo: str(i.campo, 80), nome: str(i.nome, 60), custo: num(i.custo, 1, 9, 1),
+            min: i.min === '' || i.min == null ? null : num(i.min, 0, 99, null) })).slice(0, 80) };
       }
       case 'valor': return { tipo: 'valor', id, campo, valor: str(b.valor, 600), modo: b.modo === 'somar' ? 'somar' : 'definir' };
       default: return { tipo: 'pagina', id, nome, pag: num(b.pag, 1, 9999, 1) };
@@ -2569,8 +2571,9 @@ function tabelasDaPagina(itens) {
     if (!e || typeof e !== 'object') return null;
     return {
       id: str(e.id || uid(), 40), nome: str(e.nome, 60), texto: str(e.texto, 2000),
-      cond: e.cond && typeof e.cond === 'object' && e.cond.bloco
-        ? { bloco: str(e.cond.bloco, 90), valores: lista(e.cond.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) } : null,
+      // "cond" (uma só) é o formato de antes
+      conds: [...lista(e.conds), ...(e.cond ? [e.cond] : [])].filter((c) => c && typeof c === 'object' && c.bloco)
+        .map((c) => ({ bloco: str(c.bloco, 90), valores: lista(c.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) })).slice(0, 4),
       blocos: lista(e.blocos).map(bloco).filter(Boolean).slice(0, BLOCOS_MAX),
     };
   }
@@ -2599,12 +2602,12 @@ function tabelasDaPagina(itens) {
   function limpar(c) {
     if (!c || typeof c !== 'object') return vazio();
     const brutas = lista(c.etapas), etapas = brutas.map(etapa);
-    // antes: "papeis" = só pra quem escolheu esse valor no campo PAPEL; vira cond na escolha que escreve em PAPEL
+    // antes: "papeis" = só pra quem escolheu esse valor no campo PAPEL; vira condição na escolha que escreve em PAPEL
     let papel = null;
     for (const e of etapas) for (const b of (e && e.blocos) || []) if (!papel && b.tipo === 'escolha' && b.campo.replace(/\+$/, '') === 'PAPEL') papel = `${e.id}:${b.id}`;
     brutas.forEach((b, i) => {
       const e = etapas[i], p = b && lista(b.papeis).map((x) => str(x, 300).trim()).filter(Boolean);
-      if (e && !e.cond && papel && p && p.length) e.cond = { bloco: papel, valores: p };
+      if (e && !e.conds.length && papel && p && p.length) e.conds.push({ bloco: papel, valores: p });
     });
     etapas.splice(0, etapas.length, ...etapas.filter(Boolean));
     if (c.v !== 2) etapas.push(...deV1(c));
@@ -2843,7 +2846,7 @@ function tabelasDaPagina(itens) {
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Nome da roleta', rot: 'Nome da roleta' }), sel(b, 'dado', DADOS, 'Dado'), info),
           h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Vai pro campo' }), campoFicha(b, 'campo', rot, true)),
           lerDoPdf(b, ctx),
-          h('p', { class: 'sk-cria-et-dica', text: 'Uma linha por resultado, começando pelo número (ou pela faixa, como 3-4). O player gira ou escolhe.' }), area];
+          h('p', { class: 'sk-cria-et-dica', text: 'Uma linha por resultado, começando pelo número (ou pela faixa, como 3-4). O player gira ou escolhe. Pra preencher mais campos com a linha: 1 texto | NOME DO CAMPO = valor' }), area];
       }
       case 'escolha':
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: `Pergunta (ex.: ${ex.pergunta})`, rot: 'Pergunta da escolha' })),
@@ -2859,6 +2862,7 @@ function tabelasDaPagina(itens) {
           campoFicha(it, 'campo', `Item ${i + 1}`, false),
           entrada(it, 'nome', { cls: 'curto', max: 60, ph: 'nome (opcional)', rot: `Item ${i + 1}: nome` }),
           sel(it, 'custo', [[1, 'custa 1'], [2, 'custa 2'], [3, 'custa 3']], `Item ${i + 1}: custo por ponto`),
+          minItem(it, i),
           btIc('lixeira', `Tirar o item ${i + 1}`, () => { b.itens.splice(i, 1); T.mudou(); ctx.repintar(); }))));
         const n = (k, r, min, max) => h('label', { class: 'sk-cria-et-num' }, h('span', { text: r }), entrada(b, k, { type: 'number', cls: 'num', rot: `${rot}: ${r}`, min, maxN: max }));
         return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: `Nome (ex.: ${ex.pontos})`, rot: 'Nome dos pontos' })),
@@ -2905,6 +2909,12 @@ function tabelasDaPagina(itens) {
           const de = (k) => t.linhas.map((l) => ({ de: l.de, ate: l.ate, txt: k == null ? l.cols.filter(Boolean).join(' — ') : l.cols[k] || '' })).filter((l) => l.txt);
           if (t.colunas.length > 1) achadas.push({ nome: `${t.titulo || 'Tabela'} (todas as colunas)`, dado: t.dado, linhas: de(null) });
           t.colunas.forEach((c, k) => achadas.push({ nome: [t.titulo, c].filter(Boolean).join(' · ') || 'Tabela', dado: t.dado, linhas: de(k) }));
+          // colunas com nome de campo da ficha (INT, REF…): cada linha preenche os campos dela
+          const cs = t.colunas.map((c) => acharCampo(c));
+          if (cs.filter(Boolean).length >= 2) {
+            achadas.unshift({ nome: `${t.titulo || 'Tabela'} (cada coluna no seu campo)`, dado: t.dado, linhas: t.linhas.map((l) => ({ de: l.de, ate: l.ate,
+              txt: [t.colunas.map((c, k) => `${c} ${l.cols[k] || ''}`.trim()).join(' · '), ...cs.map((c, k) => (c && l.cols[k] ? `${c} = ${l.cols[k]}` : '')).filter(Boolean)].join(' | ') })) });
+          }
         }
         achadas = achadas.filter((a) => a.linhas.length);
         if (!achadas.length) { msg.textContent = 'Não achei tabela nessa página.'; qual.hidden = true; return; }
@@ -2916,6 +2926,12 @@ function tabelasDaPagina(itens) {
     };
     return h('div', { class: 'sk-cria-linha' }, h('span', { text: 'Do PDF' }), pag, bt('Ler a tabela', ler), qual, msg);
   }
+  // mínimo só desse item (vazio = o mínimo do bloco)
+  function minItem(it, i) {
+    const e = h('input', { class: 'sk-cria-in mini num', type: 'number', min: 0, max: 99, placeholder: 'mín.', title: 'Mínimo só deste (vazio = o do bloco)', 'aria-label': `Item ${i + 1}: mínimo só dele`, value: it.min == null ? null : String(it.min) });
+    e.addEventListener('change', () => { it.min = e.value === '' ? null : Math.max(0, Math.round(+e.value) || 0); T.mudou(); });
+    return e;
+  }
   function novoBloco(tipo) {
     const id = uid();
     return T.bloco({ texto: { tipo, id }, roleta: { tipo, id, nome: 'Nova roleta', dado: 10 }, escolha: { tipo, id }, livre: { tipo, id }, pontos: { tipo, id, total: 10, min: 0, max: 6, itens: [{ campo: '', nome: '', custo: 1 }] },
@@ -2926,26 +2942,34 @@ function tabelasDaPagina(itens) {
   // a etapa aparece só pra quem respondeu algo numa escolha de outra etapa
   const escolhasDe = (todas, e) => todas.filter((x) => x !== e).flatMap((x) => x.blocos.filter((b) => b.tipo === 'escolha' && b.opcoes.length)
     .map((b) => ({ chave: `${x.id}:${b.id}`, nome: `${x.nome || 'Etapa'}: ${b.nome || 'escolha'}`, opcoes: [...new Set(b.opcoes.map((o) => o.split('|')[0].trim()).filter(Boolean))] })));
+  // condições: a etapa só aparece quando todas valem (ex.: jeito = Edgerunners E Papel = Solo)
   function condicao(e, todas, ctx) {
     const escolhas = escolhasDe(todas, e);
     if (!escolhas.length) return h('p', { class: 'sk-cria-et-dica', text: 'Aparece sempre. Pra aparecer só pra quem escolheu algo (uma classe, uma origem…), crie numa outra etapa um bloco de escolha.' });
-    const cond = e.cond, atual = cond && escolhas.find((x) => x.chave === cond.bloco);
-    const s = h('select', { class: 'sk-cria-sel mini', 'aria-label': 'Quando a etapa aparece' }, h('option', { value: '', text: 'Sempre' }),
-      escolhas.map((x) => h('option', { value: x.chave, selected: (atual && atual.chave === x.chave) || null, text: `Só se: ${x.nome}` })));
-    s.addEventListener('change', () => { e.cond = s.value ? { bloco: s.value, valores: [] } : null; T.mudou(); ctx.repintar(); });
-    return [h('div', { class: 'sk-cria-linha' }, s),
-      atual ? h('div', { class: 'sk-cria-et-chips', role: 'group', 'aria-label': 'Pra quais respostas' }, atual.opcoes.map((o) => {
-        const on = cond.valores.includes(o);
-        return h('button', { type: 'button', class: 'sk-cria-chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false',
-          onclick: () => { cond.valores = on ? cond.valores.filter((v) => v !== o) : [...cond.valores, o]; T.mudou(); ctx.repintar(); } }, o);
-      })) : null,
-      atual && !cond.valores.length ? h('p', { class: 'sk-cria-et-dica', text: 'Marque pra quais respostas ela aparece (nenhuma marcada = sempre).' }) : null];
+    const linha = (c, n) => {
+      const atual = escolhas.find((x) => x.chave === c.bloco);
+      const s = h('select', { class: 'sk-cria-sel mini', 'aria-label': `Condição ${n + 1}: qual escolha` },
+        !atual ? h('option', { value: '', text: 'Escolha apagada' }) : null,
+        escolhas.map((x) => h('option', { value: x.chave, selected: (atual && atual.chave === x.chave) || null, text: `Só se: ${x.nome}` })));
+      s.addEventListener('change', () => { c.bloco = s.value; c.valores = []; T.mudou(); ctx.repintar(); });
+      return h('div', { class: 'sk-cria-et-cond' },
+        h('div', { class: 'sk-cria-linha' }, n ? h('span', { text: 'e' }) : null, s, btIc('lixeira', `Tirar a condição ${n + 1}`, () => { e.conds.splice(n, 1); T.mudou(); ctx.repintar(); })),
+        atual ? h('div', { class: 'sk-cria-et-chips', role: 'group', 'aria-label': `Condição ${n + 1}: pra quais respostas` }, atual.opcoes.map((o) => {
+          const on = c.valores.includes(o);
+          return h('button', { type: 'button', class: 'sk-cria-chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false',
+            onclick: () => { c.valores = on ? c.valores.filter((v) => v !== o) : [...c.valores, o]; T.mudou(); ctx.repintar(); } }, o);
+        })) : null,
+        atual && !c.valores.length ? h('p', { class: 'sk-cria-et-dica', text: 'Marque pra quais respostas ela aparece (nenhuma marcada = não conta).' }) : null);
+    };
+    return [e.conds.length ? null : h('p', { class: 'sk-cria-et-dica', text: 'Aparece sempre.' }),
+      e.conds.map(linha),
+      e.conds.length < 4 ? h('div', { class: 'sk-cria-linha' }, bt(e.conds.length ? '+ E outra condição' : '+ Só se…', () => { e.conds.push({ bloco: escolhas[0].chave, valores: [] }); T.mudou(); ctx.repintar(); })) : null];
   }
   function cartaoEtapa(e, i, todas, ctx) {
     const aberta = abertas.has(e.id);
     const det = h('details', { class: 'sk-cria-et', open: aberta || null });
     det.addEventListener('toggle', () => { if (det.open) abertas.add(e.id); else abertas.delete(e.id); });
-    const resumo = h('summary', null, h('b', { text: `${i + 1}. ${e.nome || 'Etapa sem nome'}` }), h('small', { text: `${e.blocos.length} bloco(s)${e.cond && e.cond.valores.length ? ' · só se ' + e.cond.valores.join(', ') : ''}` }));
+    const resumo = h('summary', null, h('b', { text: `${i + 1}. ${e.nome || 'Etapa sem nome'}` }), h('small', { text: `${e.blocos.length} bloco(s)${e.conds.some((c) => c.valores.length) ? ' · só se ' + e.conds.filter((c) => c.valores.length).map((c) => c.valores.join('/')).join(' e ') : ''}` }));
     const topo = h('div', { class: 'sk-cria-linha' },
       entrada(e, 'nome', { cls: 'nome', max: 60, ph: `Nome da etapa (ex.: ${ex.etapa})`, rot: 'Nome da etapa' }, () => { resumo.firstChild.textContent = `${i + 1}. ${e.nome || 'Etapa sem nome'}`; }),
       btIc('seta-baixo', 'Subir a etapa', () => mover(todas, i, -1, ctx), i === 0, 'cima'),
@@ -2990,7 +3014,7 @@ function tabelasDaPagina(itens) {
     const c = T.local(), msg = h('p', { class: 'sk-cria-ed-msg', role: 'status' });
     const avisar = (t) => { msg.textContent = t; };
     const nova = bt('+ Etapa', () => {
-      const e = { id: uid(), nome: 'Nova etapa', texto: '', cond: null, blocos: [] };
+      const e = { id: uid(), nome: 'Nova etapa', texto: '', conds: [], blocos: [] };
       c.etapas.push(e); abertas.add(e.id); T.mudou(); ctx.repintar();
     }, 'pri');
     // arquivo .json: levar pra outro aparelho ou guardar uma cópia
@@ -3048,10 +3072,12 @@ function tabelasDaPagina(itens) {
     const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
     return { txt, extras: resto.map((r) => { const m = /^(.+?)\s*=\s*(.*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean) };
   }
-  // uma etapa com cond só aparece pra quem respondeu um dos valores na escolha dela (escolha apagada: aparece sempre)
+  // uma etapa só aparece quando todas as condições dela valem: a resposta da escolha é um dos valores
+  // (condição sem valores, ou de uma escolha que foi apagada, não conta)
   function etapasValendo() {
     const todas = cfg().etapas, escolhas = new Set(todas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => chaveBl(e, b))));
-    return todas.filter((e) => !e.cond || !e.cond.valores.length || !escolhas.has(e.cond.bloco) || e.cond.valores.includes(String(est.ex[e.cond.bloco] || '')));
+    const vale = (c) => !c.valores.length || !escolhas.has(c.bloco) || c.valores.includes(String(est.ex[c.bloco] || ''));
+    return todas.filter((e) => e.conds.every(vale));
   }
   function passos() {
     const ex = etapasValendo();
@@ -3160,7 +3186,7 @@ function tabelasDaPagina(itens) {
   // ---------- peças dos blocos ----------
   // roleta: nome, a fita que gira, "escolher" e o texto (editável) que vai pra ficha
   function cartaoRoleta(t, chave, rodas) {
-    const itens = t.linhas.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: l.txt }));
+    const itens = t.linhas.map((l) => ({ n: l.de === l.ate ? String(l.de) : `${l.de}-${l.ate}`, txt: opcao(l.txt).txt }));
     const valor = h('input', { class: 'sk-cria-in sk-cria-res', type: 'text', maxlength: 400, value: est.lp[chave] || '', placeholder: itens.length ? 'Gire ou escolha' : 'Escreva aqui', 'aria-label': t.nome || 'Roleta' });
     valor.addEventListener('input', () => { est.lp[chave] = valor.value; });
     if (!itens.length) return h('div', { class: 'sk-cria-rcard vazio' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: t.nome || 'Roleta' }), h('small', { text: 'sem linhas' })), valor);
@@ -3212,8 +3238,9 @@ function tabelasDaPagina(itens) {
       h('b', { text: `${usados} de ${total}` }), ` ${oque} · `, h('span', { text: sobra === 0 ? 'todos usados' : sobra > 0 ? `faltam ${sobra}` : `passou ${-sobra}` }));
   }
   // pontos: cada campo de min a max; gasta valor × custo
-  const ptsLim = (b) => { const min = Math.max(0, +b.min || 0); return [min, Math.max(min, +b.max || 0)]; };
-  const ptsVal = (e, b) => { const v = est.ex[chaveBl(e, b)] || {}, [min, max] = ptsLim(b); return (it) => Math.max(min, Math.min(max, v[it.campo] == null ? min : +v[it.campo])); };
+  // o mínimo pode ser do item (ex.: as perícias básicas começam em 2)
+  const ptsLim = (b, it) => { const min = Math.max(0, it && it.min != null ? +it.min : +b.min || 0); return [min, Math.max(min, +b.max || 0)]; };
+  const ptsVal = (e, b) => { const v = est.ex[chaveBl(e, b)] || {}; return (it) => { const [min, max] = ptsLim(b, it); return Math.max(min, Math.min(max, v[it.campo] == null ? min : +v[it.campo])); }; };
   const ptsUsados = (e, b) => { const val = ptsVal(e, b); return b.itens.filter((it) => it.campo).reduce((s, it) => s + val(it) * (it.custo || 1), 0); };
 
   // ---------- uma etapa do mestre ----------
@@ -3239,11 +3266,11 @@ function tabelasDaPagina(itens) {
           return h('label', { class: 'sk-cria-campo' }, h('span', { text: b.nome || 'Escreva' }), i);
         }
         case 'pontos': {
-          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), [min, max] = ptsLim(b), sobra = b.total - ptsUsados(e, b);
+          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b);
           return h('section', { class: 'sk-cria-grupo' }, b.nome ? h('h4', { text: b.nome }) : null,
             contador(ptsUsados(e, b), b.total, 'pontos'),
             itens.map((it) => {
-              const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo);
+              const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
               return h('div', { class: 'sk-cria-per' + (nv > min ? ' tem' : '') },
                 h('span', { class: 'sk-cria-pn' }, rot, custo > 1 ? h('i', { class: 'x2', text: 'x' + custo }) : null),
                 h('span', { class: 'sk-cria-base', text: b.modo === 'somar' ? `soma ${nv}` : '' }),
@@ -3268,7 +3295,11 @@ function tabelasDaPagina(itens) {
     const out = [];
     for (const b of e.blocos) {
       const k = chaveBl(e, b);
-      if (b.tipo === 'roleta') out.push({ campo: b.campo, nome: b.nome, v: est.lp[k] });
+      if (b.tipo === 'roleta') {
+        out.push({ campo: b.campo, nome: b.nome, v: est.lp[k] });
+        const l = est.lpN[k] != null && b.linhas[est.lpN[k]];
+        if (l) for (const [c, v] of opcao(l.txt).extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
+      }
       else if (b.tipo === 'livre') out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
       else if (b.tipo === 'escolha') {
         out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
@@ -3276,10 +3307,11 @@ function tabelasDaPagina(itens) {
         if (o) for (const [c, v] of o.extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
       } else if (b.tipo === 'pontos') {
         const val = ptsVal(e, b);
-        for (const it of b.itens) if (it.campo && !(b.modo === 'somar' && !val(it))) out.push({ campo: it.campo, nome: it.nome || rotuloCampo(it.campo), v: val(it), soma: b.modo === 'somar' });
+        // "o valor vai pro campo": zero apaga o campo (como no papel: perícia sem nível fica em branco)
+        for (const it of b.itens) if (it.campo && !(b.modo === 'somar' && !val(it))) out.push({ campo: it.campo, nome: it.nome || rotuloCampo(it.campo), v: val(it) || '', soma: b.modo === 'somar', vazio: b.modo !== 'somar' });
       } else if (b.tipo === 'valor') out.push({ campo: b.campo, nome: '', v: b.valor, soma: b.modo === 'somar' });
     }
-    return out.filter((x) => x.campo && String(x.v == null ? '' : x.v).trim() !== '');
+    return out.filter((x) => x.campo && (x.vazio || String(x.v == null ? '' : x.v).trim() !== ''));
   }
   function avisosEtapas() {
     const out = [];
@@ -3298,7 +3330,8 @@ function tabelasDaPagina(itens) {
     const avisos = avisosEtapas(), curto = (x) => (x.length > 60 ? x.slice(0, 58) + '…' : x);
     const resumo = etapasValendo().flatMap((e) => {
       const v = valoresEtapa(e);
-      return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: v.length ? v.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
+      const cheios = v.filter((x) => String(x.v).trim() !== '');
+      return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: cheios.length ? cheios.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
     });
     return [...titulo('Pronto', 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),
       avisos.length ? h('ul', { class: 'sk-cria-avisos' }, avisos.map((a) => h('li', { text: a }))) : null,
