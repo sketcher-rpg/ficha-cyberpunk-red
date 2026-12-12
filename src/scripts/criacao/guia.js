@@ -41,24 +41,40 @@
   const numDo = (id) => passos().findIndex((p) => p.id === id) + 1;
 
   // ---------- montar a tela ----------
-  let raiz = null, corpo = null, passosNav = null, btVoltar = null, btSeguir = null, btConfig = null, livroBox = null, volta = null, avisoTopo = null;
+  let raiz = null, corpo = null, vidro = null, passosNav = null, btVoltar = null, btSeguir = null, btConfig = null, livroBox = null, volta = null, avisoTopo = null;
   function h(tag, props, ...kids) { return D.h(tag, props, ...kids); }
   function montar() {
     raiz = h('div', { class: 'sk-cria', id: 'sk-cria', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-cria-tit', hidden: true });
     passosNav = h('ol', { class: 'sk-cria-passos' });
     corpo = h('div', { class: 'sk-cria-corpo' });
+    // a lâmina de vidro: a moldura e a luz ficam nela; o corpo dentro é o que rola
+    vidro = h('div', { class: 'sk-cria-vidro' }, corpo);
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
     btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
-      onclick: () => { est.editando = !est.editando; if (est.editando) window.__criacaoEtapas.sortearTema(); pintar(); corpo.scrollTop = 0; focarTitulo(); } }, h('span', { text: 'Configurar' }));
+      onclick: () => { est.editando = !est.editando; if (est.editando) window.__criacaoEtapas.sortearTema(); pintar(); corpo.scrollTop = 0; varrer(); focarTitulo(); } }, h('span', { text: 'Configurar' }));
     avisoTopo = h('p', { class: 'sk-cria-aviso', role: 'status', hidden: true });
     raiz.append(h('div', { class: 'sk-cria-folha' },
       h('div', { class: 'sk-cria-topo' },
         h('h2', { id: 'sk-cria-tit' }, h('small', { text: 'Criação rápida' }), h('span', { text: 'Criar personagem' })),
         h('div', { class: 'sk-cria-topo-bts' }, btConfig,
           h('button', { type: 'button', class: 'sk-cria-x', 'aria-label': 'Fechar a criação rápida', title: 'Fechar', onclick: () => fechar() }, icone('fechar')))),
-      passosNav, avisoTopo, corpo,
+      passosNav, avisoTopo, vidro,
       h('div', { class: 'sk-cria-rodape' }, btVoltar, btSeguir)));
+    // o reflexo do vidro acompanha o mouse (no toque fica parado no canto de cima)
+    let luzQuadro = 0, luzX = 0, luzY = 0;
+    raiz.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      luzX = e.clientX; luzY = e.clientY;
+      if (luzQuadro) return;
+      luzQuadro = requestAnimationFrame(() => {
+        luzQuadro = 0;
+        const r = corpo.getBoundingClientRect();
+        corpo.style.setProperty('--mx', `${Math.round(luzX - r.left)}px`);
+        corpo.style.setProperty('--my', `${Math.round(luzY - r.top)}px`);
+      });
+    });
+    corpo.addEventListener('animationend', () => corpo.classList.remove('varre'));
     document.body.append(raiz);
     volta = h('button', { type: 'button', class: 'sk-cria-volta', hidden: true, onclick: () => abrir() }, icone('anterior'), h('span', { text: 'Voltar pra criação' }));
     document.body.append(volta);
@@ -77,6 +93,7 @@
     raiz.hidden = false;
     document.body.classList.add('sk-criando');
     pintar();
+    varrer();
     requestAnimationFrame(() => { const f = raiz.querySelector('.sk-cria-corpo button, .sk-cria-corpo input'); if (f) f.focus(); });
   }
   function fechar(manter = false) {
@@ -85,7 +102,9 @@
     document.body.classList.remove('sk-criando');
     if (manter) volta.hidden = false;
   }
-  function ir(n) { est.editando = false; est.passo = Math.max(0, Math.min(passos().length - 1, n)); pintar(); corpo.scrollTop = 0; focarTitulo(); }
+  function ir(n) { est.editando = false; est.passo = Math.max(0, Math.min(passos().length - 1, n)); pintar(); corpo.scrollTop = 0; varrer(); focarTitulo(); }
+  // trocou de passo (ou abriu): uma luz varre a lâmina
+  function varrer() { corpo.classList.remove('varre'); void corpo.offsetWidth; corpo.classList.add('varre'); }
 
   // os passos devolvem listas com buracos (null quando uma parte não aparece)
   const limpos = (l) => l.flat(Infinity).filter((x) => x != null && x !== false);
@@ -114,6 +133,7 @@
     btVoltar.replaceChildren(icone('anterior'), h('span', { text: 'Voltar' }));
     est.passo = Math.max(0, Math.min(est.passo, ps.length - 1));
     passosNav.style.setProperty('--n', ps.length);
+    passosNav.style.setProperty('--prog', ((est.passo + 1) / ps.length).toFixed(4));
     passosNav.replaceChildren(...ps.map((p, i) => h('li', { class: i === est.passo ? 'on' : i < est.passo ? 'feito' : null },
       h('button', { type: 'button', 'aria-current': i === est.passo ? 'step' : null, title: p.nome, onclick: () => ir(i) }, h('b', { text: String(i + 1) }), h('span', { text: p.nome })))));
     corpo.replaceChildren(...limpos(ps[est.passo].fn()));
@@ -215,7 +235,8 @@
   function contador(usados, total, oque) {
     const sobra = total - usados;
     return h('p', { class: 'sk-cria-cont' + (sobra < 0 ? ' passou' : sobra === 0 ? ' certo' : ''), role: 'status' },
-      h('b', { text: `${usados} de ${total}` }), ` ${oque} · `, h('span', { text: sobra === 0 ? 'todos usados' : sobra > 0 ? `faltam ${sobra}` : `passou ${-sobra}` }));
+      h('b', { text: `${usados} de ${total}` }), ` ${oque} · `, h('span', { text: sobra === 0 ? 'todos usados' : sobra > 0 ? `faltam ${sobra}` : `passou ${-sobra}` }),
+      h('i', { class: 'sk-cria-medidor', 'aria-hidden': 'true', style: `--p:${total > 0 ? Math.max(0, usados / total).toFixed(4) : 0}` }));
   }
   // pontos: cada campo de min a max; gasta valor × custo
   // o mínimo pode ser do item (ex.: as perícias básicas começam em 2)

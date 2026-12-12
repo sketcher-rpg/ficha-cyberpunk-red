@@ -23,8 +23,9 @@
 /* faixa de cima: "Sorteando · Papel" */
 .sk-sorte-topo{position:absolute;top:clamp(10px,3vh,26px);left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);margin:0;
   display:flex;align-items:center;gap:10px;padding:7px 18px 7px 14px;white-space:nowrap;pointer-events:none;
-  font:700 14px var(--font);letter-spacing:2px;text-transform:uppercase;color:var(--vd-texto2);background:var(--sorte-faixa);
-  border-top:2px solid var(--red);border-bottom:2px solid var(--red);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+  font:700 14px var(--font-titulo);letter-spacing:2px;text-transform:uppercase;color:var(--vd-texto2);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),var(--sorte-faixa);
+  border-top:1px solid var(--emi-cl);border-bottom:1px solid var(--emi-cl);box-shadow:0 0 18px -4px color-mix(in srgb,var(--red) 70%,transparent);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .sk-sorte-topo b{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--vd-texto)}
 .sk-sorte-topo .sk-sorte-ic{font-size:18px}
 
@@ -47,7 +48,7 @@
 .sk-sorte-txt{max-width:30ch;margin:8px auto 0;font-size:clamp(20px,4.6vw,28px);font-weight:700;line-height:1.2;letter-spacing:1px;text-transform:uppercase;text-shadow:0 2px 8px #000;overflow-wrap:anywhere}
 .sk-sorte-txt.longo{max-width:44ch;font-size:16px;font-weight:400;line-height:1.4;letter-spacing:0;text-transform:none}
 .sk-sorte-itens{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0 0}
-.sk-sorte-itens div{flex:0 1 auto;min-width:84px;max-width:170px;padding:4px 6px;background:var(--sorte-caixa);border:1px solid color-mix(in srgb,var(--red) 60%,transparent);
+.sk-sorte-itens div{flex:0 1 auto;min-width:84px;max-width:170px;padding:4px 6px;background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),var(--sorte-caixa);border:1px solid color-mix(in srgb,var(--emi-cl) 55%,transparent);
   clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
 .sk-sorte-itens dt{overflow:hidden;font-size:11px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis;color:var(--vd-texto2)}
 .sk-sorte-itens dd{margin:0;font-size:20px;font-weight:700}

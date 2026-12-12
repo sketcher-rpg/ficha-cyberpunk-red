@@ -1,196 +1,304 @@
-/* ---------- Criação rápida (sistemas/cpr/criacao.js): guia montado pelo mestre, no vidro de visor do menu ☰ ----------
-   Folha por cima da ficha: título solto em cima (como o "MENU"), as etapas do mestre numa faixa, o passo num corpo de vidro
-   com cantos cortados e os botões Voltar/Próximo embaixo. Igual nos dois modos, como o menu: as cores neutras ficam
-   em variáveis pro gerador do modo escuro não mexer. Os botões daqui não seguem o tamanho dos botões da ficha
-   (o guia já tem os tamanhos dele e preenche a largura). */
-.sk-cria{--ln:2px;--vd-borda:rgba(255,255,255,.32);--vd-fio:rgba(255,255,255,.16);--vd-escuro:rgba(0,0,0,.34);
-  --vd-faixa:rgba(0,0,0,.42);--vd-sombra:rgba(0,0,0,.9);--vd-texto:#fff;--vd-texto2:rgba(255,255,255,.78);--vd-campo:rgba(0,0,0,.45);
-  position:fixed;inset:0;z-index:250;display:flex;color:var(--vd-texto);font-family:var(--font);
-  background:repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--red) 5%,transparent) 3px 4px),var(--bg);
+/* ---------- Criação rápida (scripts/criacao/): uma lâmina de vidro de display flutuando num campo escuro ----------
+   "Tela do futuro": o guia é uma lâmina de vidro fumê com borda cromada e o canto de baixo chanfrado (os cantos cortados
+   do site), acesa por dentro pela cor do site. Atrás, um campo escuro com matriz de pontos de tela e uma luz que passeia
+   devagar. Um reflexo acompanha o mouse; ao trocar de passo, uma luz varre a lâmina. Os passos têm um trilho de luz
+   com o progresso, os pontos um medidor de LEDs, os botões são teclas de vidro e o principal é aceso.
+   Sempre escura (igual nos dois modos): as cores neutras ficam em variáveis pro gerador do modo escuro não mexer.
+   Tudo sai de --red (a cor do site) e --acc2 (a de destaque), então segue a cor que cada um escolheu.
+   Os botões daqui não seguem o tamanho dos botões da ficha (o guia já tem os tamanhos dele). */
+.sk-cria,.sk-sorte,.sk-cria-volta{
+  --hx-fundo:#05060a;--hx-vidro:rgba(20,22,32,.56);--hx-vidro-forte:rgba(11,12,19,.72);--hx-vidro-claro:rgba(255,255,255,.04);
+  --hx-brilho:rgba(255,255,255,.075);--hx-gloss:rgba(255,255,255,.2);--hx-fio:rgba(255,255,255,.1);--hx-fio2:rgba(255,255,255,.19);
+  --hx-luz:#ffffff;--hx-poco:rgba(2,3,7,.66);--hx-poco2:rgba(8,9,15,.5);--hx-sombra:rgba(0,0,0,.6);--hx-ponto:rgba(255,255,255,.085);
+  --vd-texto:#eef1f8;--vd-texto2:rgba(214,220,238,.7);--vd-faixa:rgba(11,12,19,.72);
+  --emi-cl:color-mix(in srgb,var(--red) 45%,#fff);--emi-hi:color-mix(in srgb,var(--red) 72%,#fff);--emi-lo:color-mix(in srgb,var(--red) 72%,#000);
+  --hx-cant:color-mix(in srgb,var(--emi-cl) 75%,transparent);
+  /* cromo: reflexo branco nas pontas, a cor do site e a de destaque no meio */
+  --hx-cromo:linear-gradient(135deg,rgba(255,255,255,.85),var(--emi-cl) 5%,color-mix(in srgb,var(--red) 62%,transparent) 20%,rgba(255,255,255,.14) 44%,
+    color-mix(in srgb,var(--acc2) 50%,transparent) 68%,rgba(255,255,255,.6) 93%,var(--emi-cl));
+  --hx-cromo-txt:linear-gradient(180deg,#ffffff 0%,#e7eaf4 44%,color-mix(in srgb,var(--red) 28%,#a9b0c8) 54%,#f4f6fb 80%,#ffffff 100%)}
+@property --varre{syntax:'<percentage>';inherits:false;initial-value:-40%}
+
+.sk-cria{--ln:1px;position:fixed;inset:0;z-index:250;display:flex;overflow:hidden;color:var(--vd-texto);font-family:var(--font);
+  background:radial-gradient(70% 55% at 10% 0%,color-mix(in srgb,var(--red) 30%,transparent),transparent 70%),
+    radial-gradient(55% 50% at 94% 100%,color-mix(in srgb,var(--acc2) 10%,transparent),transparent 70%),
+    radial-gradient(120% 55% at 50% 118%,color-mix(in srgb,var(--red) 22%,transparent),transparent 62%),var(--hx-fundo);
   padding:clamp(10px,3vh,32px) 12px}
+/* campo: matriz de pontos de tela (mais forte no meio) e uma luz que passeia devagar */
+.sk-cria::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,var(--hx-ponto) 1px,transparent 1.6px) 0 0/18px 18px;
+  -webkit-mask:radial-gradient(ellipse 78% 72% at 50% 42%,#000 12%,transparent 80%);mask:radial-gradient(ellipse 78% 72% at 50% 42%,#000 12%,transparent 80%)}
+.sk-cria::after{content:'';position:absolute;z-index:-1;left:-15vmax;top:-25vmax;width:70vmax;height:70vmax;pointer-events:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--red) 20%,transparent),transparent 62%);animation:sk-cria-luz 24s ease-in-out infinite alternate}
+@keyframes sk-cria-luz{to{transform:translate(60vmax,45vmax)}}
 .sk-cria[hidden],.sk-cria-volta[hidden],.sk-cria-passos[hidden],.sk-cria-bt[hidden]{display:none}
 .sk-cria button,.sk-cria-volta{zoom:1}
 #sk-cria .ic,.sk-cria-volta .ic{background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:none}
-.sk-cria-folha{display:flex;flex-direction:column;gap:12px;width:100%;max-width:1040px;margin:0 auto;min-height:0}
+.sk-cria-folha{display:flex;flex-direction:column;gap:14px;width:100%;max-width:1040px;margin:0 auto;min-height:0}
 
-/* título: mira e régua com falhas, como o "MENU" */
-.sk-cria-topo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px}
-.sk-cria-topo::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;pointer-events:none;opacity:.75;
-  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 7px);
-  -webkit-mask:linear-gradient(90deg,#000 0 56%,transparent 56% 60%,#000 60% 83%,transparent 83% 85%,#000 85%);
-  mask:linear-gradient(90deg,#000 0 56%,transparent 56% 60%,#000 60% 83%,transparent 83% 85%,#000 85%)}
-.sk-cria-topo h2{margin:0;font-size:clamp(20px,4.4vw,28px);font-weight:700;letter-spacing:2px;text-transform:uppercase;line-height:1.05;text-shadow:0 1px 2px var(--vd-sombra)}
-.sk-cria-topo h2 small{display:block;font-size:12px;letter-spacing:2px;color:var(--acc2)}
-.sk-cria-topo h2::after{content:'';display:inline-block;width:.55em;height:.55em;margin-left:12px;vertical-align:.02em;border:2px solid var(--red);border-radius:50%;
-  background:linear-gradient(var(--red),var(--red)) center/2px 100% no-repeat,linear-gradient(var(--red),var(--red)) center/100% 2px no-repeat}
-.sk-cria-x{flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;padding:0;background:transparent;border:var(--ln) solid var(--red);color:var(--vd-texto);cursor:pointer}
-.sk-cria-x .ic{width:20px;height:20px}
-.sk-cria-x:hover,.sk-cria-x:focus-visible{background:var(--red);outline:none}
+/* título: letras cromadas acesas por trás, a mira e uma régua de luz com falhas e marcas de escala */
+.sk-cria-topo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px}
+.sk-cria-topo::before,.sk-cria-topo::after{content:'';position:absolute;left:0;right:0;pointer-events:none;
+  -webkit-mask:linear-gradient(90deg,#000 0 56%,transparent 56% 58%,#000 58% 83%,transparent 83% 84.5%,#000 84.5%);
+  mask:linear-gradient(90deg,#000 0 56%,transparent 56% 58%,#000 58% 83%,transparent 83% 84.5%,#000 84.5%)}
+.sk-cria-topo::before{bottom:3px;height:4px;background:repeating-linear-gradient(90deg,var(--hx-fio2) 0 1px,transparent 1px 9px)}
+.sk-cria-topo::after{bottom:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--red) 85%,transparent) 10%,var(--emi-cl) 38%,color-mix(in srgb,var(--red) 70%,transparent) 72%,transparent);
+  box-shadow:0 0 10px color-mix(in srgb,var(--red) 70%,transparent)}
+.sk-cria-topo h2{margin:0;font-size:clamp(22px,4.6vw,32px);font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.02}
+.sk-cria-topo h2>span{background:var(--hx-cromo-txt);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 14px color-mix(in srgb,var(--red) 50%,transparent))}
+.sk-cria-topo h2 small{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:11px;letter-spacing:.22em;color:var(--acc2)}
+.sk-cria-topo h2 small::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--acc2);box-shadow:0 0 8px var(--acc2);animation:sk-cria-led 2.6s ease-in-out infinite}
+@keyframes sk-cria-led{50%{opacity:.35}}
+.sk-cria-topo h2::after{content:'';display:inline-block;width:.5em;height:.5em;margin-left:14px;vertical-align:.04em;border:1.5px solid var(--emi-cl);border-radius:50%;
+  box-shadow:0 0 10px color-mix(in srgb,var(--red) 70%,transparent),inset 0 0 6px color-mix(in srgb,var(--red) 60%,transparent);
+  background:linear-gradient(var(--emi-cl),var(--emi-cl)) center/1.5px 100% no-repeat,linear-gradient(var(--emi-cl),var(--emi-cl)) center/100% 1.5px no-repeat}
+.sk-cria-topo-bts{display:flex;align-items:center;gap:8px}
+.sk-cria-x{flex:0 0 auto;width:40px;height:40px;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--vd-texto);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),var(--hx-vidro-forte);border:1px solid var(--hx-fio2);box-shadow:inset 0 1px 0 var(--hx-fio2);
+  transition:background .2s,box-shadow .2s,border-color .2s}
+.sk-cria-x .ic{width:18px;height:18px}
+.sk-cria-x:hover,.sk-cria-x:focus-visible{outline:none;border-color:var(--emi-cl);background:linear-gradient(180deg,var(--emi-hi),var(--red) 55%,var(--emi-lo));
+  box-shadow:inset 0 1px 0 var(--hx-gloss),0 0 18px color-mix(in srgb,var(--red) 60%,transparent)}
 
-/* os passos: faixas de vidro numeradas; o atual acende, os feitos ficam com o número amarelo */
-.sk-cria-passos{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
-.sk-cria-passos button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 14px 4px 10px;border:0;cursor:pointer;
-  font:700 13px var(--font);letter-spacing:1px;text-transform:uppercase;color:var(--vd-texto2);text-shadow:0 1px 2px var(--vd-sombra);
-  background:linear-gradient(180deg,var(--vd-fio),transparent 40%),color-mix(in srgb,var(--red) 18%,var(--vd-faixa));
-  clip-path:polygon(0 6px,6px 0,calc(100% - 12px) 0,100% 100%,0 100%)}
-.sk-cria-passos button b{font-size:15px}
+/* os passos: segmentos de vidro chanfrados; o atual aceso por dentro, os feitos com o número na cor de destaque.
+   Embaixo, um trilho de luz que enche até o passo atual */
+.sk-cria-passos{position:relative;display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.sk-cria-passos::before,.sk-cria-passos::after{content:'';position:absolute;left:0;bottom:-8px;height:2px;pointer-events:none}
+.sk-cria-passos::before{right:0;background:var(--hx-fio)}
+.sk-cria-passos::after{width:calc(var(--prog,0) * 100%);background:linear-gradient(90deg,color-mix(in srgb,var(--red) 25%,transparent),var(--red) 65%,var(--emi-cl));
+  box-shadow:0 0 12px color-mix(in srgb,var(--red) 80%,transparent);transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.sk-cria-passos button{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:4px 16px 4px 12px;border:0;cursor:pointer;
+  font-family:var(--font-titulo);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto2);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 55%),var(--hx-vidro);box-shadow:inset 0 1px 0 var(--hx-fio2),inset 0 0 0 1px var(--hx-fio);
+  clip-path:polygon(0 7px,7px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);transition:color .2s,background .25s,box-shadow .25s}
+.sk-cria-passos button b{font-size:15px;font-variant-numeric:tabular-nums}
 .sk-cria-passos button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sk-cria-passos .feito button b{color:var(--acc2)}
-.sk-cria-passos .on button{color:var(--vd-texto);background:linear-gradient(180deg,var(--vd-borda),transparent 30%),color-mix(in srgb,var(--red) 58%,var(--vd-faixa))}
+.sk-cria-passos button:hover{color:var(--vd-texto);background:linear-gradient(180deg,var(--hx-gloss),transparent 60%),var(--hx-vidro)}
+.sk-cria-passos .feito button{color:var(--vd-texto)}
+.sk-cria-passos .feito button b{color:var(--acc2);text-shadow:0 0 8px color-mix(in srgb,var(--acc2) 60%,transparent)}
+.sk-cria-passos .on button{color:var(--hx-luz);text-shadow:0 0 10px color-mix(in srgb,var(--red) 85%,transparent);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--red) 64%,transparent),color-mix(in srgb,var(--red) 22%,transparent)),var(--hx-vidro);
+  box-shadow:inset 0 1px 0 var(--emi-cl),inset 0 0 0 1px color-mix(in srgb,var(--red) 72%,transparent),inset 0 -14px 22px -14px var(--emi-cl)}
 .sk-cria-passos button:disabled{opacity:.45;cursor:default}
 .sk-cria-passos button:focus-visible{outline:1px solid var(--acc2);outline-offset:2px}
 
-/* o passo: corpo de vidro com as bordas brilhando por dentro e o canto de baixo cortado */
-.sk-cria-corpo{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px 22px;
-  border:var(--ln) solid var(--red);background:color-mix(in srgb,var(--red) 10%,var(--vd-escuro));
-  box-shadow:inset 0 0 22px color-mix(in srgb,var(--red) 28%,transparent);
-  clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
-.sk-cria-corpo h3{margin:0 0 4px;font-size:clamp(19px,3.6vw,24px);letter-spacing:1.5px;text-transform:uppercase;outline:none}
-.sk-cria-txt{margin:0 0 14px;color:var(--vd-texto2);font-size:16px;line-height:1.4;max-width:70ch}
-.sk-cria-corpo h4{margin:16px 0 6px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--acc2)}
+/* a lâmina: a moldura cromada e o brilho embaixo ficam fora; dentro, o vidro (o corpo, que rola) */
+.sk-cria-vidro{--cort:22px;position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+/* luz da lâmina no "chão" e por trás (o vidro deixa ver, borrada) */
+.sk-cria-vidro::before{content:'';position:absolute;z-index:-1;left:6%;right:6%;top:18%;bottom:-22px;pointer-events:none;
+  background:radial-gradient(58% 60% at 50% 100%,color-mix(in srgb,var(--red) 38%,transparent),transparent 72%);filter:blur(22px)}
+/* a moldura: fio cromado nos quatro lados e no chanfro */
+.sk-cria-vidro::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--hx-cromo);
+  -webkit-mask:linear-gradient(#000 0 0) left top/100% 1px no-repeat,linear-gradient(#000 0 0) left top/1px 100% no-repeat,
+    linear-gradient(#000 0 0) right top/1px calc(100% - var(--cort)) no-repeat,linear-gradient(#000 0 0) left bottom/calc(100% - var(--cort)) 1px no-repeat,
+    linear-gradient(to bottom right,transparent calc(50% - 1.4px),#000 calc(50% - 1.1px) calc(50% + .1px),transparent calc(50% + .4px)) right bottom/var(--cort) var(--cort) no-repeat;
+  mask:linear-gradient(#000 0 0) left top/100% 1px no-repeat,linear-gradient(#000 0 0) left top/1px 100% no-repeat,
+    linear-gradient(#000 0 0) right top/1px calc(100% - var(--cort)) no-repeat,linear-gradient(#000 0 0) left bottom/calc(100% - var(--cort)) 1px no-repeat,
+    linear-gradient(to bottom right,transparent calc(50% - 1.4px),#000 calc(50% - 1.1px) calc(50% + .1px),transparent calc(50% + .4px)) right bottom/var(--cort) var(--cort) no-repeat}
+/* o vidro: reflexo que segue o mouse, a varredura de luz, faixas de reflexo, cantoneiras de visor e o tom da cor do site */
+.sk-cria-corpo{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 26px 28px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cort)),calc(100% - var(--cort)) 100%,0 100%);
+  background:radial-gradient(360px 300px at var(--mx,12%) var(--my,-10%),color-mix(in srgb,var(--emi-cl) 15%,transparent),transparent 70%),
+    linear-gradient(100deg,transparent calc(var(--varre) - 16%),color-mix(in srgb,var(--red) 20%,transparent) calc(var(--varre) - 3%),
+      color-mix(in srgb,var(--hx-luz) 19%,transparent) var(--varre),transparent calc(var(--varre) + 9%)),
+    linear-gradient(112deg,transparent 22%,var(--hx-vidro-claro) 34%,transparent 46% 55%,var(--hx-vidro-claro) 58.5%,transparent 62%),
+    linear-gradient(var(--hx-cant),var(--hx-cant)) left 9px top 9px/16px 1px no-repeat,linear-gradient(var(--hx-cant),var(--hx-cant)) left 9px top 9px/1px 16px no-repeat,
+    linear-gradient(var(--hx-cant),var(--hx-cant)) right 9px top 9px/16px 1px no-repeat,linear-gradient(var(--hx-cant),var(--hx-cant)) right 9px top 9px/1px 16px no-repeat,
+    linear-gradient(var(--hx-cant),var(--hx-cant)) left 9px bottom 9px/16px 1px no-repeat,linear-gradient(var(--hx-cant),var(--hx-cant)) left 9px bottom 9px/1px 16px no-repeat,
+    linear-gradient(180deg,color-mix(in srgb,var(--red) 15%,transparent),transparent 32% 70%,color-mix(in srgb,var(--red) 9%,transparent)),var(--hx-vidro);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--red) 70%,transparent) transparent}
+.sk-cria-corpo.varre{animation:sk-cria-varre 1.05s cubic-bezier(.3,.6,.2,1)}
+@keyframes sk-cria-varre{from{--varre:-40%}to{--varre:150%}}
+.sk-cria-corpo h3{margin:0 0 6px;font-size:clamp(20px,3.6vw,26px);letter-spacing:.07em;text-transform:uppercase;outline:none;color:var(--hx-luz);
+  text-shadow:0 0 18px color-mix(in srgb,var(--red) 55%,transparent)}
+.sk-cria-txt{margin:0 0 16px;color:var(--vd-texto2);font-size:16px;line-height:1.5;max-width:68ch}
+.sk-cria-corpo h4{display:flex;align-items:center;gap:9px;margin:18px 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)}
+.sk-cria-corpo h4::before{content:'';flex:0 0 auto;width:5px;height:5px;transform:rotate(45deg);background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
 
-/* botões e campos */
-.sk-cria-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:6px 18px;cursor:pointer;
-  font:700 15px var(--font);letter-spacing:1px;text-transform:uppercase;color:var(--vd-texto);background:var(--vd-faixa);border:var(--ln) solid var(--red)}
+/* botões: teclas de vidro com fio claro; o principal é aceso (a cor do site, com brilho em cima e um reflexo que passa) */
+.sk-cria-bt,.sk-cria-volta{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:6px 20px;cursor:pointer;
+  font-family:var(--font-titulo);font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 55%),var(--hx-vidro-forte);border:1px solid var(--hx-fio2);
+  box-shadow:inset 0 1px 0 var(--hx-fio2),0 10px 24px -14px var(--hx-sombra);transition:background .2s,box-shadow .25s,border-color .2s,color .2s}
+.sk-cria-bt::after,.sk-cria-volta::after{content:'';position:absolute;inset:0;pointer-events:none;transform:translateX(-120%);
+  background:linear-gradient(105deg,transparent 32%,var(--hx-gloss) 50%,transparent 68%);transition:transform .65s cubic-bezier(.3,.6,.2,1)}
+.sk-cria-bt:hover:not(:disabled)::after,.sk-cria-volta:hover::after{transform:translateX(120%)}
 .sk-cria-bt .ic{width:18px;height:18px}
-.sk-cria-bt.pri{background:var(--red)}
-.sk-cria-bt.mini{min-height:34px;padding:3px 12px;font-size:13px}
-.sk-cria-bt:hover:not(:disabled),.sk-cria-bt:focus-visible{background:color-mix(in srgb,var(--red) 70%,var(--vd-faixa));outline:none}
-.sk-cria-bt.pri:hover:not(:disabled),.sk-cria-bt.pri:focus-visible{background:color-mix(in srgb,var(--red) 82%,#000)}
-.sk-cria-bt:disabled{opacity:.4;cursor:default}
+.sk-cria-bt:hover:not(:disabled),.sk-cria-bt:focus-visible{outline:none;border-color:color-mix(in srgb,var(--red) 70%,var(--hx-luz));
+  background:linear-gradient(180deg,var(--hx-gloss),transparent 55%),color-mix(in srgb,var(--red) 30%,var(--hx-vidro-forte));
+  box-shadow:inset 0 1px 0 var(--hx-fio2),0 0 18px -4px color-mix(in srgb,var(--red) 70%,transparent)}
+.sk-cria-bt.pri,.sk-cria-tabs.on,.sk-cria-volta{color:var(--hx-luz);border-color:color-mix(in srgb,var(--red) 55%,var(--hx-luz));text-shadow:0 1px 2px var(--hx-sombra);
+  background:linear-gradient(180deg,var(--hx-gloss) 0 46%,transparent 52%),linear-gradient(180deg,var(--emi-hi),var(--red) 52%,var(--emi-lo));
+  box-shadow:inset 0 1px 0 var(--hx-gloss),inset 0 -2px 8px -2px var(--emi-lo),0 0 0 1px color-mix(in srgb,var(--red) 30%,transparent),0 10px 26px -12px color-mix(in srgb,var(--red) 90%,transparent)}
+.sk-cria-bt.pri:hover:not(:disabled),.sk-cria-bt.pri:focus-visible,.sk-cria-volta:hover{border-color:var(--emi-cl);
+  background:linear-gradient(180deg,var(--hx-gloss) 0 46%,transparent 52%),linear-gradient(180deg,var(--emi-cl),var(--emi-hi) 45%,var(--red));
+  box-shadow:inset 0 1px 0 var(--hx-gloss),0 0 0 1px color-mix(in srgb,var(--red) 45%,transparent),0 0 26px -2px color-mix(in srgb,var(--red) 85%,transparent)}
+.sk-cria-bt:focus-visible{box-shadow:0 0 0 2px var(--acc2),0 0 18px color-mix(in srgb,var(--acc2) 50%,transparent)}
+.sk-cria-bt.mini{min-height:34px;padding:3px 13px;font-size:13px}
+.sk-cria-bt:disabled{opacity:.38;cursor:default}
 .sk-cria-rodape{display:flex;justify-content:space-between;gap:10px}
-.sk-cria-in,.sk-cria-sel{min-height:40px;padding:6px 10px;font:16px var(--font);color:var(--vd-texto);background:var(--vd-campo);border:1px solid color-mix(in srgb,var(--red) 70%,transparent);border-radius:0}
+
+/* campos: poços escuros afundados no vidro; no foco, um anel de luz na cor de destaque */
+.sk-cria-in,.sk-cria-sel,.sk-cria-area{color:var(--vd-texto);border:1px solid var(--hx-fio);border-radius:0;
+  background:linear-gradient(180deg,var(--hx-poco),var(--hx-poco2));
+  box-shadow:inset 0 2px 8px var(--hx-sombra),inset 0 -1px 0 color-mix(in srgb,var(--red) 45%,transparent);transition:border-color .2s,box-shadow .2s}
+.sk-cria-in,.sk-cria-sel{min-height:42px;padding:6px 12px;font:16px var(--font)}
 .sk-cria-in{width:100%;max-width:520px;margin:0 0 14px}
-.sk-cria-in::placeholder{color:var(--vd-texto2);opacity:.7}
+.sk-cria-in::placeholder,.sk-cria-area::placeholder{color:var(--vd-texto2);opacity:.6}
 .sk-cria-in.mini{width:9em;min-height:30px;margin:0 0 0 6px;padding:2px 6px;font-size:14px}
 .sk-cria-sel option{color:#000}
-.sk-cria-in:focus,.sk-cria-sel:focus{outline:2px solid var(--acc2);outline-offset:0}
+.sk-cria-in:focus,.sk-cria-sel:focus,.sk-cria-area:focus{outline:none;border-color:color-mix(in srgb,var(--acc2) 75%,var(--hx-luz));
+  box-shadow:inset 0 2px 8px var(--hx-sombra),0 0 0 3px color-mix(in srgb,var(--acc2) 22%,transparent),0 0 18px color-mix(in srgb,var(--acc2) 26%,transparent)}
 .sk-cria-campo{display:block}
-.sk-cria-campo>span{display:block;margin-bottom:6px;font-size:15px;color:var(--vd-texto2)}
-.sk-cria-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.sk-cria-campo>span{display:block;margin-bottom:7px;font-size:15px;color:var(--vd-texto2)}
+.sk-cria-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 
-/* contador de pontos e os + / − */
-.sk-cria-cont{margin:0 0 10px;font-size:15px;color:var(--vd-texto2)}
-.sk-cria-cont b{font-size:18px;color:var(--vd-texto)}
+/* contador de pontos, com o medidor de LEDs, e os + / − */
+.sk-cria-cont{margin:0 0 12px;font-size:15px;color:var(--vd-texto2)}
+.sk-cria-cont b{font-size:19px;color:var(--vd-texto);font-variant-numeric:tabular-nums}
 .sk-cria-cont span{font-weight:700;color:var(--acc2)}
 .sk-cria-cont.certo span{color:var(--vd-texto)}
 .sk-cria-cont.passou span{color:#ff8a80}
-.sk-cria-stepper{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
-.sk-cria-st{width:34px;height:34px;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--vd-texto);background:var(--vd-faixa);border:1px solid var(--red)}
-.sk-cria-st .ic{width:16px;height:16px}
-.sk-cria-st:hover:not(:disabled),.sk-cria-st:focus-visible{background:var(--red);outline:none}
-.sk-cria-st:disabled{opacity:.3;cursor:default}
-.sk-cria-v{min-width:2ch;text-align:center;font-size:20px;font-weight:700}
+.sk-cria-medidor{position:relative;display:block;max-width:460px;height:6px;margin-top:9px;background:repeating-linear-gradient(90deg,var(--hx-fio) 0 7px,transparent 7px 9px)}
+.sk-cria-medidor::after{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(min(var(--p,0),1) * 100%);
+  background:repeating-linear-gradient(90deg,var(--emi-cl) 0 7px,transparent 7px 9px);filter:drop-shadow(0 0 4px var(--red));transition:width .3s ease-out}
+.sk-cria-cont.certo .sk-cria-medidor::after{background:repeating-linear-gradient(90deg,var(--acc2) 0 7px,transparent 7px 9px);filter:drop-shadow(0 0 4px var(--acc2))}
+.sk-cria-cont.passou .sk-cria-medidor::after{background:repeating-linear-gradient(90deg,#ff8a80 0 7px,transparent 7px 9px)}
+.sk-cria-stepper{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.sk-cria-st{width:34px;height:34px;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--vd-texto);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),var(--hx-vidro-forte);border:1px solid var(--hx-fio2);box-shadow:inset 0 1px 0 var(--hx-fio);
+  transition:background .15s,box-shadow .2s,border-color .15s}
+.sk-cria-st .ic{width:15px;height:15px}
+.sk-cria-st:hover:not(:disabled),.sk-cria-st:focus-visible{outline:none;border-color:var(--emi-cl);background:linear-gradient(180deg,var(--emi-hi),var(--red) 55%,var(--emi-lo));
+  box-shadow:inset 0 1px 0 var(--hx-gloss),0 0 14px -2px color-mix(in srgb,var(--red) 80%,transparent)}
+.sk-cria-st:disabled{opacity:.28;cursor:default}
+.sk-cria-v{min-width:2.2ch;text-align:center;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--vd-texto2)}
 
-/* linhas com + / − (pontos de uma etapa) */
-.sk-cria-per{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:3px 0 3px 8px;border-bottom:1px solid var(--vd-fio)}
-.sk-cria-per.tem{box-shadow:inset 3px 0 0 var(--red)}
+/* linhas de pontos: fio fino entre elas; a que ganhou ponto acende a barrinha e o número */
+.sk-cria-per{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:4px 4px 4px 14px;
+  border-bottom:1px solid var(--hx-fio);transition:background .2s}
+.sk-cria-per:hover{background:var(--hx-vidro-claro)}
+.sk-cria-per.tem::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:2px;background:var(--emi-cl);box-shadow:0 0 8px var(--red)}
+.sk-cria-per.tem .sk-cria-v{color:var(--hx-luz);text-shadow:0 0 12px color-mix(in srgb,var(--red) 85%,transparent)}
 .sk-cria-pn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:15px;min-width:0}
-.sk-cria-pn i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 5px;border:1px solid var(--vd-borda);color:var(--vd-texto2)}
-.sk-cria-pn i.x2{border-color:var(--red);color:var(--vd-texto);background:color-mix(in srgb,var(--red) 50%,transparent)}
+.sk-cria-pn i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 5px;border:1px solid var(--hx-fio2);color:var(--vd-texto2)}
+.sk-cria-pn i.x2{border-color:var(--emi-cl);color:var(--hx-luz);background:color-mix(in srgb,var(--red) 45%,transparent);box-shadow:0 0 8px -2px var(--red)}
 .sk-cria-base{font-size:13px;color:var(--vd-texto2);white-space:nowrap}
 
 /* Pronto */
-.sk-cria-avisos{margin:0 0 12px;padding:8px 12px 8px 28px;border-left:4px solid var(--acc2);background:var(--vd-faixa);font-size:15px;line-height:1.4}
-.sk-cria-resumo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px;line-height:1.4}
-.sk-cria-resumo dt{font-weight:700;letter-spacing:1px;text-transform:uppercase;font-size:13px;color:var(--acc2);padding-top:2px}
+.sk-cria-resumo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;margin:0;font-size:15px;line-height:1.45}
+.sk-cria-resumo dt,.sk-cria-resumo dd{padding:8px 0;border-bottom:1px solid var(--hx-fio)}
+.sk-cria-resumo dt{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--acc2)}
 .sk-cria-resumo dd{margin:0}
 
+/* avisos e caixas de recado: vidro escuro com a barrinha acesa na cor de destaque */
+.sk-cria-avisos,.sk-cria-aviso,.sk-cria-sem,.sk-cria-val,.sk-cria-fonte,.sk-cria-ed-mesa{border:1px solid var(--hx-fio);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--acc2) 13%,transparent),transparent 65%),var(--hx-vidro-forte);box-shadow:inset 3px 0 0 var(--acc2)}
+.sk-cria-avisos{margin:0 0 14px;padding:10px 14px 10px 30px;font-size:15px;line-height:1.45}
+.sk-cria-aviso{margin:0;padding:8px 14px;font-size:15px}
+.sk-cria-aviso[hidden]{display:none}
+.sk-cria-sem{margin:0;padding:10px 14px;font-size:15px;line-height:1.45}
+.sk-cria-val{margin:0 0 12px;padding:8px 12px;font-size:15px}
+.sk-cria-fonte{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:8px 12px;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--red) 80%,transparent)}
+.sk-cria-fonte p{margin:0;flex:1 1 220px;font-size:14px;color:var(--vd-texto2);line-height:1.35}
+.sk-cria-fonte.falta{box-shadow:inset 3px 0 0 var(--acc2)}
+.sk-cria-fonte.falta p{color:var(--vd-texto)}
+
 /* "No livro de regras": cada referência mostra a página aqui mesmo */
-.sk-cria-refs{margin-top:18px;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--red) 60%,transparent)}
-.sk-cria-refs-tit{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--acc2)}
-.sk-cria-refs-bts{display:flex;flex-wrap:wrap;gap:6px}
-.sk-cria-ref{display:inline-flex;align-items:baseline;gap:8px;padding:6px 10px;cursor:pointer;font:15px var(--font);color:var(--vd-texto);background:var(--vd-faixa);border:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
-.sk-cria-ref b{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--acc2)}
-.sk-cria-ref:hover,.sk-cria-ref:focus-visible,.sk-cria-ref.on{background:color-mix(in srgb,var(--red) 45%,var(--vd-faixa));outline:none}
-.sk-cria-livro:not(:empty){margin-top:10px}
-.sk-cria-lbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
+.sk-cria-refs{position:relative;margin-top:22px;padding-top:14px}
+.sk-cria-refs::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--red) 70%,transparent),var(--hx-fio) 60%,transparent)}
+.sk-cria-refs-tit{margin:0 0 9px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)}
+.sk-cria-refs-bts{display:flex;flex-wrap:wrap;gap:7px}
+.sk-cria-ref{display:inline-flex;align-items:baseline;gap:9px;padding:7px 12px;cursor:pointer;font:15px var(--font);color:var(--vd-texto);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),var(--hx-vidro-forte);border:1px solid var(--hx-fio2);transition:background .2s,border-color .2s,box-shadow .2s}
+.sk-cria-ref b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2)}
+.sk-cria-ref:hover,.sk-cria-ref:focus-visible,.sk-cria-ref.on{outline:none;border-color:var(--emi-cl);background:linear-gradient(180deg,var(--hx-brilho),transparent 60%),color-mix(in srgb,var(--red) 32%,var(--hx-vidro-forte));
+  box-shadow:0 0 16px -4px color-mix(in srgb,var(--red) 80%,transparent)}
+.sk-cria-livro:not(:empty){margin-top:12px}
+.sk-cria-lbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
 .sk-cria-lbar>b{font-size:14px;margin-right:auto}
 .sk-cria-lbar .sk-cria-sel{margin-right:auto;min-height:34px;font-size:14px;max-width:100%}
 .sk-cria-pinfo{min-width:9ch;text-align:center;font-size:14px;color:var(--vd-texto2)}
-.sk-cria-pag{display:block;width:100%;max-width:720px;background:#fff;border:1px solid var(--vd-borda)}
-.sk-cria-sem{margin:0;padding:10px 12px;border-left:4px solid var(--acc2);background:var(--vd-faixa);font-size:15px;line-height:1.4}
+.sk-cria-pag{display:block;width:100%;max-width:720px;background:var(--hx-luz);border:1px solid var(--hx-fio2);box-shadow:0 18px 40px -18px var(--hx-sombra),0 0 0 1px color-mix(in srgb,var(--red) 30%,transparent)}
 
 /* abriu a página no leitor: um botão leva de volta pra criação */
-.sk-cria-volta{position:fixed;left:12px;bottom:12px;z-index:240;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px;cursor:pointer;
-  font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;color:#fff;background:var(--red);border:2px solid #000;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.sk-cria-volta{position:fixed;left:12px;bottom:12px;z-index:240;min-height:44px;padding:6px 18px;font-size:14px}
 .sk-cria-volta .ic{width:18px;height:18px}
 
-/* topo: Configurar do lado do X; aviso curto embaixo dos passos */
-.sk-cria-topo-bts{display:flex;align-items:center;gap:8px}
-.sk-cria-tabs.on{background:var(--red)}
-.sk-cria-aviso{margin:0;padding:6px 12px;border-left:4px solid var(--acc2);background:var(--vd-faixa);font-size:15px}
-.sk-cria-aviso[hidden]{display:none}
-
-/* caixa de aviso (criação vazia, editor sem etapas) */
-.sk-cria-fonte{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:6px 10px;border-left:4px solid color-mix(in srgb,var(--red) 70%,transparent);background:var(--vd-faixa)}
-.sk-cria-fonte p{margin:0;flex:1 1 220px;font-size:14px;color:var(--vd-texto2);line-height:1.35}
-.sk-cria-fonte.falta{border-left-color:var(--acc2)}
-.sk-cria-fonte.falta p{color:var(--vd-texto)}
-
-/* a roleta: fita de palavras parada na linha que saiu, entre as duas linhas vermelhas do meio */
-.sk-rol{position:relative;display:none;height:102px;overflow:hidden;margin:6px 0 0;background:var(--vd-campo);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);
+/* a roleta: janela de leitura afundada, com a faixa do meio acesa entre dois fios de luz */
+.sk-rol{position:relative;display:none;height:102px;overflow:hidden;margin:8px 0 0;border:1px solid var(--hx-fio);
+  background:linear-gradient(180deg,var(--hx-poco),var(--hx-poco2));box-shadow:inset 0 2px 10px var(--hx-sombra);
   -webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
 .sk-rol[data-on]{display:block}
 .sk-rol::after{content:'';position:absolute;left:0;right:0;top:33px;height:34px;pointer-events:none;
-  border-top:2px solid var(--red);border-bottom:2px solid var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)}
+  border-top:1px solid var(--emi-cl);border-bottom:1px solid var(--emi-cl);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--red) 26%,transparent) 20% 80%,transparent);
+  box-shadow:0 0 12px color-mix(in srgb,var(--red) 55%,transparent),inset 0 0 12px color-mix(in srgb,var(--red) 35%,transparent)}
 .sk-rol-i{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;font-size:15px;white-space:nowrap;overflow:hidden}
-.sk-rol-i b{flex:0 0 auto;min-width:2.4ch;color:var(--acc2);font-size:14px}
+.sk-rol-i b{flex:0 0 auto;min-width:2.4ch;color:var(--acc2);font-size:14px;font-variant-numeric:tabular-nums}
 .sk-rol-i span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 /* cartão de uma tabela: nome, Girar (com o sorteio de sorteio.css), Escolher, a roleta e o texto que vai pra ficha */
-.sk-cria-rcard{margin:0 0 10px;padding:8px 10px 10px;background:var(--vd-faixa);border-left:3px solid var(--red)}
-.sk-cria-rcard.vazio{border-left-color:var(--vd-borda)}
+.sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;border:1px solid var(--hx-fio);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 40%),var(--hx-vidro-forte);box-shadow:inset 2px 0 0 var(--emi-cl),0 14px 28px -20px var(--hx-sombra)}
+.sk-cria-rcard.vazio{box-shadow:inset 2px 0 0 var(--hx-fio2)}
 .sk-cria-rtopo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.sk-cria-rtopo>b{flex:1 1 160px;font-size:15px;letter-spacing:.5px;text-transform:uppercase}
+.sk-cria-rtopo>b{flex:1 1 160px;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
 .sk-cria-rtopo>small{font-size:12px;color:var(--vd-texto2)}
 .sk-cria-rtopo .sk-cria-sel{max-width:min(100%,260px)}
-.sk-cria-sel.mini{min-height:34px;padding:3px 6px;font-size:14px}
-.sk-cria-in.sk-cria-res{display:block;width:100%;max-width:none;margin:6px 0 0;min-height:34px;font-size:15px}
-.sk-cria-sr{display:block;margin-top:4px;font-size:12px;color:var(--vd-texto2);min-height:1em}
-.sk-cria-chip{padding:2px 10px;cursor:pointer;font:14px var(--font);color:var(--vd-texto);background:var(--vd-faixa);border:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
-.sk-cria-chip:hover,.sk-cria-chip:focus-visible{background:color-mix(in srgb,var(--red) 45%,var(--vd-faixa));outline:none}
+.sk-cria-sel.mini{min-height:34px;padding:3px 8px;font-size:14px}
+.sk-cria-in.sk-cria-res{display:block;width:100%;max-width:none;margin:8px 0 0;min-height:36px;font-size:15px}
+.sk-cria-sr{display:block;margin-top:5px;font-size:12px;color:var(--vd-texto2);min-height:1em}
 .sk-cria-grupo{margin-top:8px}
 .sk-cria-grupo>.sk-cria-linha>span{font-size:15px;color:var(--vd-texto2)}
-
 .sk-cria-per.falta .sk-cria-sel{max-width:240px}
 
-/* peças do editor (Configurar) */
-.sk-cria-ed-abas{display:flex;gap:6px;margin:0 0 14px}
-.sk-cria-et-cond{margin:0 0 6px;padding:4px 0 2px 8px;border-left:2px solid color-mix(in srgb,var(--red) 60%,transparent)}
-.sk-cria-et-cond .sk-cria-linha>span{font-size:14px;color:var(--acc2);text-transform:uppercase;letter-spacing:1px}
-.sk-cria-link{padding:0;border:0;background:none;color:var(--acc2);font:inherit;text-decoration:underline;cursor:pointer}
+/* escolha: placas de vidro; a escolhida acende com a cor do site e um LED na cor de destaque */
+.sk-cria-opcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:14px}
+.sk-cria-opc{position:relative;padding:11px 30px 11px 16px;text-align:left;cursor:pointer;font:15px var(--font);color:var(--vd-texto);
+  background:linear-gradient(180deg,var(--hx-brilho),transparent 65%),var(--hx-vidro-forte);border:1px solid var(--hx-fio);box-shadow:inset 0 1px 0 var(--hx-fio);
+  transition:transform .18s,border-color .2s,background .2s,box-shadow .2s}
+.sk-cria-opc::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:2px;background:color-mix(in srgb,var(--red) 55%,transparent);transition:background .2s,box-shadow .2s}
+.sk-cria-opc:hover,.sk-cria-opc:focus-visible{outline:none;transform:translateY(-1px);border-color:color-mix(in srgb,var(--red) 60%,var(--hx-fio2));
+  background:linear-gradient(180deg,var(--hx-gloss),transparent 65%),color-mix(in srgb,var(--red) 14%,var(--hx-vidro-forte));box-shadow:inset 0 1px 0 var(--hx-fio2),0 12px 24px -16px color-mix(in srgb,var(--red) 90%,transparent)}
+.sk-cria-opc:focus-visible{box-shadow:0 0 0 2px var(--acc2)}
+.sk-cria-opc.on{color:var(--hx-luz);border-color:color-mix(in srgb,var(--red) 65%,var(--hx-luz));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--red) 50%,transparent),color-mix(in srgb,var(--red) 20%,transparent)),var(--hx-vidro-forte);
+  box-shadow:inset 0 1px 0 var(--emi-cl),0 0 0 1px color-mix(in srgb,var(--red) 35%,transparent),0 0 24px -6px color-mix(in srgb,var(--red) 85%,transparent)}
+.sk-cria-opc.on::before{top:6px;bottom:6px;width:3px;background:var(--acc2);box-shadow:0 0 10px var(--acc2)}
+.sk-cria-opc.on::after{content:'';position:absolute;right:12px;top:50%;width:7px;height:7px;transform:translateY(-50%) rotate(45deg);background:var(--acc2);box-shadow:0 0 10px var(--acc2)}
+.sk-cria-bltxt{white-space:pre-line}
+
+/* peças do editor (Configurar): etapas são placas de vidro; os blocos, poços tracejados dentro delas */
+.sk-cria-ed-abas{display:flex;gap:6px;margin:0 0 16px}
+.sk-cria-et-cond{margin:0 0 6px;padding:4px 0 2px 10px;border-left:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
+.sk-cria-et-cond .sk-cria-linha>span{font-size:14px;color:var(--acc2);text-transform:uppercase;letter-spacing:.08em}
+.sk-cria-link{padding:0;border:0;background:none;color:var(--acc2);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .sk-cria-ed-msg{margin:0 0 8px;font-size:14px;color:var(--acc2)}
 .sk-cria-ed-msg:empty{display:none}
-.sk-cria-ed-mesa{margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--acc2);background:var(--vd-faixa)}
-.sk-cria-ed-mesa p{margin:0 0 8px;font-size:15px;line-height:1.35}
+.sk-cria-ed-mesa{margin:0 0 14px;padding:10px 14px}
+.sk-cria-ed-mesa p{margin:0 0 8px;font-size:15px;line-height:1.4}
 .sk-cria-ed-mesa .sk-cria-linha{margin:0}
 .sk-cria-in.mini.nome{flex:1 1 200px;width:auto;margin:0}
-.sk-cria-tag{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 5px;border:1px solid var(--vd-borda);color:var(--vd-texto2)}
-.sk-cria-area{display:block;width:100%;min-height:90px;margin:0 0 6px;padding:6px 8px;resize:vertical;font:14px/1.45 var(--font);color:var(--vd-texto);background:var(--vd-campo);border:1px solid color-mix(in srgb,var(--red) 70%,transparent);border-radius:0}
-.sk-cria-area:focus{outline:2px solid var(--acc2);outline-offset:0}
-.sk-cria-area::placeholder{color:var(--vd-texto2);opacity:.7}
+.sk-cria-tag{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--hx-fio2);color:var(--vd-texto2);
+  background:var(--hx-vidro-claro)}
+.sk-cria-area{display:block;width:100%;min-height:90px;margin:0 0 6px;padding:8px 10px;resize:vertical;font:14px/1.5 var(--font)}
 .sk-cria-corpo>small{display:block;margin:0 0 4px;font-size:13px;color:var(--vd-texto2)}
-
-/* blocos no guia: escolha, valor fixo e texto */
-.sk-cria-opcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin-bottom:12px}
-.sk-cria-opc{padding:8px 12px;text-align:left;cursor:pointer;font:15px var(--font);color:var(--vd-texto);background:var(--vd-faixa);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);border-left-width:4px}
-.sk-cria-opc:hover,.sk-cria-opc:focus-visible{background:color-mix(in srgb,var(--red) 30%,var(--vd-faixa));outline:none}
-.sk-cria-opc.on{background:color-mix(in srgb,var(--red) 55%,var(--vd-faixa));border-left-color:var(--acc2)}
-.sk-cria-bltxt{white-space:pre-line}
-.sk-cria-val{margin:0 0 12px;padding:6px 10px;font-size:15px;border-left:4px solid var(--acc2);background:var(--vd-faixa)}
-/* etapas do mestre: o editor (Configurar) */
-.sk-cria-et{margin:0 0 12px;background:var(--vd-faixa);border-left:3px solid var(--red)}
-.sk-cria-et>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:8px 10px;cursor:pointer}
-.sk-cria-et>summary b{font-size:16px;letter-spacing:1px;text-transform:uppercase}
+.sk-cria-chip{padding:3px 11px;cursor:pointer;font:14px var(--font);color:var(--vd-texto);background:var(--hx-vidro-forte);border:1px solid var(--hx-fio2);transition:background .2s,border-color .2s}
+.sk-cria-chip:hover,.sk-cria-chip:focus-visible{outline:none;border-color:var(--emi-cl);background:color-mix(in srgb,var(--red) 30%,var(--hx-vidro-forte))}
+.sk-cria-chip.on{color:var(--hx-luz);border-color:var(--acc2);background:color-mix(in srgb,var(--red) 55%,var(--hx-vidro-forte));box-shadow:0 0 12px -3px color-mix(in srgb,var(--red) 85%,transparent)}
+.sk-cria-et{margin:0 0 14px;border:1px solid var(--hx-fio);background:linear-gradient(180deg,var(--hx-brilho),transparent 120px),var(--hx-vidro-forte);
+  box-shadow:inset 2px 0 0 var(--emi-cl),0 16px 30px -22px var(--hx-sombra)}
+.sk-cria-et>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 12px;cursor:pointer;transition:background .2s}
+.sk-cria-et>summary:hover{background:var(--hx-vidro-claro)}
+.sk-cria-et>summary b{font-size:16px;letter-spacing:.08em;text-transform:uppercase}
 .sk-cria-et>summary small{font-size:13px;color:var(--vd-texto2)}
 .sk-cria-et>summary:focus-visible{outline:1px solid var(--acc2);outline-offset:-1px}
-.sk-cria-et-corpo{padding:0 10px 10px}
-.sk-cria-et-rot{margin:8px 0 4px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--acc2)}
-.sk-cria-et-chips{display:flex;flex-wrap:wrap;gap:4px}
-.sk-cria-chip.on{background:color-mix(in srgb,var(--red) 60%,var(--vd-faixa));border-color:var(--acc2)}
-.sk-cria-et-dica{margin:0 0 6px;font-size:13px;color:var(--vd-texto2);line-height:1.35}
-.sk-cria-bl{margin:10px 0;padding:8px 10px;background:color-mix(in srgb,var(--vd-faixa) 60%,transparent);border:1px dashed color-mix(in srgb,var(--red) 60%,transparent)}
+.sk-cria-et-corpo{padding:0 12px 12px}
+.sk-cria-et-rot{margin:10px 0 5px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2)}
+.sk-cria-et-chips{display:flex;flex-wrap:wrap;gap:5px}
+.sk-cria-et-dica{margin:0 0 6px;font-size:13px;color:var(--vd-texto2);line-height:1.4}
+.sk-cria-bl{margin:10px 0;padding:10px 12px;background:var(--hx-poco2);border:1px dashed color-mix(in srgb,var(--red) 45%,var(--hx-fio));box-shadow:inset 0 2px 12px var(--hx-sombra)}
 .sk-cria-bl-topo{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .sk-cria-bl-topo .sk-cria-tag{margin-right:auto}
 .sk-cria-bl .sk-cria-linha{margin-bottom:6px}
@@ -201,19 +309,27 @@
 .sk-cria-in.mini.curto{width:9em;margin:0}
 .sk-cria-in.mini.num{width:5em;margin:0 0 0 4px}
 .sk-cria-et-junta{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--vd-texto2);cursor:pointer}
+.sk-cria-et-junta input{accent-color:var(--red)}
 .sk-cria-et-erro{font-size:13px;color:var(--acc2)}
 .sk-cria-et-erro:empty{display:none}
 .sk-cria-et-num{display:inline-flex;align-items:center}
 
 @media (max-width:760px){
   .sk-cria{padding:8px 6px}
-  .sk-cria-passos{grid-template-columns:repeat(var(--n,6),minmax(0,1fr))}
+  .sk-cria-folha{gap:12px}
   .sk-cria-passos button{justify-content:center;padding:4px 8px 4px 6px}
   .sk-cria-passos button span{display:none}
-  .sk-cria-passos .on button span{display:none}
-  .sk-cria-corpo{padding:12px 12px 18px}
+  .sk-cria-vidro{--cort:16px}
+  .sk-cria-corpo{padding:14px 14px 20px}
   .sk-cria-per{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
   .sk-cria-base{grid-column:1;grid-row:2;font-size:12px}
   .sk-cria-per .sk-cria-stepper{grid-column:2;grid-row:1/3}
-  .sk-cria-bt{padding:6px 12px}
+  .sk-cria-bt{padding:6px 13px}
+  .sk-cria-vidro::before{filter:blur(16px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .sk-cria::after,.sk-cria-topo h2 small::before,.sk-cria-corpo.varre{animation:none}
+  .sk-cria-bt::after,.sk-cria-volta::after{display:none}
+  .sk-cria-passos::after,.sk-cria-opc,.sk-cria-medidor::after{transition:none}
+  .sk-cria-opc:hover{transform:none}
 }
