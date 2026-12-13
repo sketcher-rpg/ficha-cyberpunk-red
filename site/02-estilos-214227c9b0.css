@@ -1726,6 +1726,25 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .sk-cria-opc.on{--linha:var(--hud);color:#fff;filter:drop-shadow(0 0 7px var(--hud-brilho));
   --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/24px 100% no-repeat,var(--red)}
 .sk-cria-bltxt{white-space:pre-line}
+/* cada opção: o botão de marcar e, no canto, a seta ▾ (mais sobre ela) e o lápis ✏️ (só o mestre); o painel aberto
+   ocupa a linha toda; o + do mestre no fim da lista */
+.sk-cria-opcw{position:relative;display:flex;min-width:0}
+.sk-cria-opcw>.sk-cria-opc{flex:1 1 auto;min-width:0;padding-right:62px}
+.sk-cria-opcmais{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:2px;z-index:2}
+.sk-cria-mini{width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;
+  background:transparent;color:var(--vd-texto2);font-size:14px;line-height:1;cursor:pointer;transition:transform .15s,border-color .15s,color .15s}
+.sk-cria-mini:hover,.sk-cria-mini:focus-visible{border-color:var(--hud);color:#fff;outline:none}
+.sk-cria-mini.seta::before{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.sk-cria-opcw.aberta .sk-cria-mini.lapis{border-color:var(--hud)}
+.sk-cria-opcw.aberta .sk-cria-mini.seta[aria-expanded=true]{transform:rotate(180deg);color:var(--acc2)}
+.sk-cria-opcw .sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini{color:#fff}
+.sk-cria-mais{grid-column:1/-1;padding:10px 14px;border:1px solid var(--hud-fio);border-left:3px solid var(--hud);background:var(--hud-poco);display:flex;flex-direction:column;gap:8px}
+.sk-cria-mais p{margin:0}
+.sk-cria-mais-ficha{font-size:14px;color:var(--vd-texto2)}
+.sk-cria-mais-ficha b{color:var(--acc2);font-weight:700}
+.sk-cria-mais.editar .sk-cria-area{min-height:70px;resize:vertical}
+.sk-cria-novo{--linha:var(--hud-dim);text-align:center;font-size:24px;font-weight:700;color:var(--vd-texto2);min-height:46px}
+.sk-cria-novo:hover{color:#fff}
 .sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin:10px 0 0}
 .sk-cria-lin{display:flex;align-items:baseline;gap:10px;padding:9px 14px;font-size:14px;line-height:1.35}
 .sk-cria-lin>b{flex:0 0 auto;min-width:2.6ch;color:var(--acc2);font-size:13px;font-variant-numeric:tabular-nums}

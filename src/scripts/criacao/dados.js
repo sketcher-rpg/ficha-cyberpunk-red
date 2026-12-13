@@ -48,7 +48,7 @@
     switch (b.tipo) {
       case 'texto': return { tipo: 'texto', id, txt: str(b.txt, 2000) };
       case 'roleta': return comLivro({ tipo: 'roleta', id, nome, dado: num(b.dado, 2, 100, 10), campo, linhas: linhas(b.linhas) }, b);
-      case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 300).trim()).filter(Boolean).slice(0, 60) };
+      case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 900).trim()).filter(Boolean).slice(0, 60) };
       case 'livre': return comLivro({ tipo: 'livre', id, nome, campo, dica: str(b.dica, 200) }, b);
       case 'pontos': {
         const min = num(b.min, 0, 99, 0);
@@ -170,6 +170,18 @@
   }
   // o player numa sessão com a criação do mestre não mexe nela
   const podeEditar = () => origem() !== 'mesa';
+  // mudança feita direto no guia (lápis e + das opções): fn(config) muda a criação deste aparelho e, se a mesa já usa
+  // a criação deste mestre, a da mesa também (manda na hora)
+  async function editar(fn) {
+    fn(local); mudou();
+    const m = mesa();
+    if (origem() !== 'mesa-mestre') return true;
+    const c = daMesa();
+    fn(c);
+    const json = JSON.stringify(c);
+    if (json.length > TAM_MESA) return false;
+    try { await m.salvar({ dados: json }); return true; } catch { return false; }
+  }
 
   // ---------- rolar ----------
   const ladoMax = (t) => Math.max(t.dado || 0, ...t.linhas.map((l) => l.ate));
@@ -224,7 +236,7 @@
   }
 
   window.__criacaoDados = {
-    atual, local: () => local, trocar, mudou, origem, podeEditar, limpar, vazio, bloco, uid, BLOCOS,
+    atual, local: () => local, trocar, mudou, origem, podeEditar, editar, limpar, vazio, bloco, uid, BLOCOS,
     ladoMax, linhaDo, d, lerLinhas, linhasTxt, listaTxt, h, caixaMesa, sujo: () => sujo,
   };
 })();

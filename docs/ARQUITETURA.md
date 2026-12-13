@@ -153,7 +153,11 @@ as linhas pra marcar e "Outra coisa" (pra escrever a sua); sem linhas, se o bloc
 lê a tabela do PDF que a pessoa pôs em Livros (`tabelasDaPagina` de `pdf.js`), na hora e só na memória; sem o PDF,
 um campo pra escrever. `campos`: tabela de atributos (cada linha preenche os 10; "Outros números" e sem o livro: à
 mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a língua, das línguas da região). A página
-impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). As contas que a ficha não faz
+impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Cada opção (escolha e
+linha de roleta do mestre) tem a seta ▾, que abre o "Sobre" (`| SOBRE = …` na opção, não vai pra ficha) e o que mais
+ela põe na ficha; quem pode mexer na criação (`D.podeEditar()`) vê o lápis ✏️ (nome, Sobre e campos ali mesmo; trocar
+o nome acompanha nas condições) e um + no fim da lista. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
+se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
 `sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). O sistema pode ter um `modelo`
 (no CPR, `sistemas/cpr/criacao-modelo.json`: a criação do jeito do livro, com as roletas vazias e onde está cada

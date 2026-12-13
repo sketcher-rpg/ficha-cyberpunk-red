@@ -3298,7 +3298,7 @@ function tabelasDaPagina(itens) {
     switch (b.tipo) {
       case 'texto': return { tipo: 'texto', id, txt: str(b.txt, 2000) };
       case 'roleta': return comLivro({ tipo: 'roleta', id, nome, dado: num(b.dado, 2, 100, 10), campo, linhas: linhas(b.linhas) }, b);
-      case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 300).trim()).filter(Boolean).slice(0, 60) };
+      case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 900).trim()).filter(Boolean).slice(0, 60) };
       case 'livre': return comLivro({ tipo: 'livre', id, nome, campo, dica: str(b.dica, 200) }, b);
       case 'pontos': {
         const min = num(b.min, 0, 99, 0);
@@ -3420,6 +3420,18 @@ function tabelasDaPagina(itens) {
   }
   // o player numa sessão com a criação do mestre não mexe nela
   const podeEditar = () => origem() !== 'mesa';
+  // mudança feita direto no guia (lápis e + das opções): fn(config) muda a criação deste aparelho e, se a mesa já usa
+  // a criação deste mestre, a da mesa também (manda na hora)
+  async function editar(fn) {
+    fn(local); mudou();
+    const m = mesa();
+    if (origem() !== 'mesa-mestre') return true;
+    const c = daMesa();
+    fn(c);
+    const json = JSON.stringify(c);
+    if (json.length > TAM_MESA) return false;
+    try { await m.salvar({ dados: json }); return true; } catch { return false; }
+  }
 
   // ---------- rolar ----------
   const ladoMax = (t) => Math.max(t.dado || 0, ...t.linhas.map((l) => l.ate));
@@ -3474,7 +3486,7 @@ function tabelasDaPagina(itens) {
   }
 
   window.__criacaoDados = {
-    atual, local: () => local, trocar, mudou, origem, podeEditar, limpar, vazio, bloco, uid, BLOCOS,
+    atual, local: () => local, trocar, mudou, origem, podeEditar, editar, limpar, vazio, bloco, uid, BLOCOS,
     ladoMax, linhaDo, d, lerLinhas, linhasTxt, listaTxt, h, caixaMesa, sujo: () => sujo,
   };
 })();
@@ -4200,11 +4212,16 @@ function tabelasDaPagina(itens) {
   const semMais = (c) => String(c || '').replace(/\+$/, '');
   const acharCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.acharCampo(k) : String(k || '').trim().toUpperCase());
   const rotuloCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.rotulo(semMais(k)) : semMais(k));
-  // opção de escolha: "Elfo | NOTAS = Visão no escuro | NIVEL = 2" (o texto e, depois das barras, outros campos)
+  // opção de escolha: "Elfo | NOTAS = Visão no escuro | NIVEL = 2 | SOBRE = texto" (o texto e, depois das barras,
+  // outros campos; SOBRE não vai pra ficha: é o que aparece na seta ▾ da opção)
   function opcao(s) {
     const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
-    return { txt, extras: resto.map((r) => { const m = /^(.+?)\s*=\s*(.*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean) };
+    const pares = resto.map((r) => { const m = /^(.+?)\s*=\s*([\s\S]*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean);
+    const sobre = pares.filter(([c]) => /^sobre$/i.test(c)).map(([, v]) => v).join('\n');
+    return { txt, sobre, extras: pares.filter(([c]) => !/^sobre$/i.test(c)) };
   }
+  const montarOpcao = (txt, extras, sobre) => [String(txt).replace(/\|/g, '/').trim(), ...extras.map(([c, v]) => `${c} = ${v}`),
+    ...(String(sobre || '').trim() ? [`SOBRE = ${String(sobre).replace(/\|/g, '/').trim()}`] : [])].join(' | ');
   // uma etapa só aparece quando todas as condições dela valem: a resposta da escolha é um dos valores
   // (condição sem valores, ou de uma escolha que foi apagada, não conta)
   function etapasValendo() {
@@ -4462,14 +4479,31 @@ function tabelasDaPagina(itens) {
       repintarFoco('.sk-cria-opc');
     };
     const rotOutra = campos ? 'Outros números' : 'Outra coisa';
+    // linhas do mestre: lápis e + (as do livro não: são lidas do PDF de cada um)
+    const doMestre = t.linhas.length > 0, mestre = mestreAqui() && doMestre;
     const ops = h('div', { class: 'sk-cria-opcs sk-cria-linhas', role: 'radiogroup', 'aria-label': nome },
-      itens.map((it, i) => {
-        const on = atual === i;
-        return h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin' + (on ? ' on' : ''), 'aria-checked': String(on), 'aria-label': `${nome}: ${it.n} · ${it.txt}`, onclick: () => marcar(i) },
+      itens.flatMap((it, i) => {
+        const on = atual === i, rot = `${nome}: ${it.n} · ${it.txt}`, ch = `${chave}#${i}`, op = opcao(ls[i].txt);
+        const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin' + (on ? ' on' : ''), 'aria-checked': String(on), 'aria-label': rot, onclick: () => marcar(i) },
           h('b', { text: it.n }), h('span', { text: it.txt }));
+        return [opcaoComMais(ch, botao, rot, mestre), abertaOp.k === ch ? painelOpcao({ ...op, livro: doMestre ? null : ref && ref.pag }, mestre && {
+          salvar: (n, ex, sobre) => gravarOpcao(e.id, t.id, (bl) => {
+            if (!bl.linhas[i]) return;
+            bl.linhas[i].txt = montarOpcao(n, ex, sobre);
+            if (est.lpN[chave] === i) est.lp[chave] = n;
+          }),
+          apagar: () => gravarOpcao(e.id, t.id, (bl) => {
+            bl.linhas.splice(i, 1);
+            if (est.lpN[chave] === i) { delete est.lpN[chave]; est.lp[chave] = ''; } else if (est.lpN[chave] > i) est.lpN[chave]--;
+          }),
+        }) : null];
       }),
       h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin sk-cria-outra' + (outra ? ' on' : ''), 'aria-checked': String(outra), 'aria-label': `${nome}: ${rotOutra}`, onclick: () => marcar(-1) },
-        h('b', { text: '+' }), h('span', { text: rotOutra })));
+        h('b', { text: '+' }), h('span', { text: rotOutra })),
+      mestre ? portalMais(nome, () => {
+        abertaOp.k = `${chave}#${t.linhas.length}`; abertaOp.editando = true; abertaOp.nova = true;
+        gravarOpcao(e.id, t.id, (bl) => { const u = bl.linhas[bl.linhas.length - 1], de = u ? u.ate + 1 : 1; bl.linhas.push({ de, ate: de, txt: 'Nova linha' }); });
+      }) : null);
     return h('div', { class: 'sk-cria-rcard' }, h('div', { class: 'sk-cria-rtopo' }, h('b', { text: nome }), botaoSorte(`Girar: ${nome}`, `Girar 1d${lado}`, () => sortear([sorte]))),
       ops, outra ? escrever('Escreva a sua') : null, res);
   }
@@ -4542,6 +4576,69 @@ function tabelasDaPagina(itens) {
     return v;
   }
 
+  // ---------- as opções: seta ▾ (mais sobre a opção), lápis ✏️ e o + do mestre ----------
+  // Quem pode mexer na criação (o mestre; sozinho, o dono dela) vê o lápis em cada opção e um + no fim da lista: muda
+  // ali mesmo, sem abrir o Configurar (na sessão, a mesa recebe na hora: dados.js editar). A seta é de todo mundo:
+  // abre embaixo o "Sobre" da opção (SOBRE = …) e o que mais ela põe na ficha.
+  const mestreAqui = () => D.podeEditar() && !!window.__criacaoEtapas;
+  const abertaOp = { k: null, editando: false, nova: false }; // nova: veio do + (Cancelar tira)
+  // o bloco certo (pelos ids), na criação que for: a deste aparelho ou a cópia da mesa
+  const acharBl = (c, eid, bid) => { const e = c.etapas.find((x) => x.id === eid); return e && e.blocos.find((x) => x.id === bid); };
+  async function gravarOpcao(eid, bid, fn) {
+    const ok = await D.editar((c) => { const b = acharBl(c, eid, bid); if (b) fn(b, c); });
+    if (!ok) avisar('Não deu pra mandar a mudança pra mesa. Use Configurar → Mandar pra mesa.');
+    if (raiz && !raiz.hidden && !est.editando) pintarMantendo();
+  }
+  // um quadradinho de opção: o botão (marcar) com a seta e, pro mestre, o lápis
+  function opcaoComMais(chave, botao, rot, temLapis) {
+    const aberta = abertaOp.k === chave;
+    return h('div', { class: 'sk-cria-opcw' + (aberta ? ' aberta' : '') }, botao,
+      h('span', { class: 'sk-cria-opcmais' },
+        temLapis ? h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`,
+          onclick: () => { const ja = aberta && abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = !ja; repintarFoco('.sk-cria-mini'); } }, '✏️') : null,
+        h('button', { type: 'button', class: 'sk-cria-mini seta', title: 'Mais sobre esta opção', 'aria-label': `Mais sobre: ${rot}`, 'aria-expanded': String(aberta && !abertaOp.editando),
+          onclick: () => { const ja = aberta && !abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = false; repintarFoco('.sk-cria-mini'); } })));
+  }
+  // o painel embaixo da opção aberta (ocupa a linha toda da grade)
+  function painelOpcao({ txt, sobre, extras, livro }, edicao) {
+    if (abertaOp.editando && edicao) {
+      const nome = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 200, value: txt, 'aria-label': 'Nome da opção' });
+      const desc = h('textarea', { class: 'sk-cria-in sk-cria-area', rows: 3, maxlength: 500, 'aria-label': 'Sobre a opção' }); desc.value = sobre || '';
+      const ficha = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 300, value: extras.map(([c, v]) => `${c} = ${v}`).join(' | '),
+        placeholder: 'CAMPO = valor | OUTRO CAMPO = valor', 'aria-label': 'O que mais vai pra ficha' });
+      const fechar = () => { const nova = abertaOp.nova; abertaOp.k = null; abertaOp.editando = false; abertaOp.nova = false; if (nova) edicao.apagar(); else pintarMantendo(); };
+      return h('div', { class: 'sk-cria-mais editar', role: 'group', 'aria-label': `Editar: ${txt}` },
+        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Nome' }), nome),
+        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Sobre (aparece na seta ▾)' }), desc),
+        edicao.semFicha ? null : h('label', { class: 'sk-cria-campo' }, h('span', { text: 'O que mais vai pra ficha (opcional)' }), ficha),
+        h('div', { class: 'sk-cria-linha' },
+          h('button', { type: 'button', class: 'sk-cria-bt mini pri', onclick: () => {
+            const n = nome.value.trim();
+            if (!n) { nome.focus(); return; }
+            const ex = ficha.value.split('|').map((r) => /^(.+?)\s*=\s*(.*)$/.exec(r.trim())).filter(Boolean).map((m) => [m[1].trim(), m[2].trim()]);
+            abertaOp.editando = false; abertaOp.nova = false;
+            edicao.salvar(n, edicao.semFicha ? extras : ex, desc.value);
+          } }, h('span', { text: 'Salvar' })),
+          h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: async () => {
+            if (!(await confirmar(`Tirar a opção "${txt}"?`, 'Tirar'))) return;
+            abertaOp.k = null; abertaOp.editando = false; abertaOp.nova = false; edicao.apagar();
+          } }, h('span', { text: 'Tirar a opção' })),
+          h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: fechar }, h('span', { text: 'Cancelar' }))));
+    }
+    const vai = extras.filter(([c]) => acharCampo(c)).map(([c, v]) => `${rotuloCampo(acharCampo(c))}: ${v}`);
+    return h('div', { class: 'sk-cria-mais' },
+      sobre ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: sobre }) : null,
+      vai.length ? h('p', { class: 'sk-cria-mais-ficha' }, h('b', { text: 'Vai pra ficha: ' }), vai.join(' · ')) : null,
+      livro ? h('p', { class: 'sk-cria-mais-ficha', text: `Da tabela do livro, pág. ${livro}.` }) : null,
+      !sobre && !vai.length && !livro ? h('p', { class: 'sk-cria-mais-ficha', text: mestreAqui() ? 'Ainda sem mais nada. No lápis ✏️ dá pra escrever sobre esta opção.' : 'Sem mais nada sobre esta opção.' }) : null);
+  }
+  // o + do mestre no fim da lista
+  const portalMais = (rot, fn) => h('button', { type: 'button', class: 'sk-cria-opc sk-cria-novo', title: 'Pôr mais uma opção (só o mestre vê)', 'aria-label': `Pôr opção: ${rot}`, onclick: fn }, '+');
+  // condições de etapa que olham esta escolha: trocar o nome da opção (ou tirar) acompanha
+  function trocarNasConds(c, chave, de, para) {
+    for (const e of c.etapas) for (const cd of e.conds) if (cd.bloco === chave) cd.valores = cd.valores.flatMap((v) => (v === de ? (para ? [para] : []) : [v]));
+  }
+
   // ---------- uma etapa do mestre ----------
   function passoEtapa(e) {
     const sorteaveis = [], refs = [];
@@ -4558,12 +4655,31 @@ function tabelasDaPagina(itens) {
             sorteaveis.push(sorte);
             bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
           }
+          const mestre = mestreAqui();
+          const grade = b.opcoes.flatMap((o, i) => {
+            const op = opcao(o), on = v === op.txt, ch = `${k}#${i}`;
+            const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,
+              onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, op.txt);
+            return [opcaoComMais(ch, botao, op.txt, mestre), abertaOp.k === ch ? painelOpcao(op, mestre && {
+              salvar: (n, ex, sobre) => gravarOpcao(e.id, b.id, (bl, c) => {
+                const velho = opcao(bl.opcoes[i] || '').txt;
+                if (bl.opcoes[i] == null) return;
+                bl.opcoes[i] = montarOpcao(n, ex, sobre);
+                if (velho !== n) { trocarNasConds(c, k, velho, n); if (est.ex[k] === velho) est.ex[k] = n; }
+              }),
+              apagar: () => gravarOpcao(e.id, b.id, (bl, c) => {
+                const velho = opcao(bl.opcoes[i] || '').txt;
+                bl.opcoes.splice(i, 1); trocarNasConds(c, k, velho, null); if (est.ex[k] === velho) est.ex[k] = '';
+              }),
+            }) : null];
+          });
+          if (mestre) grade.push(portalMais(nome, () => {
+            abertaOp.k = `${k}#${b.opcoes.length}`; abertaOp.editando = true; abertaOp.nova = true;
+            gravarOpcao(e.id, b.id, (bl) => { bl.opcoes.push('Nova opção'); });
+          }));
           return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: nome }), bt),
-            b.opcoes.length ? h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, b.opcoes.map((o) => {
-              const { txt } = opcao(o), on = v === txt;
-              return h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': txt,
-                onclick: () => { est.ex[k] = on ? '' : txt; repintarFoco('.sk-cria-opc'); } }, txt);
-            })) : h('p', { class: 'sk-cria-txt', text: 'O mestre ainda não pôs as opções.' }));
+            grade.filter(Boolean).length ? h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, grade) : null,
+            !b.opcoes.length && !mestre ? h('p', { class: 'sk-cria-txt', text: 'O mestre ainda não pôs as opções.' }) : null);
         }
         case 'livre': {
           const ref = refDe(e, b);
