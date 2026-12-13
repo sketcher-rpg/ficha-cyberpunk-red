@@ -156,14 +156,14 @@ mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a l
 impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Cada opção (escolha e
 linha de roleta do mestre) tem a seta ▾, que abre o "Sobre" (`| SOBRE = …` na opção, não vai pra ficha) e o que mais
 ela põe na ficha; quem pode mexer na criação (`D.podeEditar()`) vê o lápis ✏️ (nome, Sobre e campos ali mesmo; trocar
-o nome acompanha nas condições) e um + no fim da lista. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
+o nome acompanha nas condições) e um + no fim da lista; o + no fim dos passos põe uma etapa nova e abre no Configurar. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
 se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
 `sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). O sistema pode ter um `modelo`
 (no CPR, `sistemas/cpr/criacao-modelo.json`: a criação do jeito do livro, com as roletas vazias e onde está cada
 tabela no livro): todo mundo começa com ele (uma vez só; quem apagar tudo pra montar do zero não ganha de novo, marca
-`<chave>-modelo` com a `versao` do modelo; modelo novo: quem tem o de antes sem etapas próprias passa pro novo,
-guardando as linhas que leu), e quem é mestre
+`<chave>-modelo` com a `versao` do modelo; versão que troca tudo (`troca`): quem tem o de antes sem etapas próprias
+passa pro novo, guardando as linhas que leu; as outras são `remendos[versão](config)`, que mexem só no que mudou), e quem é mestre
 numa sessão sem criação manda a sua sozinho pra mesa. Os dados ficam em `dados.js` (no
 aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
 vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o

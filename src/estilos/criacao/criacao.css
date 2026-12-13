@@ -77,6 +77,10 @@
 
 /* passos: setas em fila; a atual cheia, as feitas com o número aceso */
 .sk-cria-passos{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:2px;margin:0;padding:0;list-style:none}
+.sk-cria-passos.com-mais{grid-template-columns:repeat(var(--n,6),minmax(0,1fr)) 52px}
+.sk-cria-passo-mais button{justify-content:center;padding:0 6px 0 14px}
+.sk-cria-passo-mais button b{font-size:20px;color:var(--vd-texto2)}
+.sk-cria-passo-mais button:hover b{color:#fff}
 .sk-cria-passos button{--forma:polygon(0 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,0 100%,11px 50%);--linha:var(--hud-fio);
   display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:4px 18px 4px 20px;
   font-family:var(--font-titulo);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto2)}

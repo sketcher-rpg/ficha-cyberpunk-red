@@ -7,7 +7,15 @@
    guia lê do PDF da pessoa na hora; o mestre também pode preencher com "Ler a tabela". versao: subir quando o modelo
    mudar (quem está com o de antes, sem etapas próprias, passa pro novo: dados.js). */
 registrarCriacao('cpr', {
-  versao: 2,
+  // versao 2 trocou a criação inteira (tabelas do livro); a 3 é remendo: só o que mudou, sem perder o que o mestre mexeu
+  versao: 3,
+  troca: 2,
+  remendos: {
+    3: (c) => { // o nome do personagem: "Opcional" no lugar de "Dá pra deixar pra depois"
+      const e = c.etapas.find((x) => x.id === 'papel'), b = e && e.blocos.find((x) => x.id === 'nome');
+      if (b && b.dica === 'Dá pra deixar pra depois') b.dica = 'Opcional';
+    },
+  },
   modelo: {{> sistemas/cpr/criacao-modelo.json}},
   depois(o, mexeu, ficha) {
     const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];

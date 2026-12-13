@@ -307,5 +307,6 @@
       h('div', { class: 'sk-cria-linha' }, nova)];
   }
 
-  window.__criacaoEtapas = { editor, rotulo, acharCampo, campos, sortearTema, tema: () => ex.tema };
+  // abrir(id): a etapa já vem aberta no Configurar (o + dos passos, no guia)
+  window.__criacaoEtapas = { editor, rotulo, acharCampo, campos, sortearTema, tema: () => ex.tema, abrir: (id) => { abertas.add(id); aba = 'etapas'; } };
 })();

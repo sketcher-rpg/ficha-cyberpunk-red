@@ -66,6 +66,7 @@ async def main():
         checar(nav == ['Papel', 'Lifepath', 'Pronto'] and conf, f'o player da sessão usa a criação da mesa e não vê o Configurar: {nav} {conf}')
         ops = await p1.evaluate("[document.querySelectorAll('.sk-cria-mini.lapis').length,document.querySelectorAll('.sk-cria-novo').length,document.querySelectorAll('.sk-cria-mini.seta').length]")
         checar(ops[0] == 0 and ops[1] == 0 and ops[2] > 10, f'o player vê a seta ▾ das opções, mas não o lápis nem o + do mestre: {ops}')
+        checar(await p1.evaluate("!document.querySelector('.sk-cria-passo-mais')"), 'o player não vê o + dos passos')
 
         # o mestre muda a opção ali mesmo (lápis) e a mesa recebe na hora
         await gm.evaluate(IR_FICHA); await gm.wait_for_timeout(400)

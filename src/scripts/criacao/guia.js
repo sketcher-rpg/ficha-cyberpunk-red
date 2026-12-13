@@ -161,12 +161,28 @@
     est.passo = Math.max(0, Math.min(est.passo, ps.length - 1));
     passosNav.style.setProperty('--n', ps.length);
     passosNav.style.setProperty('--prog', ((est.passo + 1) / ps.length).toFixed(4));
+    // pro mestre, um + no fim dos passos: etapa nova dele, que já abre no Configurar pra montar
+    const mais = mestreAqui();
+    passosNav.classList.toggle('com-mais', mais);
     passosNav.replaceChildren(...ps.map((p, i) => h('li', { class: i === est.passo ? 'on' : i < est.passo ? 'feito' : null },
-      h('button', { type: 'button', 'aria-current': i === est.passo ? 'step' : null, title: p.nome, onclick: () => ir(i) }, h('b', { text: String(i + 1) }), h('span', { text: p.nome })))));
+      h('button', { type: 'button', 'aria-current': i === est.passo ? 'step' : null, title: p.nome, onclick: () => ir(i) }, h('b', { text: String(i + 1) }), h('span', { text: p.nome })))),
+      mais ? h('li', { class: 'sk-cria-passo-mais' }, h('button', { type: 'button', title: 'Montar uma etapa sua (só o mestre vê)', 'aria-label': 'Pôr uma etapa nova', onclick: etapaNova }, h('b', { text: '+' }))) : null);
     corpo.replaceChildren(...limpos(ps[est.passo].fn()));
     btVoltar.disabled = est.passo === 0;
     const fim = est.passo === ps.length - 1;
     btSeguir.replaceChildren(h('span', { text: fim ? 'Preencher a ficha' : 'Próximo' }), icone(fim ? 'concluido' : 'proximo'));
+  }
+  // etapa nova do mestre: entra na criação deste aparelho (antes do Pronto) e abre no Configurar, já aberta pra pôr os
+  // blocos; numa sessão, vai pra mesa quando ele mandar (Configurar → Mandar pra mesa)
+  function etapaNova() {
+    const c = D.local(), e = { id: `e${Date.now().toString(36)}`, nome: 'Nova etapa', texto: '', conds: [], blocos: [] };
+    c.etapas.push(e); D.mudou();
+    window.__criacaoEtapas.abrir(e.id);
+    est.editando = true; window.__criacaoEtapas.sortearTema();
+    pintar(); varrer();
+    // vai direto pro nome da etapa nova, pra já dar o nome
+    const det = [...corpo.querySelectorAll('details.sk-cria-et[open]')].pop(), nome = det && det.querySelector('[aria-label="Nome da etapa"]');
+    if (nome) { nome.focus({ preventScroll: true }); nome.select(); det.scrollIntoView({ block: 'center' }); } else focarTitulo();
   }
   function pintarMantendo() { const y = corpo.scrollTop; pintar(); corpo.scrollTop = y; }
   const titulo = (t, txt) => [h('h3', { tabindex: '-1', text: t }), txt ? h('p', { class: 'sk-cria-txt', text: txt }) : null];

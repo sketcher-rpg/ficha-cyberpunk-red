@@ -41,6 +41,7 @@ async def main():
 
         n = await pg.evaluate("[document.querySelectorAll('.sk-cria-opcw').length,document.querySelectorAll('.sk-cria-mini.lapis').length,document.querySelectorAll('.sk-cria-novo').length]")
         checar(n == [13, 13, 2], f'cada opção com seta e lápis, e um + no fim de cada lista: {n}')
+        checar(await pg.evaluate("!!document.querySelector('.sk-cria-passo-mais button')"), 'o mestre vê o + no fim dos passos')
 
         # ---------- a seta ----------
         await clica(pg, '[aria-label="Mais sobre: Rockerboy"]')
@@ -81,6 +82,18 @@ async def main():
         await clica(pg, '[aria-label="Pôr opção: Papel"]', 400)
         await clica(pg, '.sk-cria-mais.editar .sk-cria-bt:nth-child(3)', 400)
         checar(not any(o == 'Nova opção' for o in await pg.evaluate(ESCOLHA)), 'Cancelar logo depois do + não deixa a "Nova opção" na lista')
+
+        # ---------- o + dos passos: etapa nova do mestre, aberta no Configurar ----------
+        await clica(pg, '.sk-cria-passo-mais button', 600)
+        nova = await pg.evaluate("""(()=>{const a=document.activeElement;return {foco:a&&a.getAttribute('aria-label'),valor:a&&a.value,
+          cfg:!!document.querySelector('.sk-cria-ed-abas'),ult:__criacaoDados.local().etapas.at(-1).nome}})()""")
+        checar(nova == {'foco': 'Nome da etapa', 'valor': 'Nova etapa', 'cfg': True, 'ult': 'Nova etapa'}, f'o + dos passos põe uma etapa nova e abre no Configurar, no nome dela: {nova}')
+        await pg.keyboard.type('Implantes'); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(300)
+        await clica(pg, '.sk-cria-rodape .sk-cria-bt:not(.pri)', 600)
+        nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos li:not(.sk-cria-passo-mais) span')].map(s=>s.textContent)")
+        checar(nav[-2:] == ['Implantes', 'Pronto'], f'a etapa nova vira passo antes do Pronto: {nav}')
+        dica = await pg.evaluate("(()=>{document.querySelectorAll('.sk-cria-passos li button')[0].click();return new Promise(r=>setTimeout(()=>r(document.querySelector('[aria-label=\"Nome do personagem\"]')?.placeholder),1500))})()")
+        checar(dica == 'Opcional', f'o nome do personagem diz "Opcional": {dica}')
 
         # ---------- recarregar ----------
         await pg.reload(); await pg.wait_for_timeout(1200)

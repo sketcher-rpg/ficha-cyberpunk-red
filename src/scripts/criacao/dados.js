@@ -130,15 +130,21 @@
   // que o mestre leu do PDF nas roletas de mesmo id ficam); quem criou etapas próprias continua com a sua.
   const vazia = (c) => !c.etapas.some((e) => e.blocos.length);
   const MARCA = `${CHAVE}-modelo`;
+  // troca: a última versão que trocou a criação inteira; as outras são remendos (SISTEMA.criacao.remendos[versão]):
+  // mexem só no que mudou, sem perder o que o mestre editou.
   function modeloPadrao() {
     const modelo = SISTEMA.criacao && SISTEMA.criacao.modelo;
     if (!modelo) return;
-    const versao = String(SISTEMA.criacao.versao || 1);
+    const versao = String(SISTEMA.criacao.versao || 1), troca = +SISTEMA.criacao.troca || +versao;
     let marca = null;
     try { marca = localStorage.getItem(MARCA); } catch { /* sem armazenamento */ }
     if (marca === versao) return;
     if (vazia(local)) {
       if (!marca) { local = limpar(modelo); guardar(); }
+    } else if (marca && +marca >= troca) {
+      const rem = SISTEMA.criacao.remendos || {};
+      for (let v = +marca + 1; v <= +versao; v++) if (rem[v]) { try { rem[v](local); } catch { /* remendo que não serve: segue */ } }
+      guardar();
     } else if (marca) {
       const novo = limpar(modelo), ids = new Set(novo.etapas.map((e) => e.id));
       if (local.etapas.every((e) => ids.has(e.id))) {
