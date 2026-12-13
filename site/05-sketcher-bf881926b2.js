@@ -4592,12 +4592,13 @@ function tabelasDaPagina(itens) {
   // um quadradinho de opção: o botão (marcar) com a seta e, pro mestre, o lápis
   function opcaoComMais(chave, botao, rot, temLapis) {
     const aberta = abertaOp.k === chave;
-    return h('div', { class: 'sk-cria-opcw' + (aberta ? ' aberta' : '') }, botao,
+    return h('div', { class: 'sk-cria-opcw' + (aberta ? (abertaOp.editando ? ' aberta editando' : ' aberta') : '') }, botao,
       h('span', { class: 'sk-cria-opcmais' },
         temLapis ? h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`,
           onclick: () => { const ja = aberta && abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = !ja; repintarFoco('.sk-cria-mini'); } }, '✏️') : null,
         h('button', { type: 'button', class: 'sk-cria-mini seta', title: 'Mais sobre esta opção', 'aria-label': `Mais sobre: ${rot}`, 'aria-expanded': String(aberta && !abertaOp.editando),
-          onclick: () => { const ja = aberta && !abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = false; repintarFoco('.sk-cria-mini'); } })));
+          onclick: () => { const ja = aberta && !abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = false; repintarFoco('.sk-cria-mini'); } },
+          h('i', { class: 'ic ic-seta-baixo', 'aria-hidden': 'true' }))));
   }
   // o painel embaixo da opção aberta (ocupa a linha toda da grade)
   function painelOpcao({ txt, sobre, extras, livro }, edicao) {

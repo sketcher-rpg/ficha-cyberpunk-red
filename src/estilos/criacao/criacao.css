@@ -226,8 +226,8 @@
 .sk-cria-mini{width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;
   background:transparent;color:var(--vd-texto2);font-size:14px;line-height:1;cursor:pointer;transition:transform .15s,border-color .15s,color .15s}
 .sk-cria-mini:hover,.sk-cria-mini:focus-visible{border-color:var(--hud);color:#fff;outline:none}
-.sk-cria-mini.seta::before{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
-.sk-cria-opcw.aberta .sk-cria-mini.lapis{border-color:var(--hud)}
+.sk-cria-mini.seta .ic{width:18px;height:18px} /* a seta do artista (icones/seta-baixo.svg) */
+.sk-cria-opcw.editando .sk-cria-mini.lapis{border-color:var(--hud)}
 .sk-cria-opcw.aberta .sk-cria-mini.seta[aria-expanded=true]{transform:rotate(180deg);color:var(--acc2)}
 .sk-cria-opcw .sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini{color:#fff}
 .sk-cria-mais{grid-column:1/-1;padding:10px 14px;border:1px solid var(--hud-fio);border-left:3px solid var(--hud);background:var(--hud-poco);display:flex;flex-direction:column;gap:8px}
