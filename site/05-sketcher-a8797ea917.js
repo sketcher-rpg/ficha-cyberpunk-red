@@ -2751,8 +2751,31 @@ function setupLivros() {
 
   // rolagem contínua: acompanha qual página está no meio da tela
   let scrollTick = null;
+  // virar o celular (ou mudar o tamanho da janela) muda a altura das páginas: o mesmo scrollTop cai em outra página
+  // (e às vezes o navegador zera a rolagem). Guarda onde estava (página e quanto dela já tinha passado) e volta pra lá
+  // quando a tela assenta; enquanto isso, a rolagem não troca a página atual.
+  let girando = 0, ancora = null, estavel = null; // estavel: o ponto medido com a tela parada (a última rolagem)
+  function pontoAtual() {
+    const im = view.querySelector(`.lv-stack img[data-pg="${curPage}"]`);
+    if (!im || !im.offsetHeight) return { p: curPage, f: 0 };
+    return { p: curPage, f: Math.min(1, Math.max(0, (view.scrollTop + view.clientHeight / 2 - im.offsetTop) / im.offsetHeight)) };
+  }
+  function voltarPraAncora() {
+    const a = ancora; ancora = null;
+    if (!a || !scrollMode) return;
+    const im = view.querySelector(`.lv-stack img[data-pg="${a.p}"]`);
+    if (!im) return;
+    curPage = a.p; $('#lv-page').value = a.p; lvbPg();
+    view.scrollTop = Math.max(0, im.offsetTop + a.f * im.offsetHeight - view.clientHeight / 2);
+  }
+  addEventListener('resize', () => {
+    if (!scrollMode || !temLivro()) return;
+    if (!ancora) ancora = estavel && estavel.p === curPage ? estavel : { p: curPage, f: 0 };
+    clearTimeout(girando);
+    girando = setTimeout(() => { girando = 0; voltarPraAncora(); }, 350);
+  });
   view.addEventListener('scroll', () => {
-    if (!scrollMode || scrollTick) return;
+    if (!scrollMode || scrollTick || girando) return;
     scrollTick = setTimeout(() => {
       scrollTick = null;
       const imgs = view.querySelectorAll('.lv-stack img');
@@ -2766,6 +2789,7 @@ function setupLivros() {
       }
       const best = +imgs[idx].dataset.pg;
       if (best !== curPage) { curPage = best; $('#lv-page').value = best; }
+      estavel = pontoAtual();
     }, 120);
   });
 
