@@ -80,6 +80,23 @@ async def main():
         await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(800)
         await p1.evaluate('''document.querySelector('.sk-cria-opc[aria-label="Solo"]').click()'''); await p1.wait_for_timeout(300)
         checar('Mata por contrato' in (await p1.evaluate("document.querySelector('.sk-cria-mais')?.textContent") or ''), 'o player marca o Solo e vê o "Sobre" embaixo')
+
+        # a criação da mesa vazia (ou só com etapas que dependem de escolha) não deixa o player na tela vazia: vale a dele
+        await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
+        await gm.click('.sk-cria-x'); await gm.wait_for_timeout(300)
+        for vazia in ('{"v":2,"etapas":[]}', '{"v":2,"etapas":[{"id":"x","nome":"X","conds":[{"bloco":"papel:papel","valores":["Solo"]}],"blocos":[{"tipo":"texto","id":"t","txt":"oi"}]}]}'):
+            await gm.evaluate("(j)=>window.__cmCriacao.salvar({dados:j})", vazia); await gm.wait_for_timeout(1200)
+            await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(500)
+            await p1.click('#btn-menu'); await p1.wait_for_timeout(250)
+            await p1.click('#btn-criar'); await p1.wait_for_timeout(500)
+            v = await p1.evaluate("[__criacaoDados.origem(),[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent).slice(0,2),document.querySelector('.sk-cria-corpo h3')?.textContent]")
+            # (o mestre na sala manda a dele de novo sozinho; antes disso, o player usa a do aparelho)
+            checar(v[0] in ('local', 'mesa') and v[1] == ['Papel', 'Lifepath'] and v[2] != 'Criação vazia', f'mesa sem começo ({vazia[:30]}…): o player não fica na tela vazia: {v}')
+            await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
+        # o mestre: a mesa sem começo recebe de novo a criação dele sozinha; e "Mandar pra mesa" não manda criação vazia
+        await gm.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await gm.wait_for_timeout(1500)
+        de_novo = await gm.evaluate("(()=>{const m=window.__cmCriacao.tabelas();return !!(m&&m.dados.includes('Jeito de criar'))})()")
+        checar(de_novo, 'a mesa sem começo recebe de novo a criação do mestre')
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()
     print('\ntudo certo' if not falhas else f'\n{len(falhas)} falha(s)')

@@ -132,12 +132,17 @@
 
   // ---------- da mesa ----------
   const mesa = () => window.__cmCriacao || null;
+  // criação que não tem por onde começar: nenhuma etapa com bloco, ou todas só aparecem depois de alguma escolha
+  const semComeco = (c) => !c.etapas.some((e) => e.blocos.length && !e.conds.some((k) => k.valores.length));
+  // a da mesa vazia (ou sem começo) não serve pra ninguém: vale a do aparelho, como numa mesa sem criação
   function daMesa() {
     const m = mesa();
     if (!m || !m.naSala()) return null;
     const d = m.tabelas();
     if (!d || !d.dados) return null;
-    try { return limpar(JSON.parse(d.dados)); } catch { return null; }
+    let c = null;
+    try { c = limpar(JSON.parse(d.dados)); } catch { return null; }
+    return semComeco(c) ? null : c;
   }
   // a que vale agora: na sessão, a da mesa (se o mestre mandou); senão, a do aparelho
   function atual() { modeloPadrao(); return daMesa() || local; }
@@ -180,11 +185,13 @@
   const mandadas = new Set();
   window.addEventListener('sk-criacao-mesa', () => {
     const m = mesa();
-    if (!m || !m.naSala() || !m.mestre() || m.tabelas() || mandadas.has(m.nome())) return;
+    if (!m || !m.naSala() || !m.mestre() || daMesa() || mandadas.has(m.nome())) return;
     modeloPadrao();
-    if (vazia(local)) return;
-    mandadas.add(m.nome());
-    m.salvar({ dados: JSON.stringify(local) }).catch(() => mandadas.delete(m.nome()));
+    if (semComeco(local)) return;
+    // mandadas: só enquanto vai (depois, a da mesa já está lá e o daMesa() acima segura)
+    const nome = m.nome();
+    mandadas.add(nome);
+    m.salvar({ dados: JSON.stringify(local) }).catch(() => {}).finally(() => setTimeout(() => mandadas.delete(nome), 3000));
   });
   function origem() {
     const m = mesa();
@@ -252,6 +259,7 @@
       h('div', { class: 'sk-cria-linha' },
         bt('Mandar pra mesa', async () => {
           const json = JSON.stringify(local), grande = 'A criação ficou grande demais pra mandar pra mesa (passa de 1,2 MB). Tire linhas de roleta ou textos longos.';
+          if (semComeco(local)) { avisar('A criação está vazia: falta uma etapa com bloco que apareça pra todo mundo (sem condição). Os players iam ver a tela vazia.'); return; }
           if (json.length > TAM_MESA) { avisar(grande); return; }
           try { await m.salvar({ dados: json }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch (e) { avisar(e && e.sala === 'grande' ? grande : 'Não deu pra mandar. Tente de novo.'); }
         }, 'pri'),

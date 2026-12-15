@@ -174,7 +174,9 @@ equipamento pág. 103, cyberware pág. 117 e 500 eb) ou Compras (Pacote Completo
 tabela no livro): todo mundo começa com ele (uma vez só; quem apagar tudo pra montar do zero não ganha de novo, marca
 `<chave>-modelo` com a `versao` do modelo; versão que troca tudo (`troca`): quem tem o de antes sem etapas próprias
 passa pro novo, guardando as linhas que leu; as outras são `remendos[versão](config)`, que mexem só no que mudou), e quem é mestre
-numa sessão sem criação manda a sua sozinho pra mesa. Os dados ficam em `dados.js` (no
+numa sessão sem criação manda a sua sozinho pra mesa. Criação da mesa sem começo (nenhuma etapa com bloco, ou todas
+dependendo de uma escolha) conta como mesa sem criação: o player usa a do aparelho, o mestre na sala manda a dele de novo
+sozinho, e "Mandar pra mesa" não manda criação assim. Os dados ficam em `dados.js` (no
 aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
 vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o
 JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a
