@@ -191,9 +191,12 @@ aparência `cpr-tema-v2`/`cpr-escuro`/`cpr-destaque`; PDFs dos livros no Indexed
 do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde saiu).
 As anotações (`scripts/anotacoes/editor.js` + `terminal.js`, o terminal) guardam `{cur, pages:[{html, imgs, title, tipo}]}`;
 cada linha do texto é um `<div>` (o CSS numera); as animações são cópias por cima e nunca mexem no texto salvo.
-O quadro da ficha (`scripts/historia/quadro.js`, a mesa tática) guarda `{cur, pages:[{draw, items, links, title, fundo}]}`:
-`draw` é o desenho transparente (WebP; PNG onde não tem) num quadro fixo de 1860 × 840, `items` são notas/textos/imagens/pings
-com `id`, `links` ligam dois `id`. Páginas antigas (JPEG sobre branco) ganham `fundo: 'branco'` e o branco vira transparente.
+O quadro da ficha (`scripts/historia/quadro.js`, a mesa tática) não tem páginas: é um quadro só que cresce em pedaços de
+1024 × 1024 (como os chunks do Minecraft) quando a tela chega perto da borda. Guarda `{v:2, fundo, lim, tiles, items, links}`:
+`lim` são os pedaços gerados (`x0,y0,x1,y1`, podem ser negativos), `tiles` só os pedaços desenhados (`"cx,cy"` → WebP
+transparente; PNG onde não tem), `items` são notas/textos/imagens/pings com `id` em pontos do mundo, `links` ligam dois `id`.
+O formato de antes (`{cur, pages}`) vira áreas lado a lado na primeira vez que o quadro abre (página i em x = i × 2048, o título
+num texto em cima, o branco do JPEG das páginas bem antigas vira transparente). A impressão põe o quadro inteiro numa folha.
 
 **No Firestore** (Comunidade), em resumo:
 

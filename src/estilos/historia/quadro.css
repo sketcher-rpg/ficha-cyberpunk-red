@@ -1,5 +1,6 @@
 /* ============ PÁGINA 5 — HISTÓRIA (QUADRO): a mesa tática (scripts/historia/quadro.js) ============
-   O quadro tem tamanho fixo (1860 × 840) e aparece com zoom dentro da tela de HUD (moldura de scripts/criacao/hud.js).
+   O quadro cresce em pedaços de 1024 × 1024 (canvas .qd-tile dentro de #qd-mundo) e aparece com zoom dentro da tela de
+   HUD (moldura de scripts/criacao/hud.js). O tamanho do #board vem do script (os pedaços gerados).
    A tela é sempre escura; as cores neutras ficam em variáveis (--qd-*) pro gerador do modo escuro não inverter.
    .btool / .board-tools continuam aqui porque as Anotações usam. A impressão usa .p5 .board sem .qd. */
 .p5{padding:14px;display:flex;flex-direction:column;gap:8px}
@@ -16,7 +17,8 @@
 .btool.danger{border-color:#000;color:#000}
 .board-hint{font-size:15px;color:#666;font-weight:700;margin-left:auto}
 .p5 .board{--qd-papel:#fff;flex:1 1 auto;position:relative;border:3px solid var(--red);background-color:var(--qd-papel);overflow:hidden;min-height:0}
-#board-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.qd-mundo{position:absolute;left:0;top:0;width:0;height:0}
+.qd-tile{position:absolute;width:1024px;height:1024px;pointer-events:none}
 .bimg{position:absolute;border:2px dashed transparent;touch-action:none}
 .bimg:hover,.bimg.moving{border-color:var(--red)}
 .bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
@@ -61,17 +63,9 @@
 .qd-bt.qd-perigo{border-color:#ff3b4e;color:#ff8a95}
 .qd-bt .ic{width:18px;height:18px}
 .qd-refazer{transform:scaleX(-1)}
-.qd-pg{font:700 14px monospace;height:34px;padding:0 10px;background:var(--qd-fundo);color:var(--qd-tx2);border:1px solid color-mix(in srgb,var(--hud) 50%,transparent);
-  letter-spacing:1px;cursor:pointer}
-.qd-pg.on{color:#000;background:var(--hud);border-color:var(--hud)}
-#bp-chips{display:flex;gap:4px;flex-wrap:wrap}
-.qd-titulo{flex:1 1 180px;min-width:120px;font:700 16px var(--font);height:38px;border:2px solid var(--red);padding:0 10px;background:#fff;color:var(--ink)}
-.qd-titulo:focus{outline:none;background:var(--tint)}
 .qd-campo{display:flex;align-items:center;gap:6px;font:700 13px var(--font);text-transform:uppercase;color:var(--ink)}
 .qd-campo select{font:700 15px var(--font);height:38px;border:2px solid var(--red);background:#fff;color:var(--ink);padding:0 8px}
 .qd-zoom{display:flex;gap:4px}
-.qd-quebra{display:none}
-body.mob .qd-quebra{display:block}
 .qd-zoom .qd-bt{padding:0 10px;min-width:38px}
 #qd-encaixar{min-width:90px;font-family:monospace}
 
@@ -85,13 +79,12 @@ body.mob .qd-quebra{display:block}
 .qd-palco{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
 .qd-palco{position:relative;width:100%;height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent;z-index:1}
 .qd-area{position:relative;margin:0 auto}
-.p5.qd .board{position:absolute;left:0;top:0;width:1860px;height:840px;flex:none;border:0;transform-origin:0 0;overflow:hidden}
-#board-fx,.qd-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.qd-links{z-index:1}
-#board-fx{z-index:9000}
-.board[data-tool=mao] #board-canvas{cursor:grab}
-.board[data-tool=borracha] #board-canvas{cursor:cell}
-.board[data-tool=laco] .bimg,.board[data-tool=laser] .bimg,.board[data-tool=regua] .bimg{pointer-events:none}
+.p5.qd .board{position:absolute;left:0;top:0;width:2048px;height:1024px;flex:none;border:0;transform-origin:0 0;overflow:hidden;touch-action:none;cursor:crosshair}
+.qd-links{position:absolute;pointer-events:none;overflow:visible;z-index:1}
+.qd-fx{position:absolute;pointer-events:none;z-index:2}
+.board[data-tool=mao]{cursor:grab}
+.board[data-tool=borracha]{cursor:cell}
+.board[data-tool=laco] .bimg,.board[data-tool=laser] .bimg{pointer-events:none}
 .board[data-tool=link] .bimg{cursor:pointer}
 .qd-mira{position:absolute;z-index:9001;pointer-events:none;transform:translate(14px,14px);font:700 13px monospace;color:var(--qd-ciano);
   background:rgba(0,0,0,.6);padding:2px 6px;letter-spacing:1px;white-space:nowrap}
@@ -137,6 +130,19 @@ body.mob .qd-quebra{display:block}
 .qd-ferr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .qd-extra{display:contents}
 #qd-maisbt{display:none}
+/* no computador: Laço, Link, Nota, Texto, Caneta, Laser… (no celular vale a ordem do HTML: a Caneta fica no dock) */
+body:not(.mob):not(.land) .qd-ferr{--o:10}
+body:not(.mob):not(.land) .qd-ferr .qd-bt{order:var(--o)}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=laco]){--o:1}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=link]){--o:2}
+body:not(.mob):not(.land) .qd-ferr :is(#bt-nota){--o:3}
+body:not(.mob):not(.land) .qd-ferr :is(#bt-text){--o:4}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=caneta]){--o:5}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=laser]){--o:6}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=ping]){--o:7}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=borracha]){--o:8}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=mao]){--o:9}
+body:not(.mob):not(.land) #qd-cores{order:10}
 #qd-cores{display:flex;gap:4px;align-items:center;margin:0 4px}
 .qd-cor{width:30px;height:30px;padding:0;border:2px solid #fff;background:var(--c);cursor:pointer;position:relative;box-shadow:0 0 0 1px #000}
 .qd-cor.on{outline:3px solid var(--hud);outline-offset:2px}
@@ -148,7 +154,6 @@ body.qd-cheio{overflow:hidden}
 body.qd-cheio .p5.qd{position:fixed!important;inset:0!important;z-index:2000;width:auto!important;height:auto!important;
   zoom:1!important;transform:none!important;margin:0!important;background:var(--qd-fundo)}
 body.qd-cheio .p5.qd .phead,body.qd-cheio .p5.qd .qd-campo{display:none}
-body.qd-cheio .p5.qd .qd-titulo{background:var(--qd-fundo);color:var(--qd-tx)}
 
 /* celular: a folha vira fluida; 5 ferramentas + Mais embaixo */
 body.mob .p5.qd,body.land .p5.qd{padding:6px;gap:6px}
@@ -166,14 +171,11 @@ body.mob .qd-dock.aberto .qd-extra,body.land .qd-dock.aberto .qd-extra{display:f
 body.mob .qd-extra .qd-bt,body.land .qd-extra .qd-bt{flex:1 1 30%;font-size:12px;padding:0 6px}
 body.land .p5.qd .phead,body.mob .p5.qd .phead{display:none}
 body.mob .qd-topo{gap:6px}
-body.mob .qd-topo .qd-titulo{flex:1 1 0;min-width:0}
-body.mob .qd-quebra{flex-basis:100%;height:0} /* fundo, zoom e tela cheia na segunda linha */
 body.mob .qd-campo{flex:1 1 0;min-width:0}
 body.mob .qd-campo select{width:100%;min-width:0}
 body.mob .qd-zoom .qd-bt,body.mob #qd-cheia{min-width:34px;padding:0 6px}
 body.mob #qd-encaixar{min-width:0;font-size:12px;letter-spacing:0;padding:0 6px}
 body.mob .qd-zoom{gap:3px}
 body.land .qd-topo{flex-wrap:nowrap}
-body.land .qd-topo .qd-titulo{min-width:80px}
 .qd-bt .ic{filter:invert(1)}
 .qd-bt.on .ic,.qd-bt[aria-pressed=true] .ic{filter:none}

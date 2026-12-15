@@ -1,16 +1,12 @@
-  <!-- PÁGINA 5 — HISTÓRIA (QUADRO LIVRE): a mesa tática (scripts/historia/quadro.js) -->
+  <!-- PÁGINA 5 — HISTÓRIA (QUADRO LIVRE): a mesa tática, que cresce conforme anda (scripts/historia/quadro.js) -->
   <div class="scaler fl" data-sheet="4">
     <section class="sheet p5 qd" aria-label="Página 5 — Quadro livre">
       <div class="qd-topo">
         <div class="phead">Quadro Livre</div>
-        <div class="qd-pgs" id="bp-chips" role="tablist" aria-label="Páginas do quadro"></div>
-        <button class="qd-bt qd-mini" id="bp-add" type="button" title="Nova página" aria-label="Nova página">+</button>
-        <input class="qd-titulo" id="bp-title" type="text" maxlength="60" placeholder="Título da página" aria-label="Título da página do quadro">
-        <span class="qd-quebra" aria-hidden="true"></span>
-        <label class="qd-campo"><span>Fundo</span><select id="qd-fundo" aria-label="Fundo da página"></select></label>
+        <label class="qd-campo"><span>Fundo</span><select id="qd-fundo" aria-label="Fundo do quadro"></select></label>
         <span class="qd-zoom">
           <button class="qd-bt qd-mini" id="qd-menos" type="button" aria-label="Diminuir o zoom">−</button>
-          <button class="qd-bt qd-mini" id="qd-encaixar" type="button" title="Encaixar o quadro na tela">100%</button>
+          <button class="qd-bt qd-mini" id="qd-encaixar" type="button" title="Mostrar tudo o que tem no quadro">100%</button>
           <button class="qd-bt qd-mini" id="qd-mais" type="button" aria-label="Aumentar o zoom">+</button>
         </span>
         <button class="qd-bt qd-mini" id="qd-cheia" type="button" aria-pressed="false" title="Tela cheia" aria-label="Tela cheia"><i class="ic ic-tela-cheia" aria-hidden="true"></i></button>
@@ -18,37 +14,35 @@
       <div class="qd-tela" id="qd-tela">
         <div class="qd-palco" id="qd-palco">
           <div class="qd-area" id="qd-area">
-            <div class="board" id="board" data-tool="neon">
-              <canvas id="board-canvas" width="1860" height="840"></canvas>
-              <svg class="qd-links" id="qd-links" viewBox="0 0 1860 840" aria-hidden="true"></svg>
-              <canvas id="board-fx" width="1860" height="840" aria-hidden="true"></canvas>
-              <span class="qd-mira" id="qd-mira" aria-hidden="true" hidden></span>
+            <div class="board" id="board" data-tool="caneta" data-fundo="grade">
+              <div class="qd-mundo" id="qd-mundo">
+                <svg class="qd-links" id="qd-links" aria-hidden="true"></svg>
+                <span class="qd-mira" id="qd-mira" aria-hidden="true" hidden></span>
+              </div>
             </div>
           </div>
         </div>
+        <canvas class="qd-fx" id="board-fx" aria-hidden="true"></canvas>
       </div>
       <div class="qd-dock" id="qd-dock">
         <div class="qd-ferr" role="toolbar" aria-label="Ferramentas do quadro">
-          <button class="qd-bt qd-t on" data-tool="neon" type="button" aria-pressed="true">Neon</button>
+          <button class="qd-bt qd-t on" data-tool="caneta" type="button" aria-pressed="true">Caneta</button>
           <button class="qd-bt qd-t" data-tool="laco" type="button" aria-pressed="false" title="Contorne pra selecionar e mover">Laço</button>
           <button class="qd-bt qd-t" data-tool="link" type="button" aria-pressed="false" title="Toque numa nota, ping, texto ou imagem e depois noutro">Link</button>
           <button class="qd-bt" id="bt-nota" type="button" title="Painel de holograma">Nota</button>
           <button class="qd-bt qd-maisbt" id="qd-maisbt" type="button" aria-expanded="false">Mais</button>
           <span class="qd-extra">
-            <button class="qd-bt qd-t" data-tool="caneta" type="button" aria-pressed="false">Caneta</button>
-            <button class="qd-bt qd-t" data-tool="ping" type="button" aria-pressed="false" title="Toque pra marcar um ponto">Ping</button>
+            <button class="qd-bt" id="bt-text" type="button">Texto</button>
             <button class="qd-bt qd-t" data-tool="laser" type="button" aria-pressed="false" title="Aponta e some sozinho">Laser</button>
-            <button class="qd-bt qd-t" data-tool="regua" type="button" aria-pressed="false" title="Linha reta com a distância">Régua</button>
+            <button class="qd-bt qd-t" data-tool="ping" type="button" aria-pressed="false" title="Toque pra marcar um ponto">Ping</button>
             <button class="qd-bt qd-t" data-tool="borracha" type="button" aria-pressed="false">Borracha</button>
             <button class="qd-bt qd-t" data-tool="mao" type="button" aria-pressed="false" title="Arrastar a tela (ou dois dedos)">Mão</button>
-            <button class="qd-bt" id="bt-text" type="button">Texto</button>
             <button class="qd-bt" id="bt-img" type="button"><i class="ic ic-imagem" aria-hidden="true"></i><span>Imagem</span></button>
             <span class="qd-cores" id="qd-cores" role="group" aria-label="Cor"></span>
             <button class="qd-bt" id="bt-traco" type="button" title="Espessura do traço">Traço: médio</button>
             <button class="qd-bt" id="bt-undo" type="button" title="Desfazer (Ctrl+Z)" disabled><i class="ic ic-desfazer" aria-hidden="true"></i><span>Desfazer</span></button>
             <button class="qd-bt" id="bt-redo" type="button" title="Refazer (Ctrl+Y)" disabled><i class="ic ic-desfazer qd-refazer" aria-hidden="true"></i><span>Refazer</span></button>
-            <button class="qd-bt qd-perigo" id="bt-clear" type="button">Limpar</button>
-            <button class="qd-bt qd-perigo" id="bp-del" type="button">Apagar página</button>
+            <button class="qd-bt qd-perigo" id="bt-clear" type="button">Limpar tudo</button>
           </span>
         </div>
       </div>

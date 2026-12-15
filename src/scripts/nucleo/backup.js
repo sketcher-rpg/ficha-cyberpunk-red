@@ -40,7 +40,12 @@ function carregarBackup(file) {
       if (d.notas && Array.isArray(d.notas.pages) && d.notas.pages.length) {
         localStorage.setItem(chave('notas'), JSON.stringify({ cur: d.notas.cur | 0, pages: d.notas.pages }));
       }
-      if (d.quadro && Array.isArray(d.quadro.pages) && d.quadro.pages.length) {
+      if (d.quadro && d.quadro.v === 2 && d.quadro.tiles && typeof d.quadro.tiles === 'object') {
+        // quadro que cresce (pedaços)
+        const q = d.quadro;
+        localStorage.setItem(chave('quadro'), JSON.stringify({ v: 2, fundo: q.fundo, lim: q.lim, tiles: q.tiles, items: Array.isArray(q.items) ? q.items : [], links: Array.isArray(q.links) ? q.links : [] }));
+      } else if (d.quadro && Array.isArray(d.quadro.pages) && d.quadro.pages.length) {
+        // quadro de páginas (backup antigo): vira áreas lado a lado quando o quadro abrir
         localStorage.setItem(chave('quadro'), JSON.stringify({ cur: d.quadro.cur | 0, pages: d.quadro.pages }));
       }
       if (d.tema) localStorage.setItem(THEME_KEY, d.tema);
