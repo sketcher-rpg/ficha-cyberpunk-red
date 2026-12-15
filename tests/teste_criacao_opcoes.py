@@ -1,5 +1,5 @@
-"""Criação rápida: as opções. Cada opção (escolha e linha de roleta do mestre) tem a seta ▾, que abre embaixo o "Sobre"
-dela e o que mais vai pra ficha; quem monta a criação vê também o lápis ✏️ (muda o nome, o Sobre e o que vai pra
+"""Criação rápida: as opções. Marcar uma opção (escolha e linha de roleta) abre embaixo o complemento dela: o "Sobre" e o
+que mais vai pra ficha (sem nada disso, não abre; não tem mais a seta ▾); quem monta a criação vê também o lápis ✏️ (muda o nome, o Sobre e o que vai pra
 ficha ali mesmo; trocar o nome acompanha nas condições das etapas; "Tirar a opção") e um + no fim da lista (põe mais
 uma e já abre pra editar). A mesa (lápis do mestre na sessão e o player sem lápis) está em teste_criacao_mesa.py."""
 import asyncio
@@ -40,17 +40,18 @@ async def main():
         await pg.click('#btn-criar'); await pg.wait_for_timeout(1200)
 
         n = await pg.evaluate("[document.querySelectorAll('.sk-cria-opcw').length,document.querySelectorAll('.sk-cria-mini.lapis').length,document.querySelectorAll('.sk-cria-novo').length]")
-        checar(n == [13, 13, 2], f'cada opção com seta e lápis, e um + no fim de cada lista: {n}')
+        checar(n == [13, 13, 2], f'cada opção com lápis, e um + no fim de cada lista: {n}')
+        checar(not await pg.evaluate("!!document.querySelector('.sk-cria-mini.seta')"), 'sem a seta ▾')
         checar(await pg.evaluate("!!document.querySelector('.sk-cria-passo-mais button')"), 'o mestre vê o + no fim dos passos')
 
-        # ---------- a seta ----------
-        await clica(pg, '[aria-label="Mais sobre: Rockerboy"]')
-        mais = await pg.evaluate("[document.querySelector('.sk-cria-mais').textContent,document.querySelector('[aria-label=\"Mais sobre: Rockerboy\"]').getAttribute('aria-expanded')]")
-        checar('Vai pra ficha' in mais[0] and 'Impacto Carismático' in mais[0] and mais[1] == 'true', f'a seta abre o que a opção põe na ficha: {mais}')
-        await clica(pg, '[aria-label="Mais sobre: Rockerboy"]')
-        checar(await pg.evaluate("!document.querySelector('.sk-cria-mais')"), 'a seta de novo fecha')
-        await clica(pg, '[aria-label="Mais sobre: Ratos de Rua"]')
-        checar('No lápis' in await pg.evaluate("document.querySelector('.sk-cria-mais').textContent"), 'opção sem nada: a dica do lápis (pra quem monta)')
+        # ---------- marcar abre o complemento ----------
+        await clica(pg, '.sk-cria-opc[aria-label="Rockerboy"]')
+        mais = await pg.evaluate("[...document.querySelectorAll('.sk-cria-mais')].map(m=>m.textContent)")
+        checar(len(mais) == 1 and 'Vai pra ficha' in mais[0] and 'Impacto Carismático' in mais[0], f'marcar abre o que a opção põe na ficha: {mais}')
+        await clica(pg, '.sk-cria-opc[aria-label="Rockerboy"]')
+        checar(await pg.evaluate("!document.querySelector('.sk-cria-mais')"), 'desmarcar fecha')
+        await clica(pg, '.sk-cria-opc[aria-label="Ratos de Rua"]')
+        checar(await pg.evaluate("!document.querySelector('.sk-cria-mais')"), 'opção sem complemento: marcar não abre nada')
 
         # ---------- o lápis: nome novo acompanha nas condições ----------
         await clica(pg, '.sk-cria-opc[aria-label="Solo"]')
@@ -64,8 +65,8 @@ async def main():
         cond = await pg.evaluate("__criacaoDados.local().etapas.find(e=>e.id==='lp-solo').conds[0].valores")
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         checar(cond == ['Solo Veterano'] and 'Lifepath do Solo' in nav, f'trocar o nome acompanha na condição da etapa e a marcada continua: {cond} {nav}')
-        sobre = await pg.evaluate("[document.querySelector('.sk-cria-mais')?.textContent||'',document.querySelector('[aria-label=\"Mais sobre: Solo Veterano\"]').getAttribute('aria-expanded')]")
-        checar('Mercenário / com pipe' in sobre[0] and sobre[1] == 'true', f'depois de salvar, a seta fica aberta mostrando o Sobre: {sobre}')
+        sobre = await pg.evaluate("[...document.querySelectorAll('.sk-cria-mais')].map(m=>m.textContent).join(' | ')")
+        checar('Mercenário / com pipe' in sobre, f'depois de salvar, a opção marcada mostra o Sobre: {sobre}')
 
         # ---------- o + e tirar ----------
         await clica(pg, '[aria-label="Pôr opção: Papel"]', 400)

@@ -140,8 +140,14 @@ setas; botões e opções com contorno e cantos cortados; tudo a partir de `--re
 passo atravessa um túnel de anéis com números, queda de energia e dano (`passagem.js`, canvas por cima; o passo novo já
 está na tela na hora), e a moldura se desgasta a cada passo (pixels mortos, rachadura). Nada
 vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
-livre, pontos, valor, página do livro) que escrevem nos campos da ficha aberta (os `[data-f]`); uma etapa pode
-aparecer só pra quem respondeu algo em escolhas de outras etapas (`conds`, todas têm que valer: ex.: jeito E Papel).
+livre, pontos, valor, página do livro, tabela do livro por opção) que escrevem nos campos da ficha aberta (os
+`[data-f]`); uma etapa pode aparecer só pra quem respondeu algo em escolhas de outras etapas (`conds`, todas têm que
+valer: ex.: jeito E Papel), e um bloco também (os fluxogramas do Lifepath: "Carreira solo" → "Já esteve num grupo?" →
+"Por que saiu"); a resposta de uma escolha escondida não conta. A tabela por opção (`porOpcao`) lê do PDF uma página
+com uma coluna por opção de uma escolha (o Papel: perícias, armas, equipamento, cyberware; `gradeDaPagina` de
+`pdf.js`), no modo niveis (nome e nível, direto), pontos (os nomes viram pontos pra dividir) ou itens (o que tem "ou"
+a pessoa marca); em que campo cada coisa cai é do sistema (`SISTEMA.criacao.porOpcao`: `pericia`, `custo`, `seguir`,
+`itens`).
 Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = valor" (a tabela lida do PDF com
 colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
@@ -153,13 +159,17 @@ as linhas pra marcar e "Outra coisa" (pra escrever a sua); sem linhas, se o bloc
 lê a tabela do PDF que a pessoa pôs em Livros (`tabelasDaPagina` de `pdf.js`), na hora e só na memória; sem o PDF,
 um campo pra escrever. `campos`: tabela de atributos (cada linha preenche os 10; "Outros números" e sem o livro: à
 mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a língua, das línguas da região). A página
-impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Cada opção (escolha e
-linha de roleta do mestre) tem a seta ▾, que abre o "Sobre" (`| SOBRE = …` na opção, não vai pra ficha) e o que mais
-ela põe na ficha; quem pode mexer na criação (`D.podeEditar()`) vê o lápis ✏️ (nome, Sobre e campos ali mesmo; trocar
+impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Marcar uma opção
+(escolha e linha de roleta) abre embaixo o complemento dela, quando tem: o "Sobre" (`| SOBRE = …` na opção, não vai
+pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis ✏️ (nome, Sobre e campos ali mesmo; trocar
 o nome acompanha nas condições) e um + no fim da lista; o + no fim dos passos põe uma etapa nova e abre no Configurar. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
 se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
-`sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade). O sistema pode ter um `modelo`
+`sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade, e a Humanidade que o cyberware do
+modelo tira; chaves `__` em `o` são contas internas e não vão pra ficha). O modelo do CPR segue o caminho do livro (págs.
+40/44): Papel → Lifepath → Atributos → Perícias (Ratos de Rua: as do Papel com nível, pág. 86; Edgerunners: 86 pontos
+nelas, de 2 a 6, pág. 88; Pacote Completo: pág. 90) → Modelo do Papel (Ratos de Rua e Edgerunners: armas pág. 98,
+equipamento pág. 103, cyberware pág. 117 e 500 eb) ou Compras (Pacote Completo) → Estilo de Vida (pág. 105). O sistema pode ter um `modelo`
 (no CPR, `sistemas/cpr/criacao-modelo.json`: a criação do jeito do livro, com as roletas vazias e onde está cada
 tabela no livro): todo mundo começa com ele (uma vez só; quem apagar tudo pra montar do zero não ganha de novo, marca
 `<chave>-modelo` com a `versao` do modelo; versão que troca tudo (`troca`): quem tem o de antes sem etapas próprias

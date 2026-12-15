@@ -28,7 +28,7 @@
   const acharCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.acharCampo(k) : String(k || '').trim().toUpperCase());
   const rotuloCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.rotulo(semMais(k)) : semMais(k));
   // opção de escolha: "Elfo | NOTAS = Visão no escuro | NIVEL = 2 | SOBRE = texto" (o texto e, depois das barras,
-  // outros campos; SOBRE não vai pra ficha: é o que aparece na seta ▾ da opção)
+  // outros campos; SOBRE não vai pra ficha: é o que aparece embaixo da opção quando ela é marcada)
   function opcao(s) {
     const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
     const pares = resto.map((r) => { const m = /^(.+?)\s*=\s*([\s\S]*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean);
@@ -37,12 +37,30 @@
   }
   const montarOpcao = (txt, extras, sobre) => [String(txt).replace(/\|/g, '/').trim(), ...extras.map(([c, v]) => `${c} = ${v}`),
     ...(String(sobre || '').trim() ? [`SOBRE = ${String(sobre).replace(/\|/g, '/').trim()}`] : [])].join(' | ');
-  // uma etapa só aparece quando todas as condições dela valem: a resposta da escolha é um dos valores
-  // (condição sem valores, ou de uma escolha que foi apagada, não conta)
+  // uma etapa (ou um bloco) só aparece quando todas as condições dela valem: a resposta da escolha é um dos valores
+  // (condição sem valores, ou de uma escolha que foi apagada, não conta). Bloco escondido não vai pra ficha.
+  // a resposta de uma escolha escondida (a etapa dela não vale, ou o bloco não aparece) não conta
+  function condVale() {
+    const lugar = new Map(cfg().etapas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => [chaveBl(e, b), [e, b]])));
+    const memo = new Map(), dentro = new Set();
+    const aparece = (chave) => {
+      if (memo.has(chave)) return memo.get(chave);
+      if (dentro.has(chave)) return true; // condições em roda: não esconde
+      dentro.add(chave);
+      const [e, b] = lugar.get(chave), r = e.conds.every(vale) && (!b.conds || b.conds.every(vale));
+      dentro.delete(chave); memo.set(chave, r);
+      return r;
+    };
+    const vale = (c) => !c.valores.length || !lugar.has(c.bloco) || (aparece(c.bloco) && c.valores.includes(String(est.ex[c.bloco] || '')));
+    return vale;
+  }
   function etapasValendo() {
-    const todas = cfg().etapas, escolhas = new Set(todas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => chaveBl(e, b))));
-    const vale = (c) => !c.valores.length || !escolhas.has(c.bloco) || c.valores.includes(String(est.ex[c.bloco] || ''));
-    return todas.filter((e) => e.conds.every(vale));
+    const vale = condVale();
+    return cfg().etapas.filter((e) => e.conds.every(vale));
+  }
+  function blocosValendo(e) {
+    const vale = condVale();
+    return e.blocos.filter((b) => !b.conds || b.conds.every(vale));
   }
   function passos() {
     const ex = etapasValendo();
@@ -317,7 +335,8 @@
         const on = atual === i, rot = `${nome}: ${it.n} · ${it.txt}`, ch = `${chave}#${i}`, op = opcao(ls[i].txt);
         const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin' + (on ? ' on' : ''), 'aria-checked': String(on), 'aria-label': rot, onclick: () => marcar(i) },
           h('b', { text: it.n }), h('span', { text: it.txt }));
-        return [opcaoComMais(ch, botao, rot, mestre), abertaOp.k === ch ? painelOpcao({ ...op, livro: doMestre ? null : ref && ref.pag }, mestre && {
+        const mais = on && temMais(op);
+        return [opcaoComMais(ch, botao, rot, mestre, mais), editandoOp(ch) || mais ? painelOpcao({ ...op, livro: null }, mestre && {
           salvar: (n, ex, sobre) => gravarOpcao(e.id, t.id, (bl) => {
             if (!bl.linhas[i]) return;
             bl.linhas[i].txt = montarOpcao(n, ex, sobre);
@@ -327,7 +346,7 @@
             bl.linhas.splice(i, 1);
             if (est.lpN[chave] === i) { delete est.lpN[chave]; est.lp[chave] = ''; } else if (est.lpN[chave] > i) est.lpN[chave]--;
           }),
-        }) : null];
+        }, editandoOp(ch)) : null];
       }),
       h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin sk-cria-outra' + (outra ? ' on' : ''), 'aria-checked': String(outra), 'aria-label': `${nome}: ${rotOutra}`, onclick: () => marcar(-1) },
         h('b', { text: '+' }), h('span', { text: rotOutra })),
@@ -407,10 +426,10 @@
     return v;
   }
 
-  // ---------- as opções: seta ▾ (mais sobre a opção), lápis ✏️ e o + do mestre ----------
-  // Quem pode mexer na criação (o mestre; sozinho, o dono dela) vê o lápis em cada opção e um + no fim da lista: muda
-  // ali mesmo, sem abrir o Configurar (na sessão, a mesa recebe na hora: dados.js editar). A seta é de todo mundo:
-  // abre embaixo o "Sobre" da opção (SOBRE = …) e o que mais ela põe na ficha.
+  // ---------- as opções: o complemento, o lápis ✏️ e o + do mestre ----------
+  // Marcar uma opção abre embaixo o complemento dela: o "Sobre" (SOBRE = …) e o que mais ela põe na ficha (sem nada
+  // disso, não abre). Quem pode mexer na criação (o mestre; sozinho, o dono dela) vê o lápis em cada opção e um + no
+  // fim da lista: muda ali mesmo, sem abrir o Configurar (na sessão, a mesa recebe na hora: dados.js editar).
   const mestreAqui = () => D.podeEditar() && !!window.__criacaoEtapas;
   const abertaOp = { k: null, editando: false, nova: false }; // nova: veio do + (Cancelar tira)
   // o bloco certo (pelos ids), na criação que for: a deste aparelho ou a cópia da mesa
@@ -420,20 +439,20 @@
     if (!ok) avisar('Não deu pra mandar a mudança pra mesa. Use Configurar → Mandar pra mesa.');
     if (raiz && !raiz.hidden && !est.editando) pintarMantendo();
   }
-  // um quadradinho de opção: o botão (marcar) com a seta e, pro mestre, o lápis
-  function opcaoComMais(chave, botao, rot, temLapis) {
-    const aberta = abertaOp.k === chave;
-    return h('div', { class: 'sk-cria-opcw' + (aberta ? (abertaOp.editando ? ' aberta editando' : ' aberta') : '') }, botao,
-      h('span', { class: 'sk-cria-opcmais' },
-        temLapis ? h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`,
-          onclick: () => { const ja = aberta && abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = !ja; repintarFoco('.sk-cria-mini'); } }, '✏️') : null,
-        h('button', { type: 'button', class: 'sk-cria-mini seta', title: 'Mais sobre esta opção', 'aria-label': `Mais sobre: ${rot}`, 'aria-expanded': String(aberta && !abertaOp.editando),
-          onclick: () => { const ja = aberta && !abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = false; repintarFoco('.sk-cria-mini'); } },
-          h('i', { class: 'ic ic-seta-baixo', 'aria-hidden': 'true' }))));
+  // um quadradinho de opção: o botão (marcar) e, pro mestre, o lápis
+  const editandoOp = (chave) => abertaOp.k === chave && abertaOp.editando;
+  // a opção marcada mostra o complemento quando tem algum
+  const temMais = (op) => !!String(op.sobre || '').trim() || op.extras.some(([c]) => acharCampo(c));
+  function opcaoComMais(chave, botao, rot, temLapis, aberta) {
+    const ed = editandoOp(chave);
+    return h('div', { class: 'sk-cria-opcw' + (ed ? ' aberta editando' : aberta ? ' aberta' : '') }, botao,
+      temLapis ? h('span', { class: 'sk-cria-opcmais' },
+        h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`, 'aria-expanded': String(ed),
+          onclick: () => { abertaOp.k = ed ? null : chave; abertaOp.editando = !ed; repintarFoco('.sk-cria-mini'); } }, '✏️')) : null);
   }
   // o painel embaixo da opção aberta (ocupa a linha toda da grade)
-  function painelOpcao({ txt, sobre, extras, livro }, edicao) {
-    if (abertaOp.editando && edicao) {
+  function painelOpcao({ txt, sobre, extras, livro }, edicao, ed) {
+    if (ed && edicao) {
       const nome = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 200, value: txt, 'aria-label': 'Nome da opção' });
       const desc = h('textarea', { class: 'sk-cria-in sk-cria-area', rows: 3, maxlength: 500, 'aria-label': 'Sobre a opção' }); desc.value = sobre || '';
       const ficha = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 300, value: extras.map(([c, v]) => `${c} = ${v}`).join(' | '),
@@ -441,7 +460,7 @@
       const fechar = () => { const nova = abertaOp.nova; abertaOp.k = null; abertaOp.editando = false; abertaOp.nova = false; if (nova) edicao.apagar(); else pintarMantendo(); };
       return h('div', { class: 'sk-cria-mais editar', role: 'group', 'aria-label': `Editar: ${txt}` },
         h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Nome' }), nome),
-        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Sobre (aparece na seta ▾)' }), desc),
+        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Sobre (aparece quando marca a opção)' }), desc),
         edicao.semFicha ? null : h('label', { class: 'sk-cria-campo' }, h('span', { text: 'O que mais vai pra ficha (opcional)' }), ficha),
         h('div', { class: 'sk-cria-linha' },
           h('button', { type: 'button', class: 'sk-cria-bt mini pri', onclick: () => {
@@ -458,7 +477,7 @@
           h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: fechar }, h('span', { text: 'Cancelar' }))));
     }
     const vai = extras.filter(([c]) => acharCampo(c)).map(([c, v]) => `${rotuloCampo(acharCampo(c))}: ${v}`);
-    return h('div', { class: 'sk-cria-mais' },
+    return h('div', { class: 'sk-cria-mais', role: 'note' },
       sobre ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: sobre }) : null,
       vai.length ? h('p', { class: 'sk-cria-mais-ficha' }, h('b', { text: 'Vai pra ficha: ' }), vai.join(' · ')) : null,
       livro ? h('p', { class: 'sk-cria-mais-ficha', text: `Da tabela do livro, pág. ${livro}.` }) : null,
@@ -474,7 +493,7 @@
   // ---------- uma etapa do mestre ----------
   function passoEtapa(e) {
     const sorteaveis = [], refs = [];
-    const partes = e.blocos.map((b) => {
+    const partes = blocosValendo(e).map((b) => {
       const k = chaveBl(e, b);
       switch (b.tipo) {
         case 'texto': return b.txt.trim() ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: b.txt }) : null;
@@ -492,7 +511,8 @@
             const op = opcao(o), on = v === op.txt, ch = `${k}#${i}`;
             const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,
               onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, op.txt);
-            return [opcaoComMais(ch, botao, op.txt, mestre), abertaOp.k === ch ? painelOpcao(op, mestre && {
+            const mais = on && temMais(op);
+            return [opcaoComMais(ch, botao, op.txt, mestre, mais), editandoOp(ch) || mais ? painelOpcao(op, mestre && {
               salvar: (n, ex, sobre) => gravarOpcao(e.id, b.id, (bl, c) => {
                 const velho = opcao(bl.opcoes[i] || '').txt;
                 if (bl.opcoes[i] == null) return;
@@ -503,7 +523,7 @@
                 const velho = opcao(bl.opcoes[i] || '').txt;
                 bl.opcoes.splice(i, 1); trocarNasConds(c, k, velho, null); if (est.ex[k] === velho) est.ex[k] = '';
               }),
-            }) : null];
+            }, editandoOp(ch)) : null];
           });
           if (mestre) grade.push(portalMais(nome, () => {
             abertaOp.k = `${k}#${b.opcoes.length}`; abertaOp.editando = true; abertaOp.nova = true;
@@ -520,24 +540,8 @@
           i.addEventListener('input', () => { est.ex[k] = i.value; });
           return h('label', { class: 'sk-cria-campo' }, h('span', { text: b.nome || 'Escreva' }), i);
         }
-        case 'pontos': {
-          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b), nome = b.nome || 'Pontos';
-          let bt = null;
-          if (itens.length) {
-            const sorte = { sortear: () => ptsSortear(b), aplicar: (v) => { est.ex[k] = v; } };
-            sorteaveis.push(sorte);
-            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
-          }
-          return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, b.nome ? h('h4', { text: b.nome }) : h('span'), bt),
-            contador(ptsUsados(e, b), b.total, 'pontos'),
-            itens.map((it) => {
-              const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
-              return h('div', { class: 'sk-cria-per' + (nv > min ? ' tem' : '') },
-                h('span', { class: 'sk-cria-pn' }, rot, custo > 1 ? h('i', { class: 'x2', text: 'x' + custo }) : null),
-                h('span', { class: 'sk-cria-base', text: b.modo === 'somar' ? `soma ${nv}` : '' }),
-                stepper(nv, min, max, sobra >= custo, (dd) => { (est.ex[k] = est.ex[k] || {})[it.campo] = Math.max(min, Math.min(max, nv + dd)); repintarFoco('.sk-cria-st'); }, rot));
-            }));
-        }
+        case 'pontos': return cartaoPontos(e, b, k, sorteaveis);
+        case 'porOpcao': return cartaoPorOpcao(e, b, k, sorteaveis);
         case 'valor': return b.campo && String(b.valor).trim() ? h('p', { class: 'sk-cria-val' }, h('span', { text: `Vai pra ficha: ${rotuloCampo(b.campo)} ${b.modo === 'somar' ? '+' : '='} ${b.valor}` })) : null;
         case 'pagina': refs.push([b.nome || 'Página', b.pag]); return null;
         default: return null;
@@ -546,16 +550,116 @@
     // mais de uma coisa pra sortear: um botão pra todas
     const tudo = sorteaveis.length > 1 ? h('div', { class: 'sk-cria-linha' }, botaoSorte('Sortear tudo', 'Sortear tudo', () => sortear(sorteaveis), false)) : null;
     // as tabelas que vêm do livro: lê as que faltam; sem o PDF, um aviso só (não um por tabela)
-    const doLivro = e.blocos.map((b) => ((b.tipo === 'roleta' && !b.linhas.length) || b.tipo === 'livre' ? refDe(e, b) : null)).filter(Boolean);
+    const doLivro = blocosValendo(e).map((b) => ((b.tipo === 'roleta' && !b.linhas.length) || b.tipo === 'livre' ? refDe(e, b) : null)).filter(Boolean);
     if (doLivro.some((r) => tabelaDe(r) === 'falta')) lerDoLivro(doLivro);
-    const semLivro = doLivro.length && !livroEscolhido()
+    const semLivro = (doLivro.length || blocosValendo(e).some((b) => b.tipo === 'porOpcao')) && !livroEscolhido()
       ? h('p', { class: 'sk-cria-txt sk-cria-semlivro', text: 'Pondo o PDF do livro na página 6 · Livros, as tabelas aparecem aqui pra marcar. Ele fica só no seu aparelho.' }) : null;
     return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), semLivro, tudo, ...partes, refs.length ? noLivro(refs) : null];
   }
+  function cartaoPontos(e, b, k, sorteaveis) {
+    const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b), nome = b.nome || 'Pontos';
+    let bt = null;
+    if (itens.length) {
+      const sorte = { sortear: () => ptsSortear(b), aplicar: (v) => { est.ex[k] = v; } };
+      sorteaveis.push(sorte);
+      bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
+    }
+    return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, b.nome ? h('h4', { text: b.nome }) : h('span'), bt),
+      contador(ptsUsados(e, b), b.total, 'pontos'),
+      itens.map((it) => {
+        const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
+        return h('div', { class: 'sk-cria-per' + (nv > min ? ' tem' : '') },
+          h('span', { class: 'sk-cria-pn' }, rot, custo > 1 ? h('i', { class: 'x2', text: 'x' + custo }) : null),
+          h('span', { class: 'sk-cria-base', text: b.modo === 'somar' ? `soma ${nv}` : '' }),
+          stepper(nv, min, max, sobra >= custo, (dd) => { (est.ex[k] = est.ex[k] || {})[it.campo] = Math.max(min, Math.min(max, nv + dd)); repintarFoco('.sk-cria-st'); }, rot));
+      }));
+  }
+
+  // ---------- tabela do livro por opção (as perícias, armas, equipamento e cyberware de cada Papel) ----------
+  // Lida do PDF da pessoa na hora (gradeDaPagina, pdf.js), da página livro.pag até livro.ate; a coluna é a da opção
+  // que a pessoa marcou na escolha (b.escolha = 'etapa:bloco'). O sistema diz em que campo cada coisa cai
+  // (SISTEMA.criacao.porOpcao: pericia, custo, seguir, itens).
+  const grades = {}; // `${livro}:${página impressa}` → grade da página · 'lendo' · null
+  const porOp = () => (SISTEMA.criacao && SISTEMA.criacao.porOpcao) || {};
+  function escolhaDe(chave) {
+    const [eid, bid] = String(chave || '').split(':'), e = cfg().etapas.find((x) => x.id === eid);
+    return (e && e.blocos.find((x) => x.id === bid && x.tipo === 'escolha')) || null;
+  }
+  const pagsDe = (r) => Array.from({ length: Math.max(1, (r.ate || r.pag) - r.pag + 1) }, (_, i) => r.pag + i);
+  // o que a tabela tem pra opção marcada: { itens, niveis, perda } · 'lendo' · 'falta' · null (sem livro, sem a coluna)
+  function colunaDe(b) {
+    const L = livroEscolhido(), op = est.ex[b.escolha];
+    if (!L || !b.livro || !op) return null;
+    for (const p of pagsDe(b.livro)) {
+      const g = grades[`${L}:${p}`];
+      if (g === undefined) return 'falta';
+      if (g === 'lendo') return 'lendo';
+      if (g && g[op]) return g[op];
+    }
+    return null;
+  }
+  async function lerGrades(b) {
+    const L = livroEscolhido(), es = escolhaDe(b.escolha);
+    if (!L || !b.livro || !es || !window.__livroItensPag || typeof gradeDaPagina !== 'function') return;
+    const nomes = es.opcoes.map((o) => opcao(o).txt), pags = pagsDe(b.livro).filter((p) => grades[`${L}:${p}`] === undefined);
+    if (!pags.length) return;
+    pags.forEach((p) => { grades[`${L}:${p}`] = 'lendo'; });
+    await Promise.all(pags.map(async (p) => {
+      try { grades[`${L}:${p}`] = gradeDaPagina(await window.__livroItensPag(L, await paginaNoPdf(L, p)), nomes, porOp().seguir); } catch { grades[`${L}:${p}`] = null; }
+    }));
+    if (raiz && !raiz.hidden && !est.editando) pintarMantendo();
+  }
+  // o bloco de pontos que a coluna vira (perícias do Papel, no Edgerunners)
+  function pontosDaColuna(b, col) {
+    const P = porOp(), vistos = new Set();
+    const itens = (col.itens.length ? col.itens : col.niveis.map((x) => x.nome)).map((nome) => {
+      const campo = P.pericia ? P.pericia(nome) : null;
+      if (!campo || vistos.has(campo)) return null;
+      vistos.add(campo);
+      return { campo, nome: nome.replace(/\s*\(x\d\)\s*/i, '').trim(), custo: P.custo ? P.custo(campo) : (/\(x2\)/i.test(nome) ? 2 : 1), min: null };
+    }).filter(Boolean);
+    return { ...b, tipo: 'pontos', modo: 'definir', itens };
+  }
+  // os itens com o "ou" resolvido (o que a pessoa marcou); null onde falta marcar
+  const partesOu = (t) => t.split(/\s+ou\s+/i).map((x) => x.trim()).filter(Boolean);
+  const itensMarcados = (k, col) => col.itens.map((t, i) => { const ps = partesOu(t); if (ps.length < 2) return t; const m = est.ex[`${k}#${i}`]; return m == null ? null : ps[m]; });
+  function cartaoPorOpcao(e, b, k, sorteaveis) {
+    const nome = b.nome || 'Tabela do livro', es = escolhaDe(b.escolha), op = est.ex[b.escolha];
+    const caixa = (...kids) => h('section', { class: 'sk-cria-grupo sk-cria-porop' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: nome })), ...kids);
+    const aviso = (t) => caixa(h('p', { class: 'sk-cria-txt', text: t }));
+    if (!es) return mestreAqui() ? aviso('Falta dizer no Configurar de qual escolha é esta tabela.') : null;
+    if (!op) return aviso(`Escolha ${es.nome || 'a opção'} primeiro.`);
+    if (!livroEscolhido()) return null; // o aviso de pôr o PDF fica no topo da etapa
+    const col = colunaDe(b);
+    if (col === 'falta') { lerGrades(b); return aviso('Lendo o livro…'); }
+    if (col === 'lendo') return aviso('Lendo o livro…');
+    if (!col) return aviso(`Não achei ${op} na tabela da pág. ${b.livro.pag} do livro. Preencha direto na ficha.`);
+    if (b.modo === 'pontos') return cartaoPontos(e, pontosDaColuna(b, col), k, sorteaveis);
+    if (b.modo === 'niveis') {
+      const P = porOp();
+      return caixa(h('ul', { class: 'sk-cria-kit' }, col.niveis.map((x) => {
+        const campo = P.pericia ? P.pericia(x.nome) : null;
+        return h('li', { class: campo ? null : 'fora' }, h('span', { text: x.nome }), h('b', { text: String(x.nivel) }), campo ? null : h('small', { text: 'não tem na ficha' }));
+      })), h('p', { class: 'sk-cria-mais-ficha', text: 'Vai pra ficha com esses níveis.' }));
+    }
+    // itens: o que tem "ou" vira escolha (sortear escolhe ao acaso)
+    const linhas = col.itens.map((t, i) => {
+      const ps = partesOu(t);
+      if (ps.length < 2) return h('li', null, h('span', { text: t }));
+      const ch = `${k}#${i}`, m = est.ex[ch];
+      sorteaveis.push({ sortear: () => D.d(ps.length) - 1, aplicar: (v) => { est.ex[ch] = v; } });
+      return h('li', { class: 'escolha' + (m == null ? ' falta' : '') }, h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': `${nome}: ${ps.join(' ou ')}` },
+        ps.map((p, j) => h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (m === j ? ' on' : ''), 'aria-checked': String(m === j), 'aria-label': p,
+          onclick: () => { est.ex[ch] = m === j ? null : j; repintarFoco('.sk-cria-opc'); } }, p))));
+    });
+    return caixa(h('ul', { class: 'sk-cria-kit' }, linhas),
+      col.perda ? h('p', { class: 'sk-cria-mais-ficha', text: `Perda de Humanidade: ${col.perda.hum} (EMP −${col.perda.emp}).` }) : null);
+  }
+
   // o que uma etapa manda pra ficha: [{ campo, nome, v, soma }]
   function valoresEtapa(e) {
     const out = [];
-    for (const b of e.blocos) {
+    for (const b of blocosValendo(e)) {
       const k = chaveBl(e, b);
       if (b.tipo === 'roleta') {
         const ref = refDe(e, b), ls = linhasDe(e, b), i = est.lpN[k];
@@ -574,6 +678,16 @@
         out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
         const o = est.ex[k] && b.opcoes.map(opcao).find((x) => x.txt === est.ex[k]);
         if (o) for (const [c, v] of o.extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
+      } else if (b.tipo === 'porOpcao') {
+        const col = colunaDe(b);
+        if (!col || typeof col !== 'object') continue;
+        const P = porOp();
+        if (b.modo === 'pontos') {
+          const vb = pontosDaColuna(b, col), val = ptsVal(e, vb);
+          for (const it of vb.itens) out.push({ campo: it.campo, nome: it.nome, v: val(it) || '', vazio: true });
+        } else if (b.modo === 'niveis') {
+          for (const x of col.niveis) { const c = P.pericia ? P.pericia(x.nome) : null; if (c) out.push({ campo: c, nome: x.nome, v: x.nivel }); }
+        } else if (P.itens) out.push(...P.itens(b.destino, itensMarcados(chaveBl(e, b), col).filter(Boolean), col.perda));
       } else if (b.tipo === 'pontos') {
         const val = ptsVal(e, b);
         // "o valor vai pro campo": zero apaga o campo (como no papel: perícia sem nível fica em branco)
@@ -584,12 +698,23 @@
   }
   function avisosEtapas() {
     const out = [];
-    for (const e of etapasValendo()) for (const b of e.blocos) {
+    for (const e of etapasValendo()) for (const b of blocosValendo(e)) {
       const n = numDo(e.id);
       if (b.tipo === 'pontos' && b.itens.some((it) => it.campo)) {
         const sobra = b.total - ptsUsados(e, b);
         if (sobra > 0) out.push(`${sobra === 1 ? 'Sobrou 1 ponto' : `Sobraram ${sobra} pontos`} em ${b.nome || e.nome || 'pontos'} (passo ${n}).`);
       } else if (b.tipo === 'escolha' && b.opcoes.length && !est.ex[chaveBl(e, b)]) out.push(`Falta escolher: ${b.nome || 'escolha'} (passo ${n}).`);
+      else if (b.tipo === 'porOpcao') {
+        const col = colunaDe(b);
+        if (!col || typeof col !== 'object') continue;
+        if (b.modo === 'pontos') {
+          const vb = pontosDaColuna(b, col), sobra = vb.total - ptsUsados(e, vb);
+          if (sobra > 0) out.push(`${sobra === 1 ? 'Sobrou 1 ponto' : `Sobraram ${sobra} pontos`} em ${b.nome || e.nome || 'pontos'} (passo ${n}).`);
+        } else if (b.modo === 'itens') {
+          const faltam = itensMarcados(chaveBl(e, b), col).filter((x) => x === null).length;
+          if (faltam) out.push(`Falta marcar ${faltam === 1 ? '1 opção' : `${faltam} opções`} em ${b.nome || 'itens'} (passo ${n}).`);
+        }
+      }
     }
     return out;
   }
@@ -632,6 +757,7 @@
     const o = {}, mexeu = dadosEtapas(o), regras = SISTEMA.criacao;
     // as contas do sistema que a ficha não faz sozinha (ex.: Pontos de Vida a partir do BODY no Cyberpunk RED)
     if (regras && regras.depois && mexeu.size) regras.depois(o, mexeu, collect);
+    for (const k of Object.keys(o)) if (k.startsWith('__')) delete o[k]; // contas do sistema (ex.: a Humanidade perdida)
     return o;
   }
   async function aplicar() {

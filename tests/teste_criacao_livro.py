@@ -23,7 +23,42 @@ def checar(ok, msg):
         FALHAS.append(msg)
 
 
-def pdf_livro(paginas=80):
+# tabelas "por Papel" (perícias, armas, cyberware): o nome do Papel em cima de cada coluna, a lista embaixo; cada item
+# é uma lista de linhas (a 2ª linha continua o item, 10 pontos abaixo); niveis: o número na direita
+COLS = [('Rockerboy', 130), ('Solo', 290), ('Netrunner', 450)]
+GRADES = {
+    86: {'sub': ('Habilidade', 'Lvl'), 'niveis': {'Solo': [('Atletismo', 2), ('Briga', 6), ('Armas de uma Mão', 6), ('Disparo Automático', 6), ('Coisa Estranha', 4)],
+                                                  'Rockerboy': [('Briga', 6)], 'Netrunner': [('Briga', 2)]}},
+    88: {'sub': 'Habilidades', 'itens': {'Solo': [['Atletismo'], ['Briga'], ['Evasão'], ['Disparo Automático (x2)']], 'Rockerboy': [['Briga']], 'Netrunner': [['Briga']]}},
+    98: {'sub': 'Armas/Armaduras', 'itens': {'Solo': [['Rifle de Assalto'], ['Arma Branca Pesada ou', 'Escudo Balístico'], ['Munição de Rifle Básica x70'],
+                                                      ['Armadura Corporal', 'Blindagem Leve (SP11)'], ['Armadura de Cabeça', 'Blindagem Leve (SP11)']],
+                                             'Rockerboy': [['Pistola Pesada']], 'Netrunner': [['Pistola Pesada']]}},
+    117: {'sub': 'Cyberware', 'itens': {'Solo': [['Biomonitor'], ['Link Neural'], ['Sandevistan', 'Speedware ou Wolvers']], 'Rockerboy': [['Chemskin']], 'Netrunner': [['Link Neural']]},
+          'perda': (14, 2)},
+}
+
+
+def linhas_grade(n):
+    g, ls = GRADES[n], []
+    t = lambda x, y, s: ls.append(f'BT /F1 9 Tf {x} {y} Td ({s}) Tj ET')
+    for nome, cx in COLS:
+        t(cx - 22, 640, nome)
+        if isinstance(g['sub'], tuple):
+            t(cx - 60, 626, g['sub'][0]); t(cx + 45, 626, g['sub'][1])
+        else:
+            t(cx - 30, 626, g['sub'])
+        y = 604
+        for linha in g.get('niveis', {}).get(nome, []):
+            t(cx - 60, y, linha[0]); t(cx + 48, y, str(linha[1])); y -= 16
+        for item in g.get('itens', {}).get(nome, []):
+            for k, l in enumerate(item):
+                t(cx - 60, y, l); y -= 10 if k + 1 < len(item) else 16
+        if g.get('perda'):
+            t(cx - 40, y - 30, f'{g["perda"][0]} Humanidade'); t(cx - 40, y - 41, f'Perdida (-{g["perda"][1]} EMP)')
+    return ls
+
+
+def pdf_livro(paginas=120):
     """a página i do PDF tem o número impresso i - 1; as tabelas ficam nas páginas impressas 45, 46 e 74"""
     tabelas = {
         45: ['Regiao', 'Linguas'], 46: ['Personalidade'],
@@ -34,7 +69,7 @@ def pdf_livro(paginas=80):
         46: [['Timido'], ['Rebelde'], ['Arrogante']],
         74: [['7', '6', '6', '5', '6', '8', '7', '7', '3', '8'], ['5', '8', '7', '7', '7', '4', '8', '7', '7', '4']],
     }
-    objs = [b'<< /Type /Catalog /Pages 2 0 R >>', None, b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    objs = [b'<< /Type /Catalog /Pages 2 0 R >>', None, b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']
     kids = []
     for i in range(1, paginas + 1):
         n = i - 1
@@ -42,6 +77,8 @@ def pdf_livro(paginas=80):
         if n >= 1:
             ls.append(f'BT /F1 12 Tf 300 40 Td ({n}) Tj ET')
         ls.append('BT /F1 18 Tf 72 740 Td (Capitulo) Tj ET')
+        if n in GRADES:
+            ls.extend(linhas_grade(n))
         if n in tabelas:
             cols = tabelas[n]
             passo = 45 if len(cols) > 3 else 180
@@ -53,7 +90,7 @@ def pdf_livro(paginas=80):
                 ls.append(f'BT /F1 10 Tf 76 {y} Td ({r + 1}) Tj ET')
                 for k, v in enumerate(linha):
                     ls.append(f'BT /F1 10 Tf {120 + k * passo} {y} Td ({v}) Tj ET')
-        cs = '\n'.join(ls).encode()
+        cs = '\n'.join(ls).encode('cp1252')
         objs.append(b'<< /Length ' + str(len(cs)).encode() + b' >>\nstream\n' + cs + b'\nendstream')
         cid = len(objs)
         objs.append(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {cid} 0 R >>'.encode())
@@ -163,6 +200,46 @@ async def main():
         f = await pg.evaluate("(()=>{const v=(k)=>document.querySelector(`[data-f=\"${k}\"]`)?.value;return [v('ORIGENS CULTURAIS'),v('IDIOMA 1'),v('PERSONALIDADE'),v('INT'),v('REF'),v('EMP'),v('HUMANIDADE')]})()")
         checar(f == ['Sul', 'Guarani', 'Calado e curioso', '5', '8', '4', '40'], f'vai pra ficha (atributos e as contas deles): {f}')
 
+        # ---------- tabelas por Papel: perícias (níveis e pontos), armas e cyberware do modelo, direto na ficha ----------
+        await pg.evaluate("window.__fichaAplicar({}, [])") if False else None
+        await abrir_criacao(pg)
+        PASSO = "(n)=>{const b=[...document.querySelectorAll('.sk-cria-passos li:not(.sk-cria-passo-mais) button')].find(x=>x.textContent.replace(/^\\d+/,'')===n);if(!b)throw new Error('sem passo '+n);b.click()}"
+        await pg.evaluate(PASSO, 'Papel'); await pg.wait_for_timeout(1800)
+        await clica(pg, '.sk-cria-opc[aria-label="Ratos de Rua"]'); await clica(pg, '.sk-cria-opc[aria-label="Solo"]')
+        await pg.evaluate(PASSO, 'Perícias'); await pg.wait_for_timeout(2600)
+        await pg.screenshot(path=os.path.join(SAIDA, 'criacao-pericias-rr.png'))
+        kit = await pg.evaluate("[...document.querySelectorAll('.sk-cria-kit li')].map(l=>[...l.children].map(c=>c.textContent).join('|'))")
+        checar(kit == ['Atletismo|2', 'Briga|6', 'Armas de uma Mão|6', 'Disparo Automático|6', 'Coisa Estranha|4|não tem na ficha'], f'Ratos de Rua: as perícias do Papel com o nível, lidas do livro: {kit}')
+        await pg.evaluate(PASSO, 'Modelo do Papel'); await pg.wait_for_timeout(2600)
+        mod = await pg.evaluate("[...document.querySelectorAll('.sk-cria-porop')].map(s=>[s.querySelector('h4').textContent,[...s.querySelectorAll('.sk-cria-kit li')].map(l=>l.textContent)])")
+        checar(mod[0] == ['Armas e armaduras', ['Rifle de Assalto', 'Arma Branca PesadaEscudo Balístico', 'Munição de Rifle Básica x70', 'Armadura Corporal Blindagem Leve (SP11)', 'Armadura de Cabeça Blindagem Leve (SP11)']],
+               f'armas do Papel: as linhas quebradas viram um item só e o "ou" vira escolha: {mod[0]}')
+        checar(mod[2][1] == ['Biomonitor', 'Link Neural', 'Sandevistan SpeedwareWolvers'] and 'Perda de Humanidade: 14 (EMP −2)' in await txt(pg, '.sk-cria-corpo'), f'cyberware e a perda de Humanidade: {mod[2]}')
+        await pg.evaluate(PASSO, 'Pronto'); await pg.wait_for_timeout(1800)
+        av = await pg.evaluate("[...document.querySelectorAll('.sk-cria-avisos li')].map(l=>l.textContent)")
+        checar(any('Falta marcar 1 opção em Armas e armaduras' in a for a in av) and any('Falta marcar 1 opção em Cyberware' in a for a in av), f'o Pronto avisa o que falta marcar: {av}')
+        await pg.evaluate(PASSO, 'Modelo do Papel'); await pg.wait_for_timeout(1800)
+        await clica(pg, '.sk-cria-opc[aria-label="Escudo Balístico"]'); await clica(pg, '.sk-cria-opc[aria-label="Wolvers"]')
+        await pg.screenshot(path=os.path.join(SAIDA, 'criacao-modelo-papel.png'))
+        await pg.evaluate(PASSO, 'Pronto'); await pg.wait_for_timeout(1800)
+        await clica(pg, '.sk-cria-rodape .pri', 800)
+        if await pg.evaluate("!!document.querySelector('.cfm-bg .ok')"):
+            await clica(pg, '.cfm-bg .ok', 800)
+        CAMPOS = ['NVL 6 CORPORAIS', 'NVL 37 LUTA', 'NVL 46 ARMAS A', 'NVL 45 ARMAS A', 'ARMA 1', 'ARMADURA 1', 'ARMADURA 2', 'PB 2', 'ARMADURA 3', 'PB 3', 'MUNIÇÃO 1',
+                  'CIBERMODA 1', 'EQUIPAMENTO NEURAL 1', 'CIBERBRAÇO DIREITO 1', 'DINHEIRO', 'EMP', 'EMP TOTAL', 'HUMANIDADE TOTAL', 'HUMANIDADE']
+        f = await pg.evaluate("(ks)=>ks.map(k=>document.querySelector(`[data-f=\"${k}\"]`)?.value)", CAMPOS)
+        quer = ['2', '6', '6', '6', 'Rifle de Assalto', 'Escudo Balístico', 'Armadura Corporal Blindagem Leve', '11', 'Armadura de Cabeça Blindagem Leve', '11',
+                'Munição de Rifle Básica x70', 'Biomonitor', 'Link Neural', 'Wolvers', '500', '4', '2', '40', '26']
+        checar(f == quer, f'vai tudo pra ficha (perícias, armas com a munição na linha da arma, PB, cyberware, 500 eb e a Humanidade perdida): {dict(zip(CAMPOS, f))}')
+        # Edgerunners: as perícias do Papel viram pontos (86, de 2 a 6; x2 custa o dobro)
+        await abrir_criacao(pg)
+        await pg.evaluate(PASSO, 'Papel'); await pg.wait_for_timeout(1800)
+        await clica(pg, '.sk-cria-opc[aria-label="Edgerunners"]'); await clica(pg, '.sk-cria-opc[aria-label="Solo"]')
+        await pg.evaluate(PASSO, 'Perícias'); await pg.wait_for_timeout(2600)
+        er = await pg.evaluate("[document.querySelector('.sk-cria-cont b')?.textContent,[...document.querySelectorAll('.sk-cria-per')].map(p=>p.textContent)]")
+        checar(er[0] == '10 de 86' and er[1] == ['Atletismo2', 'Briga2', 'Evasão2', 'Disparo Automáticox22'], f'Edgerunners: pontos nas perícias do Papel, começando no 2: {er}')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+
         # ---------- o modelo novo pra quem tinha o de antes ----------
         antes = {'v': 2, 'etapas': [
             {'id': 'lifepath', 'nome': 'Lifepath', 'blocos': [{'tipo': 'roleta', 'id': 'origem', 'nome': 'Região cultural', 'dado': 10, 'campo': 'ORIGENS CULTURAIS',
@@ -172,21 +249,22 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         novo = await pg.evaluate("""(()=>{const c=__criacaoDados.atual(),e=(id)=>c.etapas.find(x=>x.id===id);
           return [c.etapas.length,e('lifepath').blocos.find(b=>b.id==='origem').linhas[0].txt,e('lp-solo').blocos.filter(b=>b.tipo==='roleta').length,localStorage.getItem('sk-cpr-criacao-tabelas-modelo')]})()""")
-        checar(novo[0] > 20 and novo[1] == 'Lida pelo mestre' and novo[2] == 4 and novo[3] == '3', f'quem tinha o modelo de antes passa pro novo e guarda as linhas lidas: {novo}')
+        checar(novo[0] > 20 and novo[1] == 'Lida pelo mestre' and novo[2] == 4 and novo[3] == '4', f'quem tinha o modelo de antes passa pro novo e guarda as linhas lidas: {novo}')
         propria = {'v': 2, 'etapas': antes['etapas'] + [{'id': 'minha', 'nome': 'Minha', 'blocos': [{'tipo': 'texto', 'id': 'x', 'txt': 'oi'}]}]}
         await pg.evaluate("(c)=>{localStorage.setItem('sk-cpr-criacao-tabelas',JSON.stringify(c));localStorage.setItem('sk-cpr-criacao-tabelas-modelo','1')}", propria)
         await pg.reload(); await pg.wait_for_timeout(1200)
         fica = await pg.evaluate("[__criacaoDados.atual().etapas.map(e=>e.id),localStorage.getItem('sk-cpr-criacao-tabelas-modelo')]")
-        checar(fica == [['lifepath', 'lp-solo', 'minha'], '3'], f'quem tem etapas próprias continua com a sua: {fica}')
+        checar(fica == [['lifepath', 'lp-solo', 'minha'], '4'], f'quem tem etapas próprias continua com a sua: {fica}')
 
-        # remendo (versão 3): só o "Opcional" no nome; o resto do que o mestre mexeu fica
+        # remendos (versões 3 e 4): o "Opcional" no nome e a etapa nova sem condição (Estilo de Vida); o resto do que o mestre
+        # mexeu fica e as etapas que dependem do jeito de criar (que ele tirou) não entram
         rem = {'v': 2, 'etapas': [{'id': 'papel', 'nome': 'Papel', 'blocos': [
             {'tipo': 'livre', 'id': 'nome', 'nome': 'Nome do personagem', 'campo': 'NOME', 'dica': 'Dá pra deixar pra depois'},
             {'tipo': 'escolha', 'id': 'papel', 'nome': 'Papel', 'campo': 'PAPEL', 'opcoes': ['Solo Veterano | SOBRE = mexido pelo mestre']}]}]}
         await pg.evaluate("(c)=>{localStorage.setItem('sk-cpr-criacao-tabelas',JSON.stringify(c));localStorage.setItem('sk-cpr-criacao-tabelas-modelo','2')}", rem)
         await pg.reload(); await pg.wait_for_timeout(1200)
         r3 = await pg.evaluate("(()=>{const e=__criacaoDados.atual().etapas[0];return [e.blocos[0].dica,e.blocos[1].opcoes,__criacaoDados.atual().etapas.length,localStorage.getItem('sk-cpr-criacao-tabelas-modelo')]})()")
-        checar(r3 == ['Opcional', ['Solo Veterano | SOBRE = mexido pelo mestre'], 1, '3'], f'remendo: muda só o que mudou e guarda o que o mestre mexeu: {r3}')
+        checar(r3 == ['Opcional', ['Solo Veterano | SOBRE = mexido pelo mestre'], 2, '4'], f'remendo: muda só o que mudou e guarda o que o mestre mexeu: {r3}')
 
         checar(not erros, f'sem erros na página: {erros[:3]}')
         await b.close()

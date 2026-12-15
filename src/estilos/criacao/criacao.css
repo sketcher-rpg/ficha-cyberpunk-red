@@ -222,17 +222,16 @@
 .sk-cria-opc.on{--linha:var(--hud);color:#fff;filter:drop-shadow(0 0 7px var(--hud-brilho));
   --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/24px 100% no-repeat,var(--red)}
 .sk-cria-bltxt{white-space:pre-line}
-/* cada opção: o botão de marcar e, no canto, a seta ▾ (mais sobre ela) e o lápis ✏️ (só o mestre); o painel aberto
-   ocupa a linha toda; o + do mestre no fim da lista */
+/* cada opção: o botão de marcar e, no canto, o lápis ✏️ (só o mestre); a opção marcada abre embaixo o complemento
+   dela (ocupa a linha toda); o + do mestre no fim da lista */
 .sk-cria-opcw{position:relative;display:flex;min-width:0}
-.sk-cria-opcw>.sk-cria-opc{flex:1 1 auto;min-width:0;padding-right:62px}
+.sk-cria-opcw>.sk-cria-opc{flex:1 1 auto;min-width:0}
+.sk-cria-opcw>.sk-cria-opc:not(:last-child){padding-right:38px}
 .sk-cria-opcmais{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:2px;z-index:2}
 .sk-cria-mini{width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;
   background:transparent;color:var(--vd-texto2);font-size:14px;line-height:1;cursor:pointer;transition:transform .15s,border-color .15s,color .15s}
 .sk-cria-mini:hover,.sk-cria-mini:focus-visible{border-color:var(--hud);color:#fff;outline:none}
-.sk-cria-mini.seta .ic{width:18px;height:18px} /* a seta do artista (icones/seta-baixo.svg) */
 .sk-cria-opcw.editando .sk-cria-mini.lapis{border-color:var(--hud)}
-.sk-cria-opcw.aberta .sk-cria-mini.seta[aria-expanded=true]{transform:rotate(180deg);color:var(--acc2)}
 .sk-cria-opcw .sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini{color:#fff}
 .sk-cria-mais{grid-column:1/-1;padding:10px 14px;border:1px solid var(--hud-fio);border-left:3px solid var(--hud);background:var(--hud-poco);display:flex;flex-direction:column;gap:8px}
 .sk-cria-mais p{margin:0}
@@ -332,3 +331,15 @@
 @media (prefers-reduced-motion:reduce){
   .sk-cria-topo h2 small::before,.sk-cria-vidro.liga .sk-hud,.sk-cria-vidro.oscila{animation:none}
 }
+
+/* tabela do livro por opção (perícias, armas, equipamento e cyberware do Papel) */
+.sk-cria-kit{list-style:none;margin:6px 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px}
+.sk-cria-kit li{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border-bottom:1px dashed var(--hud-fio);font-size:15px;line-height:1.35}
+.sk-cria-kit li>span{flex:1 1 auto;min-width:0}
+.sk-cria-kit li>b{color:var(--acc2);font-weight:700}
+.sk-cria-kit li.fora{opacity:.6}
+.sk-cria-kit li small{font-size:12px;color:var(--vd-texto2)}
+.sk-cria-kit li.escolha{grid-column:1/-1;display:block;border-bottom:0;padding:0}
+.sk-cria-kit li.escolha .sk-cria-opcs{margin:2px 0 4px}
+.sk-cria-kit li.falta .sk-cria-opc{border-style:dashed}
+.sk-cria-bl-cond{margin-top:8px;padding-top:6px;border-top:1px dashed var(--hud-fio)}

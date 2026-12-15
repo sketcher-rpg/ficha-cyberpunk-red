@@ -97,9 +97,24 @@
   const DADOS = [4, 6, 8, 10, 12, 20, 100].map((n) => [n, `1d${n}`]);
 
   // ---------- cada tipo de bloco ----------
-  function corpoBloco(b, ctx) {
+  function corpoBloco(b, ctx, todas) {
     const rot = b.nome || NOME_BLOCO[b.tipo];
     switch (b.tipo) {
+      case 'porOpcao': {
+        const escolhas = escolhasDe(todas, null), livro = b.livro = b.livro || { pag: 1, tab: 0, col: 0 };
+        const es = h('select', { class: 'sk-cria-sel mini', 'aria-label': `${rot}: de qual escolha são as colunas` }, h('option', { value: '', text: 'De qual escolha?' }),
+          escolhas.map((x) => h('option', { value: x.chave, selected: x.chave === b.escolha || null, text: x.nome })));
+        es.addEventListener('change', () => { b.escolha = es.value; T.mudou(); });
+        const destinos = SISTEMA.criacao && SISTEMA.criacao.porOpcao ? [['', 'O sistema decide'], ['pericias', 'Perícias'], ['armas', 'Armas e armaduras'], ['equipamento', 'Equipamento'], ['cyberware', 'Cyberware']] : null;
+        const n = (obj, k, r, min, max) => h('label', { class: 'sk-cria-et-num' }, h('span', { text: r }), entrada(obj, k, { type: 'number', cls: 'num', rot: `${rot}: ${r}`, min, maxN: max }));
+        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Nome (ex.: Equipamento do Papel)', rot: 'Nome da tabela' })),
+          h('p', { class: 'sk-cria-et-dica', text: 'Uma tabela do livro com uma coluna pra cada opção de uma escolha (ex.: o equipamento de cada Papel). É lida do PDF de quem cria, na hora; vale a coluna da opção que ele marcou.' }),
+          h('div', { class: 'sk-cria-linha' }, es,
+            sel(b, 'modo', [['itens', 'Lista (o que tem "ou", marca)'], ['niveis', 'Nome e nível'], ['pontos', 'Pontos pra dividir']], `${rot}: o que é a tabela`, () => ctx.repintar()),
+            destinos ? sel(b, 'destino', destinos, `${rot}: onde cai na ficha`) : null),
+          h('div', { class: 'sk-cria-linha' }, n(livro, 'pag', 'Da página', 1, 9999), n(livro, 'ate', 'até a página', 0, 9999)),
+          b.modo === 'pontos' ? h('div', { class: 'sk-cria-linha' }, n(b, 'total', 'Pontos', 0, 999), n(b, 'min', 'Mínimo', 0, 99), n(b, 'max', 'Máximo', 0, 99)) : null];
+      }
       case 'texto':
         return [h('p', { class: 'sk-cria-et-dica', text: 'Aparece na etapa como explicação.' }), entrada(b, 'txt', { area: true, rows: 3, max: 2000, rot: 'Texto' })];
       case 'roleta': {
@@ -199,16 +214,23 @@
   function novoBloco(tipo) {
     const id = uid();
     return T.bloco({ texto: { tipo, id }, roleta: { tipo, id, nome: 'Nova roleta', dado: 10 }, escolha: { tipo, id }, livre: { tipo, id }, pontos: { tipo, id, total: 10, min: 0, max: 6, itens: [{ campo: '', nome: '', custo: 1 }] },
-      valor: { tipo, id }, pagina: { tipo, id, pag: 1 } }[tipo]);
+      valor: { tipo, id }, pagina: { tipo, id, pag: 1 }, porOpcao: { tipo, id, nome: 'Tabela do livro', modo: 'itens', livro: { pag: 1 } } }[tipo]);
   }
 
   const abertas = new Set();
-  // a etapa aparece só pra quem respondeu algo numa escolha de outra etapa
-  const escolhasDe = (todas, e) => todas.filter((x) => x !== e).flatMap((x) => x.blocos.filter((b) => b.tipo === 'escolha' && b.opcoes.length)
+  // a etapa aparece só pra quem respondeu algo numa escolha de outra etapa (um bloco: de qualquer escolha, menos ele)
+  const escolhasDe = (todas, e, menos) => todas.filter((x) => x !== e).flatMap((x) => x.blocos.filter((b) => b.tipo === 'escolha' && b.opcoes.length && b !== menos)
     .map((b) => ({ chave: `${x.id}:${b.id}`, nome: `${x.nome || 'Etapa'}: ${b.nome || 'escolha'}`, opcoes: [...new Set(b.opcoes.map((o) => o.split('|')[0].trim()).filter(Boolean))] })));
+  // condições do bloco: aparece só quando valem (ex.: "Por que saiu do grupo" só pra quem já esteve num grupo)
+  function condicaoBloco(b, todas, ctx) {
+    const escolhas = escolhasDe(todas, null, b);
+    if (!escolhas.length) return null;
+    if (!b.conds || !b.conds.length) return h('div', { class: 'sk-cria-linha' }, bt('+ Só se…', () => { b.conds = [{ bloco: escolhas[0].chave, valores: [] }]; T.mudou(); ctx.repintar(); }));
+    return h('div', { class: 'sk-cria-bl-cond' }, h('p', { class: 'sk-cria-et-rot', text: 'Quando este bloco aparece' }), condicao(b, todas, ctx, escolhas));
+  }
   // condições: a etapa só aparece quando todas valem (ex.: jeito = Edgerunners E Papel = Solo)
-  function condicao(e, todas, ctx) {
-    const escolhas = escolhasDe(todas, e);
+  function condicao(e, todas, ctx, deBloco) {
+    const escolhas = deBloco || escolhasDe(todas, e);
     if (!escolhas.length) return h('p', { class: 'sk-cria-et-dica', text: 'Aparece sempre. Pra aparecer só pra quem escolheu algo (uma classe, uma origem…), crie numa outra etapa um bloco de escolha.' });
     const linha = (c, n) => {
       const atual = escolhas.find((x) => x.chave === c.bloco);
@@ -247,7 +269,7 @@
         btIc('seta-baixo', `Subir o bloco ${j + 1}`, () => mover(e.blocos, j, -1, ctx), j === 0, 'cima'),
         btIc('seta-baixo', `Descer o bloco ${j + 1}`, () => mover(e.blocos, j, 1, ctx), j === e.blocos.length - 1),
         btIc('lixeira', `Apagar o bloco ${j + 1}`, () => { e.blocos.splice(j, 1); T.mudou(); ctx.repintar(); })),
-      corpoBloco(b, ctx)));
+      corpoBloco(b, ctx, todas), condicaoBloco(b, todas, ctx)));
     const add = h('select', { class: 'sk-cria-sel mini', 'aria-label': 'Adicionar bloco' }, h('option', { value: '', text: '+ Bloco…' }), T.BLOCOS.map(([t, n]) => h('option', { value: t, text: n })));
     add.addEventListener('change', () => { if (!add.value) return; abertas.add(e.id); e.blocos.push(novoBloco(add.value)); T.mudou(); ctx.repintar(); });
     det.append(resumo, h('div', { class: 'sk-cria-et-corpo' },

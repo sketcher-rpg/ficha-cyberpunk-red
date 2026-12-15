@@ -142,36 +142,155 @@ registrarFicha('cpr', {
 /* Criação rápida (scripts/criacao/): o que é do Cyberpunk RED. A ficha não faz sozinha as contas que dependem dos
    atributos; quando uma etapa do mestre mexe num deles, a criação refaz essas contas (a não ser que a própria etapa
    ponha o valor). Os campos COOL, FVO e TCO aparecem na ficha como CAR, VON e BODY.
-   modelo: a criação do jeito do livro (os 3 jeitos, Papéis, Lifepath, atributos, perícias, compras, com as
-   páginas), a de todo mundo até cada um mudar (e a que vai pra mesa de quem é mestre). As roletas vêm
-   vazias: nada do texto do livro vai no site. Cada uma diz onde está a tabela no livro (livro: { pag, tab, col }) e o
-   guia lê do PDF da pessoa na hora; o mestre também pode preencher com "Ler a tabela". versao: subir quando o modelo
-   mudar (quem está com o de antes, sem etapas próprias, passa pro novo: dados.js). */
-registrarCriacao('cpr', {
-  // versao 2 trocou a criação inteira (tabelas do livro); a 3 é remendo: só o que mudou, sem perder o que o mestre mexeu
-  versao: 3,
-  troca: 2,
-  remendos: {
-    3: (c) => { // o nome do personagem: "Opcional" no lugar de "Dá pra deixar pra depois"
-      const e = c.etapas.find((x) => x.id === 'papel'), b = e && e.blocos.find((x) => x.id === 'nome');
-      if (b && b.dica === 'Dá pra deixar pra depois') b.dica = 'Opcional';
-    },
-  },
-  modelo: {"v":2,"etapas":[{"id":"papel","nome":"Papel","texto":"O Papel é a profissão do personagem em Night City. A habilidade do Papel começa no nível 4.","blocos":[{"tipo":"livre","id":"nome","nome":"Nome do personagem","campo":"NOME","dica":"Opcional"},{"tipo":"escolha","id":"jeito","nome":"Jeito de criar","campo":"","opcoes":["Ratos de Rua","Edgerunners","Pacote Completo"]},{"tipo":"escolha","id":"papel","nome":"Papel","campo":"PAPEL","opcoes":["Rockerboy | HABILIDADE DO PAPEL = Impacto Carismático | NIVEL = 4","Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4","Netrunner | HABILIDADE DO PAPEL = Interface | NIVEL = 4","Tech | HABILIDADE DO PAPEL = Artífice | NIVEL = 4","Medtech | HABILIDADE DO PAPEL = Medicina | NIVEL = 4","Mídia | HABILIDADE DO PAPEL = Credibilidade | NIVEL = 4","Exec | HABILIDADE DO PAPEL = Trabalho em Equipe | NIVEL = 4","Lawman | HABILIDADE DO PAPEL = Reforços | NIVEL = 4","Fixer | HABILIDADE DO PAPEL = Operador | NIVEL = 4","Nômade | HABILIDADE DO PAPEL = Moto | NIVEL = 4"]},{"tipo":"pagina","id":"p1","nome":"Os 3 jeitos de criar","pag":40},{"tipo":"pagina","id":"p2","nome":"Os Papéis","pag":29}]},{"id":"lifepath","nome":"Lifepath","texto":"A história do personagem: em cada tabela, gire ou marque uma linha (ou \"Outra coisa\" pra escrever a sua). Quantos amigos, inimigos e amores: role 1d10−7 (pág. 51); aqui vai o primeiro de cada, os outros direto na ficha.","blocos":[{"tipo":"roleta","id":"origem","nome":"Região cultural","dado":10,"campo":"ORIGENS CULTURAIS","linhas":[],"livro":{"pag":45,"tab":0,"col":0}},{"tipo":"livre","id":"lingua","nome":"Língua de origem","campo":"IDIOMA 1","dica":"A língua da sua região cultural","livro":{"pag":45,"tab":0,"col":1,"segue":"origem"}},{"tipo":"valor","id":"lingua4","campo":"NVL SUB IDIOMA 1","valor":"4","modo":"definir"},{"tipo":"roleta","id":"personalidade","nome":"Personalidade","dado":10,"campo":"PERSONALIDADE","linhas":[],"livro":{"pag":46,"tab":0,"col":0}},{"tipo":"roleta","id":"roupa","nome":"Estilo de roupa","dado":10,"campo":"ESTILO DAS ROUPAS","linhas":[],"livro":{"pag":47,"tab":0,"col":0}},{"tipo":"roleta","id":"cabelo","nome":"Penteado","dado":10,"campo":"ESTILO DO CABELO","linhas":[],"livro":{"pag":47,"tab":0,"col":1}},{"tipo":"roleta","id":"adorno","nome":"Adorno que nunca tira","dado":10,"campo":"ESTILO DAS ROUPAS+","linhas":[],"livro":{"pag":47,"tab":1,"col":0}},{"tipo":"roleta","id":"valoriza","nome":"O que mais valoriza","dado":10,"campo":"O QUE VOCÊ MAIS VALORIZA?","linhas":[],"livro":{"pag":48,"tab":0,"col":0}},{"tipo":"roleta","id":"pessoas","nome":"O que acha das pessoas","dado":10,"campo":"QUAL A SUA OPINIÃO EM RELAÇÃO A MAIORIA DAS PESSOAS?","linhas":[],"livro":{"pag":48,"tab":0,"col":1}},{"tipo":"roleta","id":"pessoa","nome":"Pessoa mais importante","dado":10,"campo":"PESSOA QUE MAIS VALORIZA","linhas":[],"livro":{"pag":48,"tab":1,"col":0}},{"tipo":"roleta","id":"posse","nome":"Posse mais valiosa","dado":10,"campo":"OBJETO QUE MAIS VALORIZA","linhas":[],"livro":{"pag":48,"tab":2,"col":0}},{"tipo":"roleta","id":"familia","nome":"Background familiar","dado":10,"campo":"ANTECEDENTE FAMILIAR","linhas":[],"livro":{"pag":49,"tab":0,"col":-1}},{"tipo":"roleta","id":"ambiente","nome":"Ambiente da infância","dado":10,"campo":"AMBIENTE DA SUA INFÂNCIA","linhas":[],"livro":{"pag":50,"tab":0,"col":0}},{"tipo":"roleta","id":"crise","nome":"Crise familiar","dado":10,"campo":"TRAGÉDIA FAMILIAR","linhas":[],"livro":{"pag":50,"tab":1,"col":0}},{"tipo":"roleta","id":"amigo","nome":"Amigo","dado":10,"campo":"AMIGOS 1","linhas":[],"livro":{"pag":51,"tab":0,"col":0}},{"tipo":"roleta","id":"inimigo","nome":"Inimigo","dado":10,"campo":"QUEM 1","linhas":[],"livro":{"pag":51,"tab":1,"col":0}},{"tipo":"roleta","id":"causa","nome":"O que causou isso","dado":10,"campo":"O QUE CAUSOU ISSO 1","linhas":[],"livro":{"pag":51,"tab":1,"col":1}},{"tipo":"roleta","id":"recurso","nome":"O que podem usar contra você","dado":10,"campo":"COMO ELE(A) PODE TE CONFRONTAR 1","linhas":[],"livro":{"pag":51,"tab":1,"col":2}},{"tipo":"roleta","id":"vinganca","nome":"O que vai acontecer","dado":10,"campo":"O QUE VAI ACONTECER 1","linhas":[],"livro":{"pag":52,"tab":0,"col":0}},{"tipo":"roleta","id":"amor","nome":"Como terminou (amor trágico)","dado":10,"campo":"AMORES TRÁGICOS 1","linhas":[],"livro":{"pag":52,"tab":1,"col":0}},{"tipo":"roleta","id":"metas","nome":"Meta de vida","dado":10,"campo":"OBJETIVO DE VIDA","linhas":[],"livro":{"pag":53,"tab":0,"col":0}},{"tipo":"pagina","id":"lp","nome":"Lifepath","pag":43},{"tipo":"pagina","id":"lp45","nome":"Região e idiomas","pag":45},{"tipo":"pagina","id":"lp46","nome":"Personalidade","pag":46},{"tipo":"pagina","id":"lp47","nome":"Roupa, cabelo e adorno","pag":47},{"tipo":"pagina","id":"lp48","nome":"O que valoriza","pag":48},{"tipo":"pagina","id":"lp49","nome":"Família","pag":49},{"tipo":"pagina","id":"lp50","nome":"Infância e crise","pag":50},{"tipo":"pagina","id":"lp51","nome":"Amigos e inimigos","pag":51},{"tipo":"pagina","id":"lp52","nome":"Vingança e amores","pag":52},{"tipo":"pagina","id":"lp53","nome":"Meta de vida","pag":53}]},{"id":"lp-rockerboy","nome":"Lifepath do Rockerboy","conds":[{"bloco":"papel:papel","valores":["Rockerboy"]}],"texto":"A parte do Lifepath que é só do Rockerboy: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"escolha","id":"grupo","nome":"Sozinho ou em grupo?","campo":"FLUXO DE VIDA","opcoes":["Sozinho","Em grupo"]},{"tipo":"roleta","id":"t","nome":"Que tipo de Rockerboy","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":0,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você ou do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":1,"col":0}},{"tipo":"roleta","id":"onde","nome":"Onde você toca","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":2,"col":0}},{"tipo":"roleta","id":"saiu","nome":"Por que saiu do grupo (se saiu)","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":3,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Rockerboy","pag":54}]},{"id":"lp-solo","nome":"Lifepath do Solo","conds":[{"bloco":"papel:papel","valores":["Solo"]}],"texto":"A parte do Lifepath que é só do Solo: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Solo","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":0,"col":0}},{"tipo":"roleta","id":"bussola","nome":"Bússola moral","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":2,"col":0}},{"tipo":"roleta","id":"territorio","nome":"Território de operação","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":3,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Solo","pag":55}]},{"id":"lp-netrunner","nome":"Lifepath do Netrunner","conds":[{"bloco":"papel:papel","valores":["Netrunner"]}],"texto":"A parte do Lifepath que é só do Netrunner: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Netrunner","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":56,"tab":0,"col":0}},{"tipo":"roleta","id":"local","nome":"Local de trabalho","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":56,"tab":1,"col":0}},{"tipo":"roleta","id":"parceiro","nome":"Parceiro (se tiver)","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":56,"tab":2,"col":0}},{"tipo":"roleta","id":"clientes","nome":"Outros clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":57,"tab":0,"col":0}},{"tipo":"roleta","id":"programas","nome":"Onde consegue programas","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":57,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":57,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Netrunner","pag":56},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Netrunner (continua)","pag":57}]},{"id":"lp-tech","nome":"Lifepath do Tech","conds":[{"bloco":"papel:papel","valores":["Tech"]}],"texto":"A parte do Lifepath que é só do Tech: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Tech","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":58,"tab":0,"col":0}},{"tipo":"roleta","id":"local","nome":"Local de trabalho","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":58,"tab":1,"col":0}},{"tipo":"roleta","id":"parceiro","nome":"Parceiro (se tiver)","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":58,"tab":2,"col":0}},{"tipo":"roleta","id":"clientes","nome":"Principais clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":59,"tab":0,"col":0}},{"tipo":"roleta","id":"suprimentos","nome":"Onde consegue suprimentos","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":59,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":59,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Tech","pag":58},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Tech (continua)","pag":59}]},{"id":"lp-medtech","nome":"Lifepath do Medtech","conds":[{"bloco":"papel:papel","valores":["Medtech"]}],"texto":"A parte do Lifepath que é só do Medtech: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Medtech","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":60,"tab":0,"col":0}},{"tipo":"roleta","id":"parceiro","nome":"Parceiro (se tiver)","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":60,"tab":1,"col":0}},{"tipo":"roleta","id":"local","nome":"Local de trabalho","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":60,"tab":2,"col":0}},{"tipo":"roleta","id":"clientes","nome":"Principais clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":61,"tab":0,"col":0}},{"tipo":"roleta","id":"suprimentos","nome":"Onde consegue suprimentos","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":61,"tab":1,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Medtech","pag":60},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Medtech (continua)","pag":61}]},{"id":"lp-mídia","nome":"Lifepath do Mídia","conds":[{"bloco":"papel:papel","valores":["Mídia"]}],"texto":"A parte do Lifepath que é só do Mídia: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Mídia","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":0,"col":0}},{"tipo":"roleta","id":"publico","nome":"Como seu trabalho chega ao público","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":1,"col":0}},{"tipo":"roleta","id":"etica","nome":"Quão ético você é","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":2,"col":0}},{"tipo":"roleta","id":"historias","nome":"Que histórias quer contar","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":3,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Mídia","pag":62}]},{"id":"lp-exec","nome":"Lifepath do Exec","conds":[{"bloco":"papel:papel","valores":["Exec"]}],"texto":"A parte do Lifepath que é só do Exec: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Tipo de corporação","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":63,"tab":0,"col":0}},{"tipo":"roleta","id":"divisao","nome":"Divisão onde trabalha","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":63,"tab":1,"col":0}},{"tipo":"roleta","id":"boa","nome":"Quão boa ou ruim é a corporação","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":63,"tab":2,"col":0}},{"tipo":"roleta","id":"base","nome":"Onde fica a base","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":64,"tab":0,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás do seu grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":64,"tab":1,"col":0}},{"tipo":"roleta","id":"chefe","nome":"Como está com o chefe","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":64,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Exec","pag":63},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Exec (continua)","pag":64}]},{"id":"lp-lawman","nome":"Lifepath do Lawman","conds":[{"bloco":"papel:papel","valores":["Lawman"]}],"texto":"A parte do Lifepath que é só do Lawman: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Posição no grupo","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":0,"col":0}},{"tipo":"roleta","id":"jurisdicao","nome":"Jurisdição do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":1,"col":0}},{"tipo":"roleta","id":"corrupcao","nome":"Quão corrupto é o grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":2,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":3,"col":0}},{"tipo":"roleta","id":"alvo","nome":"Alvo principal do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":4,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Lawman","pag":65}]},{"id":"lp-fixer","nome":"Lifepath do Fixer","conds":[{"bloco":"papel:papel","valores":["Fixer"]}],"texto":"A parte do Lifepath que é só do Fixer: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Fixer","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":66,"tab":0,"col":0}},{"tipo":"roleta","id":"parceiro","nome":"Parceiro (se tiver)","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":66,"tab":1,"col":0}},{"tipo":"roleta","id":"escritorio","nome":"Como é o escritório","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":66,"tab":2,"col":0}},{"tipo":"roleta","id":"clientes","nome":"Seus clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":67,"tab":0,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":67,"tab":1,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Fixer","pag":66},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Fixer (continua)","pag":67}]},{"id":"lp-nômade","nome":"Lifepath do Nômade","conds":[{"bloco":"papel:papel","valores":["Nômade"]}],"texto":"A parte do Lifepath que é só do Nômade: gire ou marque uma linha em cada tabela. As que não servem pra você (ex.: parceiro, se não tem), deixe em branco.","blocos":[{"tipo":"roleta","id":"t","nome":"Tamanho do bando","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":0,"col":0}},{"tipo":"roleta","id":"terra","nome":"Bando de terra: o que fazem","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":1,"col":0}},{"tipo":"roleta","id":"ar","nome":"Bando do ar: o que fazem","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":2,"col":0}},{"tipo":"roleta","id":"mar","nome":"Bando do mar: o que fazem","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":3,"col":0}},{"tipo":"roleta","id":"papel","nome":"O que você faz pelo bando","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":69,"tab":0,"col":0}},{"tipo":"roleta","id":"filosofia","nome":"Filosofia do bando","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":69,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás do bando","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":69,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Nômade","pag":68},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Nômade (continua)","pag":69}]},{"id":"atr-pc","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Pacote Completo"]}],"texto":"Divida os pontos entre os 10 atributos. Cada um fica entre 2 e 8. O padrão é 62 (o livro tem outros níveis de jogo).","blocos":[{"tipo":"pontos","id":"a","nome":"Atributos","total":62,"min":2,"max":8,"modo":"definir","itens":[{"campo":"INT","nome":"INT","custo":1},{"campo":"REF","nome":"REF","custo":1},{"campo":"DES","nome":"DES","custo":1},{"campo":"TEC","nome":"TEC","custo":1},{"campo":"COOL","nome":"CAR","custo":1},{"campo":"FVO","nome":"VON","custo":1},{"campo":"SOR","nome":"SOR","custo":1},{"campo":"MOV","nome":"MOV","custo":1},{"campo":"TCO","nome":"BODY","custo":1},{"campo":"EMP","nome":"EMP","custo":1}]},{"tipo":"pagina","id":"p72","nome":"O que é cada atributo","pag":72},{"tipo":"pagina","id":"p78","nome":"Pacote Completo","pag":78},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-rockerboy","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Rockerboy"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Rockerboy: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Rockerboy","dado":10,"campo":"","linhas":[],"livro":{"pag":74,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-solo","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Solo"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Solo: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Solo","dado":10,"campo":"","linhas":[],"livro":{"pag":74,"tab":1,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-netrunner","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Netrunner"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Netrunner: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Netrunner","dado":10,"campo":"","linhas":[],"livro":{"pag":74,"tab":2,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-tech","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Tech"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Tech: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Tech","dado":10,"campo":"","linhas":[],"livro":{"pag":75,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-medtech","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Medtech"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Medtech: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Medtech","dado":10,"campo":"","linhas":[],"livro":{"pag":75,"tab":1,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-mídia","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Mídia"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Mídia: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Mídia","dado":10,"campo":"","linhas":[],"livro":{"pag":75,"tab":2,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-exec","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Exec"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Exec: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Exec","dado":10,"campo":"","linhas":[],"livro":{"pag":76,"tab":1,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-lawman","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Lawman"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Lawman: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Lawman","dado":10,"campo":"","linhas":[],"livro":{"pag":76,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-fixer","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Fixer"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Fixer: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Fixer","dado":10,"campo":"","linhas":[],"livro":{"pag":76,"tab":2,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-nômade","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Nômade"]}],"texto":"Gire ou marque uma linha da tabela de atributos do Nômade: ela preenche os 10 atributos. Sem o livro (ou em \"Outros números\"), ponha os 10 valores à mão.","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Nômade","dado":10,"campo":"","linhas":[],"livro":{"pag":77,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"per-pc","nome":"Perícias","conds":[{"bloco":"papel:jeito","valores":["Pacote Completo"]}],"texto":"Você tem 86 pontos. Cada nível custa 1 ponto (as marcadas x2 custam 2). As 13 básicas começam no nível 2, que é o mínimo delas; nenhuma passa de 6.","blocos":[{"tipo":"pontos","id":"p","nome":"Perícias","total":86,"min":0,"max":6,"modo":"definir","itens":[{"campo":"NVL 1 ATENÇÃO","nome":"Concentração","custo":1,"min":2},{"campo":"NVL 2 ATENÇÃO","nome":"Ocultar/Revelar Objeto","custo":1},{"campo":"NVL 3 ATENÇÃO","nome":"Leitura Labial","custo":1},{"campo":"NVL 4 ATENÇÃO","nome":"Percepção","custo":1,"min":2},{"campo":"NVL 5 ATENÇÃO","nome":"Rastrear","custo":1},{"campo":"NVL 6 CORPORAIS","nome":"Atletismo","custo":1,"min":2},{"campo":"NVL 7 CORPORAIS","nome":"Contorcionismo","custo":1},{"campo":"NVL 8 CORPORAIS","nome":"Dançar","custo":1},{"campo":"NVL 9 CORPORAIS","nome":"Resistência","custo":1},{"campo":"NVL 10 CORPORAIS","nome":"Resistência à Tortura/Drogas","custo":1},{"campo":"NVL 11 CORPORAIS","nome":"Furtividade","custo":1,"min":2},{"campo":"NVL 12 CONDUÇÃO","nome":"Dirigir Veículo Terrestre","custo":1},{"campo":"NVL 13 CONDUÇÃO","nome":"Pilotar Veículo Aéreo","custo":2},{"campo":"NVL 14 CONDUÇÃO","nome":"Pilotar Veículo Marítimo","custo":1},{"campo":"NVL 15 CONDUÇÃO","nome":"Motocicleta","custo":1},{"campo":"NVL 16 EDUCAÇÃO A","nome":"Contabilidade","custo":1},{"campo":"NVL 17 EDUCAÇÃO A","nome":"Lidar com Animais","custo":1},{"campo":"NVL 18 EDUCAÇÃO A","nome":"Burocracia","custo":1},{"campo":"NVL 19 EDUCAÇÃO A","nome":"Negócios","custo":1},{"campo":"NVL 20 EDUCAÇÃO A","nome":"Composição","custo":1},{"campo":"NVL 21 EDUCAÇÃO A","nome":"Criminologia","custo":1},{"campo":"NVL 22 EDUCAÇÃO A","nome":"Criptografia","custo":1},{"campo":"NVL 23 EDUCAÇÃO A","nome":"Dedução","custo":1},{"campo":"NVL 24 EDUCAÇÃO A","nome":"Educação","custo":1,"min":2},{"campo":"NVL 25 EDUCAÇÃO A","nome":"Apostar","custo":1},{"campo":"NVL SUB IDIOMA DAS RUAS","nome":"Idioma: Idioma das Ruas","custo":1,"min":2},{"campo":"NVL SUB IDIOMA 2","nome":"Idioma (escreva qual na ficha)","custo":1},{"campo":"NVL 29 EDUCAÇÃO B","nome":"Pesquisa em Biblioteca","custo":1},{"campo":"NVL SUB SUA CASA","nome":"Especialista Local: Sua casa","custo":1,"min":2},{"campo":"NVL SUB ESPECIALISTA LOCAL 1","nome":"Especialista Local (escreva qual na ficha)","custo":1},{"campo":"NVL SUB ESPECIALISTA LOCAL 2","nome":"Especialista Local (escreva qual na ficha)","custo":1},{"campo":"NVL SUB CIÊNCIA 1","nome":"Ciência (escreva qual na ficha)","custo":1},{"campo":"NVL SUB CIÊNCIA 2","nome":"Ciência (escreva qual na ficha)","custo":1},{"campo":"NVL 35 EDUCAÇÃO B","nome":"Estratégia","custo":1},{"campo":"NVL 36 EDUCAÇÃO B","nome":"Sobrevivência","custo":1},{"campo":"NVL 37 LUTA","nome":"Briga","custo":1,"min":2},{"campo":"NVL 38 LUTA","nome":"Evasão","custo":1,"min":2},{"campo":"NVL 39 LUTA","nome":"Artes Marciais","custo":2},{"campo":"NVL 40 LUTA","nome":"Armas Brancas","custo":1},{"campo":"NVL 41 PERFORMANCE","nome":"Atuação","custo":1},{"campo":"NVL SUB INSTRUMENTO 1","nome":"Tocar Instrumento (escreva qual na ficha)","custo":1},{"campo":"NVL SUB INSTRUMENTO 2","nome":"Tocar Instrumento (escreva qual na ficha)","custo":1},{"campo":"NVL 44 ARMAS A","nome":"Arqueirismo","custo":1},{"campo":"NVL 45 ARMAS A","nome":"Automática","custo":2},{"campo":"NVL 46 ARMAS A","nome":"Armas Curtas","custo":1},{"campo":"NVL 47 ARMAS B","nome":"Armas Pesadas","custo":2},{"campo":"NVL 48 ARMAS B","nome":"Fuzil","custo":1},{"campo":"NVL 49 SOCIAIS","nome":"Suborno","custo":1},{"campo":"NVL 50 SOCIAIS","nome":"Oratória","custo":1,"min":2},{"campo":"NVL 51 SOCIAIS","nome":"Percepção Humana","custo":1,"min":2},{"campo":"NVL 52 SOCIAIS","nome":"Interrogatório","custo":1},{"campo":"NVL 53 SOCIAIS","nome":"Persuasão","custo":1,"min":2},{"campo":"NVL 54 SOCIAIS","nome":"Cuidados Pessoais","custo":1},{"campo":"NVL 55 SOCIAIS","nome":"Malandragem","custo":1},{"campo":"NVL 56 SOCIAIS","nome":"Negociação","custo":1},{"campo":"NVL 57 SOCIAIS","nome":"Roupa e Estilo","custo":1},{"campo":"NVL 58 TÉCNICAS","nome":"Tecnologia de Veículos Aéreos","custo":1},{"campo":"NVL 59 TÉCNICAS","nome":"Tecnologia Básica","custo":1},{"campo":"NVL 60 TÉCNICAS","nome":"Cibertecnologia","custo":1},{"campo":"NVL 61 TÉCNICAS","nome":"Demolições","custo":2},{"campo":"NVL 62 TÉCNICAS","nome":"Eletrônica/Tec. de Segurança","custo":2},{"campo":"NVL 63 TÉCNICAS","nome":"Primeiros Socorros","custo":1,"min":2},{"campo":"NVL 64 TÉCNICAS","nome":"Falsificação","custo":1},{"campo":"NVL 65 TÉCNICAS","nome":"Tecnologia de Veículo Terrestre","custo":1},{"campo":"NVL 66 TÉCNICAS","nome":"Pintar/Desenhar/Esculpir","custo":1},{"campo":"NVL 67 TÉCNICAS","nome":"Medicamentos","custo":2},{"campo":"NVL 68 TÉCNICAS","nome":"Fotografia e Filmagem","custo":1},{"campo":"NVL 69 TÉCNICAS","nome":"Arrombamento","custo":1},{"campo":"NVL 70 TÉCNICAS","nome":"Furto","custo":1},{"campo":"NVL 71 TÉCNICAS","nome":"Tecnologia de Veículo Marítimo","custo":1},{"campo":"NVL 72 TÉCNICAS","nome":"Tecnologia de Armas/Armeiro","custo":1}]},{"tipo":"pagina","id":"p81","nome":"Lista de perícias","pag":81},{"tipo":"pagina","id":"p90","nome":"Perícias no Pacote Completo","pag":90}]},{"id":"per-er","nome":"Perícias","conds":[{"bloco":"papel:jeito","valores":["Edgerunners"]}],"texto":"Divida 86 pontos só nas perícias da tabela do seu Papel (pág. 74). As básicas começam no nível 2; nenhuma passa de 6.","blocos":[{"tipo":"pontos","id":"p","nome":"Perícias","total":86,"min":0,"max":6,"modo":"definir","itens":[{"campo":"NVL 1 ATENÇÃO","nome":"Concentração","custo":1,"min":2},{"campo":"NVL 2 ATENÇÃO","nome":"Ocultar/Revelar Objeto","custo":1},{"campo":"NVL 3 ATENÇÃO","nome":"Leitura Labial","custo":1},{"campo":"NVL 4 ATENÇÃO","nome":"Percepção","custo":1,"min":2},{"campo":"NVL 5 ATENÇÃO","nome":"Rastrear","custo":1},{"campo":"NVL 6 CORPORAIS","nome":"Atletismo","custo":1,"min":2},{"campo":"NVL 7 CORPORAIS","nome":"Contorcionismo","custo":1},{"campo":"NVL 8 CORPORAIS","nome":"Dançar","custo":1},{"campo":"NVL 9 CORPORAIS","nome":"Resistência","custo":1},{"campo":"NVL 10 CORPORAIS","nome":"Resistência à Tortura/Drogas","custo":1},{"campo":"NVL 11 CORPORAIS","nome":"Furtividade","custo":1,"min":2},{"campo":"NVL 12 CONDUÇÃO","nome":"Dirigir Veículo Terrestre","custo":1},{"campo":"NVL 13 CONDUÇÃO","nome":"Pilotar Veículo Aéreo","custo":2},{"campo":"NVL 14 CONDUÇÃO","nome":"Pilotar Veículo Marítimo","custo":1},{"campo":"NVL 15 CONDUÇÃO","nome":"Motocicleta","custo":1},{"campo":"NVL 16 EDUCAÇÃO A","nome":"Contabilidade","custo":1},{"campo":"NVL 17 EDUCAÇÃO A","nome":"Lidar com Animais","custo":1},{"campo":"NVL 18 EDUCAÇÃO A","nome":"Burocracia","custo":1},{"campo":"NVL 19 EDUCAÇÃO A","nome":"Negócios","custo":1},{"campo":"NVL 20 EDUCAÇÃO A","nome":"Composição","custo":1},{"campo":"NVL 21 EDUCAÇÃO A","nome":"Criminologia","custo":1},{"campo":"NVL 22 EDUCAÇÃO A","nome":"Criptografia","custo":1},{"campo":"NVL 23 EDUCAÇÃO A","nome":"Dedução","custo":1},{"campo":"NVL 24 EDUCAÇÃO A","nome":"Educação","custo":1,"min":2},{"campo":"NVL 25 EDUCAÇÃO A","nome":"Apostar","custo":1},{"campo":"NVL SUB IDIOMA DAS RUAS","nome":"Idioma: Idioma das Ruas","custo":1,"min":2},{"campo":"NVL SUB IDIOMA 2","nome":"Idioma (escreva qual na ficha)","custo":1},{"campo":"NVL 29 EDUCAÇÃO B","nome":"Pesquisa em Biblioteca","custo":1},{"campo":"NVL SUB SUA CASA","nome":"Especialista Local: Sua casa","custo":1,"min":2},{"campo":"NVL SUB ESPECIALISTA LOCAL 1","nome":"Especialista Local (escreva qual na ficha)","custo":1},{"campo":"NVL SUB ESPECIALISTA LOCAL 2","nome":"Especialista Local (escreva qual na ficha)","custo":1},{"campo":"NVL SUB CIÊNCIA 1","nome":"Ciência (escreva qual na ficha)","custo":1},{"campo":"NVL SUB CIÊNCIA 2","nome":"Ciência (escreva qual na ficha)","custo":1},{"campo":"NVL 35 EDUCAÇÃO B","nome":"Estratégia","custo":1},{"campo":"NVL 36 EDUCAÇÃO B","nome":"Sobrevivência","custo":1},{"campo":"NVL 37 LUTA","nome":"Briga","custo":1,"min":2},{"campo":"NVL 38 LUTA","nome":"Evasão","custo":1,"min":2},{"campo":"NVL 39 LUTA","nome":"Artes Marciais","custo":2},{"campo":"NVL 40 LUTA","nome":"Armas Brancas","custo":1},{"campo":"NVL 41 PERFORMANCE","nome":"Atuação","custo":1},{"campo":"NVL SUB INSTRUMENTO 1","nome":"Tocar Instrumento (escreva qual na ficha)","custo":1},{"campo":"NVL SUB INSTRUMENTO 2","nome":"Tocar Instrumento (escreva qual na ficha)","custo":1},{"campo":"NVL 44 ARMAS A","nome":"Arqueirismo","custo":1},{"campo":"NVL 45 ARMAS A","nome":"Automática","custo":2},{"campo":"NVL 46 ARMAS A","nome":"Armas Curtas","custo":1},{"campo":"NVL 47 ARMAS B","nome":"Armas Pesadas","custo":2},{"campo":"NVL 48 ARMAS B","nome":"Fuzil","custo":1},{"campo":"NVL 49 SOCIAIS","nome":"Suborno","custo":1},{"campo":"NVL 50 SOCIAIS","nome":"Oratória","custo":1,"min":2},{"campo":"NVL 51 SOCIAIS","nome":"Percepção Humana","custo":1,"min":2},{"campo":"NVL 52 SOCIAIS","nome":"Interrogatório","custo":1},{"campo":"NVL 53 SOCIAIS","nome":"Persuasão","custo":1,"min":2},{"campo":"NVL 54 SOCIAIS","nome":"Cuidados Pessoais","custo":1},{"campo":"NVL 55 SOCIAIS","nome":"Malandragem","custo":1},{"campo":"NVL 56 SOCIAIS","nome":"Negociação","custo":1},{"campo":"NVL 57 SOCIAIS","nome":"Roupa e Estilo","custo":1},{"campo":"NVL 58 TÉCNICAS","nome":"Tecnologia de Veículos Aéreos","custo":1},{"campo":"NVL 59 TÉCNICAS","nome":"Tecnologia Básica","custo":1},{"campo":"NVL 60 TÉCNICAS","nome":"Cibertecnologia","custo":1},{"campo":"NVL 61 TÉCNICAS","nome":"Demolições","custo":2},{"campo":"NVL 62 TÉCNICAS","nome":"Eletrônica/Tec. de Segurança","custo":2},{"campo":"NVL 63 TÉCNICAS","nome":"Primeiros Socorros","custo":1,"min":2},{"campo":"NVL 64 TÉCNICAS","nome":"Falsificação","custo":1},{"campo":"NVL 65 TÉCNICAS","nome":"Tecnologia de Veículo Terrestre","custo":1},{"campo":"NVL 66 TÉCNICAS","nome":"Pintar/Desenhar/Esculpir","custo":1},{"campo":"NVL 67 TÉCNICAS","nome":"Medicamentos","custo":2},{"campo":"NVL 68 TÉCNICAS","nome":"Fotografia e Filmagem","custo":1},{"campo":"NVL 69 TÉCNICAS","nome":"Arrombamento","custo":1},{"campo":"NVL 70 TÉCNICAS","nome":"Furto","custo":1},{"campo":"NVL 71 TÉCNICAS","nome":"Tecnologia de Veículo Marítimo","custo":1},{"campo":"NVL 72 TÉCNICAS","nome":"Tecnologia de Armas/Armeiro","custo":1}]},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74}]},{"id":"modelo-rr","nome":"Modelo do Papel","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua"]}],"texto":"No Ratos de Rua, perícias, armas, armadura, equipamento e cyberware vêm prontos no modelo do seu Papel. Copie do livro pra ficha.","blocos":[{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74}]},{"id":"equip","nome":"Equipamento","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]}],"texto":"O Papel já começa com o equipamento dele (tabela do Papel), e mais 500 eb.","blocos":[{"tipo":"valor","id":"din","campo":"DINHEIRO","valor":"500","modo":"definir"},{"tipo":"pagina","id":"p98","nome":"Armas e armaduras","pag":98},{"tipo":"pagina","id":"p103","nome":"Roupas e equipamento","pag":103},{"tipo":"pagina","id":"p117","nome":"Cyberware","pag":117}]},{"id":"compras","nome":"Compras","conds":[{"bloco":"papel:jeito","valores":["Pacote Completo"]}],"texto":"No Pacote Completo você compra tudo com 2.550 eb, na lista do livro, e anota na ficha. Tem mais 800 eb só pra moda.","blocos":[{"tipo":"valor","id":"din","campo":"DINHEIRO","valor":"2550","modo":"definir"},{"tipo":"pagina","id":"p104","nome":"Compras no Pacote Completo","pag":104},{"tipo":"pagina","id":"p105","nome":"Moda grátis","pag":105},{"tipo":"pagina","id":"p91","nome":"Armas","pag":91},{"tipo":"pagina","id":"p96","nome":"Armaduras","pag":96},{"tipo":"pagina","id":"p99","nome":"Equipamento","pag":99},{"tipo":"pagina","id":"p102","nome":"Moda","pag":102},{"tipo":"pagina","id":"p110","nome":"Cyberware","pag":110},{"tipo":"pagina","id":"p111","nome":"Perda de Humanidade","pag":111}]}]}
-,
-  depois(o, mexeu, ficha) {
-    const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
-    if (!ATRS.some((k) => mexeu.has(k))) return;
-    const f = ficha(), a = Object.fromEntries(ATRS.map((k) => [k, parseInt(o[k] != null ? o[k] : f[k], 10) || 0]));
-    const por = (k, v) => { if (!mexeu.has(k)) o[k] = String(v); };
-    if (mexeu.has('TCO') || mexeu.has('FVO')) {
-      const pv = 10 + 5 * Math.ceil((a.TCO + a.FVO) / 2);
-      por('PONTOS DE VIDA', pv); por('PONTOS DE VIDA 1', pv); por('GRAVEMENTE FERIDO', Math.ceil(pv / 2)); por('RESISTÊNCIA A MORTE', a.TCO);
+   modelo: a criação do jeito do livro (os 3 jeitos, Papéis, Lifepath, atributos, perícias, modelo do Papel, compras,
+   estilo de vida, com as páginas), a de todo mundo até cada um mudar (e a que vai pra mesa de quem é mestre). As
+   roletas e as tabelas por Papel vêm vazias: nada do texto do livro vai no site. Cada uma diz onde está a tabela no
+   livro (livro: { pag, tab, col }) e o guia lê do PDF da pessoa na hora; o mestre também pode preencher com "Ler a
+   tabela". versao: subir quando o modelo mudar (quem está com o de antes, sem etapas próprias, passa pro novo:
+   dados.js).
+   porOpcao: como as tabelas "por Papel" do livro (perícias, armas, equipamento, cyberware) caem na ficha. */
+(function () {
+  const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\(x\d\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const PERICIAS = () => {
+    const m = SISTEMA.criacao && SISTEMA.criacao.modelo, e = m && m.etapas.find((x) => x.id === 'per-pc'), b = e && e.blocos.find((x) => x.tipo === 'pontos');
+    return b ? b.itens : [];
+  };
+  // o livro chama algumas perícias de outro jeito que a ficha (a tradução da ficha é a oficial)
+  const OUTRO_NOME = [
+    [/^conversa/, 'NVL 50 SOCIAIS'], [/^(linguagem|idioma).*rua/, 'NVL SUB IDIOMA DAS RUAS'], [/^especialista local.*casa/, 'NVL SUB SUA CASA'],
+    [/^armas? de uma mao/, 'NVL 46 ARMAS A'], [/^tocar instrumento/, 'NVL SUB INSTRUMENTO 1'], [/guarda roupa|roupa e estilo/, 'NVL 57 SOCIAIS'],
+    [/^disparo automatico|^automatica/, 'NVL 45 ARMAS A'], [/^resist\w* (a )?tortura/, 'NVL 10 CORPORAIS'], [/^armas? de ombro/, 'NVL 48 ARMAS B'],
+    [/^ta(c)?ticas?$/, 'NVL 35 EDUCAÇÃO B'], [/^(esconder|ocultar).*revelar/, 'NVL 2 ATENÇÃO'], [/^c[iy]bertecnologia/, 'NVL 60 TÉCNICAS'],
+    [/^tecnologia ele(c)?tronica|^eletronica/, 'NVL 62 TÉCNICAS'], [/^pesquisa (em )?bibliotec/, 'NVL 29 EDUCAÇÃO B'],
+    [/^tecnologia de veiculos? terrestres?/, 'NVL 65 TÉCNICAS'], [/^ciencias?/, 'NVL SUB CIÊNCIA 1'], [/^tecnologia de armas/, 'NVL 72 TÉCNICAS'],
+    [/^paramedic/, 'NVL 67 TÉCNICAS'], [/^subornar|^suborno/, 'NVL 49 SOCIAIS'], [/^fotografia/, 'NVL 68 TÉCNICAS'],
+    [/com animais/, 'NVL 17 EDUCAÇÃO A'], [/^dirigir veiculos? terrestres?/, 'NVL 12 CONDUÇÃO'], [/^deduc?cao/, 'NVL 23 EDUCAÇÃO A'],
+  ];
+  function pericia(nome) {
+    const n = norm(nome);
+    const s = OUTRO_NOME.find(([re]) => re.test(n));
+    if (s) return s[1];
+    const it = PERICIAS().find((i) => norm(i.nome.replace(/\(.*\)/, '')) === n.replace(/\s+/g, ' '));
+    return it ? it.campo : null;
+  }
+  const custo = (campo) => { const it = PERICIAS().find((i) => i.campo === campo); return (it && it.custo) || 1; };
+
+  // o livro quebra linhas de um jeito que só sabendo do que se trata: "Armadura Corporal" / "Blindagem Leve (SP11)",
+  // "Munição Básica de Pistola" / "Muito Pesada x50"
+  const NOVO = /^(Armadura|Arma\b|Pistola|Rifle|Espingarda|Gr[ae]nada|Escudo|Muni[cç][aã]o)/i;
+  const seguir = (item, linha) => !NOVO.test(linha) && ((/^Muni[cç][aã]o/i.test(item.split(/\sou\s/).pop()) && !/x\d+\s*$/i.test(item))
+    || (/^Armadura/i.test(item) && !/SP\s*\d+/i.test(item))
+    || /^(Muito|Pesad[ao]|Leve|M[eé]di[ao]|B[aá]sic[ao]|Incendi[aá]ri[ao]|Blindagem|Espelhados|Superior|Inferior|Speedware)\b/.test(linha));
+
+  // onde cada cyberware cai na ficha
+  const CYBER = [
+    [/link neural|plugs? de interface|sandevistan|kerenzikov|chipware|soquete|processador|braindance/i, 'EQUIPAMENTO NEURAL', 5],
+    [/cyber ?audio|ciberaudio|audi[cç][aã]o|gravador de [aá]udio|analisador de estresse|detector de r[aá]dio|scrambler|rastreador/i, 'CIBERÁUDIO', 3],
+    [/cyber ?olho|ciberolho|vis[aã]o|lente de aumento|tele[oó]ptic|anti.?ofusc|c[aâ]mera/i, 'CIBERÓPTICO ESQUERDO', 3],
+    [/biomonitor|chemskin|tech ?cabelo|tatuagem|lentes de contato|rel[oó]gio subd|cabelo|unhas/i, 'CIBERMODA', 7],
+    [/wolvers|ferramenta embutida|bra[cç]o|m[aã]o/i, 'CIBERBRAÇO DIREITO', 4],
+    [/coldre|bolso subd|pele|armadura subd/i, 'CYBERWARE EXTERNO', 7],
+  ];
+  // os itens escolhidos (com o "ou" já resolvido) → campos da ficha
+  function itens(destino, lista, perda) {
+    const out = [], conta = {};
+    const por = (base, max, v, nome) => { const n = (conta[base] = (conta[base] || 0) + 1); if (n <= max) out.push({ campo: `${base} ${n}`, nome, v }); return n; };
+    if (destino === 'armas') {
+      const armas = [], municoes = [];
+      for (const t of lista) {
+        if (/^armadura|escudo/i.test(t)) {
+          const sp = /\(?\s*SP\s*(\d+)\s*\)?/i.exec(t), nome = t.replace(/\(?\s*SP\s*\d+\s*\)?/i, '').trim();
+          const n = por('ARMADURA', 4, nome, 'Armadura');
+          if (sp && n <= 4) out.push({ campo: `PB ${n}`, nome: 'PB', v: sp[1] });
+        } else if (/^muni[cç][aã]o/i.test(t)) municoes.push(t);
+        else if (armas.length < 6) { armas.push(t); por('ARMA', 6, t, 'Arma'); }
+      }
+      // a munição vai na linha da arma que ela serve (o nome da arma está no nome da munição)
+      const usada = new Set(), sobra = [];
+      for (const m of municoes) {
+        const nm = norm(m), i = armas.findIndex((a, k) => !usada.has(k) && nm.includes(norm(a)));
+        const j = i >= 0 ? i : armas.findIndex((a, k) => !usada.has(k) && norm(a).split(' ').some((w) => w.length > 4 && nm.includes(w)));
+        if (j >= 0) { usada.add(j); out.push({ campo: `MUNIÇÃO ${j + 1}`, nome: 'Munição', v: m }); } else sobra.push(m);
+      }
+      if (sobra.length) out.push({ campo: 'MUNIÇÃO', nome: 'Munição', v: sobra.join(' · ') });
+    } else if (destino === 'equipamento') {
+      for (const t of lista) por('EQUIPAMENTO', 19, t, 'Equipamento');
+    } else if (destino === 'cyberware') {
+      for (const t of lista) {
+        const c = CYBER.find(([re]) => re.test(t)) || [null, 'CYBERWARE INTERNO', 7];
+        por(c[1], c[2], t, 'Cyberware');
+      }
+    } else if (destino === 'pericias') {
+      for (const t of lista) { const c = pericia(t); if (c) out.push({ campo: c, nome: t, v: '' }); }
     }
-    if (mexeu.has('EMP')) { por('HUMANIDADE', a.EMP * 10); por('HUMANIDADE TOTAL', a.EMP * 10); por('EMP TOTAL', a.EMP); }
-    if (mexeu.has('SOR')) por('SOR TOTAL', a.SOR);
-  },
-});
+    if (perda && perda.hum) out.push({ campo: '__PERDA_HUM', nome: 'Humanidade perdida', v: String(perda.hum) });
+    if (perda && perda.emp) out.push({ campo: '__PERDA_EMP', nome: 'EMP perdida', v: String(perda.emp) });
+    return out;
+  }
+
+  // v4: o remendo que põe a criação no caminho do livro mexendo só no que mudou: tira as explicações do Lifepath e dos
+  // Atributos (as que vieram do modelo), põe os fluxogramas nos Lifepaths dos Papéis (guardando as linhas lidas do PDF),
+  // troca as Perícias do Edgerunners, junta "Modelo do Papel" e "Equipamento" no modelo novo e põe o Estilo de Vida.
+  // Etapa que o mestre apagou não volta; as próprias dele ficam (no fim).
+  const ETAPAS_V3 = ['papel', 'lifepath', 'lp-rockerboy', 'lp-solo', 'lp-netrunner', 'lp-tech', 'lp-medtech', 'lp-mídia', 'lp-exec', 'lp-lawman', 'lp-fixer', 'lp-nômade',
+    'atr-pc', 'atr-rockerboy', 'atr-solo', 'atr-netrunner', 'atr-tech', 'atr-medtech', 'atr-mídia', 'atr-exec', 'atr-lawman', 'atr-fixer', 'atr-nômade', 'per-pc', 'per-er', 'modelo-rr', 'equip', 'compras'];
+  const TEXTOS_V3 = /^(A história do personagem:|A parte do Lifepath que é só d|Divida os pontos entre os 10 atributos|Gire ou marque uma linha da tabela de atributos)/;
+  function remendo4(c) {
+    const novo = window.__criacaoDados.limpar(SISTEMA.criacao.modelo);
+    const tem = (chave) => { const [eid, bid] = chave.split(':'), e = c.etapas.find((x) => x.id === eid); return !!(e && e.blocos.some((b) => b.id === bid)); };
+    const fora = new Set(['modelo-rr', 'equip']);
+    const out = [];
+    for (const n of novo.etapas) {
+      const velha = c.etapas.find((x) => x.id === n.id);
+      if (velha) {
+        if (TEXTOS_V3.test(velha.texto || '')) velha.texto = '';
+        // Lifepath de Papel e Perícias do Edgerunners: os blocos novos (as roletas guardam as linhas que o mestre leu)
+        if (/^lp-/.test(n.id) || n.id === 'per-er') {
+          velha.blocos = n.blocos.map((b) => { const vb = velha.blocos.find((x) => x.id === b.id && x.tipo === b.tipo); return b.tipo === 'roleta' && vb && vb.linhas.length ? { ...b, linhas: vb.linhas } : b; });
+          if (n.id === 'per-er') velha.texto = n.texto;
+        }
+        out.push(velha);
+      } else if (!ETAPAS_V3.includes(n.id) && [...n.conds, ...n.blocos.flatMap((b) => (b.escolha ? [{ bloco: b.escolha }] : []))].every((x) => tem(x.bloco))) out.push(n);
+    }
+    const proprias = c.etapas.filter((x) => !fora.has(x.id) && !novo.etapas.some((y) => y.id === x.id));
+    c.etapas.splice(0, c.etapas.length, ...out, ...proprias);
+  }
+
+  registrarCriacao('cpr', {
+    // versao 2 trocou a criação inteira (tabelas do livro); as outras são remendos: só o que mudou, sem perder o que o
+    // mestre mexeu
+    versao: 4,
+    troca: 2,
+    remendos: {
+      3: (c) => { // o nome do personagem: "Opcional" no lugar de "Dá pra deixar pra depois"
+        const e = c.etapas.find((x) => x.id === 'papel'), b = e && e.blocos.find((x) => x.id === 'nome');
+        if (b && b.dica === 'Dá pra deixar pra depois') b.dica = 'Opcional';
+      },
+      4: remendo4, // o caminho do livro (fluxogramas do Lifepath, perícias e modelo do Papel lidos do PDF, estilo de vida)
+    },
+    modelo: {"v":2,"etapas":[{"id":"papel","nome":"Papel","texto":"O Papel é a profissão do personagem em Night City. A habilidade do Papel começa no nível 4.","blocos":[{"tipo":"livre","id":"nome","nome":"Nome do personagem","campo":"NOME","dica":"Opcional"},{"tipo":"escolha","id":"jeito","nome":"Jeito de criar","campo":"","opcoes":["Ratos de Rua","Edgerunners","Pacote Completo"]},{"tipo":"escolha","id":"papel","nome":"Papel","campo":"PAPEL","opcoes":["Rockerboy | HABILIDADE DO PAPEL = Impacto Carismático | NIVEL = 4","Solo | HABILIDADE DO PAPEL = Consciência de Combate | NIVEL = 4","Netrunner | HABILIDADE DO PAPEL = Interface | NIVEL = 4","Tech | HABILIDADE DO PAPEL = Artífice | NIVEL = 4","Medtech | HABILIDADE DO PAPEL = Medicina | NIVEL = 4","Mídia | HABILIDADE DO PAPEL = Credibilidade | NIVEL = 4","Exec | HABILIDADE DO PAPEL = Trabalho em Equipe | NIVEL = 4","Lawman | HABILIDADE DO PAPEL = Reforços | NIVEL = 4","Fixer | HABILIDADE DO PAPEL = Operador | NIVEL = 4","Nômade | HABILIDADE DO PAPEL = Moto | NIVEL = 4"]},{"tipo":"pagina","id":"p1","nome":"Os 3 jeitos de criar","pag":40},{"tipo":"pagina","id":"p2","nome":"Os Papéis","pag":29}]},{"id":"lifepath","nome":"Lifepath","texto":"","blocos":[{"tipo":"roleta","id":"origem","nome":"Região cultural","dado":10,"campo":"ORIGENS CULTURAIS","linhas":[],"livro":{"pag":45,"tab":0,"col":0}},{"tipo":"livre","id":"lingua","nome":"Língua de origem","campo":"IDIOMA 1","dica":"A língua da sua região cultural","livro":{"pag":45,"tab":0,"col":1,"segue":"origem"}},{"tipo":"valor","id":"lingua4","campo":"NVL SUB IDIOMA 1","valor":"4","modo":"definir"},{"tipo":"roleta","id":"personalidade","nome":"Personalidade","dado":10,"campo":"PERSONALIDADE","linhas":[],"livro":{"pag":46,"tab":0,"col":0}},{"tipo":"roleta","id":"roupa","nome":"Estilo de roupa","dado":10,"campo":"ESTILO DAS ROUPAS","linhas":[],"livro":{"pag":47,"tab":0,"col":0}},{"tipo":"roleta","id":"cabelo","nome":"Penteado","dado":10,"campo":"ESTILO DO CABELO","linhas":[],"livro":{"pag":47,"tab":0,"col":1}},{"tipo":"roleta","id":"adorno","nome":"Adorno que nunca tira","dado":10,"campo":"ESTILO DAS ROUPAS+","linhas":[],"livro":{"pag":47,"tab":1,"col":0}},{"tipo":"roleta","id":"valoriza","nome":"O que mais valoriza","dado":10,"campo":"O QUE VOCÊ MAIS VALORIZA?","linhas":[],"livro":{"pag":48,"tab":0,"col":0}},{"tipo":"roleta","id":"pessoas","nome":"O que acha das pessoas","dado":10,"campo":"QUAL A SUA OPINIÃO EM RELAÇÃO A MAIORIA DAS PESSOAS?","linhas":[],"livro":{"pag":48,"tab":0,"col":1}},{"tipo":"roleta","id":"pessoa","nome":"Pessoa mais importante","dado":10,"campo":"PESSOA QUE MAIS VALORIZA","linhas":[],"livro":{"pag":48,"tab":1,"col":0}},{"tipo":"roleta","id":"posse","nome":"Posse mais valiosa","dado":10,"campo":"OBJETO QUE MAIS VALORIZA","linhas":[],"livro":{"pag":48,"tab":2,"col":0}},{"tipo":"roleta","id":"familia","nome":"Background familiar","dado":10,"campo":"ANTECEDENTE FAMILIAR","linhas":[],"livro":{"pag":49,"tab":0,"col":-1}},{"tipo":"roleta","id":"ambiente","nome":"Ambiente da infância","dado":10,"campo":"AMBIENTE DA SUA INFÂNCIA","linhas":[],"livro":{"pag":50,"tab":0,"col":0}},{"tipo":"roleta","id":"crise","nome":"Crise familiar","dado":10,"campo":"TRAGÉDIA FAMILIAR","linhas":[],"livro":{"pag":50,"tab":1,"col":0}},{"tipo":"roleta","id":"amigo","nome":"Amigo","dado":10,"campo":"AMIGOS 1","linhas":[],"livro":{"pag":51,"tab":0,"col":0}},{"tipo":"roleta","id":"inimigo","nome":"Inimigo","dado":10,"campo":"QUEM 1","linhas":[],"livro":{"pag":51,"tab":1,"col":0}},{"tipo":"roleta","id":"causa","nome":"O que causou isso","dado":10,"campo":"O QUE CAUSOU ISSO 1","linhas":[],"livro":{"pag":51,"tab":1,"col":1}},{"tipo":"roleta","id":"recurso","nome":"O que podem usar contra você","dado":10,"campo":"COMO ELE(A) PODE TE CONFRONTAR 1","linhas":[],"livro":{"pag":51,"tab":1,"col":2}},{"tipo":"roleta","id":"vinganca","nome":"O que vai acontecer","dado":10,"campo":"O QUE VAI ACONTECER 1","linhas":[],"livro":{"pag":52,"tab":0,"col":0}},{"tipo":"roleta","id":"amor","nome":"Como terminou (amor trágico)","dado":10,"campo":"AMORES TRÁGICOS 1","linhas":[],"livro":{"pag":52,"tab":1,"col":0}},{"tipo":"roleta","id":"metas","nome":"Meta de vida","dado":10,"campo":"OBJETIVO DE VIDA","linhas":[],"livro":{"pag":53,"tab":0,"col":0}},{"tipo":"pagina","id":"lp","nome":"Lifepath","pag":43},{"tipo":"pagina","id":"lp45","nome":"Região e idiomas","pag":45},{"tipo":"pagina","id":"lp46","nome":"Personalidade","pag":46},{"tipo":"pagina","id":"lp47","nome":"Roupa, cabelo e adorno","pag":47},{"tipo":"pagina","id":"lp48","nome":"O que valoriza","pag":48},{"tipo":"pagina","id":"lp49","nome":"Família","pag":49},{"tipo":"pagina","id":"lp50","nome":"Infância e crise","pag":50},{"tipo":"pagina","id":"lp51","nome":"Amigos e inimigos","pag":51},{"tipo":"pagina","id":"lp52","nome":"Vingança e amores","pag":52},{"tipo":"pagina","id":"lp53","nome":"Meta de vida","pag":53}]},{"id":"lp-rockerboy","nome":"Lifepath do Rockerboy","conds":[{"bloco":"papel:papel","valores":["Rockerboy"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Rockerboy","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":0,"col":0}},{"tipo":"escolha","id":"grupo","nome":"Em grupo ou carreira solo?","campo":"FLUXO DE VIDA","opcoes":["Em grupo","Carreira solo"]},{"tipo":"escolha","id":"esteve","nome":"Já esteve em um grupo?","campo":"FLUXO DE VIDA","opcoes":["Sim","Não, sempre fui solo"],"conds":[{"bloco":"lp-rockerboy:grupo","valores":["Carreira solo"]}]},{"tipo":"roleta","id":"saiu","nome":"Por que saiu do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":3,"col":0},"conds":[{"bloco":"lp-rockerboy:esteve","valores":["Sim"]}]},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você ou do seu grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":1,"col":0}},{"tipo":"roleta","id":"onde","nome":"Onde você toca","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":54,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Rockerboy","pag":54}]},{"id":"lp-solo","nome":"Lifepath do Solo","conds":[{"bloco":"papel:papel","valores":["Solo"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Solo","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":0,"col":0}},{"tipo":"roleta","id":"bussola","nome":"Bússola moral","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":2,"col":0}},{"tipo":"roleta","id":"territorio","nome":"Território de operação","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":55,"tab":3,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Solo","pag":55}]},{"id":"lp-netrunner","nome":"Lifepath do Netrunner","conds":[{"bloco":"papel:papel","valores":["Netrunner"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Netrunner","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":56,"tab":0,"col":0}},{"tipo":"escolha","id":"parc","nome":"Tem um parceiro ou trabalha sozinho?","campo":"FLUXO DE VIDA","opcoes":["Trabalha sozinho","Tem um parceiro"]},{"tipo":"roleta","id":"local","nome":"Local de trabalho","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":56,"tab":1,"col":0},"conds":[{"bloco":"lp-netrunner:parc","valores":["Trabalha sozinho"]}]},{"tipo":"roleta","id":"parceiro","nome":"Quem é o parceiro","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":56,"tab":2,"col":0},"conds":[{"bloco":"lp-netrunner:parc","valores":["Tem um parceiro"]}]},{"tipo":"roleta","id":"clientes","nome":"Outros clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":57,"tab":0,"col":0}},{"tipo":"roleta","id":"programas","nome":"Onde consegue programas","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":57,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":57,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Netrunner","pag":56},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Netrunner (continua)","pag":57}]},{"id":"lp-tech","nome":"Lifepath do Tech","conds":[{"bloco":"papel:papel","valores":["Tech"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Tech","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":58,"tab":0,"col":0}},{"tipo":"roleta","id":"local","nome":"Local de trabalho","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":58,"tab":1,"col":0}},{"tipo":"escolha","id":"parc","nome":"Tem um parceiro ou trabalha sozinho?","campo":"FLUXO DE VIDA","opcoes":["Trabalha sozinho","Tem um parceiro"]},{"tipo":"roleta","id":"parceiro","nome":"Quem é o parceiro","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":58,"tab":2,"col":0},"conds":[{"bloco":"lp-tech:parc","valores":["Tem um parceiro"]}]},{"tipo":"roleta","id":"clientes","nome":"Principais clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":59,"tab":0,"col":0}},{"tipo":"roleta","id":"suprimentos","nome":"Onde consegue suprimentos","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":59,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":59,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Tech","pag":58},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Tech (continua)","pag":59}]},{"id":"lp-medtech","nome":"Lifepath do Medtech","conds":[{"bloco":"papel:papel","valores":["Medtech"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Medtech","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":60,"tab":0,"col":0}},{"tipo":"escolha","id":"parc","nome":"Tem um parceiro ou trabalha sozinho?","campo":"FLUXO DE VIDA","opcoes":["Trabalha sozinho","Tem um parceiro"]},{"tipo":"roleta","id":"parceiro","nome":"Quem é o parceiro","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":60,"tab":1,"col":0},"conds":[{"bloco":"lp-medtech:parc","valores":["Tem um parceiro"]}]},{"tipo":"roleta","id":"local","nome":"Local de trabalho","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":60,"tab":2,"col":0},"conds":[{"bloco":"lp-medtech:parc","valores":["Trabalha sozinho"]}]},{"tipo":"roleta","id":"clientes","nome":"Principais clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":61,"tab":0,"col":0}},{"tipo":"roleta","id":"suprimentos","nome":"Onde consegue suprimentos","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":61,"tab":1,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Medtech","pag":60},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Medtech (continua)","pag":61}]},{"id":"lp-mídia","nome":"Lifepath do Mídia","conds":[{"bloco":"papel:papel","valores":["Mídia"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Mídia","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":0,"col":0}},{"tipo":"roleta","id":"publico","nome":"Como seu trabalho chega ao público","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":1,"col":0}},{"tipo":"roleta","id":"etica","nome":"Quão ético você é","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":2,"col":0}},{"tipo":"roleta","id":"historias","nome":"Que histórias quer contar","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":62,"tab":3,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Mídia","pag":62}]},{"id":"lp-exec","nome":"Lifepath do Exec","conds":[{"bloco":"papel:papel","valores":["Exec"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Tipo de corporação","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":63,"tab":0,"col":0}},{"tipo":"roleta","id":"divisao","nome":"Divisão onde trabalha","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":63,"tab":1,"col":0}},{"tipo":"roleta","id":"boa","nome":"Quão boa ou ruim é a corporação","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":63,"tab":2,"col":0}},{"tipo":"roleta","id":"base","nome":"Onde fica a base","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":64,"tab":0,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás do seu grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":64,"tab":1,"col":0}},{"tipo":"roleta","id":"chefe","nome":"Como está com o chefe","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":64,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Exec","pag":63},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Exec (continua)","pag":64}]},{"id":"lp-lawman","nome":"Lifepath do Lawman","conds":[{"bloco":"papel:papel","valores":["Lawman"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Posição no grupo","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":0,"col":0}},{"tipo":"roleta","id":"jurisdicao","nome":"Jurisdição do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":1,"col":0}},{"tipo":"roleta","id":"corrupcao","nome":"Quão corrupto é o grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":2,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":3,"col":0}},{"tipo":"roleta","id":"alvo","nome":"Alvo principal do grupo","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":65,"tab":4,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Lawman","pag":65}]},{"id":"lp-fixer","nome":"Lifepath do Fixer","conds":[{"bloco":"papel:papel","valores":["Fixer"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Que tipo de Fixer","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":66,"tab":0,"col":0}},{"tipo":"escolha","id":"parc","nome":"Tem um parceiro ou trabalha sozinho?","campo":"FLUXO DE VIDA","opcoes":["Trabalha sozinho","Tem um parceiro"]},{"tipo":"roleta","id":"parceiro","nome":"Quem é o parceiro","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":66,"tab":1,"col":0},"conds":[{"bloco":"lp-fixer:parc","valores":["Tem um parceiro"]}]},{"tipo":"roleta","id":"escritorio","nome":"Como é o escritório","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":66,"tab":2,"col":0},"conds":[{"bloco":"lp-fixer:parc","valores":["Trabalha sozinho"]}]},{"tipo":"roleta","id":"clientes","nome":"Seus clientes","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":67,"tab":0,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás de você","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":67,"tab":1,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Fixer","pag":66},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Fixer (continua)","pag":67}]},{"id":"lp-nômade","nome":"Lifepath do Nômade","conds":[{"bloco":"papel:papel","valores":["Nômade"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Tamanho do bando","dado":10,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":0,"col":0}},{"tipo":"escolha","id":"base","nome":"O bando é de terra, do ar ou do mar?","campo":"FLUXO DE VIDA","opcoes":["Terra","Ar","Mar"]},{"tipo":"roleta","id":"terra","nome":"Bando de terra: o que fazem","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":1,"col":0},"conds":[{"bloco":"lp-nômade:base","valores":["Terra"]}]},{"tipo":"roleta","id":"ar","nome":"Bando do ar: o que fazem","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":2,"col":0},"conds":[{"bloco":"lp-nômade:base","valores":["Ar"]}]},{"tipo":"roleta","id":"mar","nome":"Bando do mar: o que fazem","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":68,"tab":3,"col":0},"conds":[{"bloco":"lp-nômade:base","valores":["Mar"]}]},{"tipo":"roleta","id":"papel","nome":"O que você faz pelo bando","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":69,"tab":0,"col":0}},{"tipo":"roleta","id":"filosofia","nome":"Filosofia do bando","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":69,"tab":1,"col":0}},{"tipo":"roleta","id":"atras","nome":"Quem está atrás do bando","dado":6,"campo":"FLUXO DE VIDA","linhas":[],"livro":{"pag":69,"tab":2,"col":0}},{"tipo":"pagina","id":"pg","nome":"Lifepath do Nômade","pag":68},{"tipo":"pagina","id":"pg2","nome":"Lifepath do Nômade (continua)","pag":69}]},{"id":"atr-pc","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Pacote Completo"]}],"texto":"","blocos":[{"tipo":"pontos","id":"a","nome":"Atributos","total":62,"min":2,"max":8,"modo":"definir","itens":[{"campo":"INT","nome":"INT","custo":1},{"campo":"REF","nome":"REF","custo":1},{"campo":"DES","nome":"DES","custo":1},{"campo":"TEC","nome":"TEC","custo":1},{"campo":"COOL","nome":"CAR","custo":1},{"campo":"FVO","nome":"VON","custo":1},{"campo":"SOR","nome":"SOR","custo":1},{"campo":"MOV","nome":"MOV","custo":1},{"campo":"TCO","nome":"BODY","custo":1},{"campo":"EMP","nome":"EMP","custo":1}]},{"tipo":"pagina","id":"p72","nome":"O que é cada atributo","pag":72},{"tipo":"pagina","id":"p78","nome":"Pacote Completo","pag":78},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-rockerboy","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Rockerboy"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Rockerboy","dado":10,"campo":"","linhas":[],"livro":{"pag":74,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-solo","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Solo"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Solo","dado":10,"campo":"","linhas":[],"livro":{"pag":74,"tab":1,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-netrunner","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Netrunner"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Netrunner","dado":10,"campo":"","linhas":[],"livro":{"pag":74,"tab":2,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-tech","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Tech"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Tech","dado":10,"campo":"","linhas":[],"livro":{"pag":75,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-medtech","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Medtech"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Medtech","dado":10,"campo":"","linhas":[],"livro":{"pag":75,"tab":1,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-mídia","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Mídia"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Mídia","dado":10,"campo":"","linhas":[],"livro":{"pag":75,"tab":2,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-exec","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Exec"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Exec","dado":10,"campo":"","linhas":[],"livro":{"pag":76,"tab":1,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-lawman","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Lawman"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Lawman","dado":10,"campo":"","linhas":[],"livro":{"pag":76,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-fixer","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Fixer"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Fixer","dado":10,"campo":"","linhas":[],"livro":{"pag":76,"tab":2,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"atr-nômade","nome":"Atributos","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]},{"bloco":"papel:papel","valores":["Nômade"]}],"texto":"","blocos":[{"tipo":"roleta","id":"t","nome":"Atributos do Nômade","dado":10,"campo":"","linhas":[],"livro":{"pag":77,"tab":0,"col":0,"campos":["INT","REF","DES","TEC","COOL","FVO","SOR","MOV","TCO","EMP"]}},{"tipo":"pagina","id":"p73","nome":"Ratos de Rua","pag":73},{"tipo":"pagina","id":"p77","nome":"Edgerunners","pag":77},{"tipo":"pagina","id":"p74","nome":"Tabelas dos Papéis","pag":74},{"tipo":"pagina","id":"p79","nome":"Atributos derivados","pag":79}]},{"id":"per-pc","nome":"Perícias","conds":[{"bloco":"papel:jeito","valores":["Pacote Completo"]}],"texto":"Você tem 86 pontos. Cada nível custa 1 ponto (as marcadas x2 custam 2). As 13 básicas começam no nível 2, que é o mínimo delas; nenhuma passa de 6.","blocos":[{"tipo":"pontos","id":"p","nome":"Perícias","total":86,"min":0,"max":6,"modo":"definir","itens":[{"campo":"NVL 1 ATENÇÃO","nome":"Concentração","custo":1,"min":2},{"campo":"NVL 2 ATENÇÃO","nome":"Ocultar/Revelar Objeto","custo":1},{"campo":"NVL 3 ATENÇÃO","nome":"Leitura Labial","custo":1},{"campo":"NVL 4 ATENÇÃO","nome":"Percepção","custo":1,"min":2},{"campo":"NVL 5 ATENÇÃO","nome":"Rastrear","custo":1},{"campo":"NVL 6 CORPORAIS","nome":"Atletismo","custo":1,"min":2},{"campo":"NVL 7 CORPORAIS","nome":"Contorcionismo","custo":1},{"campo":"NVL 8 CORPORAIS","nome":"Dançar","custo":1},{"campo":"NVL 9 CORPORAIS","nome":"Resistência","custo":1},{"campo":"NVL 10 CORPORAIS","nome":"Resistência à Tortura/Drogas","custo":1},{"campo":"NVL 11 CORPORAIS","nome":"Furtividade","custo":1,"min":2},{"campo":"NVL 12 CONDUÇÃO","nome":"Dirigir Veículo Terrestre","custo":1},{"campo":"NVL 13 CONDUÇÃO","nome":"Pilotar Veículo Aéreo","custo":2},{"campo":"NVL 14 CONDUÇÃO","nome":"Pilotar Veículo Marítimo","custo":1},{"campo":"NVL 15 CONDUÇÃO","nome":"Motocicleta","custo":1},{"campo":"NVL 16 EDUCAÇÃO A","nome":"Contabilidade","custo":1},{"campo":"NVL 17 EDUCAÇÃO A","nome":"Lidar com Animais","custo":1},{"campo":"NVL 18 EDUCAÇÃO A","nome":"Burocracia","custo":1},{"campo":"NVL 19 EDUCAÇÃO A","nome":"Negócios","custo":1},{"campo":"NVL 20 EDUCAÇÃO A","nome":"Composição","custo":1},{"campo":"NVL 21 EDUCAÇÃO A","nome":"Criminologia","custo":1},{"campo":"NVL 22 EDUCAÇÃO A","nome":"Criptografia","custo":1},{"campo":"NVL 23 EDUCAÇÃO A","nome":"Dedução","custo":1},{"campo":"NVL 24 EDUCAÇÃO A","nome":"Educação","custo":1,"min":2},{"campo":"NVL 25 EDUCAÇÃO A","nome":"Apostar","custo":1},{"campo":"NVL SUB IDIOMA DAS RUAS","nome":"Idioma: Idioma das Ruas","custo":1,"min":2},{"campo":"NVL SUB IDIOMA 2","nome":"Idioma (escreva qual na ficha)","custo":1},{"campo":"NVL 29 EDUCAÇÃO B","nome":"Pesquisa em Biblioteca","custo":1},{"campo":"NVL SUB SUA CASA","nome":"Especialista Local: Sua casa","custo":1,"min":2},{"campo":"NVL SUB ESPECIALISTA LOCAL 1","nome":"Especialista Local (escreva qual na ficha)","custo":1},{"campo":"NVL SUB ESPECIALISTA LOCAL 2","nome":"Especialista Local (escreva qual na ficha)","custo":1},{"campo":"NVL SUB CIÊNCIA 1","nome":"Ciência (escreva qual na ficha)","custo":1},{"campo":"NVL SUB CIÊNCIA 2","nome":"Ciência (escreva qual na ficha)","custo":1},{"campo":"NVL 35 EDUCAÇÃO B","nome":"Estratégia","custo":1},{"campo":"NVL 36 EDUCAÇÃO B","nome":"Sobrevivência","custo":1},{"campo":"NVL 37 LUTA","nome":"Briga","custo":1,"min":2},{"campo":"NVL 38 LUTA","nome":"Evasão","custo":1,"min":2},{"campo":"NVL 39 LUTA","nome":"Artes Marciais","custo":2},{"campo":"NVL 40 LUTA","nome":"Armas Brancas","custo":1},{"campo":"NVL 41 PERFORMANCE","nome":"Atuação","custo":1},{"campo":"NVL SUB INSTRUMENTO 1","nome":"Tocar Instrumento (escreva qual na ficha)","custo":1},{"campo":"NVL SUB INSTRUMENTO 2","nome":"Tocar Instrumento (escreva qual na ficha)","custo":1},{"campo":"NVL 44 ARMAS A","nome":"Arqueirismo","custo":1},{"campo":"NVL 45 ARMAS A","nome":"Automática","custo":2},{"campo":"NVL 46 ARMAS A","nome":"Armas Curtas","custo":1},{"campo":"NVL 47 ARMAS B","nome":"Armas Pesadas","custo":2},{"campo":"NVL 48 ARMAS B","nome":"Fuzil","custo":1},{"campo":"NVL 49 SOCIAIS","nome":"Suborno","custo":1},{"campo":"NVL 50 SOCIAIS","nome":"Oratória","custo":1,"min":2},{"campo":"NVL 51 SOCIAIS","nome":"Percepção Humana","custo":1,"min":2},{"campo":"NVL 52 SOCIAIS","nome":"Interrogatório","custo":1},{"campo":"NVL 53 SOCIAIS","nome":"Persuasão","custo":1,"min":2},{"campo":"NVL 54 SOCIAIS","nome":"Cuidados Pessoais","custo":1},{"campo":"NVL 55 SOCIAIS","nome":"Malandragem","custo":1},{"campo":"NVL 56 SOCIAIS","nome":"Negociação","custo":1},{"campo":"NVL 57 SOCIAIS","nome":"Roupa e Estilo","custo":1},{"campo":"NVL 58 TÉCNICAS","nome":"Tecnologia de Veículos Aéreos","custo":1},{"campo":"NVL 59 TÉCNICAS","nome":"Tecnologia Básica","custo":1},{"campo":"NVL 60 TÉCNICAS","nome":"Cibertecnologia","custo":1},{"campo":"NVL 61 TÉCNICAS","nome":"Demolições","custo":2},{"campo":"NVL 62 TÉCNICAS","nome":"Eletrônica/Tec. de Segurança","custo":2},{"campo":"NVL 63 TÉCNICAS","nome":"Primeiros Socorros","custo":1,"min":2},{"campo":"NVL 64 TÉCNICAS","nome":"Falsificação","custo":1},{"campo":"NVL 65 TÉCNICAS","nome":"Tecnologia de Veículo Terrestre","custo":1},{"campo":"NVL 66 TÉCNICAS","nome":"Pintar/Desenhar/Esculpir","custo":1},{"campo":"NVL 67 TÉCNICAS","nome":"Medicamentos","custo":2},{"campo":"NVL 68 TÉCNICAS","nome":"Fotografia e Filmagem","custo":1},{"campo":"NVL 69 TÉCNICAS","nome":"Arrombamento","custo":1},{"campo":"NVL 70 TÉCNICAS","nome":"Furto","custo":1},{"campo":"NVL 71 TÉCNICAS","nome":"Tecnologia de Veículo Marítimo","custo":1},{"campo":"NVL 72 TÉCNICAS","nome":"Tecnologia de Armas/Armeiro","custo":1}]},{"tipo":"pagina","id":"p81","nome":"Lista de perícias","pag":81},{"tipo":"pagina","id":"p90","nome":"Perícias no Pacote Completo","pag":90}]},{"id":"per-er","nome":"Perícias","conds":[{"bloco":"papel:jeito","valores":["Edgerunners"]}],"texto":"Divida 86 pontos nas perícias do seu Papel. Cada uma fica entre 2 e 6; as marcadas x2 custam o dobro.","blocos":[{"tipo":"porOpcao","id":"pe","nome":"Perícias do seu Papel","escolha":"papel:papel","modo":"pontos","destino":"pericias","total":86,"min":2,"max":6,"livro":{"pag":88,"tab":0,"col":0,"ate":89}},{"tipo":"pagina","id":"p88","nome":"Perícias no Edgerunners","pag":88},{"tipo":"pagina","id":"p81","nome":"Lista de perícias","pag":81}]},{"id":"per-rr","nome":"Perícias","texto":"","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua"]}],"blocos":[{"tipo":"porOpcao","id":"pn","nome":"Perícias do seu Papel","escolha":"papel:papel","modo":"niveis","destino":"pericias","total":0,"min":0,"max":6,"livro":{"pag":86,"tab":0,"col":0,"ate":87}},{"tipo":"pagina","id":"p86","nome":"Perícias no Ratos de Rua","pag":86},{"tipo":"pagina","id":"p81","nome":"Lista de perícias","pag":81}]},{"id":"modelo","nome":"Modelo do Papel","texto":"O que o seu Papel já tem vai direto pra ficha. Onde tem duas opções, marque a que quiser.","conds":[{"bloco":"papel:jeito","valores":["Ratos de Rua","Edgerunners"]}],"blocos":[{"tipo":"porOpcao","id":"armas","nome":"Armas e armaduras","escolha":"papel:papel","modo":"itens","destino":"armas","total":0,"min":0,"max":6,"livro":{"pag":98,"tab":0,"col":0}},{"tipo":"porOpcao","id":"equip","nome":"Roupas e equipamento","escolha":"papel:papel","modo":"itens","destino":"equipamento","total":0,"min":0,"max":6,"livro":{"pag":103,"tab":0,"col":0}},{"tipo":"porOpcao","id":"cyber","nome":"Cyberware","escolha":"papel:papel","modo":"itens","destino":"cyberware","total":0,"min":0,"max":6,"livro":{"pag":117,"tab":0,"col":0}},{"tipo":"valor","id":"din","campo":"DINHEIRO","valor":"500","modo":"definir"},{"tipo":"pagina","id":"p98","nome":"Armas e armaduras","pag":98},{"tipo":"pagina","id":"p103","nome":"Roupas e equipamento","pag":103},{"tipo":"pagina","id":"p117","nome":"Cyberware","pag":117}]},{"id":"compras","nome":"Compras","conds":[{"bloco":"papel:jeito","valores":["Pacote Completo"]}],"texto":"No Pacote Completo você compra tudo com 2.550 eb, na lista do livro, e anota na ficha. Tem mais 800 eb só pra moda.","blocos":[{"tipo":"valor","id":"din","campo":"DINHEIRO","valor":"2550","modo":"definir"},{"tipo":"pagina","id":"p104","nome":"Compras no Pacote Completo","pag":104},{"tipo":"pagina","id":"p105","nome":"Moda grátis","pag":105},{"tipo":"pagina","id":"p91","nome":"Armas","pag":91},{"tipo":"pagina","id":"p96","nome":"Armaduras","pag":96},{"tipo":"pagina","id":"p99","nome":"Equipamento","pag":99},{"tipo":"pagina","id":"p102","nome":"Moda","pag":102},{"tipo":"pagina","id":"p110","nome":"Cyberware","pag":110},{"tipo":"pagina","id":"p111","nome":"Perda de Humanidade","pag":111}]},{"id":"vida","nome":"Estilo de Vida","texto":"","conds":[],"blocos":[{"tipo":"livre","id":"estilo","nome":"Estilo de vida","campo":"ESTILO DE VIDA","dica":"Escreva aqui"},{"tipo":"livre","id":"aluguel","nome":"Moradia e aluguel","campo":"ALUGUEL","dica":"Escreva aqui"},{"tipo":"pagina","id":"p105","nome":"Estilo de Vida e Moradia","pag":105}]}]},
+    porOpcao: { pericia, custo, seguir, itens },
+    depois(o, mexeu, ficha) {
+      // a Humanidade que o cyberware do modelo tira (e a EMP que cai junto, como diz a tabela do Papel)
+      const perdaH = +o.__PERDA_HUM || 0, perdaE = +o.__PERDA_EMP || 0;
+      delete o.__PERDA_HUM; delete o.__PERDA_EMP;
+      const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
+      const f = ficha(), a = Object.fromEntries(ATRS.map((k) => [k, parseInt(o[k] != null ? o[k] : f[k], 10) || 0]));
+      const por = (k, v) => { if (!mexeu.has(k)) o[k] = String(v); };
+      if (mexeu.has('TCO') || mexeu.has('FVO')) {
+        const pv = 10 + 5 * Math.ceil((a.TCO + a.FVO) / 2);
+        por('PONTOS DE VIDA', pv); por('PONTOS DE VIDA 1', pv); por('GRAVEMENTE FERIDO', Math.ceil(pv / 2)); por('RESISTÊNCIA A MORTE', a.TCO);
+      }
+      if (mexeu.has('EMP')) { por('HUMANIDADE', a.EMP * 10); por('HUMANIDADE TOTAL', a.EMP * 10); por('EMP TOTAL', a.EMP); }
+      if (mexeu.has('SOR')) por('SOR TOTAL', a.SOR);
+      if (perdaH || perdaE) {
+        const total = parseInt(o['HUMANIDADE TOTAL'] != null ? o['HUMANIDADE TOTAL'] : f['HUMANIDADE TOTAL'], 10) || a.EMP * 10;
+        o.HUMANIDADE = String(Math.max(0, total - perdaH));
+        o['EMP TOTAL'] = String(Math.max(0, a.EMP - perdaE));
+      }
+    },
+  });
+})();
 /* ================= a ficha do sistema aberto =================
    As abas 1–3 são as páginas de ficha do sistema (SISTEMA.paginas); 4–6 são Anotações, História e Livros,
    iguais pra todos. montarFicha() põe na página as do sistema aberto (do <template id="paginas-<id>">),
@@ -3359,6 +3478,131 @@ function tabelasDaPagina(itens) {
   }
   return tabelas.sort((a, b) => (Math.abs(a.y - b.y) > 60 ? b.y - a.y : a.x - b.x)).map(({ y, x, ...t }) => t);
 }
+
+/* Tabela "por Papel" (livro: perícias, armas, equipamento e cyberware de cada Papel): uma linha de cabeçalho com os
+   nomes das opções (os Papéis), lado a lado, e embaixo de cada um a lista dele. nomes: os nomes das opções (de uma
+   escolha), pra achar o cabeçalho (o livro às vezes escreve diferente: "Media"/"Mídia", "Nomad"/"Nômade").
+   Devolve { 'nome da opção': { itens: [texto], niveis: [{ nome, nivel }], perda: { hum, emp } | null } }.
+   - colunas: os nomes do cabeçalho; cada coluna vai até o meio com a vizinha
+   - logo embaixo do cabeçalho, o que se repete em quase toda coluna ("Equipamento", "Habilidade Lvl") sai
+   - niveis: quando a coluna tem números à direita, cada número é uma linha (perícia e nível)
+   - itens: linha que quebra (vão pequeno, começa com "(", "ou" ou minúscula, ou a de cima acaba em "ou", "de"…)
+     continua o item de cima; um vão grande na coluna acaba a tabela
+   - "9 Humanidade Perdida (-1 EMP)" vira perda
+   seguir(item, linha): o sistema pode dizer quando a linha de baixo ainda é o mesmo item (o livro quebra linhas de um
+   jeito que só sabendo do que se trata: "Armadura Corporal" / "Blindagem Leve (SP11)") */
+function gradeDaPagina(itens, nomes, seguir) {
+  let its = itens.filter((i) => i.s && i.s.trim()).map((i) => ({ s: i.s, x: i.x, y: i.y, w: i.w || 0 }));
+  const norm = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const dist = (a, b) => {
+    const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  };
+  const alvo = nomes.map((n) => [n, norm(n)]).filter(([, k]) => k.length >= 3);
+  const qual = (t) => { const k = norm(t); if (k.length < 3) return null; const c = alvo.find(([, a]) => a === k) || alvo.find(([, a]) => dist(a, k) <= (a.length > 5 ? 2 : 1)); return c ? c[0] : null; };
+  // junta os pedaços de uma linha (o PDF corta palavras: "Concentra" + "ção"; "ou" é sempre palavra)
+  const juntar = (lista) => {
+    const ord = lista.slice().sort((a, b) => a.x - b.x);
+    let t = '', fim = null, ant = '';
+    for (const it of ord) {
+      const s = it.s.trim();
+      const gap = fim == null ? 0 : it.x - fim, letra = /^[a-zà-ú]$/.test(s) && gap < 5; // "Agent" + "e"
+      t = fim == null ? s : ((gap > 1.5 && !letra) || /^ou$/i.test(s) || /^ou$/i.test(ant) ? `${t} ${s}` : t + s);
+      fim = it.x + it.w; ant = s;
+    }
+    return t.replace(/\s+/g, ' ').replace(/\s+([.,;:!?)])/g, '$1').replace(/([(])\s+/g, '$1').trim();
+  };
+  const linhasDe = (lista) => {
+    const ord = lista.slice().sort((a, b) => b.y - a.y), out = [];
+    for (const it of ord) { const l = out[out.length - 1]; if (l && Math.abs(l.y - it.y) <= 3) l.its.push(it); else out.push({ y: it.y, its: [it] }); }
+    return out.map((l) => ({ y: l.y, its: l.its, x: Math.min(...l.its.map((i) => i.x)), s: juntar(l.its) }));
+  };
+  // linhas de cabeçalho: 3 ou mais nomes na mesma altura
+  const cand = its.map((i) => ({ ...i, op: qual(i.s) })).filter((i) => i.op);
+  const cabs = [];
+  for (const c of cand.sort((a, b) => b.y - a.y)) {
+    const r = cabs.find((x) => Math.abs(x.y - c.y) <= 3);
+    if (r) { if (!r.cols.some((k) => k.op === c.op)) r.cols.push(c); } else cabs.push({ y: c.y, cols: [c] });
+  }
+  const linhasCab = cabs.filter((r) => r.cols.length >= 3);
+  const out = {};
+  linhasCab.forEach((cab, ci) => {
+    const cols = cab.cols.sort((a, b) => a.x - b.x).map((c) => ({ ...c, meio: c.x + c.w / 2 }));
+    const larg = cols.length > 1 ? (cols[cols.length - 1].meio - cols[0].meio) / (cols.length - 1) : 160;
+    let baixo = ci + 1 < linhasCab.length ? linhasCab[ci + 1].y + 8 : -Infinity;
+    let doCorpo = its.filter((i) => i.y < cab.y - 2 && i.y > baixo);
+    // um pedaço só que atravessa colunas: se é o mesmo texto repetido (um por coluna), divide; senão é parágrafo e a
+    // tabela acaba ali
+    const novos = [];
+    for (const it of doCorpo) {
+      if (it.w < larg * 1.4) continue;
+      const cs = cols.filter((c) => c.meio > it.x && c.meio < it.x + it.w), k = cs.length, t = it.s.trim();
+      const u = k > 1 ? t.slice(0, Math.round((t.length - (k - 1)) / k)) : '';
+      if (k > 1 && u && Array(k).fill(u).join(' ') === t) { it.dividido = true; cs.forEach((c) => novos.push({ s: u, x: c.meio - 20, y: it.y, w: 40 })); }
+    }
+    const paragrafo = linhasDe(doCorpo.filter((i) => !i.dividido && cab.y - i.y >= 34)).find((l) => {
+      const ord = l.its.slice().sort((a, b) => a.x - b.x);
+      let ini = ord[0].x, fim = ord[0].x + ord[0].w;
+      for (const it of ord.slice(1)) { if (it.x - fim > 6) { if (fim - ini > larg * 1.6) return true; ini = it.x; } fim = Math.max(fim, it.x + it.w); }
+      return fim - ini > larg * 1.6;
+    });
+    if (paragrafo) baixo = Math.max(baixo, paragrafo.y + 2);
+    doCorpo = doCorpo.filter((i) => !i.dividido && i.y > baixo).concat(novos);
+    const corpoDe = (k) => {
+      const ini = k ? (cols[k - 1].meio + cols[k].meio) / 2 : cols[k].meio - larg / 2;
+      const fim = k + 1 < cols.length ? (cols[k].meio + cols[k + 1].meio) / 2 : cols[k].meio + larg / 2;
+      return doCorpo.filter((i) => i.x + i.w / 2 >= ini && i.x + i.w / 2 < fim);
+    };
+    const corpos = cols.map((c, k) => linhasDe(corpoDe(k)));
+    // o subtítulo que se repete logo embaixo do cabeçalho (só a primeira linha da coluna)
+    const sub = (l) => l.slice(0, 1).filter((x) => cab.y - x.y < 34);
+    const conta = {};
+    corpos.forEach((ls) => new Set(sub(ls).flatMap((x) => [norm(x.s), ...x.its.map((i) => norm(i.s))])).forEach((k) => { conta[k] = (conta[k] || 0) + 1; }));
+    const repete = (t) => (conta[norm(t)] || 0) >= Math.min(3, cols.length);
+    cols.forEach((c, k) => {
+      let ls = corpos[k].filter((x, j) => !(j === 0 && cab.y - x.y < 34 && (repete(x.s) || x.its.every((i) => repete(i.s)))));
+      const r = out[c.op] = out[c.op] || { itens: [], niveis: [], perda: null };
+      // perda de Humanidade (cyberware): sai antes de procurar o fim da tabela
+      const tudo = ls.map((l) => l.s).join(' '), pm = /(\d+)\s*Humanidade\s*Perdida\s*\(\s*[-–]\s*(\d+)\s*EMP\s*\)/i.exec(tudo);
+      if (pm) { r.perda = { hum: +pm[1], emp: +pm[2] }; ls = ls.filter((l) => !/Humanidade|Perdida/i.test(l.s)); }
+      // um vão grande acaba a tabela da coluna
+      const ate = [];
+      for (const l of ls) { if (ate.length && ate[ate.length - 1].y - l.y > 36) break; ate.push(l); }
+      ls = ate;
+      // níveis: números sozinhos na direita da coluna
+      const nums = ls.flatMap((l) => l.its).filter((i) => /^\d{1,2}$/.test(i.s.trim()) && i.x > c.meio - 10).sort((a, b) => b.y - a.y);
+      if (nums.length >= 3) {
+        const resto = ls.flatMap((l) => l.its).filter((i) => !nums.includes(i));
+        nums.forEach((n, j) => {
+          const cima = j ? (nums[j - 1].y + n.y) / 2 : n.y + 14, bx = j + 1 < nums.length ? (n.y + nums[j + 1].y) / 2 : n.y - 14;
+          const nome = linhasDe(resto.filter((i) => i.y < cima && i.y >= bx)).map((l) => l.s).join(' ').replace(/\s+/g, ' ').trim();
+          if (nome) r.niveis.push({ nome, nivel: +n.s.trim() });
+        });
+        return;
+      }
+      // itens: a linha de baixo continua o item quando começa com "(", "ou", minúscula ou "x2", quando a de cima acaba
+      // em "ou", "de", vírgula…, ou quando está bem mais perto que o normal da coluna (e não começa com "Rótulo:")
+      const vaos = ls.slice(1).map((l, j) => ls[j].y - l.y).sort((a, b) => a - b), normal = vaos.length ? vaos[Math.floor(vaos.length / 2)] : 14;
+      let atual = null, yAnt = null;
+      for (const l of ls) {
+        let continua = false;
+        if (atual) {
+          if (/^[A-ZÀ-Ú][^:]{0,24}:\s/.test(l.s)) continua = false;
+          else if (/^(\(|ou\b|&|x\d|[a-zà-ú])/.test(l.s) || /(\bou|\bde|\bda|\bdo|\bdas|\bdos|\bcom|[\/&,:-])$/i.test(atual)) continua = true;
+          else if (seguir && seguir(atual, l.s)) continua = true;
+          else continua = yAnt - l.y < normal * 0.75;
+        }
+        if (continua) atual = `${atual} ${l.s}`; else { if (atual) r.itens.push(atual); atual = l.s; }
+        yAnt = l.y;
+      }
+      if (atual) r.itens.push(atual);
+      r.itens = r.itens.map((t) => t.replace(/\s+/g, ' ').replace(/\s+([,.)])/g, '$1').trim());
+    });
+  });
+  return out;
+}
 /* ================= Criação rápida: os dados que o mestre monta, a mesa e a roleta =================
    Nada vem pronto. O mestre monta a criação no Configurar (criacao-etapas.js): etapas, cada uma com blocos que
    escrevem nos campos da ficha. O guia (criacao.js) mostra as etapas na ordem e no fim preenche a ficha.
@@ -3371,7 +3615,11 @@ function tabelasDaPagina(itens) {
    - bloco: texto { txt } · roleta { nome, dado, campo, linhas: [{ de, ate, txt }] } · escolha { nome, campo, opcoes }
      (opção "Elfo | NOTAS = Visão no escuro" preenche outros campos junto) · livre { nome,
      campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
-     modo } · pagina { nome, pag }. Campo terminado em + junta com os outros blocos que escrevem no mesmo campo.
+     modo } · pagina { nome, pag } · porOpcao { nome, escolha, modo, destino, livro, total, min, max }: uma tabela do
+     livro com uma coluna por opção de uma escolha (ex.: as perícias, armas e equipamento de cada Papel), lida do PDF na
+     hora; modo niveis (nome e nível), pontos (os nomes viram pontos pra dividir) ou itens (lista, com "ou" pra marcar);
+     o sistema diz em que campos cada coisa cai (SISTEMA.criacao.porOpcao). Campo terminado em + junta com os outros
+     blocos que escrevem no mesmo campo. Qualquer bloco pode ter conds (como a etapa): só aparece quando valem.
    - roleta e texto livre podem ter livro: { pag, tab, col, campos?, segue? }: onde está a tabela no livro (página
      impressa, qual tabela da página, qual coluna; -1 = todas). Sem linhas, o guia lê essa tabela do PDF da pessoa na
      hora (nada do livro fica no site). campos: as colunas vão pra esses campos (atributos); segue: no texto livre, as
@@ -3384,7 +3632,7 @@ function tabelasDaPagina(itens) {
   // o Cyberpunk RED guarda na chave de antes (as configurações de antes continuam)
   const CHAVE = SISTEMA.id === 'cpr' ? 'sk-cpr-criacao-tabelas' : `sk-${SISTEMA.id}-criacao`;
   const TAM_MESA = 1200000; // o servidor da sala aceita documentos de até 1,5 MB (com folga pro JSON dentro do JSON)
-  const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro']];
+  const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro'], ['porOpcao', 'Tabela do livro por opção']];
   const ETAPAS_MAX = 60, BLOCOS_MAX = 80;
   const uid = () => Math.random().toString(36).slice(2, 9);
   const num = (x, min, max, pad) => { const n = Math.round(+x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : pad; };
@@ -3397,16 +3645,30 @@ function tabelasDaPagina(itens) {
   function noLivro(r) {
     if (!r || typeof r !== 'object' || !(+r.pag > 0)) return null;
     const o = { pag: num(r.pag, 1, 9999, 1), tab: num(r.tab, 0, 20, 0), col: num(r.col, -1, 20, 0) };
+    if (+r.ate > o.pag) o.ate = num(r.ate, o.pag, o.pag + 10, o.pag); // a tabela continua até esta página
     const cs = lista(r.campos).map((c) => str(c, 80)).slice(0, 20);
     if (cs.length) o.campos = cs;
     if (r.segue) o.segue = str(r.segue, 40);
     return o;
   }
   const comLivro = (o, b) => { const r = noLivro(b.livro); if (r) o.livro = r; return o; };
+  // condições (da etapa e de um bloco): { bloco: 'etapa:bloco' de uma escolha, valores }
+  const condsDe = (l) => lista(l).filter((c) => c && typeof c === 'object' && c.bloco)
+    .map((c) => ({ bloco: str(c.bloco, 90), valores: lista(c.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) })).slice(0, 4);
   function bloco(b) {
+    const o = blocoSo(b);
+    if (o && b.conds && lista(b.conds).length) { const cs = condsDe(b.conds); if (cs.length) o.conds = cs; }
+    return o;
+  }
+  function blocoSo(b) {
     if (!b || typeof b !== 'object' || !BLOCOS.some(([t]) => t === b.tipo)) return null;
     const id = str(b.id || uid(), 40), nome = str(b.nome, 120), campo = str(b.campo, 80);
     switch (b.tipo) {
+      case 'porOpcao': {
+        const min = num(b.min, 0, 99, 0);
+        return comLivro({ tipo: 'porOpcao', id, nome, escolha: str(b.escolha, 90), modo: ['niveis', 'pontos', 'itens'].includes(b.modo) ? b.modo : 'itens', destino: str(b.destino, 40),
+          total: num(b.total, 0, 999, 0), min, max: num(b.max, min, 99, Math.max(min, 6)) }, b);
+      }
       case 'texto': return { tipo: 'texto', id, txt: str(b.txt, 2000) };
       case 'roleta': return comLivro({ tipo: 'roleta', id, nome, dado: num(b.dado, 2, 100, 10), campo, linhas: linhas(b.linhas) }, b);
       case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 900).trim()).filter(Boolean).slice(0, 60) };
@@ -3426,8 +3688,7 @@ function tabelasDaPagina(itens) {
     return {
       id: str(e.id || uid(), 40), nome: str(e.nome, 60), texto: str(e.texto, 2000),
       // "cond" (uma só) é o formato de antes
-      conds: [...lista(e.conds), ...(e.cond ? [e.cond] : [])].filter((c) => c && typeof c === 'object' && c.bloco)
-        .map((c) => ({ bloco: str(c.bloco, 90), valores: lista(c.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) })).slice(0, 4),
+      conds: condsDe([...lista(e.conds), ...(e.cond ? [e.cond] : [])]),
       blocos: lista(e.blocos).map(bloco).filter(Boolean).slice(0, BLOCOS_MAX),
     };
   }
@@ -4088,9 +4349,24 @@ function tabelasDaPagina(itens) {
   const DADOS = [4, 6, 8, 10, 12, 20, 100].map((n) => [n, `1d${n}`]);
 
   // ---------- cada tipo de bloco ----------
-  function corpoBloco(b, ctx) {
+  function corpoBloco(b, ctx, todas) {
     const rot = b.nome || NOME_BLOCO[b.tipo];
     switch (b.tipo) {
+      case 'porOpcao': {
+        const escolhas = escolhasDe(todas, null), livro = b.livro = b.livro || { pag: 1, tab: 0, col: 0 };
+        const es = h('select', { class: 'sk-cria-sel mini', 'aria-label': `${rot}: de qual escolha são as colunas` }, h('option', { value: '', text: 'De qual escolha?' }),
+          escolhas.map((x) => h('option', { value: x.chave, selected: x.chave === b.escolha || null, text: x.nome })));
+        es.addEventListener('change', () => { b.escolha = es.value; T.mudou(); });
+        const destinos = SISTEMA.criacao && SISTEMA.criacao.porOpcao ? [['', 'O sistema decide'], ['pericias', 'Perícias'], ['armas', 'Armas e armaduras'], ['equipamento', 'Equipamento'], ['cyberware', 'Cyberware']] : null;
+        const n = (obj, k, r, min, max) => h('label', { class: 'sk-cria-et-num' }, h('span', { text: r }), entrada(obj, k, { type: 'number', cls: 'num', rot: `${rot}: ${r}`, min, maxN: max }));
+        return [h('div', { class: 'sk-cria-linha' }, entrada(b, 'nome', { cls: 'nome', ph: 'Nome (ex.: Equipamento do Papel)', rot: 'Nome da tabela' })),
+          h('p', { class: 'sk-cria-et-dica', text: 'Uma tabela do livro com uma coluna pra cada opção de uma escolha (ex.: o equipamento de cada Papel). É lida do PDF de quem cria, na hora; vale a coluna da opção que ele marcou.' }),
+          h('div', { class: 'sk-cria-linha' }, es,
+            sel(b, 'modo', [['itens', 'Lista (o que tem "ou", marca)'], ['niveis', 'Nome e nível'], ['pontos', 'Pontos pra dividir']], `${rot}: o que é a tabela`, () => ctx.repintar()),
+            destinos ? sel(b, 'destino', destinos, `${rot}: onde cai na ficha`) : null),
+          h('div', { class: 'sk-cria-linha' }, n(livro, 'pag', 'Da página', 1, 9999), n(livro, 'ate', 'até a página', 0, 9999)),
+          b.modo === 'pontos' ? h('div', { class: 'sk-cria-linha' }, n(b, 'total', 'Pontos', 0, 999), n(b, 'min', 'Mínimo', 0, 99), n(b, 'max', 'Máximo', 0, 99)) : null];
+      }
       case 'texto':
         return [h('p', { class: 'sk-cria-et-dica', text: 'Aparece na etapa como explicação.' }), entrada(b, 'txt', { area: true, rows: 3, max: 2000, rot: 'Texto' })];
       case 'roleta': {
@@ -4190,16 +4466,23 @@ function tabelasDaPagina(itens) {
   function novoBloco(tipo) {
     const id = uid();
     return T.bloco({ texto: { tipo, id }, roleta: { tipo, id, nome: 'Nova roleta', dado: 10 }, escolha: { tipo, id }, livre: { tipo, id }, pontos: { tipo, id, total: 10, min: 0, max: 6, itens: [{ campo: '', nome: '', custo: 1 }] },
-      valor: { tipo, id }, pagina: { tipo, id, pag: 1 } }[tipo]);
+      valor: { tipo, id }, pagina: { tipo, id, pag: 1 }, porOpcao: { tipo, id, nome: 'Tabela do livro', modo: 'itens', livro: { pag: 1 } } }[tipo]);
   }
 
   const abertas = new Set();
-  // a etapa aparece só pra quem respondeu algo numa escolha de outra etapa
-  const escolhasDe = (todas, e) => todas.filter((x) => x !== e).flatMap((x) => x.blocos.filter((b) => b.tipo === 'escolha' && b.opcoes.length)
+  // a etapa aparece só pra quem respondeu algo numa escolha de outra etapa (um bloco: de qualquer escolha, menos ele)
+  const escolhasDe = (todas, e, menos) => todas.filter((x) => x !== e).flatMap((x) => x.blocos.filter((b) => b.tipo === 'escolha' && b.opcoes.length && b !== menos)
     .map((b) => ({ chave: `${x.id}:${b.id}`, nome: `${x.nome || 'Etapa'}: ${b.nome || 'escolha'}`, opcoes: [...new Set(b.opcoes.map((o) => o.split('|')[0].trim()).filter(Boolean))] })));
+  // condições do bloco: aparece só quando valem (ex.: "Por que saiu do grupo" só pra quem já esteve num grupo)
+  function condicaoBloco(b, todas, ctx) {
+    const escolhas = escolhasDe(todas, null, b);
+    if (!escolhas.length) return null;
+    if (!b.conds || !b.conds.length) return h('div', { class: 'sk-cria-linha' }, bt('+ Só se…', () => { b.conds = [{ bloco: escolhas[0].chave, valores: [] }]; T.mudou(); ctx.repintar(); }));
+    return h('div', { class: 'sk-cria-bl-cond' }, h('p', { class: 'sk-cria-et-rot', text: 'Quando este bloco aparece' }), condicao(b, todas, ctx, escolhas));
+  }
   // condições: a etapa só aparece quando todas valem (ex.: jeito = Edgerunners E Papel = Solo)
-  function condicao(e, todas, ctx) {
-    const escolhas = escolhasDe(todas, e);
+  function condicao(e, todas, ctx, deBloco) {
+    const escolhas = deBloco || escolhasDe(todas, e);
     if (!escolhas.length) return h('p', { class: 'sk-cria-et-dica', text: 'Aparece sempre. Pra aparecer só pra quem escolheu algo (uma classe, uma origem…), crie numa outra etapa um bloco de escolha.' });
     const linha = (c, n) => {
       const atual = escolhas.find((x) => x.chave === c.bloco);
@@ -4238,7 +4521,7 @@ function tabelasDaPagina(itens) {
         btIc('seta-baixo', `Subir o bloco ${j + 1}`, () => mover(e.blocos, j, -1, ctx), j === 0, 'cima'),
         btIc('seta-baixo', `Descer o bloco ${j + 1}`, () => mover(e.blocos, j, 1, ctx), j === e.blocos.length - 1),
         btIc('lixeira', `Apagar o bloco ${j + 1}`, () => { e.blocos.splice(j, 1); T.mudou(); ctx.repintar(); })),
-      corpoBloco(b, ctx)));
+      corpoBloco(b, ctx, todas), condicaoBloco(b, todas, ctx)));
     const add = h('select', { class: 'sk-cria-sel mini', 'aria-label': 'Adicionar bloco' }, h('option', { value: '', text: '+ Bloco…' }), T.BLOCOS.map(([t, n]) => h('option', { value: t, text: n })));
     add.addEventListener('change', () => { if (!add.value) return; abertas.add(e.id); e.blocos.push(novoBloco(add.value)); T.mudou(); ctx.repintar(); });
     det.append(resumo, h('div', { class: 'sk-cria-et-corpo' },
@@ -4331,7 +4614,7 @@ function tabelasDaPagina(itens) {
   const acharCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.acharCampo(k) : String(k || '').trim().toUpperCase());
   const rotuloCampo = (k) => (window.__criacaoEtapas ? window.__criacaoEtapas.rotulo(semMais(k)) : semMais(k));
   // opção de escolha: "Elfo | NOTAS = Visão no escuro | NIVEL = 2 | SOBRE = texto" (o texto e, depois das barras,
-  // outros campos; SOBRE não vai pra ficha: é o que aparece na seta ▾ da opção)
+  // outros campos; SOBRE não vai pra ficha: é o que aparece embaixo da opção quando ela é marcada)
   function opcao(s) {
     const [txt, ...resto] = String(s).split('|').map((x) => x.trim());
     const pares = resto.map((r) => { const m = /^(.+?)\s*=\s*([\s\S]*)$/.exec(r); return m ? [m[1].trim(), m[2].trim()] : null; }).filter(Boolean);
@@ -4340,12 +4623,30 @@ function tabelasDaPagina(itens) {
   }
   const montarOpcao = (txt, extras, sobre) => [String(txt).replace(/\|/g, '/').trim(), ...extras.map(([c, v]) => `${c} = ${v}`),
     ...(String(sobre || '').trim() ? [`SOBRE = ${String(sobre).replace(/\|/g, '/').trim()}`] : [])].join(' | ');
-  // uma etapa só aparece quando todas as condições dela valem: a resposta da escolha é um dos valores
-  // (condição sem valores, ou de uma escolha que foi apagada, não conta)
+  // uma etapa (ou um bloco) só aparece quando todas as condições dela valem: a resposta da escolha é um dos valores
+  // (condição sem valores, ou de uma escolha que foi apagada, não conta). Bloco escondido não vai pra ficha.
+  // a resposta de uma escolha escondida (a etapa dela não vale, ou o bloco não aparece) não conta
+  function condVale() {
+    const lugar = new Map(cfg().etapas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => [chaveBl(e, b), [e, b]])));
+    const memo = new Map(), dentro = new Set();
+    const aparece = (chave) => {
+      if (memo.has(chave)) return memo.get(chave);
+      if (dentro.has(chave)) return true; // condições em roda: não esconde
+      dentro.add(chave);
+      const [e, b] = lugar.get(chave), r = e.conds.every(vale) && (!b.conds || b.conds.every(vale));
+      dentro.delete(chave); memo.set(chave, r);
+      return r;
+    };
+    const vale = (c) => !c.valores.length || !lugar.has(c.bloco) || (aparece(c.bloco) && c.valores.includes(String(est.ex[c.bloco] || '')));
+    return vale;
+  }
   function etapasValendo() {
-    const todas = cfg().etapas, escolhas = new Set(todas.flatMap((e) => e.blocos.filter((b) => b.tipo === 'escolha').map((b) => chaveBl(e, b))));
-    const vale = (c) => !c.valores.length || !escolhas.has(c.bloco) || c.valores.includes(String(est.ex[c.bloco] || ''));
-    return todas.filter((e) => e.conds.every(vale));
+    const vale = condVale();
+    return cfg().etapas.filter((e) => e.conds.every(vale));
+  }
+  function blocosValendo(e) {
+    const vale = condVale();
+    return e.blocos.filter((b) => !b.conds || b.conds.every(vale));
   }
   function passos() {
     const ex = etapasValendo();
@@ -4620,7 +4921,8 @@ function tabelasDaPagina(itens) {
         const on = atual === i, rot = `${nome}: ${it.n} · ${it.txt}`, ch = `${chave}#${i}`, op = opcao(ls[i].txt);
         const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin' + (on ? ' on' : ''), 'aria-checked': String(on), 'aria-label': rot, onclick: () => marcar(i) },
           h('b', { text: it.n }), h('span', { text: it.txt }));
-        return [opcaoComMais(ch, botao, rot, mestre), abertaOp.k === ch ? painelOpcao({ ...op, livro: doMestre ? null : ref && ref.pag }, mestre && {
+        const mais = on && temMais(op);
+        return [opcaoComMais(ch, botao, rot, mestre, mais), editandoOp(ch) || mais ? painelOpcao({ ...op, livro: null }, mestre && {
           salvar: (n, ex, sobre) => gravarOpcao(e.id, t.id, (bl) => {
             if (!bl.linhas[i]) return;
             bl.linhas[i].txt = montarOpcao(n, ex, sobre);
@@ -4630,7 +4932,7 @@ function tabelasDaPagina(itens) {
             bl.linhas.splice(i, 1);
             if (est.lpN[chave] === i) { delete est.lpN[chave]; est.lp[chave] = ''; } else if (est.lpN[chave] > i) est.lpN[chave]--;
           }),
-        }) : null];
+        }, editandoOp(ch)) : null];
       }),
       h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin sk-cria-outra' + (outra ? ' on' : ''), 'aria-checked': String(outra), 'aria-label': `${nome}: ${rotOutra}`, onclick: () => marcar(-1) },
         h('b', { text: '+' }), h('span', { text: rotOutra })),
@@ -4710,10 +5012,10 @@ function tabelasDaPagina(itens) {
     return v;
   }
 
-  // ---------- as opções: seta ▾ (mais sobre a opção), lápis ✏️ e o + do mestre ----------
-  // Quem pode mexer na criação (o mestre; sozinho, o dono dela) vê o lápis em cada opção e um + no fim da lista: muda
-  // ali mesmo, sem abrir o Configurar (na sessão, a mesa recebe na hora: dados.js editar). A seta é de todo mundo:
-  // abre embaixo o "Sobre" da opção (SOBRE = …) e o que mais ela põe na ficha.
+  // ---------- as opções: o complemento, o lápis ✏️ e o + do mestre ----------
+  // Marcar uma opção abre embaixo o complemento dela: o "Sobre" (SOBRE = …) e o que mais ela põe na ficha (sem nada
+  // disso, não abre). Quem pode mexer na criação (o mestre; sozinho, o dono dela) vê o lápis em cada opção e um + no
+  // fim da lista: muda ali mesmo, sem abrir o Configurar (na sessão, a mesa recebe na hora: dados.js editar).
   const mestreAqui = () => D.podeEditar() && !!window.__criacaoEtapas;
   const abertaOp = { k: null, editando: false, nova: false }; // nova: veio do + (Cancelar tira)
   // o bloco certo (pelos ids), na criação que for: a deste aparelho ou a cópia da mesa
@@ -4723,20 +5025,20 @@ function tabelasDaPagina(itens) {
     if (!ok) avisar('Não deu pra mandar a mudança pra mesa. Use Configurar → Mandar pra mesa.');
     if (raiz && !raiz.hidden && !est.editando) pintarMantendo();
   }
-  // um quadradinho de opção: o botão (marcar) com a seta e, pro mestre, o lápis
-  function opcaoComMais(chave, botao, rot, temLapis) {
-    const aberta = abertaOp.k === chave;
-    return h('div', { class: 'sk-cria-opcw' + (aberta ? (abertaOp.editando ? ' aberta editando' : ' aberta') : '') }, botao,
-      h('span', { class: 'sk-cria-opcmais' },
-        temLapis ? h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`,
-          onclick: () => { const ja = aberta && abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = !ja; repintarFoco('.sk-cria-mini'); } }, '✏️') : null,
-        h('button', { type: 'button', class: 'sk-cria-mini seta', title: 'Mais sobre esta opção', 'aria-label': `Mais sobre: ${rot}`, 'aria-expanded': String(aberta && !abertaOp.editando),
-          onclick: () => { const ja = aberta && !abertaOp.editando; abertaOp.k = ja ? null : chave; abertaOp.editando = false; repintarFoco('.sk-cria-mini'); } },
-          h('i', { class: 'ic ic-seta-baixo', 'aria-hidden': 'true' }))));
+  // um quadradinho de opção: o botão (marcar) e, pro mestre, o lápis
+  const editandoOp = (chave) => abertaOp.k === chave && abertaOp.editando;
+  // a opção marcada mostra o complemento quando tem algum
+  const temMais = (op) => !!String(op.sobre || '').trim() || op.extras.some(([c]) => acharCampo(c));
+  function opcaoComMais(chave, botao, rot, temLapis, aberta) {
+    const ed = editandoOp(chave);
+    return h('div', { class: 'sk-cria-opcw' + (ed ? ' aberta editando' : aberta ? ' aberta' : '') }, botao,
+      temLapis ? h('span', { class: 'sk-cria-opcmais' },
+        h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`, 'aria-expanded': String(ed),
+          onclick: () => { abertaOp.k = ed ? null : chave; abertaOp.editando = !ed; repintarFoco('.sk-cria-mini'); } }, '✏️')) : null);
   }
   // o painel embaixo da opção aberta (ocupa a linha toda da grade)
-  function painelOpcao({ txt, sobre, extras, livro }, edicao) {
-    if (abertaOp.editando && edicao) {
+  function painelOpcao({ txt, sobre, extras, livro }, edicao, ed) {
+    if (ed && edicao) {
       const nome = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 200, value: txt, 'aria-label': 'Nome da opção' });
       const desc = h('textarea', { class: 'sk-cria-in sk-cria-area', rows: 3, maxlength: 500, 'aria-label': 'Sobre a opção' }); desc.value = sobre || '';
       const ficha = h('input', { class: 'sk-cria-in', type: 'text', maxlength: 300, value: extras.map(([c, v]) => `${c} = ${v}`).join(' | '),
@@ -4744,7 +5046,7 @@ function tabelasDaPagina(itens) {
       const fechar = () => { const nova = abertaOp.nova; abertaOp.k = null; abertaOp.editando = false; abertaOp.nova = false; if (nova) edicao.apagar(); else pintarMantendo(); };
       return h('div', { class: 'sk-cria-mais editar', role: 'group', 'aria-label': `Editar: ${txt}` },
         h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Nome' }), nome),
-        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Sobre (aparece na seta ▾)' }), desc),
+        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Sobre (aparece quando marca a opção)' }), desc),
         edicao.semFicha ? null : h('label', { class: 'sk-cria-campo' }, h('span', { text: 'O que mais vai pra ficha (opcional)' }), ficha),
         h('div', { class: 'sk-cria-linha' },
           h('button', { type: 'button', class: 'sk-cria-bt mini pri', onclick: () => {
@@ -4761,7 +5063,7 @@ function tabelasDaPagina(itens) {
           h('button', { type: 'button', class: 'sk-cria-bt mini', onclick: fechar }, h('span', { text: 'Cancelar' }))));
     }
     const vai = extras.filter(([c]) => acharCampo(c)).map(([c, v]) => `${rotuloCampo(acharCampo(c))}: ${v}`);
-    return h('div', { class: 'sk-cria-mais' },
+    return h('div', { class: 'sk-cria-mais', role: 'note' },
       sobre ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: sobre }) : null,
       vai.length ? h('p', { class: 'sk-cria-mais-ficha' }, h('b', { text: 'Vai pra ficha: ' }), vai.join(' · ')) : null,
       livro ? h('p', { class: 'sk-cria-mais-ficha', text: `Da tabela do livro, pág. ${livro}.` }) : null,
@@ -4777,7 +5079,7 @@ function tabelasDaPagina(itens) {
   // ---------- uma etapa do mestre ----------
   function passoEtapa(e) {
     const sorteaveis = [], refs = [];
-    const partes = e.blocos.map((b) => {
+    const partes = blocosValendo(e).map((b) => {
       const k = chaveBl(e, b);
       switch (b.tipo) {
         case 'texto': return b.txt.trim() ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: b.txt }) : null;
@@ -4795,7 +5097,8 @@ function tabelasDaPagina(itens) {
             const op = opcao(o), on = v === op.txt, ch = `${k}#${i}`;
             const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,
               onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, op.txt);
-            return [opcaoComMais(ch, botao, op.txt, mestre), abertaOp.k === ch ? painelOpcao(op, mestre && {
+            const mais = on && temMais(op);
+            return [opcaoComMais(ch, botao, op.txt, mestre, mais), editandoOp(ch) || mais ? painelOpcao(op, mestre && {
               salvar: (n, ex, sobre) => gravarOpcao(e.id, b.id, (bl, c) => {
                 const velho = opcao(bl.opcoes[i] || '').txt;
                 if (bl.opcoes[i] == null) return;
@@ -4806,7 +5109,7 @@ function tabelasDaPagina(itens) {
                 const velho = opcao(bl.opcoes[i] || '').txt;
                 bl.opcoes.splice(i, 1); trocarNasConds(c, k, velho, null); if (est.ex[k] === velho) est.ex[k] = '';
               }),
-            }) : null];
+            }, editandoOp(ch)) : null];
           });
           if (mestre) grade.push(portalMais(nome, () => {
             abertaOp.k = `${k}#${b.opcoes.length}`; abertaOp.editando = true; abertaOp.nova = true;
@@ -4823,24 +5126,8 @@ function tabelasDaPagina(itens) {
           i.addEventListener('input', () => { est.ex[k] = i.value; });
           return h('label', { class: 'sk-cria-campo' }, h('span', { text: b.nome || 'Escreva' }), i);
         }
-        case 'pontos': {
-          const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b), nome = b.nome || 'Pontos';
-          let bt = null;
-          if (itens.length) {
-            const sorte = { sortear: () => ptsSortear(b), aplicar: (v) => { est.ex[k] = v; } };
-            sorteaveis.push(sorte);
-            bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
-          }
-          return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, b.nome ? h('h4', { text: b.nome }) : h('span'), bt),
-            contador(ptsUsados(e, b), b.total, 'pontos'),
-            itens.map((it) => {
-              const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
-              return h('div', { class: 'sk-cria-per' + (nv > min ? ' tem' : '') },
-                h('span', { class: 'sk-cria-pn' }, rot, custo > 1 ? h('i', { class: 'x2', text: 'x' + custo }) : null),
-                h('span', { class: 'sk-cria-base', text: b.modo === 'somar' ? `soma ${nv}` : '' }),
-                stepper(nv, min, max, sobra >= custo, (dd) => { (est.ex[k] = est.ex[k] || {})[it.campo] = Math.max(min, Math.min(max, nv + dd)); repintarFoco('.sk-cria-st'); }, rot));
-            }));
-        }
+        case 'pontos': return cartaoPontos(e, b, k, sorteaveis);
+        case 'porOpcao': return cartaoPorOpcao(e, b, k, sorteaveis);
         case 'valor': return b.campo && String(b.valor).trim() ? h('p', { class: 'sk-cria-val' }, h('span', { text: `Vai pra ficha: ${rotuloCampo(b.campo)} ${b.modo === 'somar' ? '+' : '='} ${b.valor}` })) : null;
         case 'pagina': refs.push([b.nome || 'Página', b.pag]); return null;
         default: return null;
@@ -4849,16 +5136,116 @@ function tabelasDaPagina(itens) {
     // mais de uma coisa pra sortear: um botão pra todas
     const tudo = sorteaveis.length > 1 ? h('div', { class: 'sk-cria-linha' }, botaoSorte('Sortear tudo', 'Sortear tudo', () => sortear(sorteaveis), false)) : null;
     // as tabelas que vêm do livro: lê as que faltam; sem o PDF, um aviso só (não um por tabela)
-    const doLivro = e.blocos.map((b) => ((b.tipo === 'roleta' && !b.linhas.length) || b.tipo === 'livre' ? refDe(e, b) : null)).filter(Boolean);
+    const doLivro = blocosValendo(e).map((b) => ((b.tipo === 'roleta' && !b.linhas.length) || b.tipo === 'livre' ? refDe(e, b) : null)).filter(Boolean);
     if (doLivro.some((r) => tabelaDe(r) === 'falta')) lerDoLivro(doLivro);
-    const semLivro = doLivro.length && !livroEscolhido()
+    const semLivro = (doLivro.length || blocosValendo(e).some((b) => b.tipo === 'porOpcao')) && !livroEscolhido()
       ? h('p', { class: 'sk-cria-txt sk-cria-semlivro', text: 'Pondo o PDF do livro na página 6 · Livros, as tabelas aparecem aqui pra marcar. Ele fica só no seu aparelho.' }) : null;
     return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), semLivro, tudo, ...partes, refs.length ? noLivro(refs) : null];
   }
+  function cartaoPontos(e, b, k, sorteaveis) {
+    const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b), nome = b.nome || 'Pontos';
+    let bt = null;
+    if (itens.length) {
+      const sorte = { sortear: () => ptsSortear(b), aplicar: (v) => { est.ex[k] = v; } };
+      sorteaveis.push(sorte);
+      bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
+    }
+    return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, b.nome ? h('h4', { text: b.nome }) : h('span'), bt),
+      contador(ptsUsados(e, b), b.total, 'pontos'),
+      itens.map((it) => {
+        const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
+        return h('div', { class: 'sk-cria-per' + (nv > min ? ' tem' : '') },
+          h('span', { class: 'sk-cria-pn' }, rot, custo > 1 ? h('i', { class: 'x2', text: 'x' + custo }) : null),
+          h('span', { class: 'sk-cria-base', text: b.modo === 'somar' ? `soma ${nv}` : '' }),
+          stepper(nv, min, max, sobra >= custo, (dd) => { (est.ex[k] = est.ex[k] || {})[it.campo] = Math.max(min, Math.min(max, nv + dd)); repintarFoco('.sk-cria-st'); }, rot));
+      }));
+  }
+
+  // ---------- tabela do livro por opção (as perícias, armas, equipamento e cyberware de cada Papel) ----------
+  // Lida do PDF da pessoa na hora (gradeDaPagina, pdf.js), da página livro.pag até livro.ate; a coluna é a da opção
+  // que a pessoa marcou na escolha (b.escolha = 'etapa:bloco'). O sistema diz em que campo cada coisa cai
+  // (SISTEMA.criacao.porOpcao: pericia, custo, seguir, itens).
+  const grades = {}; // `${livro}:${página impressa}` → grade da página · 'lendo' · null
+  const porOp = () => (SISTEMA.criacao && SISTEMA.criacao.porOpcao) || {};
+  function escolhaDe(chave) {
+    const [eid, bid] = String(chave || '').split(':'), e = cfg().etapas.find((x) => x.id === eid);
+    return (e && e.blocos.find((x) => x.id === bid && x.tipo === 'escolha')) || null;
+  }
+  const pagsDe = (r) => Array.from({ length: Math.max(1, (r.ate || r.pag) - r.pag + 1) }, (_, i) => r.pag + i);
+  // o que a tabela tem pra opção marcada: { itens, niveis, perda } · 'lendo' · 'falta' · null (sem livro, sem a coluna)
+  function colunaDe(b) {
+    const L = livroEscolhido(), op = est.ex[b.escolha];
+    if (!L || !b.livro || !op) return null;
+    for (const p of pagsDe(b.livro)) {
+      const g = grades[`${L}:${p}`];
+      if (g === undefined) return 'falta';
+      if (g === 'lendo') return 'lendo';
+      if (g && g[op]) return g[op];
+    }
+    return null;
+  }
+  async function lerGrades(b) {
+    const L = livroEscolhido(), es = escolhaDe(b.escolha);
+    if (!L || !b.livro || !es || !window.__livroItensPag || typeof gradeDaPagina !== 'function') return;
+    const nomes = es.opcoes.map((o) => opcao(o).txt), pags = pagsDe(b.livro).filter((p) => grades[`${L}:${p}`] === undefined);
+    if (!pags.length) return;
+    pags.forEach((p) => { grades[`${L}:${p}`] = 'lendo'; });
+    await Promise.all(pags.map(async (p) => {
+      try { grades[`${L}:${p}`] = gradeDaPagina(await window.__livroItensPag(L, await paginaNoPdf(L, p)), nomes, porOp().seguir); } catch { grades[`${L}:${p}`] = null; }
+    }));
+    if (raiz && !raiz.hidden && !est.editando) pintarMantendo();
+  }
+  // o bloco de pontos que a coluna vira (perícias do Papel, no Edgerunners)
+  function pontosDaColuna(b, col) {
+    const P = porOp(), vistos = new Set();
+    const itens = (col.itens.length ? col.itens : col.niveis.map((x) => x.nome)).map((nome) => {
+      const campo = P.pericia ? P.pericia(nome) : null;
+      if (!campo || vistos.has(campo)) return null;
+      vistos.add(campo);
+      return { campo, nome: nome.replace(/\s*\(x\d\)\s*/i, '').trim(), custo: P.custo ? P.custo(campo) : (/\(x2\)/i.test(nome) ? 2 : 1), min: null };
+    }).filter(Boolean);
+    return { ...b, tipo: 'pontos', modo: 'definir', itens };
+  }
+  // os itens com o "ou" resolvido (o que a pessoa marcou); null onde falta marcar
+  const partesOu = (t) => t.split(/\s+ou\s+/i).map((x) => x.trim()).filter(Boolean);
+  const itensMarcados = (k, col) => col.itens.map((t, i) => { const ps = partesOu(t); if (ps.length < 2) return t; const m = est.ex[`${k}#${i}`]; return m == null ? null : ps[m]; });
+  function cartaoPorOpcao(e, b, k, sorteaveis) {
+    const nome = b.nome || 'Tabela do livro', es = escolhaDe(b.escolha), op = est.ex[b.escolha];
+    const caixa = (...kids) => h('section', { class: 'sk-cria-grupo sk-cria-porop' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: nome })), ...kids);
+    const aviso = (t) => caixa(h('p', { class: 'sk-cria-txt', text: t }));
+    if (!es) return mestreAqui() ? aviso('Falta dizer no Configurar de qual escolha é esta tabela.') : null;
+    if (!op) return aviso(`Escolha ${es.nome || 'a opção'} primeiro.`);
+    if (!livroEscolhido()) return null; // o aviso de pôr o PDF fica no topo da etapa
+    const col = colunaDe(b);
+    if (col === 'falta') { lerGrades(b); return aviso('Lendo o livro…'); }
+    if (col === 'lendo') return aviso('Lendo o livro…');
+    if (!col) return aviso(`Não achei ${op} na tabela da pág. ${b.livro.pag} do livro. Preencha direto na ficha.`);
+    if (b.modo === 'pontos') return cartaoPontos(e, pontosDaColuna(b, col), k, sorteaveis);
+    if (b.modo === 'niveis') {
+      const P = porOp();
+      return caixa(h('ul', { class: 'sk-cria-kit' }, col.niveis.map((x) => {
+        const campo = P.pericia ? P.pericia(x.nome) : null;
+        return h('li', { class: campo ? null : 'fora' }, h('span', { text: x.nome }), h('b', { text: String(x.nivel) }), campo ? null : h('small', { text: 'não tem na ficha' }));
+      })), h('p', { class: 'sk-cria-mais-ficha', text: 'Vai pra ficha com esses níveis.' }));
+    }
+    // itens: o que tem "ou" vira escolha (sortear escolhe ao acaso)
+    const linhas = col.itens.map((t, i) => {
+      const ps = partesOu(t);
+      if (ps.length < 2) return h('li', null, h('span', { text: t }));
+      const ch = `${k}#${i}`, m = est.ex[ch];
+      sorteaveis.push({ sortear: () => D.d(ps.length) - 1, aplicar: (v) => { est.ex[ch] = v; } });
+      return h('li', { class: 'escolha' + (m == null ? ' falta' : '') }, h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': `${nome}: ${ps.join(' ou ')}` },
+        ps.map((p, j) => h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (m === j ? ' on' : ''), 'aria-checked': String(m === j), 'aria-label': p,
+          onclick: () => { est.ex[ch] = m === j ? null : j; repintarFoco('.sk-cria-opc'); } }, p))));
+    });
+    return caixa(h('ul', { class: 'sk-cria-kit' }, linhas),
+      col.perda ? h('p', { class: 'sk-cria-mais-ficha', text: `Perda de Humanidade: ${col.perda.hum} (EMP −${col.perda.emp}).` }) : null);
+  }
+
   // o que uma etapa manda pra ficha: [{ campo, nome, v, soma }]
   function valoresEtapa(e) {
     const out = [];
-    for (const b of e.blocos) {
+    for (const b of blocosValendo(e)) {
       const k = chaveBl(e, b);
       if (b.tipo === 'roleta') {
         const ref = refDe(e, b), ls = linhasDe(e, b), i = est.lpN[k];
@@ -4877,6 +5264,16 @@ function tabelasDaPagina(itens) {
         out.push({ campo: b.campo, nome: b.nome, v: est.ex[k] });
         const o = est.ex[k] && b.opcoes.map(opcao).find((x) => x.txt === est.ex[k]);
         if (o) for (const [c, v] of o.extras) { const kk = acharCampo(c); if (kk) out.push({ campo: kk, nome: '', v }); }
+      } else if (b.tipo === 'porOpcao') {
+        const col = colunaDe(b);
+        if (!col || typeof col !== 'object') continue;
+        const P = porOp();
+        if (b.modo === 'pontos') {
+          const vb = pontosDaColuna(b, col), val = ptsVal(e, vb);
+          for (const it of vb.itens) out.push({ campo: it.campo, nome: it.nome, v: val(it) || '', vazio: true });
+        } else if (b.modo === 'niveis') {
+          for (const x of col.niveis) { const c = P.pericia ? P.pericia(x.nome) : null; if (c) out.push({ campo: c, nome: x.nome, v: x.nivel }); }
+        } else if (P.itens) out.push(...P.itens(b.destino, itensMarcados(chaveBl(e, b), col).filter(Boolean), col.perda));
       } else if (b.tipo === 'pontos') {
         const val = ptsVal(e, b);
         // "o valor vai pro campo": zero apaga o campo (como no papel: perícia sem nível fica em branco)
@@ -4887,12 +5284,23 @@ function tabelasDaPagina(itens) {
   }
   function avisosEtapas() {
     const out = [];
-    for (const e of etapasValendo()) for (const b of e.blocos) {
+    for (const e of etapasValendo()) for (const b of blocosValendo(e)) {
       const n = numDo(e.id);
       if (b.tipo === 'pontos' && b.itens.some((it) => it.campo)) {
         const sobra = b.total - ptsUsados(e, b);
         if (sobra > 0) out.push(`${sobra === 1 ? 'Sobrou 1 ponto' : `Sobraram ${sobra} pontos`} em ${b.nome || e.nome || 'pontos'} (passo ${n}).`);
       } else if (b.tipo === 'escolha' && b.opcoes.length && !est.ex[chaveBl(e, b)]) out.push(`Falta escolher: ${b.nome || 'escolha'} (passo ${n}).`);
+      else if (b.tipo === 'porOpcao') {
+        const col = colunaDe(b);
+        if (!col || typeof col !== 'object') continue;
+        if (b.modo === 'pontos') {
+          const vb = pontosDaColuna(b, col), sobra = vb.total - ptsUsados(e, vb);
+          if (sobra > 0) out.push(`${sobra === 1 ? 'Sobrou 1 ponto' : `Sobraram ${sobra} pontos`} em ${b.nome || e.nome || 'pontos'} (passo ${n}).`);
+        } else if (b.modo === 'itens') {
+          const faltam = itensMarcados(chaveBl(e, b), col).filter((x) => x === null).length;
+          if (faltam) out.push(`Falta marcar ${faltam === 1 ? '1 opção' : `${faltam} opções`} em ${b.nome || 'itens'} (passo ${n}).`);
+        }
+      }
     }
     return out;
   }
@@ -4935,6 +5343,7 @@ function tabelasDaPagina(itens) {
     const o = {}, mexeu = dadosEtapas(o), regras = SISTEMA.criacao;
     // as contas do sistema que a ficha não faz sozinha (ex.: Pontos de Vida a partir do BODY no Cyberpunk RED)
     if (regras && regras.depois && mexeu.size) regras.depois(o, mexeu, collect);
+    for (const k of Object.keys(o)) if (k.startsWith('__')) delete o[k]; // contas do sistema (ex.: a Humanidade perdida)
     return o;
   }
   async function aplicar() {

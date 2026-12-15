@@ -88,7 +88,7 @@ async def main():
         await pg.click('#btn-criar'); await pg.wait_for_timeout(300)
         checar(await pg.evaluate("!document.getElementById('sk-cria').hidden && !document.getElementById('menu').classList.contains('open')"), 'abre o guia e fecha o menu')
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
-        checar(nav == ['Papel', 'Lifepath', 'Pronto'], f'qualquer conta começa com a criação do Cyberpunk: {nav}')
+        checar(nav == ['Papel', 'Lifepath', 'Estilo de Vida', 'Pronto'], f'qualquer conta começa com a criação do Cyberpunk: {nav}')
         await pg.click('.sk-cria-x'); await pg.wait_for_timeout(150)
         await pg.evaluate("__criacaoDados.trocar({v:2,etapas:[]})")
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(300)
@@ -274,10 +274,55 @@ async def main():
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(200)
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         refs = await pg.evaluate("[...document.querySelectorAll('.sk-cria-ref')].map(b=>b.textContent)")
-        checar(nav == ['Papel', 'Lifepath', 'Pronto'] and len(refs) == 2, f'aparelho novo ganha a do Cyberpunk com as páginas do livro: {nav} {refs}')
+        checar(nav == ['Papel', 'Lifepath', 'Estilo de Vida', 'Pronto'] and len(refs) == 2, f'aparelho novo ganha a do Cyberpunk com as páginas do livro: {nav} {refs}')
         await pg.click('.sk-cria-opc:has-text("Pacote Completo")'); await pg.click('.sk-cria-opc:has-text("Solo")'); await pg.wait_for_timeout(100)
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
-        checar(nav == ['Papel', 'Lifepath', 'Lifepath do Solo', 'Atributos', 'Perícias', 'Compras', 'Pronto'], f'Pacote Completo do Solo: {nav}')
+        checar(nav == ['Papel', 'Lifepath', 'Lifepath do Solo', 'Atributos', 'Perícias', 'Compras', 'Estilo de Vida', 'Pronto'], f'Pacote Completo do Solo: {nav}')
+        await pg.click('.sk-cria-opc:has-text("Ratos de Rua")'); await pg.wait_for_timeout(100)
+        nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
+        checar(nav == ['Papel', 'Lifepath', 'Lifepath do Solo', 'Atributos', 'Perícias', 'Modelo do Papel', 'Estilo de Vida', 'Pronto'], f'Ratos de Rua do Solo, no caminho do livro: {nav}')
+        # sem descrição no Lifepath e nos Atributos
+        await pg.click('.sk-cria-passos li:nth-child(2) button'); await pg.wait_for_timeout(1200)
+        DESC = "(t)=>{const h=[...document.querySelectorAll('.sk-cria-corpo > h3')].find(x=>x.textContent===t);const p=h&&h.nextElementSibling;return p&&p.matches('.sk-cria-txt:not(.sk-cria-semlivro)')?p.textContent:''}"
+        dsc = await pg.evaluate(DESC, 'Lifepath'); checar(not dsc, f'o Lifepath não tem mais a descrição: {dsc}')
+        await pg.click('.sk-cria-passos li:nth-child(4) button'); await pg.wait_for_timeout(1200)
+        dsc = await pg.evaluate(DESC, 'Atributos'); checar(not dsc, f'os Atributos não têm mais a descrição: {dsc}')
+
+        # fluxograma do Rockerboy (pág. 54): grupo ou solo → já esteve num grupo? → por que saiu
+        await pg.click('.sk-cria-passos li:nth-child(1) button'); await pg.wait_for_timeout(1200)
+        await pg.click('.sk-cria-opc[aria-label="Rockerboy"]'); await pg.wait_for_timeout(100)
+        await pg.click('.sk-cria-passos li:nth-child(3) button'); await pg.wait_for_timeout(1200)
+        grupos = lambda: pg.evaluate("[...document.querySelectorAll('.sk-cria-corpo h4, .sk-cria-corpo .sk-cria-rtopo > b')].map(x=>x.textContent)")
+        g0 = await grupos()
+        checar('Já esteve em um grupo?' not in g0 and 'Por que saiu do grupo' not in g0, f'antes de responder, as perguntas do caminho solo não aparecem: {g0}')
+        await pg.click('.sk-cria-opc[aria-label="Carreira solo"]'); await pg.wait_for_timeout(150)
+        g1 = await grupos()
+        checar('Já esteve em um grupo?' in g1 and 'Por que saiu do grupo' not in g1, f'carreira solo: pergunta se já esteve num grupo: {g1}')
+        await pg.click('.sk-cria-opc[aria-label="Sim"]'); await pg.wait_for_timeout(150)
+        checar('Por que saiu do grupo' in await grupos(), 'já esteve: pergunta por que saiu')
+        await pg.click('.sk-cria-opc[aria-label="Em grupo"]'); await pg.wait_for_timeout(150)
+        g2 = await grupos()
+        checar('Já esteve em um grupo?' not in g2 and 'Por que saiu do grupo' not in g2, f'em grupo: o caminho solo some: {g2}')
+
+        # quem estava no modelo de antes (versão 3) passa pro caminho do livro e não perde as etapas próprias
+        velho = await pg.evaluate("""(()=>{const m=JSON.parse(JSON.stringify(SISTEMA.criacao.modelo));
+          m.etapas=m.etapas.filter(e=>!['per-rr','modelo','vida'].includes(e.id));
+          m.etapas.push({id:'modelo-rr',nome:'Modelo do Papel',texto:'',conds:[],blocos:[]},{id:'equip',nome:'Equipamento',texto:'',conds:[],blocos:[{tipo:'valor',id:'din',campo:'DINHEIRO',valor:'500'}]},
+            {id:'minha',nome:'Minha etapa',texto:'',conds:[],blocos:[{tipo:'livre',id:'x',nome:'Apelido',campo:'NOME'}]});
+          const o=m.etapas.find(e=>e.id==='lifepath'); o.texto='A história do personagem: em cada tabela, gire ou marque uma linha.'; o.blocos[0].linhas=[{de:1,ate:1,txt:'Linha lida do PDF'}];
+          localStorage.setItem('sk-cpr-criacao-tabelas', JSON.stringify(m)); localStorage.setItem('sk-cpr-criacao-tabelas-modelo','3');})()""")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(400)
+        r4 = await pg.evaluate("""(()=>{const c=JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas')||'{}'); return {ids:(c.etapas||[]).map(e=>e.id),
+          lp:(c.etapas||[]).find(e=>e.id==='lifepath'), marca:localStorage.getItem('sk-cpr-criacao-tabelas-modelo')}})()""")
+        if r4['marca'] != '4':
+            await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(300)
+            r4 = await pg.evaluate("""(()=>{const c=JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas')||'{}'); return {ids:(c.etapas||[]).map(e=>e.id),
+              lp:(c.etapas||[]).find(e=>e.id==='lifepath'), marca:localStorage.getItem('sk-cpr-criacao-tabelas-modelo')}})()""")
+        ids = r4['ids']
+        checar(r4['marca'] == '4' and 'modelo' in ids and 'per-rr' in ids and 'vida' in ids and 'equip' not in ids and 'modelo-rr' not in ids and ids[-1] == 'minha',
+          f'o remendo 4 põe o caminho do livro e a etapa própria fica no fim: {ids}')
+        checar(r4['lp']['texto'] == '' and r4['lp']['blocos'][0]['linhas'][0]['txt'] == 'Linha lida do PDF', 'as linhas lidas do PDF ficam')
 
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()

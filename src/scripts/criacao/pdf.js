@@ -94,3 +94,128 @@ function tabelasDaPagina(itens) {
   }
   return tabelas.sort((a, b) => (Math.abs(a.y - b.y) > 60 ? b.y - a.y : a.x - b.x)).map(({ y, x, ...t }) => t);
 }
+
+/* Tabela "por Papel" (livro: perícias, armas, equipamento e cyberware de cada Papel): uma linha de cabeçalho com os
+   nomes das opções (os Papéis), lado a lado, e embaixo de cada um a lista dele. nomes: os nomes das opções (de uma
+   escolha), pra achar o cabeçalho (o livro às vezes escreve diferente: "Media"/"Mídia", "Nomad"/"Nômade").
+   Devolve { 'nome da opção': { itens: [texto], niveis: [{ nome, nivel }], perda: { hum, emp } | null } }.
+   - colunas: os nomes do cabeçalho; cada coluna vai até o meio com a vizinha
+   - logo embaixo do cabeçalho, o que se repete em quase toda coluna ("Equipamento", "Habilidade Lvl") sai
+   - niveis: quando a coluna tem números à direita, cada número é uma linha (perícia e nível)
+   - itens: linha que quebra (vão pequeno, começa com "(", "ou" ou minúscula, ou a de cima acaba em "ou", "de"…)
+     continua o item de cima; um vão grande na coluna acaba a tabela
+   - "9 Humanidade Perdida (-1 EMP)" vira perda
+   seguir(item, linha): o sistema pode dizer quando a linha de baixo ainda é o mesmo item (o livro quebra linhas de um
+   jeito que só sabendo do que se trata: "Armadura Corporal" / "Blindagem Leve (SP11)") */
+function gradeDaPagina(itens, nomes, seguir) {
+  let its = itens.filter((i) => i.s && i.s.trim()).map((i) => ({ s: i.s, x: i.x, y: i.y, w: i.w || 0 }));
+  const norm = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const dist = (a, b) => {
+    const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  };
+  const alvo = nomes.map((n) => [n, norm(n)]).filter(([, k]) => k.length >= 3);
+  const qual = (t) => { const k = norm(t); if (k.length < 3) return null; const c = alvo.find(([, a]) => a === k) || alvo.find(([, a]) => dist(a, k) <= (a.length > 5 ? 2 : 1)); return c ? c[0] : null; };
+  // junta os pedaços de uma linha (o PDF corta palavras: "Concentra" + "ção"; "ou" é sempre palavra)
+  const juntar = (lista) => {
+    const ord = lista.slice().sort((a, b) => a.x - b.x);
+    let t = '', fim = null, ant = '';
+    for (const it of ord) {
+      const s = it.s.trim();
+      const gap = fim == null ? 0 : it.x - fim, letra = /^[a-zà-ú]$/.test(s) && gap < 5; // "Agent" + "e"
+      t = fim == null ? s : ((gap > 1.5 && !letra) || /^ou$/i.test(s) || /^ou$/i.test(ant) ? `${t} ${s}` : t + s);
+      fim = it.x + it.w; ant = s;
+    }
+    return t.replace(/\s+/g, ' ').replace(/\s+([.,;:!?)])/g, '$1').replace(/([(])\s+/g, '$1').trim();
+  };
+  const linhasDe = (lista) => {
+    const ord = lista.slice().sort((a, b) => b.y - a.y), out = [];
+    for (const it of ord) { const l = out[out.length - 1]; if (l && Math.abs(l.y - it.y) <= 3) l.its.push(it); else out.push({ y: it.y, its: [it] }); }
+    return out.map((l) => ({ y: l.y, its: l.its, x: Math.min(...l.its.map((i) => i.x)), s: juntar(l.its) }));
+  };
+  // linhas de cabeçalho: 3 ou mais nomes na mesma altura
+  const cand = its.map((i) => ({ ...i, op: qual(i.s) })).filter((i) => i.op);
+  const cabs = [];
+  for (const c of cand.sort((a, b) => b.y - a.y)) {
+    const r = cabs.find((x) => Math.abs(x.y - c.y) <= 3);
+    if (r) { if (!r.cols.some((k) => k.op === c.op)) r.cols.push(c); } else cabs.push({ y: c.y, cols: [c] });
+  }
+  const linhasCab = cabs.filter((r) => r.cols.length >= 3);
+  const out = {};
+  linhasCab.forEach((cab, ci) => {
+    const cols = cab.cols.sort((a, b) => a.x - b.x).map((c) => ({ ...c, meio: c.x + c.w / 2 }));
+    const larg = cols.length > 1 ? (cols[cols.length - 1].meio - cols[0].meio) / (cols.length - 1) : 160;
+    let baixo = ci + 1 < linhasCab.length ? linhasCab[ci + 1].y + 8 : -Infinity;
+    let doCorpo = its.filter((i) => i.y < cab.y - 2 && i.y > baixo);
+    // um pedaço só que atravessa colunas: se é o mesmo texto repetido (um por coluna), divide; senão é parágrafo e a
+    // tabela acaba ali
+    const novos = [];
+    for (const it of doCorpo) {
+      if (it.w < larg * 1.4) continue;
+      const cs = cols.filter((c) => c.meio > it.x && c.meio < it.x + it.w), k = cs.length, t = it.s.trim();
+      const u = k > 1 ? t.slice(0, Math.round((t.length - (k - 1)) / k)) : '';
+      if (k > 1 && u && Array(k).fill(u).join(' ') === t) { it.dividido = true; cs.forEach((c) => novos.push({ s: u, x: c.meio - 20, y: it.y, w: 40 })); }
+    }
+    const paragrafo = linhasDe(doCorpo.filter((i) => !i.dividido && cab.y - i.y >= 34)).find((l) => {
+      const ord = l.its.slice().sort((a, b) => a.x - b.x);
+      let ini = ord[0].x, fim = ord[0].x + ord[0].w;
+      for (const it of ord.slice(1)) { if (it.x - fim > 6) { if (fim - ini > larg * 1.6) return true; ini = it.x; } fim = Math.max(fim, it.x + it.w); }
+      return fim - ini > larg * 1.6;
+    });
+    if (paragrafo) baixo = Math.max(baixo, paragrafo.y + 2);
+    doCorpo = doCorpo.filter((i) => !i.dividido && i.y > baixo).concat(novos);
+    const corpoDe = (k) => {
+      const ini = k ? (cols[k - 1].meio + cols[k].meio) / 2 : cols[k].meio - larg / 2;
+      const fim = k + 1 < cols.length ? (cols[k].meio + cols[k + 1].meio) / 2 : cols[k].meio + larg / 2;
+      return doCorpo.filter((i) => i.x + i.w / 2 >= ini && i.x + i.w / 2 < fim);
+    };
+    const corpos = cols.map((c, k) => linhasDe(corpoDe(k)));
+    // o subtítulo que se repete logo embaixo do cabeçalho (só a primeira linha da coluna)
+    const sub = (l) => l.slice(0, 1).filter((x) => cab.y - x.y < 34);
+    const conta = {};
+    corpos.forEach((ls) => new Set(sub(ls).flatMap((x) => [norm(x.s), ...x.its.map((i) => norm(i.s))])).forEach((k) => { conta[k] = (conta[k] || 0) + 1; }));
+    const repete = (t) => (conta[norm(t)] || 0) >= Math.min(3, cols.length);
+    cols.forEach((c, k) => {
+      let ls = corpos[k].filter((x, j) => !(j === 0 && cab.y - x.y < 34 && (repete(x.s) || x.its.every((i) => repete(i.s)))));
+      const r = out[c.op] = out[c.op] || { itens: [], niveis: [], perda: null };
+      // perda de Humanidade (cyberware): sai antes de procurar o fim da tabela
+      const tudo = ls.map((l) => l.s).join(' '), pm = /(\d+)\s*Humanidade\s*Perdida\s*\(\s*[-–]\s*(\d+)\s*EMP\s*\)/i.exec(tudo);
+      if (pm) { r.perda = { hum: +pm[1], emp: +pm[2] }; ls = ls.filter((l) => !/Humanidade|Perdida/i.test(l.s)); }
+      // um vão grande acaba a tabela da coluna
+      const ate = [];
+      for (const l of ls) { if (ate.length && ate[ate.length - 1].y - l.y > 36) break; ate.push(l); }
+      ls = ate;
+      // níveis: números sozinhos na direita da coluna
+      const nums = ls.flatMap((l) => l.its).filter((i) => /^\d{1,2}$/.test(i.s.trim()) && i.x > c.meio - 10).sort((a, b) => b.y - a.y);
+      if (nums.length >= 3) {
+        const resto = ls.flatMap((l) => l.its).filter((i) => !nums.includes(i));
+        nums.forEach((n, j) => {
+          const cima = j ? (nums[j - 1].y + n.y) / 2 : n.y + 14, bx = j + 1 < nums.length ? (n.y + nums[j + 1].y) / 2 : n.y - 14;
+          const nome = linhasDe(resto.filter((i) => i.y < cima && i.y >= bx)).map((l) => l.s).join(' ').replace(/\s+/g, ' ').trim();
+          if (nome) r.niveis.push({ nome, nivel: +n.s.trim() });
+        });
+        return;
+      }
+      // itens: a linha de baixo continua o item quando começa com "(", "ou", minúscula ou "x2", quando a de cima acaba
+      // em "ou", "de", vírgula…, ou quando está bem mais perto que o normal da coluna (e não começa com "Rótulo:")
+      const vaos = ls.slice(1).map((l, j) => ls[j].y - l.y).sort((a, b) => a - b), normal = vaos.length ? vaos[Math.floor(vaos.length / 2)] : 14;
+      let atual = null, yAnt = null;
+      for (const l of ls) {
+        let continua = false;
+        if (atual) {
+          if (/^[A-ZÀ-Ú][^:]{0,24}:\s/.test(l.s)) continua = false;
+          else if (/^(\(|ou\b|&|x\d|[a-zà-ú])/.test(l.s) || /(\bou|\bde|\bda|\bdo|\bdas|\bdos|\bcom|[\/&,:-])$/i.test(atual)) continua = true;
+          else if (seguir && seguir(atual, l.s)) continua = true;
+          else continua = yAnt - l.y < normal * 0.75;
+        }
+        if (continua) atual = `${atual} ${l.s}`; else { if (atual) r.itens.push(atual); atual = l.s; }
+        yAnt = l.y;
+      }
+      if (atual) r.itens.push(atual);
+      r.itens = r.itens.map((t) => t.replace(/\s+/g, ' ').replace(/\s+([,.)])/g, '$1').trim());
+    });
+  });
+  return out;
+}

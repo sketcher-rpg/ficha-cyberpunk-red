@@ -10,7 +10,11 @@
    - bloco: texto { txt } · roleta { nome, dado, campo, linhas: [{ de, ate, txt }] } · escolha { nome, campo, opcoes }
      (opção "Elfo | NOTAS = Visão no escuro" preenche outros campos junto) · livre { nome,
      campo, dica } · pontos { nome, total, min, max, modo, itens: [{ campo, nome, custo }] } · valor { campo, valor,
-     modo } · pagina { nome, pag }. Campo terminado em + junta com os outros blocos que escrevem no mesmo campo.
+     modo } · pagina { nome, pag } · porOpcao { nome, escolha, modo, destino, livro, total, min, max }: uma tabela do
+     livro com uma coluna por opção de uma escolha (ex.: as perícias, armas e equipamento de cada Papel), lida do PDF na
+     hora; modo niveis (nome e nível), pontos (os nomes viram pontos pra dividir) ou itens (lista, com "ou" pra marcar);
+     o sistema diz em que campos cada coisa cai (SISTEMA.criacao.porOpcao). Campo terminado em + junta com os outros
+     blocos que escrevem no mesmo campo. Qualquer bloco pode ter conds (como a etapa): só aparece quando valem.
    - roleta e texto livre podem ter livro: { pag, tab, col, campos?, segue? }: onde está a tabela no livro (página
      impressa, qual tabela da página, qual coluna; -1 = todas). Sem linhas, o guia lê essa tabela do PDF da pessoa na
      hora (nada do livro fica no site). campos: as colunas vão pra esses campos (atributos); segue: no texto livre, as
@@ -23,7 +27,7 @@
   // o Cyberpunk RED guarda na chave de antes (as configurações de antes continuam)
   const CHAVE = SISTEMA.id === 'cpr' ? 'sk-cpr-criacao-tabelas' : `sk-${SISTEMA.id}-criacao`;
   const TAM_MESA = 1200000; // o servidor da sala aceita documentos de até 1,5 MB (com folga pro JSON dentro do JSON)
-  const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro']];
+  const BLOCOS = [['texto', 'Texto'], ['roleta', 'Roleta'], ['escolha', 'Escolha'], ['livre', 'Texto livre'], ['pontos', 'Pontos'], ['valor', 'Valor'], ['pagina', 'Página do livro'], ['porOpcao', 'Tabela do livro por opção']];
   const ETAPAS_MAX = 60, BLOCOS_MAX = 80;
   const uid = () => Math.random().toString(36).slice(2, 9);
   const num = (x, min, max, pad) => { const n = Math.round(+x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : pad; };
@@ -36,16 +40,30 @@
   function noLivro(r) {
     if (!r || typeof r !== 'object' || !(+r.pag > 0)) return null;
     const o = { pag: num(r.pag, 1, 9999, 1), tab: num(r.tab, 0, 20, 0), col: num(r.col, -1, 20, 0) };
+    if (+r.ate > o.pag) o.ate = num(r.ate, o.pag, o.pag + 10, o.pag); // a tabela continua até esta página
     const cs = lista(r.campos).map((c) => str(c, 80)).slice(0, 20);
     if (cs.length) o.campos = cs;
     if (r.segue) o.segue = str(r.segue, 40);
     return o;
   }
   const comLivro = (o, b) => { const r = noLivro(b.livro); if (r) o.livro = r; return o; };
+  // condições (da etapa e de um bloco): { bloco: 'etapa:bloco' de uma escolha, valores }
+  const condsDe = (l) => lista(l).filter((c) => c && typeof c === 'object' && c.bloco)
+    .map((c) => ({ bloco: str(c.bloco, 90), valores: lista(c.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) })).slice(0, 4);
   function bloco(b) {
+    const o = blocoSo(b);
+    if (o && b.conds && lista(b.conds).length) { const cs = condsDe(b.conds); if (cs.length) o.conds = cs; }
+    return o;
+  }
+  function blocoSo(b) {
     if (!b || typeof b !== 'object' || !BLOCOS.some(([t]) => t === b.tipo)) return null;
     const id = str(b.id || uid(), 40), nome = str(b.nome, 120), campo = str(b.campo, 80);
     switch (b.tipo) {
+      case 'porOpcao': {
+        const min = num(b.min, 0, 99, 0);
+        return comLivro({ tipo: 'porOpcao', id, nome, escolha: str(b.escolha, 90), modo: ['niveis', 'pontos', 'itens'].includes(b.modo) ? b.modo : 'itens', destino: str(b.destino, 40),
+          total: num(b.total, 0, 999, 0), min, max: num(b.max, min, 99, Math.max(min, 6)) }, b);
+      }
       case 'texto': return { tipo: 'texto', id, txt: str(b.txt, 2000) };
       case 'roleta': return comLivro({ tipo: 'roleta', id, nome, dado: num(b.dado, 2, 100, 10), campo, linhas: linhas(b.linhas) }, b);
       case 'escolha': return { tipo: 'escolha', id, nome, campo, opcoes: lista(b.opcoes).map((o) => str(o, 900).trim()).filter(Boolean).slice(0, 60) };
@@ -65,8 +83,7 @@
     return {
       id: str(e.id || uid(), 40), nome: str(e.nome, 60), texto: str(e.texto, 2000),
       // "cond" (uma só) é o formato de antes
-      conds: [...lista(e.conds), ...(e.cond ? [e.cond] : [])].filter((c) => c && typeof c === 'object' && c.bloco)
-        .map((c) => ({ bloco: str(c.bloco, 90), valores: lista(c.valores).map((v) => str(v, 300).trim()).filter(Boolean).slice(0, 60) })).slice(0, 4),
+      conds: condsDe([...lista(e.conds), ...(e.cond ? [e.cond] : [])]),
       blocos: lista(e.blocos).map(bloco).filter(Boolean).slice(0, BLOCOS_MAX),
     };
   }

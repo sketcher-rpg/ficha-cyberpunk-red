@@ -63,9 +63,9 @@ async def main():
         await p1.click('#btn-criar'); await p1.wait_for_timeout(300)
         nav = await p1.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         conf = await p1.evaluate("document.querySelector('.sk-cria-topo-bts .sk-cria-tabs').hidden")
-        checar(nav == ['Papel', 'Lifepath', 'Pronto'] and conf, f'o player da sessão usa a criação da mesa e não vê o Configurar: {nav} {conf}')
-        ops = await p1.evaluate("[document.querySelectorAll('.sk-cria-mini.lapis').length,document.querySelectorAll('.sk-cria-novo').length,document.querySelectorAll('.sk-cria-mini.seta').length]")
-        checar(ops[0] == 0 and ops[1] == 0 and ops[2] > 10, f'o player vê a seta ▾ das opções, mas não o lápis nem o + do mestre: {ops}')
+        checar(nav == ['Papel', 'Lifepath', 'Estilo de Vida', 'Pronto'] and conf, f'o player da sessão usa a criação da mesa e não vê o Configurar: {nav} {conf}')
+        ops = await p1.evaluate("[document.querySelectorAll('.sk-cria-mini.lapis').length,document.querySelectorAll('.sk-cria-novo').length,document.querySelectorAll('.sk-cria-opc').length]")
+        checar(ops[0] == 0 and ops[1] == 0 and ops[2] > 10, f'o player vê as opções, mas não o lápis nem o + do mestre: {ops}')
         checar(await p1.evaluate("!document.querySelector('.sk-cria-passo-mais')"), 'o player não vê o + dos passos')
 
         # o mestre muda a opção ali mesmo (lápis) e a mesa recebe na hora
@@ -78,8 +78,8 @@ async def main():
         na_mesa = await gm.evaluate("(()=>{const m=window.__cmCriacao.tabelas();return m&&m.dados.includes('SOBRE = Mata por contrato')})()")
         checar(na_mesa, 'o lápis do mestre muda a criação da mesa na hora')
         await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(800)
-        await p1.evaluate('''document.querySelector('[aria-label="Mais sobre: Solo"]').click()'''); await p1.wait_for_timeout(300)
-        checar('Mata por contrato' in (await p1.evaluate("document.querySelector('.sk-cria-mais')?.textContent") or ''), 'o player vê o "Sobre" na seta ▾')
+        await p1.evaluate('''document.querySelector('.sk-cria-opc[aria-label="Solo"]').click()'''); await p1.wait_for_timeout(300)
+        checar('Mata por contrato' in (await p1.evaluate("document.querySelector('.sk-cria-mais')?.textContent") or ''), 'o player marca o Solo e vê o "Sobre" embaixo')
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()
     print('\ntudo certo' if not falhas else f'\n{len(falhas)} falha(s)')
