@@ -309,20 +309,25 @@ async def main():
           m.etapas=m.etapas.filter(e=>!['per-rr','modelo','vida'].includes(e.id));
           m.etapas.push({id:'modelo-rr',nome:'Modelo do Papel',texto:'',conds:[],blocos:[]},{id:'equip',nome:'Equipamento',texto:'',conds:[],blocos:[{tipo:'valor',id:'din',campo:'DINHEIRO',valor:'500'}]},
             {id:'minha',nome:'Minha etapa',texto:'',conds:[],blocos:[{tipo:'livre',id:'x',nome:'Apelido',campo:'NOME'}]});
-          const o=m.etapas.find(e=>e.id==='lifepath'); o.texto='A história do personagem: em cada tabela, gire ou marque uma linha.'; o.blocos[0].linhas=[{de:1,ate:1,txt:'Linha lida do PDF'}];
+          const o=m.etapas.find(e=>e.id==='lifepath'); o.texto='A história do personagem: em cada tabela, gire ou marque uma linha.';
+          const og=o.blocos.find(b=>b.id==='origem'); og.linhas=[{de:1,ate:1,txt:'Linha lida do PDF'}];
+          // como nas criações antigas: a língua antes da região cultural
+          o.blocos.splice(o.blocos.indexOf(og),1); o.blocos.splice(o.blocos.findIndex(b=>b.id==='lingua4')+1,0,og); o.blocos.find(b=>b.id==='lingua').nome='Língua de origem (da sua região)';
           localStorage.setItem('sk-cpr-criacao-tabelas', JSON.stringify(m)); localStorage.setItem('sk-cpr-criacao-tabelas-modelo','3');})()""")
         await pg.reload(); await pg.wait_for_timeout(1500)
         await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(400)
         r4 = await pg.evaluate("""(()=>{const c=JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas')||'{}'); return {ids:(c.etapas||[]).map(e=>e.id),
           lp:(c.etapas||[]).find(e=>e.id==='lifepath'), marca:localStorage.getItem('sk-cpr-criacao-tabelas-modelo')}})()""")
-        if r4['marca'] != '4':
+        if r4['marca'] != '5':
             await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(300)
             r4 = await pg.evaluate("""(()=>{const c=JSON.parse(localStorage.getItem('sk-cpr-criacao-tabelas')||'{}'); return {ids:(c.etapas||[]).map(e=>e.id),
               lp:(c.etapas||[]).find(e=>e.id==='lifepath'), marca:localStorage.getItem('sk-cpr-criacao-tabelas-modelo')}})()""")
         ids = r4['ids']
-        checar(r4['marca'] == '4' and 'modelo' in ids and 'per-rr' in ids and 'vida' in ids and 'equip' not in ids and 'modelo-rr' not in ids and ids[-1] == 'minha',
+        checar(r4['marca'] == '5' and 'modelo' in ids and 'per-rr' in ids and 'vida' in ids and 'equip' not in ids and 'modelo-rr' not in ids and ids[-1] == 'minha',
           f'o remendo 4 põe o caminho do livro e a etapa própria fica no fim: {ids}')
         checar(r4['lp']['texto'] == '' and r4['lp']['blocos'][0]['linhas'][0]['txt'] == 'Linha lida do PDF', 'as linhas lidas do PDF ficam')
+        lp3 = [[b['id'], b.get('nome')] for b in r4['lp']['blocos'][:3]]
+        checar(lp3 == [['origem', 'Região cultural'], ['lingua', 'Língua de origem'], ['lingua4', None]], f'o remendo 5 põe a Região cultural antes da Língua de origem: {lp3}')
 
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()

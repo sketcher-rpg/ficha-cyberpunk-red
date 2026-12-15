@@ -60,7 +60,14 @@
   }
   function blocosValendo(e) {
     const vale = condVale();
-    return e.blocos.filter((b) => !b.conds || b.conds.every(vale));
+    const bs = e.blocos.filter((b) => !b.conds || b.conds.every(vale));
+    // o que "segue" uma roleta vem depois dela (as criações antigas tinham a língua antes da região cultural)
+    for (let i = 0; i < bs.length; i++) {
+      const ref = bs[i].tipo === 'livre' ? refDe(e, bs[i]) : null;
+      const j = ref && ref.segue ? bs.findIndex((x) => x.id === ref.segue && x.tipo === 'roleta') : -1;
+      if (j > i) { bs.splice(i, 0, bs.splice(j, 1)[0]); i++; }
+    }
+    return bs;
   }
   function passos() {
     const ex = etapasValendo();

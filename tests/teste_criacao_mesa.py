@@ -93,6 +93,18 @@ async def main():
             # (o mestre na sala manda a dele de novo sozinho; antes disso, o player usa a do aparelho)
             checar(v[0] in ('local', 'mesa') and v[1] == ['Papel', 'Lifepath'] and v[2] != 'Criação vazia', f'mesa sem começo ({vazia[:30]}…): o player não fica na tela vazia: {v}')
             await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
+        # criação antiga na mesa, com a língua antes da região: o guia mostra a Região cultural primeiro (a língua sai dela)
+        velha = await gm.evaluate("""(()=>{const m=JSON.parse(JSON.stringify(SISTEMA.criacao.modelo)),o=m.etapas.find(e=>e.id==='lifepath');
+          const og=o.blocos.find(b=>b.id==='origem'); o.blocos.splice(o.blocos.indexOf(og),1); o.blocos.splice(o.blocos.findIndex(b=>b.id==='lingua4')+1,0,og);
+          for(const b of o.blocos) if(b.id==='lingua'){b.nome='Língua de origem (da sua região)';delete b.livro} return JSON.stringify(m)})()""")
+        await gm.evaluate("(j)=>window.__cmCriacao.salvar({dados:j})", velha); await gm.wait_for_timeout(1200)
+        await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(500)
+        await p1.click('#btn-menu'); await p1.wait_for_timeout(250)
+        await p1.click('#btn-criar'); await p1.wait_for_timeout(500)
+        await p1.click('.sk-cria-passos li:nth-child(2) button'); await p1.wait_for_timeout(1200)
+        ordem = await p1.evaluate("[...document.querySelectorAll('.sk-cria-corpo .sk-cria-rtopo > b, .sk-cria-corpo .sk-cria-campo > span, .sk-cria-corpo h4')].map(x=>x.textContent).filter(t=>/Região|Língua/.test(t))")
+        checar(ordem == ['Região cultural', 'Língua de origem (da sua região)'], f'criação antiga da mesa: Região cultural antes da Língua de origem: {ordem}')
+        await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
         # o mestre: a mesa sem começo recebe de novo a criação dele sozinha; e "Mandar pra mesa" não manda criação vazia
         await gm.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await gm.wait_for_timeout(1500)
         de_novo = await gm.evaluate("(()=>{const m=window.__cmCriacao.tabelas();return !!(m&&m.dados.includes('Jeito de criar'))})()")

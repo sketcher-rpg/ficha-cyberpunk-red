@@ -118,7 +118,7 @@
   registrarCriacao('cpr', {
     // versao 2 trocou a criação inteira (tabelas do livro); as outras são remendos: só o que mudou, sem perder o que o
     // mestre mexeu
-    versao: 4,
+    versao: 5,
     troca: 2,
     remendos: {
       3: (c) => { // o nome do personagem: "Opcional" no lugar de "Dá pra deixar pra depois"
@@ -126,6 +126,14 @@
         if (b && b.dica === 'Dá pra deixar pra depois') b.dica = 'Opcional';
       },
       4: remendo4, // o caminho do livro (fluxogramas do Lifepath, perícias e modelo do Papel lidos do PDF, estilo de vida)
+      5: (c) => { // a Região cultural antes da Língua de origem (a língua sai das da região), como no livro
+        const e = c.etapas.find((x) => x.id === 'lifepath');
+        if (!e) return;
+        const io = e.blocos.findIndex((b) => b.id === 'origem' && b.tipo === 'roleta'), il = e.blocos.findIndex((b) => b.id === 'lingua' && b.tipo === 'livre');
+        if (io > il && il >= 0) e.blocos.splice(il, 0, e.blocos.splice(io, 1)[0]);
+        const l = e.blocos.find((b) => b.id === 'lingua' && b.tipo === 'livre');
+        if (l && l.nome === 'Língua de origem (da sua região)') l.nome = 'Língua de origem';
+      },
     },
     modelo: {{> sistemas/cpr/criacao-modelo.json}},
     porOpcao: { pericia, custo, seguir, itens },

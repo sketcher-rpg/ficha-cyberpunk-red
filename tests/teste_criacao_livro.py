@@ -249,12 +249,12 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         novo = await pg.evaluate("""(()=>{const c=__criacaoDados.atual(),e=(id)=>c.etapas.find(x=>x.id===id);
           return [c.etapas.length,e('lifepath').blocos.find(b=>b.id==='origem').linhas[0].txt,e('lp-solo').blocos.filter(b=>b.tipo==='roleta').length,localStorage.getItem('sk-cpr-criacao-tabelas-modelo')]})()""")
-        checar(novo[0] > 20 and novo[1] == 'Lida pelo mestre' and novo[2] == 4 and novo[3] == '4', f'quem tinha o modelo de antes passa pro novo e guarda as linhas lidas: {novo}')
+        checar(novo[0] > 20 and novo[1] == 'Lida pelo mestre' and novo[2] == 4 and novo[3] == '5', f'quem tinha o modelo de antes passa pro novo e guarda as linhas lidas: {novo}')
         propria = {'v': 2, 'etapas': antes['etapas'] + [{'id': 'minha', 'nome': 'Minha', 'blocos': [{'tipo': 'texto', 'id': 'x', 'txt': 'oi'}]}]}
         await pg.evaluate("(c)=>{localStorage.setItem('sk-cpr-criacao-tabelas',JSON.stringify(c));localStorage.setItem('sk-cpr-criacao-tabelas-modelo','1')}", propria)
         await pg.reload(); await pg.wait_for_timeout(1200)
         fica = await pg.evaluate("[__criacaoDados.atual().etapas.map(e=>e.id),localStorage.getItem('sk-cpr-criacao-tabelas-modelo')]")
-        checar(fica == [['lifepath', 'lp-solo', 'minha'], '4'], f'quem tem etapas próprias continua com a sua: {fica}')
+        checar(fica == [['lifepath', 'lp-solo', 'minha'], '5'], f'quem tem etapas próprias continua com a sua: {fica}')
 
         # remendos (versões 3 e 4): o "Opcional" no nome e a etapa nova sem condição (Estilo de Vida); o resto do que o mestre
         # mexeu fica e as etapas que dependem do jeito de criar (que ele tirou) não entram
@@ -264,7 +264,7 @@ async def main():
         await pg.evaluate("(c)=>{localStorage.setItem('sk-cpr-criacao-tabelas',JSON.stringify(c));localStorage.setItem('sk-cpr-criacao-tabelas-modelo','2')}", rem)
         await pg.reload(); await pg.wait_for_timeout(1200)
         r3 = await pg.evaluate("(()=>{const e=__criacaoDados.atual().etapas[0];return [e.blocos[0].dica,e.blocos[1].opcoes,__criacaoDados.atual().etapas.length,localStorage.getItem('sk-cpr-criacao-tabelas-modelo')]})()")
-        checar(r3 == ['Opcional', ['Solo Veterano | SOBRE = mexido pelo mestre'], 2, '4'], f'remendo: muda só o que mudou e guarda o que o mestre mexeu: {r3}')
+        checar(r3 == ['Opcional', ['Solo Veterano | SOBRE = mexido pelo mestre'], 2, '5'], f'remendo: muda só o que mudou e guarda o que o mestre mexeu: {r3}')
 
         checar(not erros, f'sem erros na página: {erros[:3]}')
         await b.close()
