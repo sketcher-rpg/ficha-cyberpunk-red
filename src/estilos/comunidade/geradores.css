@@ -1,0 +1,63 @@
+/* ---------- Ferramentas › Geradores (inimigos, encontro, Arquitetura NET) ---------- */
+.cm-ger{display:flex;flex-direction:column;gap:14px}
+/* as linhas vermelhas entre os botões são o fundo aparecendo no vão (funciona também quando quebra a linha) */
+.cm-ger-seg{display:flex;flex-wrap:wrap;gap:var(--ln);border:var(--ln) solid var(--red);align-self:flex-start;background:var(--red);max-width:100%}
+.cm-ger-seg-b{flex:1 1 auto;background:#fff;border:0;padding:8px 16px;font:800 13px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.cm-ger-seg-b:hover{background:var(--tint2)}
+.cm-ger-seg-b.on{background:var(--red);color:#fff}
+.cm-ger-seg-mini .cm-ger-seg-b{padding:6px 11px;font-size:12px;letter-spacing:.08em}
+.cm-ger-corpo{display:flex;flex-direction:column;gap:12px}
+.cm-ger-ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.cm-ger-campo{display:flex;flex-direction:column;gap:4px}
+.cm-ger-campo>span{font:700 11px var(--font);letter-spacing:.14em;text-transform:uppercase;color:#555}
+.cm-ger-num{width:74px;border:var(--ln) solid var(--red);font:700 16px var(--font);padding:5px 8px;background:#fff;color:var(--ink)}
+.cm-ger-dica{margin:0;font-size:13px;color:#555}
+.cm-ger-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.cm-ger-grupo{display:flex;flex-direction:column;gap:8px}
+
+/* cartão de inimigo: faixa preta com o nome, os 10 atributos em quadradinhos, vida, e o resto em texto */
+.cm-ger-npc{--c:var(--corte);position:relative;display:flex;flex-direction:column;background:#fff;border:var(--ln) solid var(--red);color:var(--ink);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+.cm-ger-npc::after{content:'';position:absolute;right:calc(-1 * var(--ln));bottom:calc(-1 * var(--ln));width:calc(var(--c) + var(--ln));height:calc(var(--c) + var(--ln));pointer-events:none;
+  background:linear-gradient(to bottom right,transparent calc(50% - var(--ln) * .5),var(--red) calc(50% - var(--ln) * .5),var(--red) calc(50% + var(--ln) * .5),transparent calc(50% + var(--ln) * .5))}
+.cm-ger-npc-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#000;color:#fff;padding:4px 10px;min-height:28px}
+.cm-ger-npc-topo b{font:700 14px var(--font);letter-spacing:1.5px;text-transform:uppercase}
+.cm-ger-npc-topo small{background:var(--red);color:#fff;font:700 11px var(--font);letter-spacing:1px;text-transform:uppercase;padding:1px 6px}
+.cm-ger-atr{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px 0}
+.cm-ger-atr span,.cm-ger-vida span{display:flex;flex-direction:column;align-items:center;border:1px solid var(--red);padding:2px 0}
+.cm-ger-atr small,.cm-ger-vida small{font:700 10px var(--font);letter-spacing:.1em;text-transform:uppercase;color:#666}
+.cm-ger-atr b{font:700 17px var(--font)}
+.cm-ger-vida{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 10px 0}
+.cm-ger-vida b{font:700 16px var(--font);color:var(--red)}
+.cm-ger-txt{padding:6px 10px 2px;display:flex;flex-direction:column;gap:3px}
+.cm-ger-lin{margin:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.cm-ger-lin b{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11.5px}
+.cm-ger-npc-pe{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--red);margin-top:auto;padding:7px 10px 9px}
+
+/* encontro sorteado */
+.cm-ger-enc{border:var(--ln) solid var(--red);background:#fff;max-width:760px}
+.cm-ger-enc-topo{display:flex;align-items:stretch;background:#000;color:#fff}
+.cm-ger-rolagem{background:var(--red);font:800 26px var(--font);padding:4px 14px;display:flex;align-items:center}
+.cm-ger-enc-topo span{display:flex;flex-direction:column;justify-content:center;padding:4px 12px}
+.cm-ger-enc-topo span b{font:700 15px var(--font);letter-spacing:1.2px;text-transform:uppercase}
+.cm-ger-enc-topo span small{font-size:12px;color:#ccc}
+.cm-ger-enc-txt{margin:0;padding:10px 12px 12px;font-size:14.5px;line-height:1.5}
+.cm-ger-tabela summary{cursor:pointer;font:700 12px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--red);padding:4px 0}
+.cm-ger-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px;margin-top:6px}
+.cm-ger-ent{display:flex;gap:8px;align-items:baseline;text-align:left;background:#fff;border:1px solid var(--red);padding:5px 8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.cm-ger-ent small{font:700 11px var(--font);color:var(--red);min-width:42px}
+.cm-ger-ent:hover{background:var(--tint2)}
+.cm-ger-ent.on{background:var(--red);color:#fff}
+.cm-ger-ent.on small{color:#fff}
+
+/* Arquitetura NET: uma linha por andar, uma coluna por galho */
+.cm-ger-mapa{display:grid;gap:6px 10px;max-width:100%;overflow-x:auto;padding-bottom:4px}
+.cm-ger-andar{position:relative;display:flex;flex-direction:column;gap:1px;background:#fff;border:var(--ln) solid var(--red);padding:4px 8px 5px;min-width:0}
+.cm-ger-andar small{font:700 10px var(--font);letter-spacing:.12em;text-transform:uppercase;color:#666}
+.cm-ger-andar b{font:700 13.5px var(--font);overflow-wrap:anywhere}
+.cm-ger-andar.lobby{background:#000;border-color:#000;color:#fff}
+.cm-ger-andar.lobby small{color:#bbb}
+.cm-ger-andar.galho,.cm-ger-andar.galho-ini{border-style:dashed}
+.cm-ger-andar.galho-ini small{color:var(--red)}
+.cm-ger-resumo{font-weight:700;color:var(--ink)}
+@media (max-width:640px){.cm-ger-grade{grid-template-columns:1fr}.cm-ger-seg-b{padding:7px 10px;font-size:12px}}

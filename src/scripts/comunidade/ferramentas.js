@@ -6,7 +6,7 @@
     const t = tabs.querySelector('[data-sec="ferramentas"]'); if (t) t.setAttribute('aria-expanded', String(vai));
     if (vai) { alternarSino(false); pintarFerr(); }
   }
-  // o menu que desce tem só duas saídas: o menu de fichas e o menu de combate
+  // o menu que desce: fichas, combate, geradores (se o sistema tem) e ver como player
   function irFerr(ver) { alternarFerr(false); S.ferrVer = ver; if (S.aberto && S.sec === 'ferramentas') montar(); else abrir('ferramentas'); }
   function pintarFerr() {
     if (ferrPainel.hidden) return;
@@ -19,6 +19,7 @@
     rc(ferrPainel,
       op('fichas', 'Fichas', `${membrosSala().length} players · ${(S.d.fichasM || []).filter((f) => f.tipo === 'npc').length} NPCs · ${(S.d.fichasM || []).filter((f) => f.tipo === 'monstro').length} monstros`),
       op('combate', 'Combate', v ? `Rodada ${o.rodada || 1} · vez de ${tituloFicha(v.tipo, v.id)}` : 'Ordem de jogada, ataques e alertas', cont ? h('b', { class: 'cm-n', text: cont }) : null),
+      SISTEMA.geradores ? op('geradores', 'Geradores', 'Inimigos, encontro e Arquitetura NET do livro') : null,
       h('button', { type: 'button', class: 'cm-fm-op cm-fm-como', onclick: () => verComoPlayer(true) },
         h('span', { class: 'cm-fm-op-txt' }, h('b', { text: 'Ver como player' }), h('small', { text: 'A sessão do jeito que a mesa vê' })), h('span', { class: 'cm-fm-op-ir' }, icone('proximo'))));
   }

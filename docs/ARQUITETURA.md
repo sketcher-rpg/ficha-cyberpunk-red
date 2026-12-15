@@ -181,6 +181,20 @@ JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do
 roleta pode ler a tabela de uma página do PDF que o mestre carregou (`pdf.js`, com `__livroItensPag` do
 `livros_local.js`).
 
+**Geradores do mestre** (Comunidade › Ferramentas › Geradores; `comunidade/geradores.js`): inimigos prontos por nível
+(Capangas, Tenentes, Minichefes, Chefe; "Quantos" começa no que o livro sugere pros players da mesa; "Criar ficha" põe
+nas fichas do mestre como NPC ou monstro, do lado dos inimigos, numerando nomes repetidos), encontro (rolar d100 numa
+das tabelas, ver a tabela toda e quem aparece, com o cartão pra criar a ficha) e Arquitetura NET (3d6 andares, D10
+pros galhos, lobby nos 2 primeiros andares do principal, o resto na coluna da dificuldade, Programa ou Senha repetido
+rola de novo; "Copiar" dá o texto). Tudo sai do PDF do livro na hora e fica só na memória: `scripts/geradores/ler.js`
+lê as fichas prontas (`npcsDasPaginas`: nome girado na lateral, atributos "8 (6)" = sem e com armadura, a tabela de
+armas/armadura que vem por cima da cópia escondida do modelo, Skill Bases, Cyberware) e as tabelas de encontro
+(`encontrosDasPaginas`, `npcsDoEncontro`); a Arquitetura usa `tabelasDaPagina` (tabelas "(Nd6)" começam no N). O que é
+do sistema fica em `SISTEMA.geradores` (no CPR, `sistemas/cpr/geradores.js`: as páginas — inimigos 412–416, encontros
+417–425, NET 211 —, os níveis e `ficha(npc, nome)`, que leva cada perícia do livro, em inglês, pro campo da ficha:
+nível = base − atributo; a habilidade do Papel vira Papel/Habilidade/Nível; cyberware no lugar dele; o que não tem
+campo vai pras Notas). O livro usado é o Livro Básico (`livro: 'red'`) ou, sem ele, o escolhido na Criação rápida.
+
 Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos` de `cabeca/sistema.js`
 (o `<head>` roda antes do registro) e o conteúdo próprio em `src/sistemas/<id>/` (`ficha.js`, `ficha.css`,
 `ficha/paginas.html`), incluído em `src/pagina.html` ao lado dos outros.

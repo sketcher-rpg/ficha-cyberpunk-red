@@ -103,15 +103,17 @@
 
   SECOES.ferramentas = {
     montar(w) {
-      const ver = S.ferrVer === 'combate' ? 'combate' : 'fichas';
+      const ver = S.ferrVer === 'combate' || (S.ferrVer === 'geradores' && SISTEMA.geradores) ? S.ferrVer : 'fichas';
       const troca = (v, txt) => h('button', { type: 'button', class: 'cm-ferr-troca' + (ver === v ? ' on' : ''), onclick: () => { S.ferrVer = v; montar(); } }, txt);
-      w.append(h('div', { class: 'cm-h' }, h('h2', { text: ver === 'combate' ? 'Combate' : 'Fichas' }), h('div', { class: 'cm-ferr-trocas' }, troca('fichas', 'Fichas'), troca('combate', 'Combate'))));
+      w.append(h('div', { class: 'cm-h' }, h('h2', { text: { combate: 'Combate', geradores: 'Geradores' }[ver] || 'Fichas' }),
+        h('div', { class: 'cm-ferr-trocas' }, troca('fichas', 'Fichas'), troca('combate', 'Combate'), SISTEMA.geradores ? troca('geradores', 'Geradores') : null)));
       S.ui.area = h('div', { class: 'cm-fb-area' });
       w.append(S.ui.area);
     },
     atualizar() {
       if (!S.mestre) { rc(S.ui.area, h('div', { class: 'cm-vazio', text: 'Só o mestre vê esta parte.' })); return; }
       if (S.ferrVer === 'combate') { pintarCombate(); return; }
+      if (S.ferrVer === 'geradores' && SISTEMA.geradores) { pintarGeradores(); return; }
       const players = membrosSala();
       const doTipo = (t) => (S.d.fichasM || []).filter((f) => f.tipo === t).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
       const real = (t) => (t === 'player' ? 0 : 1);

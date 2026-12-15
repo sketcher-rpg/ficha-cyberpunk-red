@@ -32,9 +32,10 @@ function tabelasDaPagina(itens) {
     const nums = its.filter((i) => i !== roll && i.y < roll.y - 4 && i.x >= roll.x - 8 && i.x <= roll.x + 22 && NUM.test(i.s.trim()))
       .sort((a, b) => b.y - a.y);
     const linhas = [];
-    // tabela de 2d6 (lesões críticas): "(2d6)" logo embaixo do Roll, e as linhas começam no 2
-    const dois6 = its.some((i) => /^\(?2d6\)?$/i.test(i.s.trim()) && Math.abs(i.y - (roll.y - 12)) < 8 && Math.abs(i.x - roll.x) < 20);
-    let esperado = dois6 ? 2 : 1;
+    // tabela de Nd6 (lesões críticas 2d6, andares da Arquitetura NET 3d6): "(Nd6)" logo embaixo do Roll, e as linhas
+    // começam no N
+    const nd = its.map((i) => /^\(?(\d)d(\d+)\)?$/i.exec(i.s.trim()) && Math.abs(i.y - (roll.y - 12)) < 8 && Math.abs(i.x - roll.x) < 20 ? /(\d)d(\d+)/i.exec(i.s) : null).find(Boolean);
+    let esperado = nd ? +nd[1] : 1;
     for (const n of nums) {
       const m = NUM.exec(n.s.trim()), de = +m[1], ate = m[2] ? +m[2] : de;
       if (de !== esperado) { if (linhas.length) break; continue; }
@@ -90,7 +91,7 @@ function tabelasDaPagina(itens) {
     const role = roles.sort((a, b) => a.y - b.y)[0];
     const ult = linhas[linhas.length - 1];
     const dado = role ? +/Role\s+1?d(\d+)/i.exec(role.s)[1] : ult.ate;
-    tabelas.push({ titulo, dado, colunas: cols.map((c) => juntar(c.itens)), linhas: saida, y: roll.y, x: roll.x });
+    tabelas.push({ titulo, dado, ...(nd ? { rolagem: `${nd[1]}d${nd[2]}` } : {}), colunas: cols.map((c) => juntar(c.itens)), linhas: saida, y: roll.y, x: roll.x });
   }
   return tabelas.sort((a, b) => (Math.abs(a.y - b.y) > 60 ? b.y - a.y : a.x - b.x)).map(({ y, x, ...t }) => t);
 }

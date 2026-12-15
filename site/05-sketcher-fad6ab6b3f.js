@@ -291,6 +291,142 @@ registrarFicha('cpr', {
     },
   });
 })();
+/* Geradores do mestre (Comunidade › Ferramentas › Geradores): o que é do Cyberpunk RED. Diz onde estão no Livro Básico
+   as fichas prontas de inimigos, as tabelas de encontro e as da Arquitetura NET, e como um inimigo do livro vira ficha.
+   Nada do livro vem no site: tudo sai do PDF do mestre na hora (scripts/geradores/ler.js e criacao/pdf.js). As fichas
+   prontas do livro estão em inglês (perícias, armas, cyberware): o nome de cada perícia leva ao campo dela na ficha. */
+(function () {
+  if (!SISTEMAS.cpr) return;
+  const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  // [nome no livro, campo da ficha, atributo da perícia]; "sub": perícia com nome (língua, especialista local…), vai
+  // pro 1º espaço livre e o que está entre parênteses vira o nome
+  const PERICIAS = [
+    [/^concentration|^concentra/, 'NVL 1 ATENÇÃO', 'FVO'], [/^conceal|^ocultar|^esconder/, 'NVL 2 ATENÇÃO', 'INT'], [/^lip ?reading|^leitura labial/, 'NVL 3 ATENÇÃO', 'INT'],
+    [/^perception|^percep[cç][aã]o$/, 'NVL 4 ATENÇÃO', 'INT'], [/^tracking|^rastrear/, 'NVL 5 ATENÇÃO', 'INT'],
+    [/^athletics|^atletismo/, 'NVL 6 CORPORAIS', 'DES'], [/^contortion|^contorcion/, 'NVL 7 CORPORAIS', 'DES'], [/^danc/, 'NVL 8 CORPORAIS', 'DES'],
+    [/^endurance|^resist[eê]ncia$/, 'NVL 9 CORPORAIS', 'FVO'], [/^resist/, 'NVL 10 CORPORAIS', 'FVO'], [/^stealth|^furtiv/, 'NVL 11 CORPORAIS', 'DES'],
+    [/^drive|^dirigir/, 'NVL 12 CONDUÇÃO', 'REF'], [/^pilot air|^pilotar.*a[eé]re/, 'NVL 13 CONDUÇÃO', 'REF'], [/^pilot sea|^pilotar.*mar/, 'NVL 14 CONDUÇÃO', 'REF'], [/^riding|^montar|^cavalgar/, 'NVL 15 CONDUÇÃO', 'REF'],
+    [/^accounting|^contabil/, 'NVL 16 EDUCAÇÃO A', 'INT'], [/^animal|com animais/, 'NVL 17 EDUCAÇÃO A', 'INT'], [/^bureaucracy|^burocracia/, 'NVL 18 EDUCAÇÃO A', 'INT'],
+    [/^business|^neg[oó]cios/, 'NVL 19 EDUCAÇÃO A', 'INT'], [/^composition|^composi/, 'NVL 20 EDUCAÇÃO A', 'INT'], [/^criminolog/, 'NVL 21 EDUCAÇÃO A', 'INT'],
+    [/^cryptograph|^criptograf/, 'NVL 22 EDUCAÇÃO A', 'INT'], [/^deduc/, 'NVL 23 EDUCAÇÃO A', 'INT'], [/^education|^educa[cç][aã]o/, 'NVL 24 EDUCAÇÃO A', 'INT'],
+    [/^gambl|^apostar|^jogos de azar/, 'NVL 25 EDUCAÇÃO A', 'INT'],
+    [/^(language|linguagem|idioma).*(street|rua)/, 'NVL SUB IDIOMA DAS RUAS', 'INT'], [/^(language|linguagem|idioma)/, 'IDIOMA', 'INT', 'sub'],
+    [/^library|^pesquisa (em )?bibliotec/, 'NVL 29 EDUCAÇÃO B', 'INT'], [/^(local expert|especialista local).*(your home|sua casa)/, 'NVL SUB SUA CASA', 'INT'],
+    [/^(local expert|especialista local)/, 'ESPECIALISTA LOCAL', 'INT', 'sub'], [/^scien|^ci[eê]ncia/, 'CIÊNCIA', 'INT', 'sub'],
+    [/^tactics|^t[aá]tica/, 'NVL 35 EDUCAÇÃO B', 'INT'], [/^wilderness|^sobreviv/, 'NVL 36 EDUCAÇÃO B', 'INT'],
+    [/^brawling|^briga/, 'NVL 37 LUTA', 'DES'], [/^evasion|^evas[aã]o/, 'NVL 38 LUTA', 'DES'], [/^martial|^artes marciais/, 'NVL 39 LUTA', 'DES'], [/^melee|^armas? brancas?|^arma corpo/, 'NVL 40 LUTA', 'DES'],
+    [/^acting|^atua[cç]/, 'NVL 41 PERFORMANCE', 'COOL'], [/^play instrument|^tocar instrumento/, 'INSTRUMENTO', 'TEC', 'sub'],
+    [/^archery|^arco/, 'NVL 44 ARMAS A', 'REF'], [/^autofire|^disparo autom|^autom[aá]tic/, 'NVL 45 ARMAS A', 'REF'], [/^handgun|^armas? de uma m[aã]o|^armas? curtas?/, 'NVL 46 ARMAS A', 'REF'],
+    [/^heavy weapon|^armas? pesadas?/, 'NVL 47 ARMAS B', 'REF'], [/^shoulder|^armas? de ombro|^fuzil/, 'NVL 48 ARMAS B', 'REF'],
+    [/^brib|^subornar|^suborno/, 'NVL 49 SOCIAIS', 'COOL'], [/^conversation|^conversa/, 'NVL 50 SOCIAIS', 'EMP'], [/^human perception|^percep[cç][aã]o humana/, 'NVL 51 SOCIAIS', 'EMP'],
+    [/^interrogat/, 'NVL 52 SOCIAIS', 'COOL'], [/^persuas/, 'NVL 53 SOCIAIS', 'COOL'], [/^personal grooming|^cuidados pessoais|^higiene/, 'NVL 54 SOCIAIS', 'COOL'],
+    [/^streetwise|^malandragem/, 'NVL 55 SOCIAIS', 'COOL'], [/^trading|^negocia[cç]/, 'NVL 56 SOCIAIS', 'COOL'], [/^wardrobe|guarda roupa|roupa e estilo/, 'NVL 57 SOCIAIS', 'COOL'],
+    [/^air vehicle|^tecnologia de ve[ií]culos? a[eé]re/, 'NVL 58 TÉCNICAS', 'TEC'], [/^basic tech|^tecnologia b[aá]sica/, 'NVL 59 TÉCNICAS', 'TEC'], [/^cybertech|^c[iy]bertec/, 'NVL 60 TÉCNICAS', 'TEC'],
+    [/^demoli/, 'NVL 61 TÉCNICAS', 'TEC'], [/^electronic|^tecnologia el[eé]tr|^eletr[oô]nic/, 'NVL 62 TÉCNICAS', 'TEC'], [/^first aid|^primeiros socorros/, 'NVL 63 TÉCNICAS', 'TEC'],
+    [/^forgery|^falsifica/, 'NVL 64 TÉCNICAS', 'TEC'], [/^land vehicle|^tecnologia de ve[ií]culos? terrestre/, 'NVL 65 TÉCNICAS', 'TEC'], [/^paint|^pintar|^desenh/, 'NVL 66 TÉCNICAS', 'TEC'],
+    [/^paramedic|^param[eé]dic/, 'NVL 67 TÉCNICAS', 'TEC'], [/^photo|^fotograf/, 'NVL 68 TÉCNICAS', 'TEC'], [/^pick ?lock|^arrombar|^arrombamento/, 'NVL 69 TÉCNICAS', 'TEC'],
+    [/^pick ?pocket|^furtar|^furto|^bater carteira/, 'NVL 70 TÉCNICAS', 'TEC'], [/^sea vehicle|^tecnologia de ve[ií]culos? mar/, 'NVL 71 TÉCNICAS', 'TEC'], [/^weapons? ?tech|^tecnologia de armas/, 'NVL 72 TÉCNICAS', 'TEC'],
+  ];
+  // a primeira "perícia" das fichas de tenente pra cima é a habilidade do Papel
+  const HABILIDADES = [
+    [/^interface/, 'Netrunner', 'Interface'], [/^combat awareness|^consci[eê]ncia de combate/, 'Solo', 'Consciência de Combate'],
+    [/^moto|^fam[ií]lia/, 'Nômade', 'Moto'], [/^charismatic|^impacto carism/, 'Rockerboy', 'Impacto Carismático'], [/^backup|^refor[cç]o/, 'Policial', 'Reforço'],
+    [/^teamwork|^trabalho em equipe/, 'Executivo', 'Trabalho em Equipe'], [/^maker|^inventor|^fabricar/, 'Techie', 'Inventor'], [/^medicine|^medicina/, 'Medtech', 'Medicina'],
+    [/^credibility|^credibilidade/, 'Mídia', 'Credibilidade'], [/^operator|^opera(dor|[cç][aã]o)/, 'Fixer', 'Operador'],
+  ];
+  // onde cada cyberware cai na ficha (o resto do "Cyberware & Special Equipment" é equipamento)
+  const CYBER = [
+    [/neural link|link neural|interface plug|plugs? de interface|chipware|kerenzikov|sandevistan|pain editor|tactile boost/i, 'EQUIPAMENTO NEURAL', 5, 'CAIXA DE SELEÇÃO EQUIPAMENTO NEURAL'],
+    [/cyberaudio|ciber[aá]udio|amplified hearing|level damp|internal agent|homing tracer|voice stress|bug detector|radar detector/i, 'CIBERÁUDIO', 3, 'CAIXA DE SELEÇÃO CIBERÁUDIO'],
+    [/cybereye|ciberolho|ciber[oó]ptic|targeting scope|tele ?optic|micro ?optic|low.?light|anti.?dazzle|image enhance/i, 'CIBERÓPTICO DIREITO', 3, 'CAIXA DE SELEÇÃO CIBERÓPTICO DIREITO'],
+    [/cyberarm|ciberbra[cç]o|wolvers|rippers|scratchers|big knucks|popup|tool hand|grapple hand|superchrome/i, 'CIBERBRAÇO DIREITO', 4, 'CAIXA DE SELEÇÃO CIBERBRAÇO DIREITO'],
+    [/cyberleg|ciberperna|jump booster|talon foot|grip foot/i, 'CIBERPERNA DIREITA', 3, 'CAIXA DE SELEÇÃO CIBERPERNA DIREITA'],
+    [/subdermal armor|armadura subd|skin ?weave|body plating|hidden holster|subdermal pocket/i, 'CYBERWARE EXTERNO', 7],
+    [/techhair|light tattoo|chemskin|biomonitor|skinwatch|shift tacts|cibermoda/i, 'CIBERMODA', 7],
+    [/cybersnake|nasal filter|toxin binder|grafted muscle|bone lace|gills|independent air|vampyres|enhanced antibod|contraceptive|sonar|cyberware interno/i, 'CYBERWARE INTERNO', 7],
+  ];
+  const NIVEIS = {
+    mook: { nome: 'Capangas', um: 'Capanga', porPlayer: 1 },
+    tenente: { nome: 'Tenentes', um: 'Tenente', porPlayer: 1 / 2 },
+    minichefe: { nome: 'Minichefes', um: 'Minichefe', porPlayer: 1 / 3 },
+    chefe: { nome: 'Chefe', um: 'Chefe', total: 1 },
+  };
+  // separa por vírgula sem quebrar o que está entre parênteses: "Cyberarm x2 (Popup SMG, Wolvers), Cybersnake"
+  function itensDe(t) {
+    const out = []; let nivel = 0, atual = '';
+    for (const c of String(t || '')) {
+      if (c === '(') nivel++; else if (c === ')') nivel = Math.max(0, nivel - 1);
+      if (c === ',' && !nivel) { if (atual.trim()) out.push(atual.trim()); atual = ''; } else atual += c;
+    }
+    if (atual.trim()) out.push(atual.trim());
+    return out;
+  }
+  const titulo = (t) => String(t || '').replace(/\s+/g, ' ').trim().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+  const NATIVO = { native: 'Nativa', nativa: 'Nativa', nativo: 'Nativa' };
+  // a perícia do livro → { campo, atr, nome? } (nome: o que vai no campo do nome, nas perícias com nome)
+  function pericia(nomeLivro) {
+    const n = norm(nomeLivro), dentro = (/\(([^)]*)\)/.exec(nomeLivro) || [])[1] || '';
+    const p = PERICIAS.find(([re]) => re.test(n));
+    if (p) return { campo: p[1], atr: p[2], sub: !!p[3], nome: NATIVO[norm(dentro)] || dentro.trim() };
+    const cr = SISTEMAS.cpr.criacao && SISTEMAS.cpr.criacao.porOpcao;
+    const campo = cr && cr.pericia ? cr.pericia(nomeLivro) : null;
+    const achado = campo && PERICIAS.find((x) => x[1] === campo);
+    return achado ? { campo, atr: achado[2] } : null;
+  }
+  // um inimigo do livro (npcsDasPaginas) → os dados de uma ficha
+  function ficha(npc, nomeFicha) {
+    const s = npc.stats || {}, d = {};
+    const v = (x) => (x == null ? '' : String(x));
+    Object.assign(d, { NOME: nomeFicha || titulo(npc.nome), INT: v(s.INT), REF: v(s.REF), DES: v(s.DES), TEC: v(s.TEC), COOL: v(s.COOL), FVO: v(s.FVO),
+      SOR: v(s.SOR), 'SOR TOTAL': v(s.SOR), MOV: v(s.MOV), TCO: v(s.TCO), EMP: v(s.EMP), 'EMP TOTAL': v(s.EMP),
+      HUMANIDADE: s.EMP != null ? String(s.EMP * 10) : '', 'HUMANIDADE TOTAL': s.EMP != null ? String(s.EMP * 10) : '',
+      'PONTOS DE VIDA': v(npc.hp), 'PONTOS DE VIDA 1': v(npc.hp), 'GRAVEMENTE FERIDO': v(npc.ferido), 'RESISTÊNCIA A MORTE': v(npc.morte) });
+    // armadura: o livro dá uma só pra cabeça e corpo
+    const a = npc.armadura || {}, pen = npc.penalidade ? `-${npc.penalidade}` : '';
+    let na = 0;
+    if (a.corpo != null) { na++; Object.assign(d, { [`ARMADURA ${na}`]: `Corpo — ${a.tipo || 'armadura'}`, [`PB ${na}`]: String(a.corpo), [`PENALIDADE ${na}`]: pen }); }
+    if (a.cabeca != null) { na++; Object.assign(d, { [`ARMADURA ${na}`]: `Cabeça — ${a.tipo || 'armadura'}`, [`PB ${na}`]: String(a.cabeca), [`PENALIDADE ${na}`]: pen }); }
+    (npc.armas || []).slice(0, 6).forEach(([nome, dano], i) => { d[`ARMA ${i + 1}`] = nome; d[`DANO ${i + 1}`] = dano; });
+    // perícias: o livro dá a base (atributo + nível); a ficha guarda o nível
+    const subs = {}, fora = [];
+    for (const [nome, base] of npc.pericias || []) {
+      const hab = HABILIDADES.find(([re]) => re.test(norm(nome)));
+      if (hab) { Object.assign(d, { PAPEL: hab[1], 'HABILIDADE DO PAPEL': hab[2], NIVEL: String(base) }); continue; }
+      const p = pericia(nome);
+      if (!p) { fora.push(`${nome} ${base}`); continue; }
+      const nivel = String(Math.max(0, base - (s[p.atr] || 0)));
+      if (p.sub) {
+        const k = (subs[p.campo] = (subs[p.campo] || 0) + 1);
+        if (k > 2) { fora.push(`${nome} ${base}`); continue; }
+        d[`${p.campo} ${k}`] = p.nome || nome; d[`NVL SUB ${p.campo} ${k}`] = nivel;
+      } else d[p.campo] = nivel;
+    }
+    // cyberware e equipamento
+    const conta = {}, equip = [];
+    for (const item of itensDe(npc.equipamento)) {
+      const c = CYBER.find(([re]) => re.test(item));
+      if (!c) { equip.push(item); continue; }
+      const k = (conta[c[1]] = (conta[c[1]] || 0) + 1);
+      if (k > c[2]) { equip.push(item); continue; }
+      d[`${c[1]} ${k}`] = item;
+      if (c[3]) d[c[3]] = true;
+    }
+    equip.slice(0, 19).forEach((e, i) => { d[`EQUIPAMENTO ${i + 1}`] = e; });
+    const nivel = NIVEIS[npc.nivel];
+    d.NOTAS = [nivel ? nivel.um : '', npc.pag ? `Ficha pronta do livro, pág. ${npc.pag}` : '', npc.programas ? `Programas do cyberdeck: ${npc.programas}` : '',
+      fora.length ? `Perícias: ${fora.join(', ')}` : '', equip.length > 19 ? `Equipamento: ${equip.slice(19).join(', ')}` : ''].filter(Boolean).join('\n');
+    return d;
+  }
+  SISTEMAS.cpr.geradores = {
+    livro: 'red', // o Livro Básico (o que tem as páginas abaixo); sem ele, o livro escolhido na Criação rápida
+    inimigos: { de: 412, ate: 416 }, // fichas prontas de inimigos
+    encontros: { de: 417, ate: 425 }, // tabelas de encontro (d100)
+    net: { pag: 211 }, // Arquitetura NET: a tabela do lobby (1d6) e a dos outros andares (3d6, uma coluna por dificuldade)
+    niveis: NIVEIS,
+    ficha,
+    itensDe,
+  };
+})();
 /* ================= a ficha do sistema aberto =================
    As abas 1–3 são as páginas de ficha do sistema (SISTEMA.paginas); 4–6 são Anotações, História e Livros,
    iguais pra todos. montarFicha() põe na página as do sistema aberto (do <template id="paginas-<id>">),
@@ -3416,9 +3552,10 @@ function tabelasDaPagina(itens) {
     const nums = its.filter((i) => i !== roll && i.y < roll.y - 4 && i.x >= roll.x - 8 && i.x <= roll.x + 22 && NUM.test(i.s.trim()))
       .sort((a, b) => b.y - a.y);
     const linhas = [];
-    // tabela de 2d6 (lesões críticas): "(2d6)" logo embaixo do Roll, e as linhas começam no 2
-    const dois6 = its.some((i) => /^\(?2d6\)?$/i.test(i.s.trim()) && Math.abs(i.y - (roll.y - 12)) < 8 && Math.abs(i.x - roll.x) < 20);
-    let esperado = dois6 ? 2 : 1;
+    // tabela de Nd6 (lesões críticas 2d6, andares da Arquitetura NET 3d6): "(Nd6)" logo embaixo do Roll, e as linhas
+    // começam no N
+    const nd = its.map((i) => /^\(?(\d)d(\d+)\)?$/i.exec(i.s.trim()) && Math.abs(i.y - (roll.y - 12)) < 8 && Math.abs(i.x - roll.x) < 20 ? /(\d)d(\d+)/i.exec(i.s) : null).find(Boolean);
+    let esperado = nd ? +nd[1] : 1;
     for (const n of nums) {
       const m = NUM.exec(n.s.trim()), de = +m[1], ate = m[2] ? +m[2] : de;
       if (de !== esperado) { if (linhas.length) break; continue; }
@@ -3474,7 +3611,7 @@ function tabelasDaPagina(itens) {
     const role = roles.sort((a, b) => a.y - b.y)[0];
     const ult = linhas[linhas.length - 1];
     const dado = role ? +/Role\s+1?d(\d+)/i.exec(role.s)[1] : ult.ate;
-    tabelas.push({ titulo, dado, colunas: cols.map((c) => juntar(c.itens)), linhas: saida, y: roll.y, x: roll.x });
+    tabelas.push({ titulo, dado, ...(nd ? { rolagem: `${nd[1]}d${nd[2]}` } : {}), colunas: cols.map((c) => juntar(c.itens)), linhas: saida, y: roll.y, x: roll.x });
   }
   return tabelas.sort((a, b) => (Math.abs(a.y - b.y) > 60 ? b.y - a.y : a.x - b.x)).map(({ y, x, ...t }) => t);
 }
@@ -3602,6 +3739,245 @@ function gradeDaPagina(itens, nomes, seguir) {
     });
   });
   return out;
+}
+/* ================= Geradores do mestre: ler o livro (o PDF que ele pôs em Livros) =================
+   Nada do livro vem no site: as fichas prontas de inimigos e as tabelas de encontro saem do PDF na hora e ficam só na
+   memória (a Arquitetura NET usa tabelasDaPagina, de criacao/pdf.js). Não depende do resto do site (os testes usam
+   com o pdf.js no Node).
+   itens: [{ s: texto, x, y, w, h, rot }] de uma página, na ordem em que estão no PDF (y cresce pra cima, como no PDF;
+   rot: texto girado, como o nome na lateral das fichas; h: altura da letra). */
+
+// junta pedaços da mesma linha: espaço só quando há folga entre eles (o PDF corta palavras: "Cybe" + "R" + "w")
+function gerJuntar(lista) {
+  const ord = lista.slice().sort((a, b) => a.x - b.x);
+  let t = '', fim = null;
+  for (const it of ord) { const s = it.s.trim(); t = fim == null ? s : (it.x - fim > 1.5 ? `${t} ${s}` : t + s); fim = it.x + it.w; }
+  return t.replace(/\s+/g, ' ').trim();
+}
+// pedaços na mesma altura viram linhas, de cima pra baixo
+function gerLinhas(lista, folga = 3) {
+  const ord = lista.slice().sort((a, b) => b.y - a.y), ls = [];
+  for (const it of ord) { const l = ls[ls.length - 1]; if (l && Math.abs(l.y - it.y) <= folga) l.its.push(it); else ls.push({ y: it.y, its: [it] }); }
+  return ls.map((l) => ({ y: l.y, its: l.its, s: gerJuntar(l.its) }));
+}
+const gerNorm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/* Fichas prontas de inimigos. Cada ficha tem o nome girado na lateral, duas linhas de 5 números (INT REF DEX TECH COOL
+   / WILL LUCK MOVE BODY EMP; "8 (6)" é o valor sem e com a armadura), a linha de Hit Points / Seriously Wounded /
+   Death Save, a tabela de armas (nome e dano NdN, em duas colunas) e armadura (Head/Body n SP), Skill Bases e
+   Cyberware & Special Equipment (e Cyberdeck Programs, no netrunner).
+   O PDF traz embaixo de cada tabela de armas e armadura uma cópia escondida (a do modelo, com a armadura na esquerda):
+   o que vale é o que vem depois no PDF (por cima), então com dois rótulos "Armor"/"Weapons" só conta o que vem depois
+   dos últimos.
+   O nível (mook, tenente, minichefe, chefe) sai das frases do livro ("… are considered Mooks").
+   Devolve [{ nome, nivel, stats: { INT, REF, DES, TEC, COOL, FVO, SOR, MOV, TCO, EMP }, penalidade, hp, ferido, morte,
+   armadura: { tipo, cabeca, corpo }, armas: [[nome, dano]], pericias: [[nome, base]], equipamento, programas, pag }] */
+function npcsDasPaginas(paginas) {
+  const out = [];
+  const num = (t) => { const m = /-?\d+/.exec(String(t)); return m ? +m[0] : null; };
+  // o rótulo pode vir sozinho ("Armor", ":", "Kevlar") ou junto com o tipo ("Armor : Kevlar")
+  const ROT_ARM = /^(armor|armadura)\b(?!\s*piercing)/i, ROT_ARMAS = /^(weapons|armas)$/i, CAB = /^(head|cabe[çc]a)$/i, CORPO = /^(body|corpo)$/i;
+  let texto = '';
+  for (const { pag, itens } of paginas) {
+    const its = itens.map((i, k) => ({ s: String(i.s || ''), x: i.x, y: i.y, w: i.w || 0, h: i.h || 0, rot: !!i.rot, k: i.k != null ? i.k : k }))
+      .filter((i) => i.s.trim() && !/^[®™]$/.test(i.s.trim()));
+    const retos = its.filter((i) => !i.rot);
+    texto += ' ' + gerLinhas(retos).map((l) => l.s).join(' ');
+    // as linhas de números das fichas: 5 números (ou "—") em fila, duas seguidas
+    const ehNum = (i) => /^(\d+|—|–|-)(\s*\(\d+\))?$/.test(i.s.trim());
+    const filas = gerLinhas(retos.filter(ehNum)).filter((l) => l.its.length === 5);
+    const comecos = [];
+    for (let k = 0; k + 1 < filas.length; k++) {
+      const d = filas[k].y - filas[k + 1].y;
+      if (d > 18 && d < 45 && !comecos.some((c) => c.b === filas[k])) comecos.push({ y: filas[k].y, a: filas[k], b: filas[k + 1] });
+    }
+    comecos.forEach((c, k) => {
+      const topo = c.y + 30, fundo = k + 1 < comecos.length ? comecos[k + 1].y + 30 : -Infinity;
+      const dentro = retos.filter((i) => i.y < topo && i.y > fundo);
+      const nomeIt = its.filter((i) => i.rot && i.y < topo && i.y > fundo).sort((a, b) => b.w - a.w)[0];
+      const vals = (l) => l.its.slice().sort((a, b) => a.x - b.x).map((i) => {
+        const m = /^(\d+)(?:\s*\((\d+)\))?$/.exec(i.s.trim());
+        return m ? { v: +m[1], com: m[2] != null ? +m[2] : null } : { v: null, com: null };
+      });
+      const va = vals(c.a), vb = vals(c.b);
+      const [INT, REF, DES, TEC, COOL] = va.map((x) => x.v), [FVO, SOR, MOV, TCO, EMP] = vb.map((x) => x.v);
+      const penalidade = Math.max(0, ...[...va, ...vb].filter((x) => x.com != null).map((x) => x.v - x.com));
+      // Hit Points / Seriously Wounded / Death Save: a primeira linha de 3 números embaixo
+      const vida = gerLinhas(dentro.filter((i) => /^\d+$/.test(i.s.trim()) && i.y < c.b.y - 5)).find((l) => l.its.length === 3);
+      const [hp, ferido, morte] = vida ? vida.its.slice().sort((a, b) => a.x - b.x).map((i) => num(i.s)) : [null, null, null];
+
+      // ----- armas e armadura -----
+      const ultimo = (re) => dentro.filter((o) => re.test(o.s.trim())).sort((a, b) => b.k - a.k);
+      const rArm = ultimo(ROT_ARM), rArmas = ultimo(ROT_ARMAS);
+      const camadas = rArm.length > 1 || rArmas.length > 1;
+      const kMin = camadas && rArm[0] && rArmas[0] ? Math.min(rArm[0].k, rArmas[0].k) : -1;
+      const vis = dentro.filter((o) => o.k >= kMin);
+      const daLinha = (i, f) => vis.filter((o) => o !== i && Math.abs(o.y - i.y) <= 3 && f(o));
+      const armLbl = rArm[0] && rArm[0].k >= kMin ? rArm[0] : null;
+      let tipoArm = '';
+      if (armLbl) tipoArm = gerJuntar([{ ...armLbl, s: armLbl.s.replace(ROT_ARM, '') }, ...daLinha(armLbl, (o) => o.x > armLbl.x && o.x - armLbl.x < 200)])
+        .replace(/^[:\s]+/, '').replace(/[®™]/g, '').trim();
+      // a armadura fica na direita: Head/Body (os da camada de cima) marcam onde ela começa
+      const cabs = vis.filter((o) => (CAB.test(o.s.trim()) || CORPO.test(o.s.trim())) && (!armLbl || o.x > armLbl.x - 120));
+      const xArm = cabs.length ? Math.min(...cabs.map((o) => o.x)) - 3 : armLbl ? armLbl.x - 40 : Infinity;
+      // a borda esquerda da ficha: o "▶" dos rótulos ou, sem ele, um pouco antes do primeiro número
+      const esqTab = Math.min(Math.min(Infinity, ...dentro.filter((i) => /▶/.test(i.s)).map((i) => i.x)) - 12, Math.min(...c.a.its.map((i) => i.x)) - 50);
+      const sp = (re) => {
+        for (const i of vis.filter((o) => re.test(o.s.trim()) && o.x >= xArm)) {
+          const m = /(\d+)\s*(?:SP|PB)/i.exec(gerJuntar(daLinha(i, (o) => o.x > i.x && o.x - i.x < 140)));
+          if (m) return +m[1];
+        }
+        return null;
+      };
+      const armas = [];
+      const lblArmas = rArmas[0] && rArmas[0].k >= kMin ? rArmas[0] : null;
+      if (lblArmas) {
+        const ehDano = (o) => /^\d+d\d+$/i.test(o.s.trim());
+        const danos = vis.filter((o) => ehDano(o) && o.y < lblArmas.y - 4 && o.y > lblArmas.y - 90 && o.x < xArm).sort((a, b) => b.y - a.y || a.x - b.x);
+        const ROTULO = (o) => ROT_ARM.test(o.s.trim()) || ROT_ARMAS.test(o.s.trim()) || CAB.test(o.s.trim()) || CORPO.test(o.s.trim()) || /▶/.test(o.s) || /^[:®]$/.test(o.s.trim()) || /\d+\s*(SP|PB)$/i.test(o.s.trim());
+        for (const d of danos) {
+          const antes = danos.filter((o) => o.x < d.x - 10).map((o) => o.x + o.w);
+          const ini = antes.length ? Math.max(...antes) : esqTab;
+          const perto = vis.filter((o) => !ehDano(o) && !ROTULO(o) && Math.abs(o.y - d.y) <= 10 && o.x >= ini - 2 && o.x + o.w <= d.x + 2 && o.y < lblArmas.y - 4);
+          if (!perto.length) continue;
+          const nome = gerLinhas(perto).map((l) => l.s).join(' ');
+          armas.push([nome, d.s.trim()]);
+        }
+      }
+
+      // ----- Skill Bases, Cyberware & Special Equipment, Cyberdeck Programs -----
+      // os rótulos ficam no começo da linha (em pedaços: "s" + "kill" + "b" + "A" + "ses"), às vezes depois de um "▶"
+      const rotulos = gerLinhas(dentro).map((l) => {
+        const its2 = l.its.filter((i) => !/▶/.test(i.s)).sort((a, b) => a.x - b.x);
+        if (!its2.length) return null;
+        const x0 = its2[0].x;
+        return { y: l.y, x: x0, nome: gerNorm(gerJuntar(its2.filter((i) => i.x < x0 + 100))) };
+      }).filter((r) => r && /^(skillbases|bases|pericias|cyberware|cyberdeck|programas)/.test(r.nome)).sort((a, b) => b.y - a.y);
+      const LIMPA = /^\s*(skill\s*bases|cyber\s*ware\s*&?\s*(special\s*equipment)?|special\s*equipment|cyberdeck\s*programs)\s*/i;
+      const conteudo = (r, j) => {
+        const ate = j + 1 < rotulos.length ? rotulos[j + 1].y + 4 : fundo;
+        let cand = dentro.filter((i) => i.y <= r.y + 4 && i.y > ate && i.x >= r.x && !/▶/.test(i.s));
+        // os pedaços do rótulo são de letra menor que o texto (a altura do texto: a maior na linha do rótulo)
+        const hTxt = Math.max(0, ...cand.filter((i) => Math.abs(i.y - r.y) <= 4).map((i) => i.h));
+        if (hTxt) cand = cand.filter((i) => !i.h || (i.h >= hTxt * 0.85 && i.h <= hTxt * 1.3));
+        // o texto acaba no primeiro vão grande (depois vem o parágrafo do livro ou o número da página)
+        const ls = gerLinhas(cand), fica = [];
+        for (const l of ls) { if (fica.length && fica[fica.length - 1].y - l.y > 17) break; fica.push(l); }
+        let t = '';
+        for (const l of fica) t = /[A-Za-z]-$/.test(t) && /^[a-z]/.test(l.s) ? t.slice(0, -1) + l.s : `${t} ${l.s}`;
+        return t.replace(LIMPA, '').replace(/\s+/g, ' ').trim();
+      };
+      let pericias = [], equipamento = '', programas = '';
+      rotulos.forEach((r, j) => {
+        const t = conteudo(r, j);
+        if (/^(skillbases|bases|pericias)/.test(r.nome)) {
+          pericias = t.split(/,\s*/).map((x) => { const m = /^(.*?)\s+(\d+)(?:\s*\(\d+\))?$/.exec(x.trim()); return m ? [m[1].trim(), +m[2]] : null; }).filter(Boolean);
+        } else if (/^cyberdeck|^programas/.test(r.nome)) programas = t;
+        else equipamento = t;
+      });
+      const nome = nomeIt ? nomeIt.s.replace(/\s+/g, ' ').trim() : '';
+      out.push({ nome, nivel: null, stats: { INT, REF, DES, TEC, COOL, FVO, SOR, MOV, TCO, EMP }, penalidade, hp, ferido, morte,
+        armadura: { tipo: tipoArm, cabeca: sp(CAB), corpo: sp(CORPO) }, armas, pericias, equipamento, programas, pag });
+    });
+  }
+  // o nível de cada um, pelas frases do livro ("Bodyguards, … are considered Mooks", "The Cyberpsycho is built to be a
+  // full on boss battle")
+  const frases = texto.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/);
+  const nivelDe = (f) => (/mini\s*-?\s*(boss|chefe)/i.test(f) ? 'minichefe' : /lieutenant|tenente/i.test(f) ? 'tenente' : /\bmooks?\b|capanga/i.test(f) ? 'mook' : /\bboss\b|chefe/i.test(f) ? 'chefe' : null);
+  for (const n of out) {
+    const chave = gerNorm(n.nome);
+    const f = chave && frases.find((x) => nivelDe(x) && /consider|built to be|considerad/i.test(x) && gerNorm(x).includes(chave));
+    n.nivel = f ? nivelDe(f) : null;
+  }
+  return out.filter((n) => n.nome);
+}
+
+/* Tabelas de encontro: texto corrido em colunas, com entradas "(1-5) Nome: texto". Cada vez que a numeração volta pro
+   1 é outra tabela; o título é o que vem logo antes da primeira entrada (depois do último ponto). 00 = 100.
+   Devolve [{ titulo, entradas: [{ de, ate, nome, texto }] }] */
+function encontrosDasPaginas(paginas) {
+  let corrido = '';
+  // o cabeçalho e o rodapé de página (o mesmo texto na mesma altura em mais de uma página) e o número da página saem
+  const chave = (i) => `${Math.round(i.y / 4)}|${String(i.s).trim()}`;
+  const vezes = new Map();
+  for (const { itens } of paginas) for (const k of new Set(itens.map(chave))) vezes.set(k, (vezes.get(k) || 0) + 1);
+  const repete = (i) => paginas.length > 1 && String(i.s).trim().length >= 6 && vezes.get(chave(i)) > 1;
+  for (const { itens } of paginas) {
+    const its = itens.filter((i) => i.s && i.s.trim() && !i.rot && !/^[®™]$/.test(i.s.trim()) && !repete(i)).map((i) => ({ s: i.s, x: i.x, y: i.y, w: i.w || 0 }));
+    // pedaços seguidos na mesma altura viram um trecho de linha
+    const ord = its.slice().sort((a, b) => b.y - a.y || a.x - b.x), ls = [];
+    for (const it of ord) {
+      const l = ls.find((q) => Math.abs(q.y - it.y) <= 3 && it.x >= q.fim - 2 && it.x - q.fim < 12);
+      if (l) { l.its.push(it); l.fim = Math.max(l.fim, it.x + it.w); } else ls.push({ y: it.y, x: it.x, fim: it.x + it.w, its: [it] });
+    }
+    // colunas: onde começam as linhas compridas
+    const xs = [...new Set(ls.filter((l) => l.fim - l.x > 80).map((l) => Math.round(l.x / 10) * 10))].sort((a, b) => a - b);
+    const cols = [];
+    for (const x of xs) if (!cols.length || x - cols[cols.length - 1] > 100) cols.push(x);
+    if (!cols.length) continue;
+    // cada trecho vai pra coluna de onde ele começa; na coluna, os pedaços viram linhas de novo (pedaços soltos,
+    // como as ligaduras "fi", ficam na linha deles)
+    const colDe = (l) => { let k = 0; cols.forEach((c, j) => { if (l.x >= c - 20) k = j; }); return k; };
+    const porCol = cols.map(() => []);
+    for (const l of ls) if (!/^\d{1,4}$/.test(gerJuntar(l.its))) porCol[colDe(l)].push(...l.its);
+    for (const c of porCol) {
+      for (const l of gerLinhas(c)) {
+        const t = l.s;
+        if (/[A-Za-z]-$/.test(corrido) && /^[a-z]/.test(t)) corrido = corrido.slice(0, -1) + t;
+        else corrido += ' ' + t;
+      }
+    }
+  }
+  corrido = corrido.replace(/\s+/g, ' ').trim();
+  const ENT = /\((\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\)\s*([^:()]{2,50}?)\s*:/g;
+  const achados = [...corrido.matchAll(ENT)];
+  const tabelas = [];
+  let atual = null;
+  const cem = (n) => (+n === 0 ? 100 : +n);
+  achados.forEach((e, j) => {
+    const de = cem(e[1]), ate = e[2] != null ? cem(e[2]) : de;
+    const fim = j + 1 < achados.length ? achados[j + 1].index : corrido.length;
+    if (!atual || de <= atual.entradas[atual.entradas.length - 1].de) {
+      const antes = corrido.slice(Math.max(0, e.index - 120), e.index);
+      const titulo = antes.split(/[.!?:)]\s/).pop().replace(/\s+/g, ' ').trim();
+      const ok = titulo.length > 3 && titulo.length < 80;
+      // o título da tabela nova não é parte da última entrada da anterior
+      const ult = atual && atual.entradas[atual.entradas.length - 1];
+      if (ult && ok && ult.texto.endsWith(titulo)) ult.texto = ult.texto.slice(0, -titulo.length).trim();
+      // título em versalete vem com as maiúsculas trocadas ("DAytime enCounteRs"): fica só a 1ª de cada palavra
+      const arruma = (t) => (/[a-z][A-Z]|\b[A-Z]{2}[a-z]/.test(t) ? t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\s(In|Of|The|A|Da|De|Do|Em|Na|No)\b/g, (m) => m.toLowerCase()) : t);
+      atual = { titulo: ok ? arruma(titulo) : '', entradas: [] };
+      tabelas.push(atual);
+    }
+    let texto = corrido.slice(e.index + e[0].length, fim).trim();
+    // a entrada acaba no "(Use …)" do fim: o que vem muito depois dele é outra parte do livro
+    let nivel = 0, ini = -1, corte = -1;
+    for (let i = 0; i < texto.length; i++) {
+      if (texto[i] === '(') { if (!nivel) ini = i; nivel++; } else if (texto[i] === ')' && nivel) { nivel--; if (!nivel && /\buse\b|\busar?\b/i.test(texto.slice(ini, i))) corte = i + 1; }
+    }
+    if (corte > 0) texto = texto.slice(0, corte);
+    atual.entradas.push({ de, ate, nome: e[3].replace(/\s+/g, ' ').trim(), texto });
+  });
+  return tabelas.filter((t) => t.entradas.length >= 5);
+}
+
+/* Os inimigos citados numa entrada de encontro ("(Use Security Operatives.)", "use Boosters"): o nome mais parecido
+   com o que vem depois de "use" (o livro abrevia e põe no plural). npcs: os de npcsDasPaginas. Devolve os nomes. */
+function npcsDoEncontro(texto, npcs) {
+  const achou = [];
+  for (const m of String(texto || '').matchAll(/\b(?:use|usar?)\s+([A-Za-zÀ-ú][A-Za-zÀ-ú ]{2,40}?)(?=\s*[;.,:)]|\s+on\b|\s+na\b|$)/gi)) {
+    let c = gerNorm(m[1]);
+    if (c.endsWith('s')) c = c.slice(0, -1);
+    let melhor = null, nota = 0;
+    for (const n of npcs) {
+      const k = gerNorm(n.nome);
+      let i = 0; while (i < c.length && i < k.length && c[i] === k[i]) i++;
+      const v = i / c.length;
+      if (i >= Math.min(5, k.length) && v >= 0.85 && v > nota) { melhor = n.nome; nota = v; }
+    }
+    if (melhor && !achou.includes(melhor)) achou.push(melhor);
+  }
+  return achou;
 }
 /* ================= Criação rápida: os dados que o mestre monta, a mesa e a roleta =================
    Nada vem pronto. O mestre monta a criação no Configurar (criacao-etapas.js): etapas, cada uma com blocos que

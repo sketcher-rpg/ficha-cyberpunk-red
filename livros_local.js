@@ -76,14 +76,15 @@ try {
     page.cleanup();
     return tc.items.map((x) => x.str).join(' ').replace(/\s+/g, ' ').trim();
   };
-  // pedaços de texto com posição (a Criação rápida lê as tabelas de rolagem com isso: criacao-pdf.js)
+  // pedaços de texto com posição, na ordem do PDF (a Criação rápida lê as tabelas de rolagem com isso: criacao/pdf.js;
+  // os Geradores do mestre, as fichas prontas e os encontros: geradores/ler.js). h: altura da letra; rot: texto girado
   window.__livroItensPag = async (b, p) => {
     if (!temLocal(b)) throw new Error('sem-pdf');
     const doc = await getDoc(b);
     const page = await doc.getPage(p);
     const tc = await page.getTextContent();
     page.cleanup();
-    return tc.items.filter((x) => x.str).map((x) => ({ s: x.str, x: x.transform[4], y: x.transform[5], w: x.width, f: x.fontName }));
+    return tc.items.filter((x) => x.str).map((x) => ({ s: x.str, x: x.transform[4], y: x.transform[5], w: x.width, h: x.height, f: x.fontName, rot: Math.abs(x.transform[1]) > 0.01 }));
   };
   // índice de busca: tirado do próprio PDF na primeira busca e guardado no aparelho
   window.__livroIdxLoad = async (b) => {
