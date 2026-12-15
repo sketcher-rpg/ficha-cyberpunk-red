@@ -32,7 +32,9 @@ function tabelasDaPagina(itens) {
     const nums = its.filter((i) => i !== roll && i.y < roll.y - 4 && i.x >= roll.x - 8 && i.x <= roll.x + 22 && NUM.test(i.s.trim()))
       .sort((a, b) => b.y - a.y);
     const linhas = [];
-    let esperado = 1;
+    // tabela de 2d6 (lesões críticas): "(2d6)" logo embaixo do Roll, e as linhas começam no 2
+    const dois6 = its.some((i) => /^\(?2d6\)?$/i.test(i.s.trim()) && Math.abs(i.y - (roll.y - 12)) < 8 && Math.abs(i.x - roll.x) < 20);
+    let esperado = dois6 ? 2 : 1;
     for (const n of nums) {
       const m = NUM.exec(n.s.trim()), de = +m[1], ate = m[2] ? +m[2] : de;
       if (de !== esperado) { if (linhas.length) break; continue; }

@@ -74,9 +74,12 @@ const Q_CAMPOS = {
   img: (v) => (imgOk(v) ? v : null),
   pts: (v) => (Array.isArray(v) && v.length >= 4 && v.length <= 4000 && v.every((n) => typeof n === 'number' && Number.isFinite(n)) ? v.slice(0, v.length - (v.length % 2)).map((n) => Math.round(Math.max(-5000, Math.min(10000, n)))) : null),
 };
-const Q_TIPOS = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam'], imagem: ['img', 'x', 'y', 'w', 'h'], traco: ['pts', 'cor', 'esp'] };
-const Q_OBRIGA = { texto: ['texto', 'x', 'y'], imagem: ['img', 'x', 'y'], traco: ['pts'] };
-const Q_MUDA = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam'], imagem: ['x', 'y', 'w', 'h'], traco: ['cor', 'esp'] };
+// marca: o alvo que o player põe no quadro (o player só marca; texto, imagem e desenho são do mestre)
+const Q_TIPOS = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam'], imagem: ['img', 'x', 'y', 'w', 'h'], traco: ['pts', 'cor', 'esp'], marca: ['x', 'y', 'cor'] };
+const Q_OBRIGA = { texto: ['texto', 'x', 'y'], imagem: ['img', 'x', 'y'], traco: ['pts'], marca: ['x', 'y'] };
+const Q_MUDA = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam'], imagem: ['x', 'y', 'w', 'h'], traco: ['cor', 'esp'], marca: ['x', 'y', 'cor'] };
+export const Q_DO_PLAYER = ['marca'];
+export const LASER_PTS = 120; // pontos (x, y) por mensagem do laser
 function limparCampos(d, permitidos) {
   const o = {};
   for (const k of permitidos) if (d && d[k] !== undefined) { const v = Q_CAMPOS[k](d[k]); if (v !== null) o[k] = v; }
@@ -312,6 +315,7 @@ export class SalaLogica {
           const ts = Number.isFinite(x && x.ts) && x.ts > 0 && x.ts <= agora ? Math.round(x.ts) : agora;
           const it = this.itemNovo(x, quem.uid, ts);
           if (!it) return erro('formato', ref);
+          if (!quem.mestre && !Q_DO_PLAYER.includes(it.tipo)) return erro('sem-permissao', ref);
           if (this.banco.quadroPegar(it.id)) return erro('existe', ref);
           novos.push(it);
         }
@@ -361,6 +365,13 @@ export class SalaLogica {
         if (r.mudou) alguns.push(r.mudou);
         if (r.sai) alguns.push(...r.sai);
         if (ref) este.push({ t: 'feito', ref });
+        break;
+      }
+      // laser: passa pra mesa na hora e não fica guardado (o traço some sozinho na tela de cada um)
+      case 'laser': {
+        const pts = Array.isArray(d.pts) ? d.pts.slice(0, LASER_PTS * 2) : [];
+        if (pts.length % 2 || !pts.every((n) => typeof n === 'number' && Number.isFinite(n)) || typeof d.k !== 'string' || !/^[\w-]{1,24}$/.test(d.k)) return erro('formato', ref);
+        todos.push({ t: 'laser', uid: quem.uid, k: d.k, pts: pts.map((n) => Math.round(Math.max(-5000, Math.min(10000, n)))), fim: !!d.fim });
         break;
       }
       case 'ping':

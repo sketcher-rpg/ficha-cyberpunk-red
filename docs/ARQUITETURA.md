@@ -198,6 +198,14 @@ transparente; PNG onde não tem), `items` são notas/textos/imagens/pings com `i
 O formato de antes (`{cur, pages}`) vira áreas lado a lado na primeira vez que o quadro abre (página i em x = i × 2048, o título
 num texto em cima, o branco do JPEG das páginas bem antigas vira transparente). A impressão põe o quadro inteiro numa folha.
 
+Na Comunidade, o quadro da História tem texto, imagem e traço (do mestre) e `marca` (o alvo que o player põe); o
+player só marca e usa o laser, que passa pela sala ao vivo (`{t:'laser'}`) e não fica guardado. O Dano do mestre
+(`scripts/comunidade/ataque.js`) manda no ataque `local` ('corpo' ou 'cabeca'), `arm` (o campo "PB n" da armadura
+do alvo, ou vazio pra ignorar) e `lesao`; quem aplica (o player ao aceitar, ou o mestre quando ele não se defende)
+tira dano − PB (na cabeça, o que passa dobra), gasta 1 de PB quando o dano passa e escreve a lesão em LESÕES
+CRÍTICAS. A lista de lesões vem das tabelas das págs. 187/188 do PDF do mestre (2d6), lidas na hora. Em Ferramentas,
+"Ver como player" troca as telas do mestre pelas de um player (`S.comoPlayer`); nada é gravado até ele voltar.
+
 **No Firestore** (Comunidade), em resumo:
 
 - `usuarios`, `perfis`, `pedidos` — conta e perfil público de cada pessoa.

@@ -74,7 +74,7 @@
     if (S.sess) sairSala();
     limparSala();
     S.sess = { ...(dados || {}), id: sid, gm };
-    S.mestre = gm === S.me;
+    S.mestre = gm === S.me; S.comoPlayer = false;
     try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id })); } catch { /* ok */ }
     if (!S.assets) claude.use('assets').then((a) => { S.assets = a; }).catch(() => {});
     assinarSala();
@@ -88,7 +88,7 @@
     S.verLobby = false;
     sairRemota(true); alternarFerr(false);
     limparSala();
-    S.sess = null; S.mestre = false;
+    S.sess = null; S.mestre = false; S.comoPlayer = false;
     avisarCriacao();
     avisarLivros();
     try { localStorage.removeItem(SALA_KEY); } catch { /* ok */ }

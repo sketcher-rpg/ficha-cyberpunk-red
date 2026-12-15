@@ -101,3 +101,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-ordem-lista .cm-btn{min-height:28px;padding:2px 8px}
 .cm-ordem .cm-row select{flex:1}
 
+/* o mestre vendo como player: faixa em cima com o jeito de voltar */
+.cm-como{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#0d0d0d;color:#fff;border-left:6px solid var(--red);font:700 14px var(--font)}
+.cm-como span{flex:1 1 200px}
+.cm-fm-como{border-style:dashed}

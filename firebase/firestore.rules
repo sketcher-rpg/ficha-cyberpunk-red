@@ -123,10 +123,12 @@ service cloud.firestore {
         allow read: if membroSala(sid);
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
-      // quadro da História: texto, imagem e desenho; cada um mexe no que é seu, o mestre mexe em tudo
+      // quadro da História: texto, imagem e desenho são do mestre; o player só marca (marca); cada um mexe no que é
+      // seu, o mestre mexe em tudo
       match /quadro/{id} {
         allow read: if membroSala(sid);
-        allow create: if membroSala(sid) && autorNovo() && request.resource.data.tipo in ['texto', 'imagem', 'traco'];
+        allow create: if membroSala(sid) && autorNovo() && request.resource.data.tipo in ['texto', 'imagem', 'traco', 'marca']
+          && (gmSala(sid) || request.resource.data.tipo == 'marca');
         allow update: if membroSala(sid) && (autorAtual() || gmSala(sid))
           && request.resource.data.autor == resource.data.autor && request.resource.data.tipo == resource.data.tipo;
         allow delete: if logado() && (autorAtual() || gmSala(sid));

@@ -14,7 +14,7 @@
   const NIVEIS = [[0, 'Ninguém'], [10, 'Conhecido nas ruas'], [25, 'Respeitado'], [50, 'Nome de peso'], [100, 'Lenda de rua']];
 
   const S = {
-    db: null, user: null, assets: null, me: null, mestre: false, escreve: true, erro: null, lento: false,
+    db: null, user: null, assets: null, me: null, mestre: false, comoPlayer: false, escreve: true, erro: null, lento: false,
     d: { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null },
     visto: null, nomes: {}, sec: 'historia', aberto: false, carregou: new Set(), conhecidos: null,
     ui: {}, rascCom: {}, npcAberto: null, chatNpc: null, threadDe: null, subThread: null,
@@ -114,7 +114,13 @@
       : 'Não deu pra salvar agora. Confira a conexão e tente de novo.';
     toast('Erro', msg);
   }
-  async function salvar(fn) { try { await fn(); return true; } catch (e) { falhou(e); return false; } }
+  async function salvar(fn) {
+    // o mestre vendo como player (Ferramentas): é só pra ver, nada é gravado
+    if (S.comoPlayer) { toast('Vendo como player', 'Aqui nada é gravado. Toque em “Voltar pro mestre” pra mexer.'); return false; }
+    try { await fn(); return true; } catch (e) { falhou(e); return false; }
+  }
+  // o mestre da sessão, mesmo vendo como player (pra não ser tratado como player de verdade: expulso, ficha enviada…)
+  function mestreDeVerdade() { return !!(S.mestre || S.comoPlayer); }
   // pergunta antes de apagar um documento (missão, lugar…)
   async function apagar(ref, pergunta) {
     if (!(await confirmar(pergunta, 'Apagar'))) return;
@@ -187,7 +193,10 @@
   const contaPainel = h('div', { id: 'cm-conta-painel', class: 'cm-sino-painel cm-pop cm-conta-painel', hidden: true, role: 'dialog', 'aria-label': 'Conta e sessões', onclick: (e) => e.stopPropagation() });
   const corpo = h('div', { class: 'cm-body' });
   const avisoLento = h('div', { class: 'cm-aviso cm-lento', hidden: true, text: 'Sem resposta do servidor ainda. Confira a internet.' });
-  painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), sinoBtn, contaBtn), tabs), avisoLento, corpo);
+  // o mestre vendo a sessão como um player vê (Ferramentas → Ver como player)
+  const barraComo = h('div', { class: 'cm-como', hidden: true, role: 'status' }, h('span', { text: 'Você está vendo a sessão como um player vê. Nada é gravado.' }),
+    h('button', { type: 'button', class: 'cm-btn cm-mini cm-pri', text: 'Voltar pro mestre', onclick: () => verComoPlayer(false) }));
+  painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), sinoBtn, contaBtn), tabs), barraComo, avisoLento, corpo);
   queueMicrotask(() => painel.querySelector('.cm-top').append(ferrPainel));
   const fecharPops = () => { if (!sinoPainel.hidden) alternarSino(false); if (!contaPainel.hidden) alternarConta(false); };
   document.addEventListener('click', fecharPops);
@@ -458,7 +467,7 @@
           : !pedidos.length ? h('div', { class: 'cm-vazio', text: S.sess ? 'Nada novo.' : 'Nada novo. Quando você estiver numa sessão, as novidades da mesa aparecem aqui.' }) : null,
         recentes.length ? [h('div', { class: 'cm-divisa', text: 'Já visto' }), ...recentes.map((x) => linha(x, true))] : null));
   }
-  function irGerenciar(sid) { fecharPops(); if (S.sess && !S.mestre) sairSala(); if (S.lob.papel !== 'mestre') trocarPapel('mestre'); S.lob.ger = sid; irLobby(); }
+  function irGerenciar(sid) { fecharPops(); if (S.sess && !mestreDeVerdade()) sairSala(); if (S.lob.papel !== 'mestre') trocarPapel('mestre'); S.lob.ger = sid; irLobby(); }
 
   // ----- menu da conta: quem está logado, papel, trocar de sessão, modo escuro, trocar de conta -----
   const escuroOn = () => document.documentElement.classList.contains('cpr-escuro');
@@ -623,15 +632,18 @@
 
 
   // ---------- HISTÓRIA: o quadro da mesa (texto, imagem e desenho em cima de uma grade) e os lugares da cidade ----------
-  // Cada coisa no quadro é texto, imagem ou traço: no servidor da sala (sala-ao-vivo.js) ou, sem ele, um documento em
-  // sessoes/{sid}/quadro. Todo mundo da mesa escreve;
-  // cada um mexe no que é seu e o mestre mexe em tudo. As imagens ficam ATRÁS da grade; o mestre escolhe a cor da grade e do fundo.
+  // Cada coisa no quadro é texto, imagem, traço ou marca: no servidor da sala (sala-ao-vivo.js) ou, sem ele, um documento
+  // em sessoes/{sid}/quadro. Texto, imagem e desenho são do mestre; o player marca pontos (marca) e usa o laser (passa
+  // pela sala e não fica guardado). Cada um mexe no que é seu e o mestre mexe em tudo. As imagens ficam ATRÁS da grade;
+  // o mestre escolhe a cor da grade e do fundo.
   const QW = 3200, QH = 2000;                    // tamanho do quadro (unidades do quadro)
   const Q_CORES = ['auto', '#111111', '#ffffff', '#cf2b21', '#f2a900', '#05d9e8', '#3fae5a', '#9b59cf', '#ff2a6d'];
   const Q_ESP = [['Fino', 4], ['Médio', 9], ['Grosso', 18]];
   const Q_TAM = [['P', 28], ['M', 42], ['G', 68]];
   const Q_FUNDOS = [['Rede (padrão)', '#0d1016', 'tema'], ['Claro', '#f4f1ea', '#c9c3b6'], ['Escuro', '#15161a', '#3a3d46'], ['Papel vermelho', '#fbe9e4', '#e3a597'], ['Azul planta', '#0f2238', '#2d5a86']];
   const qPode = (it) => !!S.me && S.escreve && (S.mestre || it.autor === S.me);
+  const Q_DO_PLAYER = ['mover', 'marca', 'laser']; // as ferramentas do player (as outras são do mestre)
+  const qCorMarca = (c) => (!c || c === 'auto' ? 'var(--red)' : c);
   // gravar no quadro: pelo servidor da sala quando ele está ligado (a tela muda na hora e volta atrás se ele
   // recusar); senão, no Firestore
   const qNovoId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -710,6 +722,8 @@
         lapis: '<path d="M16.5 3.5l4 4L8 20H4v-4zM14.8 5.2l4 4"/>',
         borracha: '<path d="M15 3l6 6-9.5 9.5H6L3 15.5zM9 9l6 6M12 20h9"/>',
         imagem: '<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-.01"/>',
+        marca: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="5" fill="none"/><circle cx="12" cy="12" r="1.5"/>',
+        laser: '<path d="M4 20l9-9M15 9l2-2M13 4l1 3M20 11l-3-1M17 4l-1.5 2.5M20 7l-2.5 1.5"/>',
       };
       const icone = (k) => { const sp = h('span', { class: 'cm-qico', 'aria-hidden': 'true' }); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`; return sp; };
       const ferrB = (k, t, fn) => h('button', { type: 'button', class: 'cm-qdb' + (S.qFerr === k ? ' on' : ''), 'data-f': k, 'aria-pressed': String(S.qFerr === k), title: t, 'aria-label': t,
@@ -720,13 +734,15 @@
       S.ui.qZoomB = h('div', { class: 'cm-qzoomb' });
       const pintarBarraQ = () => {
         const pode = !!S.me && S.escreve;
+        if (!S.mestre && !Q_DO_PLAYER.includes(S.qFerr)) S.qFerr = 'mover';
         const sel = S.qSel && (S.d.quadro || []).find((x) => x.id === S.qSel);
-        rc(S.ui.qDoca, ferrB('mover', 'Mover'), pode ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null, arq);
-        const mostraOpc = pode && ['texto', 'lapis'].includes(S.qFerr);
+        rc(S.ui.qDoca, ferrB('mover', 'Mover'), pode && S.mestre ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null,
+          pode ? [ferrB('marca', 'Marcar'), ferrB('laser', 'Laser')] : null, arq);
+        const mostraOpc = pode && ['texto', 'lapis', 'marca'].includes(S.qFerr);
         S.ui.qOpc.hidden = !mostraOpc;
         if (mostraOpc) rc(S.ui.qOpc,
           h('div', { class: 'cm-qcores' }, Q_CORES.map((c) => h('button', { type: 'button', class: 'cm-qcor' + (S.qCor === c ? ' on' : '') + (c === 'auto' ? ' cm-qauto' : ''), style: `--c:${c === 'auto' ? qTinta() : c}`, 'aria-label': c === 'auto' ? 'Cor automática (contrasta com o fundo)' : `Cor ${c}`, title: c === 'auto' ? 'Automática: contrasta com o fundo' : c, onclick: () => { S.qCor = c; pintarBarraQ(); } }))),
-          h('div', { class: 'cm-qtams' }, (S.qFerr === 'lapis' ? Q_ESP : Q_TAM).map(([n, v]) => {
+          S.qFerr === 'marca' ? null : h('div', { class: 'cm-qtams' }, (S.qFerr === 'lapis' ? Q_ESP : Q_TAM).map(([n, v]) => {
             const on = S.qFerr === 'lapis' ? S.qEsp === v : S.qTam === v;
             return h('button', { type: 'button', class: 'cm-qtam' + (on ? ' on' : ''), title: n, 'aria-label': n, onclick: () => { if (S.qFerr === 'lapis') S.qEsp = v; else S.qTam = v; pintarBarraQ(); } },
               S.qFerr === 'lapis' ? h('i', { style: `height:${Math.max(2, v / 3)}px` }) : h('b', { text: 'Aa', style: `font-size:${10 + v / 6}px` }));
@@ -875,7 +891,7 @@
     if (S.ui.qCena) { S.ui.qCena.style.setProperty('--q-fundo', c.fundo); S.ui.qCena.style.setProperty('--q-grade', qGrade(c.grade)); }
     t.dataset.ferr = S.qFerr;
     const its = [...(S.d.quadro || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
-    const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto');
+    const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto'), marcas = its.filter((i) => i.tipo === 'marca');
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'cm-qtracos'); svg.setAttribute('viewBox', `0 0 ${QW} ${QH}`);
     for (const tr of tracos) {
@@ -897,7 +913,10 @@
       svg,
       textos.map((it) => el(it, h('div', { class: 'cm-qtexto', style: `color:${qCorReal(it.cor)};font-size:${it.tam || 42}px`, text: it.texto || '' }),
         h('small', { class: 'cm-qautor', text: it.autor === S.sess.gm ? 'mestre' : nome(it.autor) }))),
-      !its.length ? h('div', { class: 'cm-qvazio' }, h('b', { text: 'A história começa aqui' }), h('span', { text: S.escreve ? 'Escreva, desenhe ou solte uma imagem — use as ferramentas do lado esquerdo.' : 'Quando a mesa escrever, aparece aqui.' })) : null);
+      marcas.map((it) => h('div', { class: 'cm-qit cm-q-marca' + (qPode(it) ? ' cm-qmeu' : '') + (S.qSel === it.id ? ' cm-qsel' : ''), 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;--mc:${qCorMarca(it.cor)}` },
+        h('i', { class: 'cm-qmarca-alvo', 'aria-hidden': 'true' }), h('small', { class: 'cm-qautor', text: it.autor === S.sess.gm ? 'mestre' : nome(it.autor) }))),
+      !its.length ? h('div', { class: 'cm-qvazio' }, h('b', { text: 'A história começa aqui' }), h('span', { text: S.escreve && S.mestre ? 'Escreva, desenhe ou solte uma imagem — use as ferramentas do lado esquerdo.' : S.escreve ? 'Quando o mestre escrever, aparece aqui. Você pode marcar pontos e usar o laser.' : 'Quando a mesa escrever, aparece aqui.' })) : null,
+      qLaserCamada());
   }
   async function qApagar(id) {
     S.qSel = null;
@@ -953,14 +972,18 @@
         e.preventDefault(); v.setPointerCapture(e.pointerId);
         ar = { modo: 'tam', it, el: alca.parentElement, p0: p, w0: it.w || 360, h0: it.h || 0 }; S.qArrasto = 'tam'; return;
       }
-      if (f === 'lapis' && S.escreve) {
+      if (f === 'laser' && S.escreve) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'laser' }; S.qArrasto = 'laser'; laserComecar(p); return; }
+      // marcar: toque numa marca pega ela (como o Mover); em qualquer outro lugar (até em cima de imagem), marca
+      const naMarca = itemEm(e) && (S.d.quadro || []).some((x) => x.id === itemEm(e).dataset.id && x.tipo === 'marca');
+      if (f === 'marca' && S.escreve && !naMarca) { e.preventDefault(); salvar(() => qPor({ tipo: 'marca', x: p.x, y: p.y, cor: S.qCor, autor: S.me, ts: agora() })); return; }
+      if (f === 'lapis' && S.escreve && S.mestre) {
         e.preventDefault(); v.setPointerCapture(e.pointerId);
         const ns = 'http://www.w3.org/2000/svg', path = document.createElementNS(ns, 'path');
         path.setAttribute('stroke', qCorReal(S.qCor)); path.setAttribute('stroke-width', S.qEsp); S.ui.qSvg.append(path);
         ar = { modo: 'lapis', pts: [p.x, p.y], path }; path.setAttribute('d', qPts(ar.pts)); S.qArrasto = 'lapis'; return;
       }
-      if (f === 'borracha') { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'borracha', ids: new Set() }; S.qArrasto = 'borracha'; qApagarEm(e, ar); return; }
-      if (f === 'texto' && S.escreve) {
+      if (f === 'borracha' && S.mestre) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'borracha', ids: new Set() }; S.qArrasto = 'borracha'; qApagarEm(e, ar); return; }
+      if (f === 'texto' && S.escreve && S.mestre) {
         const it = itemEm(e) && (S.d.quadro || []).find((x) => x.id === itemEm(e).dataset.id);
         if (it && it.tipo === 'texto' && qPode(it)) { qEditarTexto(it); return; }
         e.preventDefault(); qEditarTexto({ x: p.x, y: p.y - 10, w: 420 }, true); return;
@@ -981,6 +1004,7 @@
       if (!ar) return;
       if (ar.modo === 'vista') { v.scrollLeft = ar.sl - (e.clientX - ar.cx); v.scrollTop = ar.st - (e.clientY - ar.cy); return; }
       const p = qCoord(e);
+      if (ar.modo === 'laser') { laserAndar(p); return; }
       if (ar.modo === 'lapis') { const n = ar.pts.length; if (Math.hypot(p.x - ar.pts[n - 2], p.y - ar.pts[n - 1]) >= 3) { ar.pts.push(p.x, p.y); ar.path.setAttribute('d', qPts(ar.pts)); } return; }
       if (ar.modo === 'borracha') { qApagarEm(e, ar); return; }
       if (ar.modo === 'mover') { const dx = p.x - ar.p0.x, dy = p.y - ar.p0.y; if (Math.abs(dx) + Math.abs(dy) > 2) ar.mexeu = true; ar.nx = Math.round(Math.max(-200, Math.min(QW - 40, ar.x0 + dx))); ar.ny = Math.round(Math.max(-200, Math.min(QH - 40, ar.y0 + dy))); if (ar.el) { ar.el.style.left = ar.nx + 'px'; ar.el.style.top = ar.ny + 'px'; } return; }
@@ -993,6 +1017,7 @@
     const solta = async () => {
       const a = ar; ar = null; if (S.qArrasto !== 'editando') S.qArrasto = null; v.classList.remove('cm-qpuxando');
       if (!a) return;
+      if (a.modo === 'laser') { laserFim(); return; }
       if (a.modo === 'lapis') { if (a.pts.length >= 4) await salvar(() => qPor({ tipo: 'traco', pts: a.pts.slice(0, 4000), cor: S.qCor, esp: S.qEsp, autor: S.me, ts: agora() })); else a.path.remove(); }
       else if (a.modo === 'borracha') { if (a.ids.size) await salvar(() => qTirar([...a.ids])); }
       else if (a.modo === 'mover' && a.mexeu) await salvar(() => qMudar(a.it.id, { x: a.nx, y: a.ny }));
@@ -1004,6 +1029,53 @@
     v.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); qZoom(Math.pow(1.15, Math.max(-1, Math.min(1, -e.deltaY / 100))), e.clientX, e.clientY); }, { passive: false });
     v.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && S.qSel && !e.target.closest('textarea')) { const it = (S.d.quadro || []).find((x) => x.id === S.qSel); if (it && qPode(it)) { e.preventDefault(); qApagar(it.id); } } });
   }
+  // ----- laser: um traço que brilha e some; passa pela sala ao vivo (não fica guardado) -----
+  const lasers = new Map(); // `${uid}:${k}` → { p (path), pts, t }
+  let laserMeu = null; // { k, chave, fila, t }
+  function qLaserCamada() {
+    if (!S.ui.qLaser) {
+      const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      sv.setAttribute('class', 'cm-qlaser'); sv.setAttribute('viewBox', `0 0 ${QW} ${QH}`); sv.setAttribute('aria-hidden', 'true');
+      S.ui.qLaser = sv;
+    }
+    return S.ui.qLaser;
+  }
+  function laserPor(chave, pts, fim) {
+    let l = lasers.get(chave);
+    if (!l) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      qLaserCamada().append(p); l = { p, pts: [] }; lasers.set(chave, l);
+    }
+    if (pts.length) { l.pts.push(...pts); l.p.setAttribute('d', qPts(l.pts.length > 2 ? l.pts : l.pts.concat(l.pts))); }
+    clearTimeout(l.t);
+    l.t = setTimeout(() => laserSome(chave), fim ? 0 : 4000); // sem notícia: some sozinho
+  }
+  function laserSome(chave) {
+    const l = lasers.get(chave); if (!l) return;
+    lasers.delete(chave); clearTimeout(l.t);
+    l.p.classList.add('cm-qlz-some'); setTimeout(() => l.p.remove(), 1300);
+  }
+  // chegou da mesa (sala-ao-vivo.js)
+  function laserChegou(d) { if (d && d.uid !== S.me && Array.isArray(d.pts)) laserPor(`${d.uid}:${d.k}`, d.pts, d.fim); }
+  function laserMandar(fim) {
+    const m = laserMeu; if (!m) return;
+    const pts = m.fila.splice(0);
+    if ((pts.length || fim) && salaAoVivo.ativo()) salaAoVivo.soltar({ t: 'laser', k: m.k, pts, fim: !!fim });
+    if (fim) { clearInterval(m.t); laserMeu = null; }
+  }
+  function laserComecar(p) {
+    if (laserMeu) laserFim();
+    const k = Math.random().toString(36).slice(2, 10);
+    laserMeu = { k, chave: `eu:${k}`, fila: [p.x, p.y], t: setInterval(() => laserMandar(false), 200) };
+    laserPor(laserMeu.chave, [p.x, p.y], false);
+  }
+  function laserAndar(p) {
+    const m = laserMeu; if (!m) return;
+    m.fila.push(p.x, p.y);
+    if (m.fila.length > 236) m.fila.splice(0, m.fila.length - 236);
+    laserPor(m.chave, [p.x, p.y], false);
+  }
+  function laserFim() { const m = laserMeu; if (!m) return; laserMandar(true); laserSome(m.chave); }
   function qApagarEm(e, ar) {
     const alvo = document.elementFromPoint(e.clientX, e.clientY);
     const p = alvo && alvo.closest && alvo.closest('path[data-id]');
@@ -1757,6 +1829,9 @@
           case 'quadro-':
             this.quadro = this.quadro.filter((x) => x.id !== d.id); this.publicar();
             break;
+          case 'laser': // não fica guardado: só desenha (historia.js)
+            if (this.ehSala()) laserChegou(d);
+            break;
           case 'quadro-conf':
             this.quadroConf = d.conf || null; this.publicar();
             break;
@@ -1886,6 +1961,8 @@
     }
     const daSala = () => (salaSid ? conexao(salaSid) : null);
     async function enviar(d) { const cx = daSala(); if (!cx) throw erroDe('conexao'); return cx.enviar(d); }
+    // manda sem esperar resposta (o laser): se a conexão não está pronta, é jogado fora
+    function soltar(d) { const cx = daSala(); if (cx && cx.pronto) cx.mandar(d); }
     // o quadro mexido aqui na tela (antes de o servidor confirmar)
     function mexerQuadro(fn) { const cx = daSala(); if (cx) { cx.quadro = fn(cx.quadro); cx.publicar(); } }
     function quadroConfLocal(conf) { const cx = daSala(); if (cx) { cx.quadroConf = conf; cx.publicar(); } }
@@ -1906,7 +1983,7 @@
     addEventListener('online', reconectar);
 
     return {
-      ativo, entrar, sair, enviar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
+      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
       importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },
@@ -2061,6 +2138,7 @@
     sinoBtnT.hidden = !passou;
     pintarConta(); pintarSino();
     document.querySelectorAll('[data-sec="ferramentas"]').forEach((b) => { b.hidden = !S.mestre; });
+    barraComo.hidden = !(S.comoPlayer && S.sess && !noLobby());
     appBtn.hidden = !S.lob.papel && !S.sess;
     if (!noLobby()) {
       sm.textContent = (S.d.mapa && S.d.mapa.cidade) || 'Comunidade';
@@ -2101,11 +2179,11 @@
       // entrou sem saber o sistema (pelo "Continuar", por exemplo) e a sessão é de outro: troca e volta pra ela
       if (deOutroSistema(S.sess)) { const sess = S.sess; sairSala(); trocarPraSessao(sess.gm, sess.id, sess); return; }
       pintarChips();
-      if (S.sess.encerrada && !S.mestre) expulsar('O mestre encerrou essa sessão.');
+      if (S.sess.encerrada && !mestreDeVerdade()) expulsar('O mestre encerrou essa sessão.');
     }, 'sessao');
     sub(sessRef(g.gm, g.id).collection('membros'), (s) => {
       S.lob.membrosSala = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
-      if (!S.mestre) { const st = acesso(S.sess, S.lob.membrosSala[S.me], (S.lob.meusPedidos || {})[g.id]); if (st === 'removido' || st === 'recusado') expulsar(null); }
+      if (!mestreDeVerdade()) { const st = acesso(S.sess, S.lob.membrosSala[S.me], (S.lob.meusPedidos || {})[g.id]); if (st === 'removido' || st === 'recusado') expulsar(null); }
     }, 'membros');
     sub(dok('conteudo', 'mapa'), (s) => { S.d.mapa = s.exists ? s.data() : null; }, 'mapa');
     // a Criação rápida que o mestre mandou (scripts/criacao/dados.js)
@@ -2215,7 +2293,7 @@
     if (S.sess) sairSala();
     limparSala();
     S.sess = { ...(dados || {}), id: sid, gm };
-    S.mestre = gm === S.me;
+    S.mestre = gm === S.me; S.comoPlayer = false;
     try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id })); } catch { /* ok */ }
     if (!S.assets) claude.use('assets').then((a) => { S.assets = a; }).catch(() => {});
     assinarSala();
@@ -2229,7 +2307,7 @@
     S.verLobby = false;
     sairRemota(true); alternarFerr(false);
     limparSala();
-    S.sess = null; S.mestre = false;
+    S.sess = null; S.mestre = false; S.comoPlayer = false;
     avisarCriacao();
     avisarLivros();
     try { localStorage.removeItem(SALA_KEY); } catch { /* ok */ }
@@ -2758,7 +2836,7 @@
     if (!(await confirmar('Tem certeza? O Google vai pedir pra você confirmar a conta antes.', 'Sim, excluir'))) return;
     try { await window.__cmReautenticar(); } catch { toast('Conta', 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
     toast('Conta', 'Apagando os seus dados… não feche a página.');
-    const me = S.me, salaAtual = S.sess && !S.mestre ? { id: S.sess.id, gm: S.sess.gm } : null;
+    const me = S.me, salaAtual = S.sess && !mestreDeVerdade() ? { id: S.sess.id, gm: S.sess.gm } : null;
     await arquivos.apagarMeus(); // imagens e livros enviados ao servidor da sala
     // a ficha para de ir pras sessões antes de apagar (ela se reenvia sozinha quando some do banco)
     if (S.sess) sairSala(); else sairRemota(true);
@@ -2806,7 +2884,7 @@
       const ss = S.lob.sessDe[sid];
       if (ss && acesso(ss, S.lob.meuMembro[sid], it) === 'ok') out.add(sid);
     }
-    if (S.sess && !S.mestre) out.add(S.sess.id);
+    if (S.sess && !mestreDeVerdade()) out.add(S.sess.id);
     return [...out];
   }
   function sincFichas() {
@@ -3384,7 +3462,22 @@
       h('span', { class: 'cm-fm-op-txt' }, h('b', { text: tit }), h('small', { text: sub })), extra || null, h('span', { class: 'cm-fm-op-ir' }, icone('proximo')));
     rc(ferrPainel,
       op('fichas', 'Fichas', `${membrosSala().length} players · ${(S.d.fichasM || []).filter((f) => f.tipo === 'npc').length} NPCs · ${(S.d.fichasM || []).filter((f) => f.tipo === 'monstro').length} monstros`),
-      op('combate', 'Combate', v ? `Rodada ${o.rodada || 1} · vez de ${tituloFicha(v.tipo, v.id)}` : 'Ordem de jogada, ataques e alertas', cont ? h('b', { class: 'cm-n', text: cont }) : null));
+      op('combate', 'Combate', v ? `Rodada ${o.rodada || 1} · vez de ${tituloFicha(v.tipo, v.id)}` : 'Ordem de jogada, ataques e alertas', cont ? h('b', { class: 'cm-n', text: cont }) : null),
+      h('button', { type: 'button', class: 'cm-fm-op cm-fm-como', onclick: () => verComoPlayer(true) },
+        h('span', { class: 'cm-fm-op-txt' }, h('b', { text: 'Ver como player' }), h('small', { text: 'A sessão do jeito que a mesa vê' })), h('span', { class: 'cm-fm-op-ir' }, icone('proximo'))));
+  }
+  // o mestre vê a sessão como um player: as telas trocam, nada é gravado (salvar recusa) e a barra de cima volta
+  function verComoPlayer(on) {
+    if (!S.sess) return;
+    if (on && S.mestre) { S.comoPlayer = true; S.mestre = false; }
+    else if (!on && S.comoPlayer) { S.comoPlayer = false; S.mestre = true; }
+    else return;
+    alternarFerr(false);
+    S.qSel = null;
+    if (S.sec === 'ferramentas') S.sec = 'historia';
+    pintarTopo();
+    if (S.aberto && !S.verLobby) abrir(S.sec); else abrir('historia');
+    toast('Sessão', S.comoPlayer ? 'Vendo como player.' : 'De volta como mestre.');
   }
   document.addEventListener('click', () => { if (!ferrPainel.hidden) alternarFerr(false); });
   aoEsc(55, () => { if (ferrPainel.hidden) return false; alternarFerr(false); return true; });
@@ -3422,36 +3515,149 @@
     const m = modal(quem ? `${titulo}: escolha o alvo` : 'Escolha o alvo', [dica, area], [btVarios, h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btCont], 'cm-modal-mira');
     pinta();
   }
+  // ----- a conta do dano (livro, Combate): o que passa da armadura é dano − PB; na cabeça, o que passa dobra; quando
+  // o dano passa da armadura, ela perde 1 de PB. A armadura é uma das 4 linhas de ARMAS E ARMADURA da ficha
+  // ("PB 1"…"PB 4"); ataque antigo (sem `local`/`arm`) é o dano direto. A lesão crítica vai pra LESÕES CRÍTICAS.
+  const LESOES = 'LESÕES CRÍTICAS';
+  const CABECA = /cabe|capacete|elmo|head|helm/i;
+  function armadurasDe(dados) {
+    return [1, 2, 3, 4].map((n) => ({ campo: `PB ${n}`, nome: String((dados || {})[`ARMADURA ${n}`] || '').trim(), pb: parseInt((dados || {})[`PB ${n}`], 10) }))
+      .filter((a) => !isNaN(a.pb));
+  }
+  function armaduraPadrao(dados, local) {
+    const l = armadurasDe(dados); if (!l.length) return '';
+    const cab = l.find((a) => CABECA.test(a.nome));
+    return local === 'cabeca' ? (cab || l[0]).campo : (l.find((a) => !CABECA.test(a.nome)) || l[0]).campo;
+  }
+  function contaDano(dados, a, danoN) {
+    const dano = Math.max(0, parseInt(danoN == null ? a.dano : danoN, 10) || 0);
+    const r = { dano, passa: dano, pv0: parseInt((dados || {})[PV], 10), arm: '', nomeArm: '', pb0: null, pb1: null, cabeca: a.local === 'cabeca' };
+    const pb = a.arm ? parseInt((dados || {})[a.arm], 10) : NaN;
+    if (!isNaN(pb)) {
+      r.arm = a.arm; r.nomeArm = String(dados[a.arm.replace('PB', 'ARMADURA')] || '').trim();
+      r.pb0 = pb; r.passa = Math.max(0, dano - pb); r.pb1 = dano > pb && pb > 0 ? pb - 1 : pb;
+    }
+    if (r.cabeca) r.passa *= 2;
+    r.pv1 = isNaN(r.pv0) ? null : Math.max(0, r.pv0 - r.passa);
+    return r;
+  }
+  // a ficha depois do dano: PV, PB da armadura e a lesão; devolve também os campos que mudaram
+  function fichaComDano(dados, a, r) {
+    const d = { ...dados }, mud = [];
+    if (r.pv1 != null) { d[PV] = String(r.pv1); mud.push(PV); }
+    if (r.arm && r.pb1 !== r.pb0) { d[r.arm] = String(r.pb1); mud.push(r.arm); }
+    if (a.lesao) { d[LESOES] = [String(d[LESOES] || '').trim(), a.lesao].filter(Boolean).join('\n'); mud.push(LESOES); }
+    return { dados: d, mud };
+  }
+  function textoConta(r, lesao) {
+    const partes = [];
+    if (r.arm) partes.push(`${r.dano} − PB ${r.pb0}${r.nomeArm ? ` (${r.nomeArm})` : ''} = ${Math.max(0, r.dano - r.pb0)}`);
+    else partes.push(`${r.dano} de dano`);
+    if (r.cabeca) partes.push('×2 na cabeça');
+    let t = partes.join(' · ') + ` → −${r.passa} PV`;
+    if (r.pv1 != null) t += ` (${r.pv0} → ${r.pv1})`;
+    if (r.arm && r.pb1 !== r.pb0) t += ` · PB ${r.pb0} → ${r.pb1}`;
+    if (lesao) t += ` · Lesão: ${lesao}`;
+    return t;
+  }
+  // as tabelas de lesão crítica do livro (pág. 187 corpo, 188 cabeça), lidas do PDF do mestre, se ele carregou
+  const LESAO_PAG = { corpo: 187, cabeca: 188 };
+  async function lesoesDoLivro(local) {
+    const cr = window.__criacaoRapida;
+    if (!cr || !cr.tabelaDoLivro) return [];
+    try {
+      const t = await cr.tabelaDoLivro(LESAO_PAG[local] || 187, 0);
+      return t ? t.linhas.map((l) => ({ n: l.de, nome: String(l.cols[0] || '').trim(), efeito: String(l.cols[1] || '').trim() })).filter((l) => l.nome) : [];
+    } catch { return []; }
+  }
+
   function abrirDano(alvos) {
     const { inimigos } = todasFichas();
     const padrao = atacantePadrao();
     const quem = h('select', { class: 'cm-in' }, h('option', { value: '', text: 'Mestre (sem ficha)' }),
       inimigos.map((x) => h('option', { value: `${x.tipo}:${x.id}`, selected: `${x.tipo}:${x.id}` === padrao, text: `${TIPOS_FICHA[x.tipo]} · ${tituloFicha(x.tipo, x.id)}` })));
     const dano = h('input', { class: 'cm-in cm-dano-in', type: 'number', min: '0', max: '999', inputmode: 'numeric', placeholder: '0' });
-    const txt = h('textarea', { class: 'cm-ta', maxlength: 500, placeholder: 'O que o atacante faz e o que ele acha desse player. Ex.: “Esse chrome barato não vai te salvar” e dispara uma rajada.' });
     const alvoTxt = alvos.map((u) => { const d = (fichaDe(u) || {}).dados || {}; return `${tituloFicha('player', u)}${d[PV] ? ` (PV ${d[PV]})` : ''}`; }).join(', ');
+    const dadosDe = (u) => (fichaDe(u) || {}).dados || {};
+    const nomeCurto = (u) => tituloFicha('player', u).replace(/ \(.*\)$/, '');
+    // onde acertou e a armadura (uma por alvo)
+    let local = 'corpo';
+    const ignora = h('input', { type: 'checkbox' });
+    const segLocal = h('div', { class: 'cm-seg', role: 'group', 'aria-label': 'Onde acertou' });
+    const armSel = {};
+    const armadura = h('div', { class: 'cm-dano-arms' });
+    const pintaArmas = () => {
+      rc(armadura, ignora.checked ? null : alvos.map((u) => {
+        const l = armadurasDe(dadosDe(u));
+        const sel = armSel[u] = h('select', { class: 'cm-in', 'aria-label': `Armadura de ${nomeCurto(u)}` },
+          l.length ? l.map((a) => h('option', { value: a.campo, text: `${a.nome || a.campo.replace('PB', 'Armadura')} (PB ${a.pb})` })) : h('option', { value: '', text: 'Sem armadura na ficha' }));
+        sel.value = armaduraPadrao(dadosDe(u), local);
+        sel.addEventListener('change', () => pintaConta());
+        return h('label', { class: 'cm-lbl' }, alvos.length > 1 ? `Armadura de ${nomeCurto(u)}` : 'Armadura', sel);
+      }));
+    };
+    const pintaLocal = () => rc(segLocal, [['corpo', 'Corpo'], ['cabeca', 'Cabeça']].map(([k, n]) => h('button', { type: 'button', class: 'cm-seg-b' + (local === k ? ' on' : ''), 'aria-pressed': String(local === k),
+      onclick: () => { if (local === k) return; local = k; pintaLocal(); pintaArmas(); pintaConta(); lerLesoes(); } }, n)));
+    ignora.addEventListener('change', () => { pintaArmas(); pintaConta(); });
+    const ataqueDe = (u) => ({ dano: dano.value, local, arm: ignora.checked ? '' : ((armSel[u] && armSel[u].value) || ''), lesao: lesaoAtual() });
+    // lesão crítica: as linhas da tabela do livro (do local), "Outra coisa" pra escrever, ou nenhuma
+    const lesaoSel = h('select', { class: 'cm-in', 'aria-label': 'Lesão crítica' });
+    const lesaoOutra = h('input', { class: 'cm-in', maxlength: 120, placeholder: 'Qual lesão', hidden: true, 'aria-label': 'Outra lesão' });
+    const lesaoDica = h('div', { class: 'cm-sub' });
+    let lesoes = [];
+    const lesaoAtual = () => (lesaoSel.value === '+' ? lesaoOutra.value.trim() : lesaoSel.value);
+    const pintaLesoes = () => {
+      const antes = lesaoSel.value;
+      rc(lesaoSel, h('option', { value: '', text: 'Nenhuma' }), lesoes.map((l) => h('option', { value: l.nome, text: `${l.n} · ${l.nome}` })), h('option', { value: '+', text: 'Outra coisa…' }));
+      lesaoSel.value = [...lesaoSel.options].some((o) => o.value === antes) ? antes : '';
+      lesaoOutra.hidden = lesaoSel.value !== '+';
+      const l = lesoes.find((x) => x.nome === lesaoSel.value);
+      lesaoDica.textContent = l ? l.efeito : (lesoes.length ? '' : 'Pra escolher da tabela do livro, carregue o PDF do livro em Livros.');
+    };
+    lesaoSel.addEventListener('change', () => { pintaLesoes(); pintaConta(); if (lesaoSel.value === '+') lesaoOutra.focus(); });
+    lesaoOutra.addEventListener('input', () => pintaConta());
+    const sorteia = btn('2d6', () => {
+      if (!lesoes.length) return;
+      const n = 2 + Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6);
+      const l = lesoes.find((x) => x.n === n) || lesoes[0];
+      lesaoSel.value = l.nome; pintaLesoes(); pintaConta();
+    }, 'cm-mini');
+    sorteia.title = 'Sortear na tabela (2d6)';
+    let lendo = 0;
+    const lerLesoes = async () => {
+      const eu = ++lendo;
+      const l = await lesoesDoLivro(local);
+      if (eu !== lendo) return;
+      lesoes = l; sorteia.hidden = !l.length; pintaLesoes();
+    };
     const enviar = async () => {
       const n = parseInt(dano.value, 10);
       if (!(n >= 0)) { dano.focus(); return; }
       const [t, i] = quem.value ? quem.value.split(':') : [null, null];
       const de = t ? tituloFicha(t, i) : 'Mestre';
-      const ok = await salvar(async () => { for (const u of alvos) await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', texto: txt.value.trim(), dano: n, estado: 'pendente', ts: agora() }); });
+      const ok = await salvar(async () => { for (const u of alvos) { const a = ataqueDe(u); await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', dano: n, local: a.local, arm: a.arm, ...(a.lesao ? { lesao: a.lesao } : {}), estado: 'pendente', ts: agora() }); } });
       if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou contestar.` : `Ataque enviado pra ${alvos.length} players.`); }
     };
     dano.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
     const conta = h('div', { class: 'cm-formula' });
     const pintaConta = () => {
-      const n = Math.max(0, parseInt(dano.value, 10) || 0);
-      rc(conta, alvos.map((u) => { const pv = parseInt(((fichaDe(u) || {}).dados || {})[PV], 10); const nome2 = tituloFicha('player', u).replace(/ \(.*\)$/, '');
-        return h('div', null, isNaN(pv) ? `${nome2}: PV em branco` : [`${nome2}: PV ${pv} − ${n} = `, h('b', { text: String(Math.max(0, pv - n)) }), pv - n <= 0 ? ' ☠' : null]); }));
+      rc(conta, alvos.map((u) => {
+        const d = dadosDe(u), r = contaDano(d, ataqueDe(u));
+        return h('div', null, `${nomeCurto(u)}: `, r.pv1 == null ? `${textoConta(r)} (PV em branco)` : [textoConta(r), r.pv1 <= 0 ? ' ☠' : null]);
+      }));
     };
-    dano.addEventListener('input', pintaConta); pintaConta();
+    dano.addEventListener('input', pintaConta);
+    pintaLocal(); pintaArmas(); pintaLesoes(); pintaConta(); lerLesoes();
+    sorteia.hidden = true;
     const m = modal('Dano', [
       h('div', { class: 'cm-dano-alvo' }, (() => { const ic = h('span', { class: 'cm-mira-ic' }); ic.innerHTML = MIRA; return ic; })(), h('span', null, h('small', { text: 'Alvo' }), h('b', { text: alvoTxt }))),
       h('label', { class: 'cm-lbl' }, 'Quanto de dano', dano),
+      h('div', { class: 'cm-lbl' }, 'Onde acertou', segLocal),
+      h('label', { class: 'cm-dano-ign' }, ignora, h('span', { text: 'Ignorar armadura' })),
+      armadura,
       conta,
       h('label', { class: 'cm-lbl' }, 'Quem ataca', quem),
-      h('label', { class: 'cm-lbl' }, 'O que acontece', txt),
+      h('div', { class: 'cm-lbl' }, 'Lesão crítica', h('div', { class: 'cm-row cm-dano-lesao' }, lesaoSel, sorteia), lesaoOutra), lesaoDica,
       h('div', { class: 'cm-sub', text: 'O player vê o ataque na tela e escolhe aceitar o dano ou contestar. Se contestar, você decide se ele conseguiu.' })],
     [btn('Voltar', () => { m.fechar(); abrirAtaque(); }, 'cm-mini'), h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btn('Atacar', enviar, 'cm-mini cm-pri')]);
     setTimeout(() => dano.focus(), 50);
@@ -3465,29 +3671,34 @@
     decidindo.add(a.id);
     const d = (fichaDe(a.alvo) || {}).dados || {};
     const dano = h('input', { class: 'cm-in', type: 'number', min: '0', inputmode: 'numeric', value: String(a.dano) });
+    const conta = h('div', { class: 'cm-formula' });
+    const pintaConta = () => { const r = contaDano(d, a, dano.value); conta.textContent = r.pv1 == null ? `${textoConta(r, a.lesao)} (PV em branco na ficha)` : textoConta(r, a.lesao); };
+    dano.addEventListener('input', pintaConta); pintaConta();
     const m = modal(`${nome(a.alvo)} contestou`, [
-      h('div', { class: 'cm-txt', text: `${a.de} atacou ${tituloFicha('player', a.alvo)} com ${a.dano} de dano.` }),
+      h('div', { class: 'cm-txt', text: `${a.de} atacou ${tituloFicha('player', a.alvo)} com ${a.dano} de dano${a.local === 'cabeca' ? ' na cabeça' : ''}.` }),
       a.texto ? h('div', { class: 'cm-alerta-txt cm-mini-txt', text: a.texto }) : null,
       h('div', { class: 'cm-txt' }, h('b', { text: 'Ele conseguiu se defender?' })),
       h('label', { class: 'cm-lbl' }, 'Dano que ele leva se não conseguiu', dano),
-      h('div', { class: 'cm-sub', text: d[PV] ? `PV atual na ficha: ${d[PV]}` : 'Os Pontos de Vida dele estão em branco na ficha.' })],
+      conta],
     [btn('Depois', () => m.fechar(), 'cm-mini'),
       btn('Conseguiu', async () => { if (await salvar(() => dok('ataques', a.id).update({ estado: 'defendeu', danoFinal: 0, fimTs: agora() }))) m.fechar(); }, 'cm-mini'),
       btn('Não conseguiu', async () => {
         const n = Math.max(0, parseInt(dano.value, 10) || 0);
-        await aplicarDanoPlayer(a.alvo, n);
-        if (await salvar(() => dok('ataques', a.id).update({ estado: 'falhou', danoFinal: n, fimTs: agora() }))) m.fechar();
+        const pv = await aplicarDanoPlayer(a.alvo, a, n);
+        if (await salvar(() => dok('ataques', a.id).update({ estado: 'falhou', danoFinal: pv == null ? n : pv, fimTs: agora() }))) m.fechar();
       }, 'cm-mini cm-pri')], 'cm-modal-fixo');
   }
-  async function aplicarDanoPlayer(uid, n) {
-    const f = fichaDe(uid); if (!f || !n) return;
-    const dados = { ...(f.dados || {}) }, pv = parseInt(dados[PV], 10);
-    if (isNaN(pv)) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return; }
-    dados[PV] = String(Math.max(0, pv - n));
-    if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, [PV]); R.base = assinatura(dados); }
+  // devolve os PV que ele perdeu (null se não deu pra aplicar)
+  async function aplicarDanoPlayer(uid, a, n) {
+    const f = fichaDe(uid); if (!f) return null;
+    const r = contaDano(f.dados || {}, a, n);
+    if (r.pv1 == null) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return null; }
+    if (!r.passa && !a.lesao && r.pb1 === r.pb0) return 0;
+    const { dados, mud } = fichaComDano(f.dados || {}, a, r);
+    if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, mud); R.base = assinatura(dados); }
     await salvar(() => dok('fichas', uid).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
+    return r.passa;
   }
-
   // ----- alerta pra mesa -----
   function abrirAlerta() {
     const txt = h('textarea', { class: 'cm-ta', maxlength: 300, placeholder: 'Ex.: Combate começou! Todo mundo na ficha.' });
@@ -3570,7 +3781,7 @@
       if (a.estado === 'pendente' && !ataqueAberto.has(a.id)) { ataqueAberto.add(a.id); mostrarAtaque(a); }
       else if ((a.estado === 'falhou' || a.estado === 'defendeu') && vistos[a.id] !== a.estado) {
         vistos[a.id] = a.estado;
-        if ((a.fimTs || 0) > agora() - 15 * 60000) toast('Ataque', a.estado === 'defendeu' ? `O mestre decidiu: você se defendeu de ${a.de}. Sem dano.` : `O mestre decidiu: você não se defendeu de ${a.de}. −${a.danoFinal} PV.`);
+        if ((a.fimTs || 0) > agora() - 15 * 60000) toast('Ataque', a.estado === 'defendeu' ? `O mestre decidiu: você se defendeu de ${a.de}. Sem dano.` : `O mestre decidiu: você não se defendeu de ${a.de}. −${a.danoFinal} PV${a.lesao ? ` e ${a.lesao}` : ''}.`);
       }
     }
     try { localStorage.setItem(k, JSON.stringify(vistos)); } catch { /* ok */ }
@@ -3579,25 +3790,28 @@
     irPraFicha();
     try { if (navigator.vibrate) navigator.vibrate(300); } catch { /* ok */ }
     const ref = naSessao(a.sid, 'ataques').doc(a.id);
+    const r = contaDano(window.__fichaLocal ? window.__fichaLocal() : {}, a);
     const m = modal(`${a.de} ataca você`, [
       a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
-      h('div', { class: 'cm-at-dano' }, h('small', { text: 'Dano' }), h('b', { text: String(a.dano) })),
+      h('div', { class: 'cm-at-dano' }, h('small', { text: a.local === 'cabeca' ? 'Dano na cabeça' : 'Dano' }), h('b', { text: String(a.dano) })),
+      h('div', { class: 'cm-formula', text: textoConta(r, a.lesao) }),
       h('div', { class: 'cm-sub', text: 'Aceite o dano ou conteste. Se contestar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu.' })],
     [btn('Contestar', async () => {
       if (await salvar(() => ref.update({ estado: 'contestado', respTs: agora() }))) { m.fechar(); irPraFicha(); if (typeof showPage === 'function') showPage(0); toast('Ataque', 'Contestado. O mestre vai decidir se você conseguiu.'); }
     }, 'cm-mini'),
     btn('Aceitar o dano', async () => {
-      if (await salvar(() => ref.update({ estado: 'aceito', respTs: agora() }))) { m.fechar(); tomarDano(a.dano); }
+      if (await salvar(() => ref.update({ estado: 'aceito', respTs: agora() }))) { m.fechar(); tomarDano(a); }
     }, 'cm-mini cm-pri')], 'cm-modal-ataque cm-modal-fixo');
   }
-  function tomarDano(n) {
+  // o dano que o player aceitou: tira o que passou da armadura, gasta a armadura e anota a lesão
+  function tomarDano(a) {
     const local = window.__fichaLocal ? window.__fichaLocal() : {};
-    const pv = parseInt(local[PV], 10);
-    if (isNaN(pv)) { toast('Ataque', 'Seus Pontos de Vida estão em branco na ficha. Ajuste na mão.'); return; }
-    const novo = String(Math.max(0, pv - n));
-    window.__fichaAplicar({ ...local, [PV]: novo }, [PV]);
+    const r = contaDano(local, a);
+    if (r.pv1 == null) { toast('Ataque', 'Seus Pontos de Vida estão em branco na ficha. Ajuste na mão.'); return; }
+    const { dados, mud } = fichaComDano(local, a, r);
+    window.__fichaAplicar(dados, mud);
     if (typeof save === 'function') save();
-    toast('Ataque', `−${n} PV (${pv} → ${novo}).`);
+    toast('Ataque', textoConta(r, a.lesao));
   }
 
   // ===================== FICHAS DE DEMONSTRAÇÃO =====================

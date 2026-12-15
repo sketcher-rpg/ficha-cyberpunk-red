@@ -31,7 +31,10 @@
   const contaPainel = h('div', { id: 'cm-conta-painel', class: 'cm-sino-painel cm-pop cm-conta-painel', hidden: true, role: 'dialog', 'aria-label': 'Conta e sessões', onclick: (e) => e.stopPropagation() });
   const corpo = h('div', { class: 'cm-body' });
   const avisoLento = h('div', { class: 'cm-aviso cm-lento', hidden: true, text: 'Sem resposta do servidor ainda. Confira a internet.' });
-  painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), sinoBtn, contaBtn), tabs), avisoLento, corpo);
+  // o mestre vendo a sessão como um player vê (Ferramentas → Ver como player)
+  const barraComo = h('div', { class: 'cm-como', hidden: true, role: 'status' }, h('span', { text: 'Você está vendo a sessão como um player vê. Nada é gravado.' }),
+    h('button', { type: 'button', class: 'cm-btn cm-mini cm-pri', text: 'Voltar pro mestre', onclick: () => verComoPlayer(false) }));
+  painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), sinoBtn, contaBtn), tabs), barraComo, avisoLento, corpo);
   queueMicrotask(() => painel.querySelector('.cm-top').append(ferrPainel));
   const fecharPops = () => { if (!sinoPainel.hidden) alternarSino(false); if (!contaPainel.hidden) alternarConta(false); };
   document.addEventListener('click', fecharPops);

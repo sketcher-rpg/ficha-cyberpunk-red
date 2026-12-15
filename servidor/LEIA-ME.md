@@ -39,10 +39,11 @@ Mensagens trocadas (JSON):
 | site | `{t:'chat', texto, ref}` | `{t:'feito', ref, id}` pra quem mandou e `{t:'chat', msg}` pra todos |
 | site | `{t:'chat-', id, ref}` | `{t:'feito', ref}` e `{t:'chat-', id}` pra todos (autor ou mestre) |
 | site | `{t:'reagir', id, r, ref}` | `{t:'feito', ref}` e `{t:'chat~', id, reac}` pra todos; `r` é curtir, risada, choque, fogo ou caveira, uma por pessoa (a mesma de novo, ou `r` vazio, tira); `reac` = `{ uid: r }`, guardado na coluna `reac` do chat |
-| site | `{t:'quadro+', itens:[…], ref}` (ou `item`) | `{t:'feito', ref, ids}` e `{t:'quadro+', item}` pra todos, um por coisa |
+| site | `{t:'quadro+', itens:[…], ref}` (ou `item`) | `{t:'feito', ref, ids}` e `{t:'quadro+', item}` pra todos, um por coisa (texto, imagem e traço só o mestre; o player só põe `marca`) |
 | site | `{t:'quadro~', id, campos, ref}` | `{t:'quadro~', id, campos}` pra todos (autor ou mestre; só posição, tamanho, texto, cor) |
 | site | `{t:'quadro-', ids:[…], ref}` (ou `id`) | `{t:'quadro-', id}` pra todos, um por coisa (autor ou mestre) |
 | site | `{t:'quadro-conf', conf:{fundo, grade}, ref}` | `{t:'quadro-conf', conf}` pra todos (só o mestre) |
+| site | `{t:'laser', k, pts:[x, y, …], fim}` | `{t:'laser', uid, k, pts, fim}` pra todos, sem guardar nada (até 120 pontos por mensagem; conta própria de 70 a cada 10 s, o que passa é jogado fora) |
 | site | `{t:'doc', op, c, id, d, novo, ref}` (op: `set`, `merge`, `update`, `delete`) | `{t:'feito', ref}` e `{t:'doc', c, id, d}` (`d: null` = apagado) só pra quem pode ler |
 | site | `{"t":"ping"}` | `{"t":"pong"}` (respondido sem acordar a sala) |
 | servidor | `{t:'erro', codigo, ref}` | `sem-permissao`, `sem-acesso`, `devagar`, `renovar`, `tente-depois`, `cheio` (quadro com 1000 coisas), `formato`… |

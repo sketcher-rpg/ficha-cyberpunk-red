@@ -16,7 +16,13 @@
       : 'Não deu pra salvar agora. Confira a conexão e tente de novo.';
     toast('Erro', msg);
   }
-  async function salvar(fn) { try { await fn(); return true; } catch (e) { falhou(e); return false; } }
+  async function salvar(fn) {
+    // o mestre vendo como player (Ferramentas): é só pra ver, nada é gravado
+    if (S.comoPlayer) { toast('Vendo como player', 'Aqui nada é gravado. Toque em “Voltar pro mestre” pra mexer.'); return false; }
+    try { await fn(); return true; } catch (e) { falhou(e); return false; }
+  }
+  // o mestre da sessão, mesmo vendo como player (pra não ser tratado como player de verdade: expulso, ficha enviada…)
+  function mestreDeVerdade() { return !!(S.mestre || S.comoPlayer); }
   // pergunta antes de apagar um documento (missão, lugar…)
   async function apagar(ref, pergunta) {
     if (!(await confirmar(pergunta, 'Apagar'))) return;

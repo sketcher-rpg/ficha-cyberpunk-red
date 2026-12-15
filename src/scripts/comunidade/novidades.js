@@ -150,5 +150,5 @@
           : !pedidos.length ? h('div', { class: 'cm-vazio', text: S.sess ? 'Nada novo.' : 'Nada novo. Quando você estiver numa sessão, as novidades da mesa aparecem aqui.' }) : null,
         recentes.length ? [h('div', { class: 'cm-divisa', text: 'Já visto' }), ...recentes.map((x) => linha(x, true))] : null));
   }
-  function irGerenciar(sid) { fecharPops(); if (S.sess && !S.mestre) sairSala(); if (S.lob.papel !== 'mestre') trocarPapel('mestre'); S.lob.ger = sid; irLobby(); }
+  function irGerenciar(sid) { fecharPops(); if (S.sess && !mestreDeVerdade()) sairSala(); if (S.lob.papel !== 'mestre') trocarPapel('mestre'); S.lob.ger = sid; irLobby(); }
 

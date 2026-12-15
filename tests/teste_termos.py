@@ -96,7 +96,7 @@ async def main():
         await p1.wait_for_timeout(1500)
         sid = await p1.evaluate("__comuEstado.sess && __comuEstado.sess.id")
         await p1.evaluate("__comuEstado.db.doc('perfis/p1').set({ apelido: 'Ana', ts: 1 })")
-        await p1.evaluate("__comuEstado.db.collection('sessoes/%s/quadro').add({ autor: 'p1', tipo: 'texto', texto: 'oi', x: 10, y: 10, ts: 1 })" % sid)
+        await p1.evaluate("__comuEstado.db.collection('sessoes/%s/quadro').add({ autor: 'p1', tipo: 'marca', x: 10, y: 10, ts: 1 })" % sid)
         await p1.evaluate("__comuEstado.db.collection('sessoes/%s/chat').add({ autor: 'p1', texto: 'oi mesa', ts: 2 })" % sid)
         # recado do mural antigo (de antes da História): também é apagado com a conta
         await p1.evaluate("__FAKE.store['sessoes/%s/mural/velho-p1'] = { autor: 'p1', texto: 'oi', ts: 1 }; __FAKE.save()" % sid)

@@ -3297,7 +3297,9 @@ function tabelasDaPagina(itens) {
     const nums = its.filter((i) => i !== roll && i.y < roll.y - 4 && i.x >= roll.x - 8 && i.x <= roll.x + 22 && NUM.test(i.s.trim()))
       .sort((a, b) => b.y - a.y);
     const linhas = [];
-    let esperado = 1;
+    // tabela de 2d6 (lesões críticas): "(2d6)" logo embaixo do Roll, e as linhas começam no 2
+    const dois6 = its.some((i) => /^\(?2d6\)?$/i.test(i.s.trim()) && Math.abs(i.y - (roll.y - 12)) < 8 && Math.abs(i.x - roll.x) < 20);
+    let esperado = dois6 ? 2 : 1;
     for (const n of nums) {
       const m = NUM.exec(n.s.trim()), de = +m[1], ate = m[2] ? +m[2] : de;
       if (de !== esperado) { if (linhas.length) break; continue; }
@@ -5016,7 +5018,16 @@ function tabelasDaPagina(itens) {
 
   // ---------- menu ----------
   $('#btn-criar').addEventListener('click', () => abrir());
-  window.__criacaoRapida = { abrir, fechar, pintar, estado: () => est, paginaNoPdf, livroEscolhido, dados };
+  // uma tabela do livro (página impressa e qual tabela dela), lida do PDF da pessoa; null sem o livro ou se não achou.
+  // A Comunidade usa pras lesões críticas no Dano.
+  async function tabelaDoLivro(pag, tab = 0) {
+    if (!livroEscolhido()) return null;
+    await lerDoLivro([{ pag }]);
+    for (let i = 0; i < 150 && tabelaDe({ pag, tab }) === 'lendo'; i++) await new Promise((ok) => setTimeout(ok, 100)); // outro pedido lendo a mesma página
+    const t = tabelaDe({ pag, tab });
+    return t && typeof t === 'object' ? t : null;
+  }
+  window.__criacaoRapida = { abrir, fechar, pintar, estado: () => est, paginaNoPdf, livroEscolhido, dados, tabelaDoLivro };
 })();
 /* ================= impressão: materializa todas as páginas ================= */
 function buildPrintPages() {

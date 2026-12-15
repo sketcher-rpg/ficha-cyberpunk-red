@@ -21,7 +21,7 @@
       const ss = S.lob.sessDe[sid];
       if (ss && acesso(ss, S.lob.meuMembro[sid], it) === 'ok') out.add(sid);
     }
-    if (S.sess && !S.mestre) out.add(S.sess.id);
+    if (S.sess && !mestreDeVerdade()) out.add(S.sess.id);
     return [...out];
   }
   function sincFichas() {

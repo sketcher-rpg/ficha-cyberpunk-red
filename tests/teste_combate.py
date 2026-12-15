@@ -28,7 +28,9 @@ async def main():
             pg = await nova(u); await pg.click('.sk-escolha.player'); await buscar(pg, code)
             await pg.click('#comu button:has-text("Confirmar entrada")'); await pg.wait_for_timeout(1500)
             await pg.evaluate("showPage(0)"); await pg.wait_for_timeout(300)
-            await pg.fill('[data-f="NOME"]', nm); await pg.fill('[data-f="PONTOS DE VIDA"]', pv); await pg.wait_for_timeout(2200)
+            await pg.fill('[data-f="NOME"]', nm); await pg.fill('[data-f="PONTOS DE VIDA"]', pv)
+            if u == 'p1': await pg.fill('[data-f="ARMADURA 1"]', 'Jaqueta blindada'); await pg.fill('[data-f="PB 1"]', '11')
+            await pg.wait_for_timeout(2200)
             await pg.evaluate("__comuAbrir('historia')"); await pg.wait_for_timeout(300)
             pls[u] = pg
         p1, p2 = pls['p1'], pls['p2']
@@ -74,8 +76,25 @@ async def main():
         await gm.click('.cm-modal button:has-text("Atacar vários")'); await gm.wait_for_timeout(200)
         for a in await gm.locator('.cm-mira-alvo').all(): await a.click()
         await gm.click('.cm-modal button:has-text("Continuar")'); await gm.wait_for_timeout(400)
-        print('dano:', await gm.evaluate("[document.querySelector('.cm-dano-alvo').innerText.replace(/\\s+/g,' '), document.querySelector('.cm-modal select').selectedOptions[0].textContent]"))
-        await gm.fill('.cm-modal input[type=number]', '10'); await gm.fill('.cm-modal textarea', '“Teu cromo é lixo.” Rajada de submetralhadora.')
+        QUEM = "[...document.querySelectorAll('.cm-modal .cm-lbl')].find(l=>l.textContent.startsWith('Quem ataca')).querySelector('select')"
+        print('dano:', await gm.evaluate("[document.querySelector('.cm-dano-alvo').innerText.replace(/\\s+/g,' '), " + QUEM + ".selectedOptions[0].textContent]"))
+        sem = await gm.evaluate("!document.querySelector('.cm-modal textarea')")
+        if not sem: print('FALHOU: o Dano ainda tem o campo de "O que acontece"')
+        arms = await gm.evaluate("[...document.querySelectorAll('.cm-dano-arms select')].map(s=>s.selectedOptions[0].textContent)")
+        print('armaduras:', arms)
+        if arms != ['Jaqueta blindada (PB 11)', 'Sem armadura na ficha']: print('FALHOU: a armadura de cada alvo vem da ficha')
+        await gm.fill('.cm-modal input[type=number]', '15'); await gm.wait_for_timeout(200)
+        conta = await gm.evaluate("document.querySelector('.cm-modal .cm-formula').innerText")
+        print('conta:', conta)
+        if '15 − PB 11 (Jaqueta blindada) = 4 → −4 PV (40 → 36) · PB 11 → 10' not in conta or '15 de dano → −15 PV (30 → 15)' not in conta: print('FALHOU: a conta do dano com a armadura')
+        await gm.click('.cm-seg-b:has-text("Cabeça")'); await gm.wait_for_timeout(150)
+        conta = await gm.evaluate("document.querySelector('.cm-modal .cm-formula').innerText")
+        if '×2 na cabeça → −8 PV (40 → 32)' not in conta: print('FALHOU: na cabeça o que passa dobra:', conta)
+        await gm.click('.cm-dano-ign input'); await gm.wait_for_timeout(150)
+        conta = await gm.evaluate("document.querySelector('.cm-modal .cm-formula').innerText")
+        if '15 de dano · ×2 na cabeça → −30 PV (40 → 10)' not in conta: print('FALHOU: ignorar armadura:', conta)
+        await gm.click('.cm-dano-ign input'); await gm.click('.cm-seg-b:has-text("Corpo")'); await gm.wait_for_timeout(150)
+        await gm.select_option('.cm-dano-lesao select', '+'); await gm.fill('.cm-modal input[aria-label="Outra lesão"]', 'Costela quebrada')
         await gm.screenshot(path='tests/saida/cb_ataque_gm.png')
         await gm.click('.cm-modal button:has-text("Atacar")'); await gm.wait_for_timeout(1500)
         print('p1 vê ataque:', await p1.evaluate("document.querySelector('.cm-modal-ataque') && document.querySelector('.cm-modal-ataque').innerText.split(String.fromCharCode(10)).filter(Boolean)"))
@@ -84,12 +103,16 @@ async def main():
         print('p1 forja estado:', await p1.evaluate("""(async()=>{const db=await claude.use('db');const k=Object.keys(__FAKE.store).find(k=>/ataques\\//.test(k)&&__FAKE.store[k].alvo==='p1');try{await db.doc(k).update({estado:'defendeu'});return 'GRAVOU'}catch(e){return e.code}})()"""))
         print('p1 mexe no ataque do p2:', await p1.evaluate("""(async()=>{const db=await claude.use('db');const k=Object.keys(__FAKE.store).find(k=>/ataques\\//.test(k)&&__FAKE.store[k].alvo==='p2');try{await db.doc(k).update({estado:'aceito'});return 'GRAVOU'}catch(e){return e.code}})()"""))
         await p1.click('.cm-modal-ataque button:has-text("Aceitar")'); await p1.wait_for_timeout(2500)
-        print('p1 PV:', await p1.evaluate(V('PONTOS DE VIDA')), '| no mestre:', await gm.evaluate("(()=>{const k=Object.keys(__FAKE.store).find(k=>/fichas\\/p1$/.test(k));return __FAKE.store[k].dados['PONTOS DE VIDA']})()"))
+        r1 = [await p1.evaluate(V('PONTOS DE VIDA')), await p1.evaluate(V('PB 1')), await p1.evaluate(V('LESÕES CRÍTICAS'))]
+        print('p1 PV:', r1, '| no mestre:', await gm.evaluate("(()=>{const k=Object.keys(__FAKE.store).find(k=>/fichas\\/p1$/.test(k));return __FAKE.store[k].dados['PONTOS DE VIDA']})()"))
+        if r1 != ['36', '10', 'Costela quebrada']: print('FALHOU: o player aceita: PV, PB e a lesão na ficha', r1)
         await p2.click('.cm-modal-ataque button:has-text("Contestar")'); await p2.wait_for_timeout(1500)
         print('p2 modal fechou:', await p2.evaluate("!document.querySelector('.cm-modal-ataque')"), 'pagina', await p2.evaluate("[...document.querySelectorAll('.sheet')].findIndex(x=>x.classList.contains('active'))"))
         print('gm decide:', await gm.evaluate("document.querySelector('.cm-modal-fixo') && document.querySelector('.cm-modal-fixo').innerText.split(String.fromCharCode(10)).filter(Boolean)"))
         await gm.screenshot(path='tests/saida/cb_decidir.png')
         await gm.fill('.cm-modal-fixo input[type=number]', '8'); await gm.click('.cm-modal-fixo button:has-text("Não conseguiu")'); await gm.wait_for_timeout(2500)
+        r2 = [await p2.evaluate(V('PONTOS DE VIDA')), await p2.evaluate(V('LESÕES CRÍTICAS'))]
+        if r2 != ['22', 'Costela quebrada']: print('FALHOU: o mestre decide: PV e a lesão na ficha do p2', r2)
         print('p2 PV:', await p2.evaluate(V('PONTOS DE VIDA')), 'toasts:', await p2.evaluate("[...document.querySelectorAll('.cm-toast')].map(t=>t.innerText.replace(/\\s+/g,' ')).join(' || ')"))
         # blocos com brilho
         await gm.click('#cm-remota button:has-text("Combate")'); await gm.wait_for_timeout(800)
@@ -118,6 +141,14 @@ async def main():
         await gm.screenshot(path='tests/saida/cb_cel_fechado.png')
         await gm.click('#cm-aba-lado'); await gm.wait_for_timeout(400)
         await gm.screenshot(path='tests/saida/cb_cel.png')
+        # tabela de lesão crítica do livro (2d6: as linhas começam no 2), lida do PDF na hora
+        t = await gm.evaluate("""(()=>{const it=(s,x,y,w=30)=>({s,x,y,w});
+          return tabelasDaPagina([it('Roll',81,665,20),it('(2d6)',77,653,25),it('Lesões',128,660),it('Efeitos das lesões',254,660,120),
+            it('2',87,626,6),it('Olho Perdido',123,626,60),it('-4 nos testes de visão.',191,626,120),
+            it('3',87,603,6),it('Lesão Cerebral',120,603,60),it('-2 em tudo.',191,603,80),
+            it('4',87,581,6),it('Olho Danificado',119,581,70),it('-2 à distância.',191,581,80)]).map(t=>t.linhas.map(l=>l.de+':'+l.cols[0]))})()""")
+        print('lesões 2d6:', t)
+        if t != [['2:Olho Perdido', '3:Lesão Cerebral', '4:Olho Danificado']]: print('FALHOU: tabela de 2d6 do livro')
         print('neg', await neg(gm), await neg(p1), await neg(p2))
         print('errors', errs)
         await b.close()

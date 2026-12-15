@@ -18,7 +18,22 @@
       h('span', { class: 'cm-fm-op-txt' }, h('b', { text: tit }), h('small', { text: sub })), extra || null, h('span', { class: 'cm-fm-op-ir' }, icone('proximo')));
     rc(ferrPainel,
       op('fichas', 'Fichas', `${membrosSala().length} players · ${(S.d.fichasM || []).filter((f) => f.tipo === 'npc').length} NPCs · ${(S.d.fichasM || []).filter((f) => f.tipo === 'monstro').length} monstros`),
-      op('combate', 'Combate', v ? `Rodada ${o.rodada || 1} · vez de ${tituloFicha(v.tipo, v.id)}` : 'Ordem de jogada, ataques e alertas', cont ? h('b', { class: 'cm-n', text: cont }) : null));
+      op('combate', 'Combate', v ? `Rodada ${o.rodada || 1} · vez de ${tituloFicha(v.tipo, v.id)}` : 'Ordem de jogada, ataques e alertas', cont ? h('b', { class: 'cm-n', text: cont }) : null),
+      h('button', { type: 'button', class: 'cm-fm-op cm-fm-como', onclick: () => verComoPlayer(true) },
+        h('span', { class: 'cm-fm-op-txt' }, h('b', { text: 'Ver como player' }), h('small', { text: 'A sessão do jeito que a mesa vê' })), h('span', { class: 'cm-fm-op-ir' }, icone('proximo'))));
+  }
+  // o mestre vê a sessão como um player: as telas trocam, nada é gravado (salvar recusa) e a barra de cima volta
+  function verComoPlayer(on) {
+    if (!S.sess) return;
+    if (on && S.mestre) { S.comoPlayer = true; S.mestre = false; }
+    else if (!on && S.comoPlayer) { S.comoPlayer = false; S.mestre = true; }
+    else return;
+    alternarFerr(false);
+    S.qSel = null;
+    if (S.sec === 'ferramentas') S.sec = 'historia';
+    pintarTopo();
+    if (S.aberto && !S.verLobby) abrir(S.sec); else abrir('historia');
+    toast('Sessão', S.comoPlayer ? 'Vendo como player.' : 'De volta como mestre.');
   }
   document.addEventListener('click', () => { if (!ferrPainel.hidden) alternarFerr(false); });
   aoEsc(55, () => { if (ferrPainel.hidden) return false; alternarFerr(false); return true; });

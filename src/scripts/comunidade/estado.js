@@ -13,7 +13,7 @@
   const NIVEIS = [[0, 'Ninguém'], [10, 'Conhecido nas ruas'], [25, 'Respeitado'], [50, 'Nome de peso'], [100, 'Lenda de rua']];
 
   const S = {
-    db: null, user: null, assets: null, me: null, mestre: false, escreve: true, erro: null, lento: false,
+    db: null, user: null, assets: null, me: null, mestre: false, comoPlayer: false, escreve: true, erro: null, lento: false,
     d: { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null },
     visto: null, nomes: {}, sec: 'historia', aberto: false, carregou: new Set(), conhecidos: null,
     ui: {}, rascCom: {}, npcAberto: null, chatNpc: null, threadDe: null, subThread: null,

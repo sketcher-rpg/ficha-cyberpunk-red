@@ -31,36 +31,149 @@
     const m = modal(quem ? `${titulo}: escolha o alvo` : 'Escolha o alvo', [dica, area], [btVarios, h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btCont], 'cm-modal-mira');
     pinta();
   }
+  // ----- a conta do dano (livro, Combate): o que passa da armadura é dano − PB; na cabeça, o que passa dobra; quando
+  // o dano passa da armadura, ela perde 1 de PB. A armadura é uma das 4 linhas de ARMAS E ARMADURA da ficha
+  // ("PB 1"…"PB 4"); ataque antigo (sem `local`/`arm`) é o dano direto. A lesão crítica vai pra LESÕES CRÍTICAS.
+  const LESOES = 'LESÕES CRÍTICAS';
+  const CABECA = /cabe|capacete|elmo|head|helm/i;
+  function armadurasDe(dados) {
+    return [1, 2, 3, 4].map((n) => ({ campo: `PB ${n}`, nome: String((dados || {})[`ARMADURA ${n}`] || '').trim(), pb: parseInt((dados || {})[`PB ${n}`], 10) }))
+      .filter((a) => !isNaN(a.pb));
+  }
+  function armaduraPadrao(dados, local) {
+    const l = armadurasDe(dados); if (!l.length) return '';
+    const cab = l.find((a) => CABECA.test(a.nome));
+    return local === 'cabeca' ? (cab || l[0]).campo : (l.find((a) => !CABECA.test(a.nome)) || l[0]).campo;
+  }
+  function contaDano(dados, a, danoN) {
+    const dano = Math.max(0, parseInt(danoN == null ? a.dano : danoN, 10) || 0);
+    const r = { dano, passa: dano, pv0: parseInt((dados || {})[PV], 10), arm: '', nomeArm: '', pb0: null, pb1: null, cabeca: a.local === 'cabeca' };
+    const pb = a.arm ? parseInt((dados || {})[a.arm], 10) : NaN;
+    if (!isNaN(pb)) {
+      r.arm = a.arm; r.nomeArm = String(dados[a.arm.replace('PB', 'ARMADURA')] || '').trim();
+      r.pb0 = pb; r.passa = Math.max(0, dano - pb); r.pb1 = dano > pb && pb > 0 ? pb - 1 : pb;
+    }
+    if (r.cabeca) r.passa *= 2;
+    r.pv1 = isNaN(r.pv0) ? null : Math.max(0, r.pv0 - r.passa);
+    return r;
+  }
+  // a ficha depois do dano: PV, PB da armadura e a lesão; devolve também os campos que mudaram
+  function fichaComDano(dados, a, r) {
+    const d = { ...dados }, mud = [];
+    if (r.pv1 != null) { d[PV] = String(r.pv1); mud.push(PV); }
+    if (r.arm && r.pb1 !== r.pb0) { d[r.arm] = String(r.pb1); mud.push(r.arm); }
+    if (a.lesao) { d[LESOES] = [String(d[LESOES] || '').trim(), a.lesao].filter(Boolean).join('\n'); mud.push(LESOES); }
+    return { dados: d, mud };
+  }
+  function textoConta(r, lesao) {
+    const partes = [];
+    if (r.arm) partes.push(`${r.dano} − PB ${r.pb0}${r.nomeArm ? ` (${r.nomeArm})` : ''} = ${Math.max(0, r.dano - r.pb0)}`);
+    else partes.push(`${r.dano} de dano`);
+    if (r.cabeca) partes.push('×2 na cabeça');
+    let t = partes.join(' · ') + ` → −${r.passa} PV`;
+    if (r.pv1 != null) t += ` (${r.pv0} → ${r.pv1})`;
+    if (r.arm && r.pb1 !== r.pb0) t += ` · PB ${r.pb0} → ${r.pb1}`;
+    if (lesao) t += ` · Lesão: ${lesao}`;
+    return t;
+  }
+  // as tabelas de lesão crítica do livro (pág. 187 corpo, 188 cabeça), lidas do PDF do mestre, se ele carregou
+  const LESAO_PAG = { corpo: 187, cabeca: 188 };
+  async function lesoesDoLivro(local) {
+    const cr = window.__criacaoRapida;
+    if (!cr || !cr.tabelaDoLivro) return [];
+    try {
+      const t = await cr.tabelaDoLivro(LESAO_PAG[local] || 187, 0);
+      return t ? t.linhas.map((l) => ({ n: l.de, nome: String(l.cols[0] || '').trim(), efeito: String(l.cols[1] || '').trim() })).filter((l) => l.nome) : [];
+    } catch { return []; }
+  }
+
   function abrirDano(alvos) {
     const { inimigos } = todasFichas();
     const padrao = atacantePadrao();
     const quem = h('select', { class: 'cm-in' }, h('option', { value: '', text: 'Mestre (sem ficha)' }),
       inimigos.map((x) => h('option', { value: `${x.tipo}:${x.id}`, selected: `${x.tipo}:${x.id}` === padrao, text: `${TIPOS_FICHA[x.tipo]} · ${tituloFicha(x.tipo, x.id)}` })));
     const dano = h('input', { class: 'cm-in cm-dano-in', type: 'number', min: '0', max: '999', inputmode: 'numeric', placeholder: '0' });
-    const txt = h('textarea', { class: 'cm-ta', maxlength: 500, placeholder: 'O que o atacante faz e o que ele acha desse player. Ex.: “Esse chrome barato não vai te salvar” e dispara uma rajada.' });
     const alvoTxt = alvos.map((u) => { const d = (fichaDe(u) || {}).dados || {}; return `${tituloFicha('player', u)}${d[PV] ? ` (PV ${d[PV]})` : ''}`; }).join(', ');
+    const dadosDe = (u) => (fichaDe(u) || {}).dados || {};
+    const nomeCurto = (u) => tituloFicha('player', u).replace(/ \(.*\)$/, '');
+    // onde acertou e a armadura (uma por alvo)
+    let local = 'corpo';
+    const ignora = h('input', { type: 'checkbox' });
+    const segLocal = h('div', { class: 'cm-seg', role: 'group', 'aria-label': 'Onde acertou' });
+    const armSel = {};
+    const armadura = h('div', { class: 'cm-dano-arms' });
+    const pintaArmas = () => {
+      rc(armadura, ignora.checked ? null : alvos.map((u) => {
+        const l = armadurasDe(dadosDe(u));
+        const sel = armSel[u] = h('select', { class: 'cm-in', 'aria-label': `Armadura de ${nomeCurto(u)}` },
+          l.length ? l.map((a) => h('option', { value: a.campo, text: `${a.nome || a.campo.replace('PB', 'Armadura')} (PB ${a.pb})` })) : h('option', { value: '', text: 'Sem armadura na ficha' }));
+        sel.value = armaduraPadrao(dadosDe(u), local);
+        sel.addEventListener('change', () => pintaConta());
+        return h('label', { class: 'cm-lbl' }, alvos.length > 1 ? `Armadura de ${nomeCurto(u)}` : 'Armadura', sel);
+      }));
+    };
+    const pintaLocal = () => rc(segLocal, [['corpo', 'Corpo'], ['cabeca', 'Cabeça']].map(([k, n]) => h('button', { type: 'button', class: 'cm-seg-b' + (local === k ? ' on' : ''), 'aria-pressed': String(local === k),
+      onclick: () => { if (local === k) return; local = k; pintaLocal(); pintaArmas(); pintaConta(); lerLesoes(); } }, n)));
+    ignora.addEventListener('change', () => { pintaArmas(); pintaConta(); });
+    const ataqueDe = (u) => ({ dano: dano.value, local, arm: ignora.checked ? '' : ((armSel[u] && armSel[u].value) || ''), lesao: lesaoAtual() });
+    // lesão crítica: as linhas da tabela do livro (do local), "Outra coisa" pra escrever, ou nenhuma
+    const lesaoSel = h('select', { class: 'cm-in', 'aria-label': 'Lesão crítica' });
+    const lesaoOutra = h('input', { class: 'cm-in', maxlength: 120, placeholder: 'Qual lesão', hidden: true, 'aria-label': 'Outra lesão' });
+    const lesaoDica = h('div', { class: 'cm-sub' });
+    let lesoes = [];
+    const lesaoAtual = () => (lesaoSel.value === '+' ? lesaoOutra.value.trim() : lesaoSel.value);
+    const pintaLesoes = () => {
+      const antes = lesaoSel.value;
+      rc(lesaoSel, h('option', { value: '', text: 'Nenhuma' }), lesoes.map((l) => h('option', { value: l.nome, text: `${l.n} · ${l.nome}` })), h('option', { value: '+', text: 'Outra coisa…' }));
+      lesaoSel.value = [...lesaoSel.options].some((o) => o.value === antes) ? antes : '';
+      lesaoOutra.hidden = lesaoSel.value !== '+';
+      const l = lesoes.find((x) => x.nome === lesaoSel.value);
+      lesaoDica.textContent = l ? l.efeito : (lesoes.length ? '' : 'Pra escolher da tabela do livro, carregue o PDF do livro em Livros.');
+    };
+    lesaoSel.addEventListener('change', () => { pintaLesoes(); pintaConta(); if (lesaoSel.value === '+') lesaoOutra.focus(); });
+    lesaoOutra.addEventListener('input', () => pintaConta());
+    const sorteia = btn('2d6', () => {
+      if (!lesoes.length) return;
+      const n = 2 + Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6);
+      const l = lesoes.find((x) => x.n === n) || lesoes[0];
+      lesaoSel.value = l.nome; pintaLesoes(); pintaConta();
+    }, 'cm-mini');
+    sorteia.title = 'Sortear na tabela (2d6)';
+    let lendo = 0;
+    const lerLesoes = async () => {
+      const eu = ++lendo;
+      const l = await lesoesDoLivro(local);
+      if (eu !== lendo) return;
+      lesoes = l; sorteia.hidden = !l.length; pintaLesoes();
+    };
     const enviar = async () => {
       const n = parseInt(dano.value, 10);
       if (!(n >= 0)) { dano.focus(); return; }
       const [t, i] = quem.value ? quem.value.split(':') : [null, null];
       const de = t ? tituloFicha(t, i) : 'Mestre';
-      const ok = await salvar(async () => { for (const u of alvos) await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', texto: txt.value.trim(), dano: n, estado: 'pendente', ts: agora() }); });
+      const ok = await salvar(async () => { for (const u of alvos) { const a = ataqueDe(u); await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', dano: n, local: a.local, arm: a.arm, ...(a.lesao ? { lesao: a.lesao } : {}), estado: 'pendente', ts: agora() }); } });
       if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou contestar.` : `Ataque enviado pra ${alvos.length} players.`); }
     };
     dano.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
     const conta = h('div', { class: 'cm-formula' });
     const pintaConta = () => {
-      const n = Math.max(0, parseInt(dano.value, 10) || 0);
-      rc(conta, alvos.map((u) => { const pv = parseInt(((fichaDe(u) || {}).dados || {})[PV], 10); const nome2 = tituloFicha('player', u).replace(/ \(.*\)$/, '');
-        return h('div', null, isNaN(pv) ? `${nome2}: PV em branco` : [`${nome2}: PV ${pv} − ${n} = `, h('b', { text: String(Math.max(0, pv - n)) }), pv - n <= 0 ? ' ☠' : null]); }));
+      rc(conta, alvos.map((u) => {
+        const d = dadosDe(u), r = contaDano(d, ataqueDe(u));
+        return h('div', null, `${nomeCurto(u)}: `, r.pv1 == null ? `${textoConta(r)} (PV em branco)` : [textoConta(r), r.pv1 <= 0 ? ' ☠' : null]);
+      }));
     };
-    dano.addEventListener('input', pintaConta); pintaConta();
+    dano.addEventListener('input', pintaConta);
+    pintaLocal(); pintaArmas(); pintaLesoes(); pintaConta(); lerLesoes();
+    sorteia.hidden = true;
     const m = modal('Dano', [
       h('div', { class: 'cm-dano-alvo' }, (() => { const ic = h('span', { class: 'cm-mira-ic' }); ic.innerHTML = MIRA; return ic; })(), h('span', null, h('small', { text: 'Alvo' }), h('b', { text: alvoTxt }))),
       h('label', { class: 'cm-lbl' }, 'Quanto de dano', dano),
+      h('div', { class: 'cm-lbl' }, 'Onde acertou', segLocal),
+      h('label', { class: 'cm-dano-ign' }, ignora, h('span', { text: 'Ignorar armadura' })),
+      armadura,
       conta,
       h('label', { class: 'cm-lbl' }, 'Quem ataca', quem),
-      h('label', { class: 'cm-lbl' }, 'O que acontece', txt),
+      h('div', { class: 'cm-lbl' }, 'Lesão crítica', h('div', { class: 'cm-row cm-dano-lesao' }, lesaoSel, sorteia), lesaoOutra), lesaoDica,
       h('div', { class: 'cm-sub', text: 'O player vê o ataque na tela e escolhe aceitar o dano ou contestar. Se contestar, você decide se ele conseguiu.' })],
     [btn('Voltar', () => { m.fechar(); abrirAtaque(); }, 'cm-mini'), h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btn('Atacar', enviar, 'cm-mini cm-pri')]);
     setTimeout(() => dano.focus(), 50);
@@ -74,26 +187,31 @@
     decidindo.add(a.id);
     const d = (fichaDe(a.alvo) || {}).dados || {};
     const dano = h('input', { class: 'cm-in', type: 'number', min: '0', inputmode: 'numeric', value: String(a.dano) });
+    const conta = h('div', { class: 'cm-formula' });
+    const pintaConta = () => { const r = contaDano(d, a, dano.value); conta.textContent = r.pv1 == null ? `${textoConta(r, a.lesao)} (PV em branco na ficha)` : textoConta(r, a.lesao); };
+    dano.addEventListener('input', pintaConta); pintaConta();
     const m = modal(`${nome(a.alvo)} contestou`, [
-      h('div', { class: 'cm-txt', text: `${a.de} atacou ${tituloFicha('player', a.alvo)} com ${a.dano} de dano.` }),
+      h('div', { class: 'cm-txt', text: `${a.de} atacou ${tituloFicha('player', a.alvo)} com ${a.dano} de dano${a.local === 'cabeca' ? ' na cabeça' : ''}.` }),
       a.texto ? h('div', { class: 'cm-alerta-txt cm-mini-txt', text: a.texto }) : null,
       h('div', { class: 'cm-txt' }, h('b', { text: 'Ele conseguiu se defender?' })),
       h('label', { class: 'cm-lbl' }, 'Dano que ele leva se não conseguiu', dano),
-      h('div', { class: 'cm-sub', text: d[PV] ? `PV atual na ficha: ${d[PV]}` : 'Os Pontos de Vida dele estão em branco na ficha.' })],
+      conta],
     [btn('Depois', () => m.fechar(), 'cm-mini'),
       btn('Conseguiu', async () => { if (await salvar(() => dok('ataques', a.id).update({ estado: 'defendeu', danoFinal: 0, fimTs: agora() }))) m.fechar(); }, 'cm-mini'),
       btn('Não conseguiu', async () => {
         const n = Math.max(0, parseInt(dano.value, 10) || 0);
-        await aplicarDanoPlayer(a.alvo, n);
-        if (await salvar(() => dok('ataques', a.id).update({ estado: 'falhou', danoFinal: n, fimTs: agora() }))) m.fechar();
+        const pv = await aplicarDanoPlayer(a.alvo, a, n);
+        if (await salvar(() => dok('ataques', a.id).update({ estado: 'falhou', danoFinal: pv == null ? n : pv, fimTs: agora() }))) m.fechar();
       }, 'cm-mini cm-pri')], 'cm-modal-fixo');
   }
-  async function aplicarDanoPlayer(uid, n) {
-    const f = fichaDe(uid); if (!f || !n) return;
-    const dados = { ...(f.dados || {}) }, pv = parseInt(dados[PV], 10);
-    if (isNaN(pv)) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return; }
-    dados[PV] = String(Math.max(0, pv - n));
-    if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, [PV]); R.base = assinatura(dados); }
+  // devolve os PV que ele perdeu (null se não deu pra aplicar)
+  async function aplicarDanoPlayer(uid, a, n) {
+    const f = fichaDe(uid); if (!f) return null;
+    const r = contaDano(f.dados || {}, a, n);
+    if (r.pv1 == null) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return null; }
+    if (!r.passa && !a.lesao && r.pb1 === r.pb0) return 0;
+    const { dados, mud } = fichaComDano(f.dados || {}, a, r);
+    if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, mud); R.base = assinatura(dados); }
     await salvar(() => dok('fichas', uid).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
+    return r.passa;
   }
-

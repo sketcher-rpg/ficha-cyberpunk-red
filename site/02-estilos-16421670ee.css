@@ -575,6 +575,10 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-ordem-lista .cm-btn{min-height:28px;padding:2px 8px}
 .cm-ordem .cm-row select{flex:1}
 
+/* o mestre vendo como player: faixa em cima com o jeito de voltar */
+.cm-como{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#0d0d0d;color:#fff;border-left:6px solid var(--red);font:700 14px var(--font)}
+.cm-como span{flex:1 1 200px}
+.cm-fm-como{border-style:dashed}
 /* ---------- combate: aliados e inimigos em blocos ---------- */
 .cm-faixa.cm-faixa-inimigo{background:var(--red)!important;color:#fff!important}
 .cm-cb-vezbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#0d0d0d;color:#fff;padding:10px 12px;border-left:6px solid var(--red)}
@@ -670,6 +674,12 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-dano-alvo small{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#aaa}
 .cm-dano-alvo b{font-size:17px}
 .cm-dano-in{font:700 34px var(--font)!important;height:60px;text-align:center;max-width:180px}
+.cm-dano-ign{display:flex;align-items:center;gap:8px;font:700 14px var(--font);color:var(--ink);cursor:pointer}
+.cm-dano-ign input{width:20px;height:20px;accent-color:var(--red)}
+.cm-dano-arms{display:flex;flex-direction:column;gap:8px}
+.cm-dano-arms:empty{display:none}
+.cm-dano-lesao{gap:6px;flex-wrap:nowrap}
+.cm-dano-lesao select{flex:1 1 auto;min-width:0}
 
 /* =================================================================
    ESTILO DO LIVRO
@@ -1050,6 +1060,8 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qtabua[data-ferr="texto"]{cursor:text}
 .cm-qtabua[data-ferr="borracha"]{cursor:cell}
 .cm-qtabua[data-ferr="mover"]{cursor:grab}
+.cm-qtabua[data-ferr="laser"]{touch-action:none;cursor:crosshair}
+.cm-qtabua[data-ferr="marca"]{cursor:copy}
 .cm-qbase{position:absolute;inset:0;background:var(--q-fundo);z-index:0}
 .cm-qgrade,.cm-qprev{background-image:
   linear-gradient(to right,var(--q-grade) 0 4px,transparent 4px),linear-gradient(to bottom,var(--q-grade) 0 4px,transparent 4px),
@@ -1072,6 +1084,19 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qtabua[data-ferr="mover"] .cm-qit.cm-qmeu:hover{outline:3px dashed color-mix(in srgb,var(--red) 70%,transparent);outline-offset:6px}
 .cm-qit.cm-qsel{outline:4px solid var(--red)!important;outline-offset:6px}
 .cm-q-imagem.cm-qsel{z-index:2}
+/* marca: o alvo que o player põe (x, y é o meio) */
+.cm-q-marca{z-index:5;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;touch-action:none}
+.cm-qmarca-alvo{position:relative;display:block;width:70px;height:70px;border-radius:50%;border:6px solid var(--mc);box-shadow:0 0 22px var(--mc),inset 0 0 14px var(--mc)}
+.cm-qmarca-alvo::before{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--mc)}
+.cm-qmarca-alvo::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px solid var(--mc);animation:cm-qmarca 1.8s ease-out infinite}
+@keyframes cm-qmarca{from{transform:scale(1);opacity:.9}to{transform:scale(2.2);opacity:0}}
+.cm-q-marca .cm-qautor{font-size:22px;color:var(--mc);background:rgba(0,0,0,.65);padding:2px 8px;margin-top:8px;white-space:nowrap}
+.cm-q-marca.cm-qsel{outline-offset:2px}
+/* laser: brilha e some */
+.cm-qlaser{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;overflow:visible}
+.cm-qlaser path{fill:none;stroke:#7cff6b;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 14px #7cff6b);transition:opacity 1.2s}
+.cm-qlaser path.cm-qlz-some{opacity:0}
+@media (prefers-reduced-motion:reduce){.cm-qmarca-alvo::after{animation:none}}
 .cm-qalca{position:absolute;right:-20px;bottom:-20px;width:30px;height:30px;background:var(--red);border:4px solid #fff;cursor:nwse-resize;touch-action:none}
 .cm-qeditor{position:absolute;z-index:6;min-height:90px;background:rgba(255,255,255,.95);color:#111!important;border:4px solid var(--red);font-family:var(--font);font-weight:700;line-height:1.2;padding:8px 12px;resize:both;outline:none}
 .cm-qvazio{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;pointer-events:none;

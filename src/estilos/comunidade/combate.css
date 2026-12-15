@@ -93,4 +93,10 @@
 .cm-dano-alvo small{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#aaa}
 .cm-dano-alvo b{font-size:17px}
 .cm-dano-in{font:700 34px var(--font)!important;height:60px;text-align:center;max-width:180px}
+.cm-dano-ign{display:flex;align-items:center;gap:8px;font:700 14px var(--font);color:var(--ink);cursor:pointer}
+.cm-dano-ign input{width:20px;height:20px;accent-color:var(--red)}
+.cm-dano-arms{display:flex;flex-direction:column;gap:8px}
+.cm-dano-arms:empty{display:none}
+.cm-dano-lesao{gap:6px;flex-wrap:nowrap}
+.cm-dano-lesao select{flex:1 1 auto;min-width:0}
 

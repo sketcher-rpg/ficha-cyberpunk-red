@@ -142,12 +142,27 @@ async def main():
         qfs0 = await gm.evaluate(QUADRO_FS)
         await p1.evaluate("__comuAbrir('historia')"); await p1.wait_for_timeout(700)
         v2 = await p1.evaluate("(()=>{const r=document.querySelector('.cm-qvista').getBoundingClientRect();return [r.x,r.y]})()")
-        await p1.click('.cm-qdb[data-f="texto"]'); await p1.mouse.click(v2[0] + 500, v2[1] + 80); await p1.wait_for_timeout(300)
-        await p1.keyboard.type('Kira: eu não confio no fixer.'); await p1.keyboard.press('Control+Enter'); await p1.wait_for_timeout(700)
-        t = await gm.evaluate("(__comuEstado.d.quadro.find(q=>q.texto&&q.texto.includes('fixer'))||{}).autor")
-        checar(t == 'p1', f'o texto do player chega no quadro do mestre: {t}')
+        # o player só marca (e usa o laser): o servidor recusa texto dele
+        r = await p1.evaluate("__cmSala.enviar({t:'quadro+', item:{tipo:'texto', texto:'forjado', x:0, y:0}}).then(()=>'gravou', e=>e.code)")
+        checar(r == 'invalid_argument', f'o servidor recusa texto do player: {r}')
+        await p1.click('.cm-qdb[data-f="marca"]'); await p1.mouse.click(v2[0] + 500, v2[1] + 80); await p1.wait_for_timeout(700)
+        t = await gm.evaluate("(__comuEstado.d.quadro.find(q=>q.tipo==='marca')||{}).autor")
+        checar(t == 'p1', f'a marca do player chega no quadro do mestre: {t}')
         await gm.bring_to_front(); await gm.wait_for_timeout(300)  # aba em segundo plano não redesenha
-        checar(await gm.evaluate("[...document.querySelectorAll('.cm-qtexto')].some(e=>e.textContent.includes('fixer'))"), 'e aparece desenhado')
+        checar(await gm.evaluate("document.querySelectorAll('.cm-q-marca').length") == 1, 'e aparece desenhada')
+        # o laser do player aparece no mestre e some; não fica guardado
+        await p1.bring_to_front(); await p1.click('.cm-qdb[data-f="laser"]')
+        await p1.mouse.move(v2[0] + 300, v2[1] + 300); await p1.mouse.down()
+        for i in range(10):
+            await p1.mouse.move(v2[0] + 300 + i * 20, v2[1] + 300 + i * 5); await p1.wait_for_timeout(40)
+        await p1.wait_for_timeout(300)
+        lz = await gm.evaluate("[document.querySelectorAll('.cm-qlaser path').length, (document.querySelector('.cm-qlaser path')||{getAttribute:()=>''}).getAttribute('d').split('L').length]")
+        checar(lz[0] == 1 and lz[1] > 3, f'o laser do player chega no mestre na hora: {lz}')
+        await p1.mouse.up(); await p1.wait_for_timeout(1800)
+        lz = await gm.evaluate("document.querySelectorAll('.cm-qlaser path').length")
+        checar(lz == 0, f'e some sozinho: {lz}')
+        checar(await gm.evaluate("__comuEstado.d.quadro.filter(q=>q.tipo!=='imagem'&&q.tipo!=='marca').length") == 0, 'o laser não fica no quadro')
+        await p1.click('.cm-qdb[data-f="mover"]')
         # o mestre desenha: o traço chega no player
         v = await gm.evaluate("(()=>{const r=document.querySelector('.cm-qvista').getBoundingClientRect();return [r.x,r.y]})()")
         await gm.click('.cm-qdb[data-f="lapis"]'); await gm.wait_for_timeout(200)
@@ -158,16 +173,16 @@ async def main():
         await p1.bring_to_front(); await p1.wait_for_timeout(300)
         n = await p1.evaluate("__comuEstado.d.quadro.filter(q=>q.tipo==='traco').length")
         checar(n == 1 and await p1.evaluate("document.querySelectorAll('.cm-qtracos path').length") == 1, f'o traço do mestre chega no player: {n}')
-        # o player não apaga o mapa do mestre; o mestre move o texto do player
+        # o player não apaga o mapa do mestre; o mestre move a marca do player
         r = await p1.evaluate("__cmSala.enviar({t:'quadro-', id:'ex-mapa'}).then(()=>'apagou', e=>e.code)")
         checar(r == 'invalid_argument', f'o servidor recusa o player apagando o mapa do mestre: {r}')
         await gm.bring_to_front(); await gm.wait_for_timeout(300)
         await gm.click('.cm-qdb[data-f="mover"]'); await gm.wait_for_timeout(200)
-        el = await gm.evaluate("(()=>{const e=[...document.querySelectorAll('.cm-q-texto')].find(x=>x.textContent.includes('fixer'));const r=e.getBoundingClientRect();return [r.x+20,r.y+10]})()")
-        antes = await p1.evaluate("__comuEstado.d.quadro.find(q=>q.texto&&q.texto.includes('fixer')).x")
+        el = await gm.evaluate("(()=>{const e=document.querySelector('.cm-q-marca .cm-qmarca-alvo');const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+        antes = await p1.evaluate("__comuEstado.d.quadro.find(q=>q.tipo==='marca').x")
         await gm.mouse.move(el[0], el[1]); await gm.mouse.down(); await gm.mouse.move(el[0] + 100, el[1] + 60, steps=5); await gm.mouse.up(); await gm.wait_for_timeout(700)
-        depois = await p1.evaluate("__comuEstado.d.quadro.find(q=>q.texto&&q.texto.includes('fixer')).x")
-        checar(depois > antes, f'o mestre moveu o texto do player e o player viu: {antes} → {depois}')
+        depois = await p1.evaluate("__comuEstado.d.quadro.find(q=>q.tipo==='marca').x")
+        checar(depois > antes, f'o mestre moveu a marca do player e o player viu: {antes} → {depois}')
         # o fundo do mestre chega no player
         await gm.click('.cm-qzfundo'); await gm.wait_for_timeout(300)
         await gm.click('.jn .cm-qfp:has-text("Claro")'); await gm.click('.jn button:has-text("Salvar")'); await gm.wait_for_timeout(700)
@@ -196,7 +211,7 @@ async def main():
         m = await p1.evaluate(CHAT)
         checar(any('Depois de cair' in x for x in m), f'depois de reconectar a mensagem chega: {m}')
         q = await p1.evaluate("__comuEstado.d.quadro.map(q=>q.tipo).sort().join()")
-        checar(q == 'imagem,texto', f'depois de reconectar o quadro volta inteiro: {q}')
+        checar(q == 'imagem,marca', f'depois de reconectar o quadro volta inteiro: {q}')
 
         # sem conexão com o servidor: enviar avisa e a mensagem fica na caixa
         await p1.evaluate("__cmSala.sair()")

@@ -1,13 +1,16 @@
   // ---------- HISTÓRIA: o quadro da mesa (texto, imagem e desenho em cima de uma grade) e os lugares da cidade ----------
-  // Cada coisa no quadro é texto, imagem ou traço: no servidor da sala (sala-ao-vivo.js) ou, sem ele, um documento em
-  // sessoes/{sid}/quadro. Todo mundo da mesa escreve;
-  // cada um mexe no que é seu e o mestre mexe em tudo. As imagens ficam ATRÁS da grade; o mestre escolhe a cor da grade e do fundo.
+  // Cada coisa no quadro é texto, imagem, traço ou marca: no servidor da sala (sala-ao-vivo.js) ou, sem ele, um documento
+  // em sessoes/{sid}/quadro. Texto, imagem e desenho são do mestre; o player marca pontos (marca) e usa o laser (passa
+  // pela sala e não fica guardado). Cada um mexe no que é seu e o mestre mexe em tudo. As imagens ficam ATRÁS da grade;
+  // o mestre escolhe a cor da grade e do fundo.
   const QW = 3200, QH = 2000;                    // tamanho do quadro (unidades do quadro)
   const Q_CORES = ['auto', '#111111', '#ffffff', '#cf2b21', '#f2a900', '#05d9e8', '#3fae5a', '#9b59cf', '#ff2a6d'];
   const Q_ESP = [['Fino', 4], ['Médio', 9], ['Grosso', 18]];
   const Q_TAM = [['P', 28], ['M', 42], ['G', 68]];
   const Q_FUNDOS = [['Rede (padrão)', '#0d1016', 'tema'], ['Claro', '#f4f1ea', '#c9c3b6'], ['Escuro', '#15161a', '#3a3d46'], ['Papel vermelho', '#fbe9e4', '#e3a597'], ['Azul planta', '#0f2238', '#2d5a86']];
   const qPode = (it) => !!S.me && S.escreve && (S.mestre || it.autor === S.me);
+  const Q_DO_PLAYER = ['mover', 'marca', 'laser']; // as ferramentas do player (as outras são do mestre)
+  const qCorMarca = (c) => (!c || c === 'auto' ? 'var(--red)' : c);
   // gravar no quadro: pelo servidor da sala quando ele está ligado (a tela muda na hora e volta atrás se ele
   // recusar); senão, no Firestore
   const qNovoId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -86,6 +89,8 @@
         lapis: '<path d="M16.5 3.5l4 4L8 20H4v-4zM14.8 5.2l4 4"/>',
         borracha: '<path d="M15 3l6 6-9.5 9.5H6L3 15.5zM9 9l6 6M12 20h9"/>',
         imagem: '<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-.01"/>',
+        marca: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="5" fill="none"/><circle cx="12" cy="12" r="1.5"/>',
+        laser: '<path d="M4 20l9-9M15 9l2-2M13 4l1 3M20 11l-3-1M17 4l-1.5 2.5M20 7l-2.5 1.5"/>',
       };
       const icone = (k) => { const sp = h('span', { class: 'cm-qico', 'aria-hidden': 'true' }); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`; return sp; };
       const ferrB = (k, t, fn) => h('button', { type: 'button', class: 'cm-qdb' + (S.qFerr === k ? ' on' : ''), 'data-f': k, 'aria-pressed': String(S.qFerr === k), title: t, 'aria-label': t,
@@ -96,13 +101,15 @@
       S.ui.qZoomB = h('div', { class: 'cm-qzoomb' });
       const pintarBarraQ = () => {
         const pode = !!S.me && S.escreve;
+        if (!S.mestre && !Q_DO_PLAYER.includes(S.qFerr)) S.qFerr = 'mover';
         const sel = S.qSel && (S.d.quadro || []).find((x) => x.id === S.qSel);
-        rc(S.ui.qDoca, ferrB('mover', 'Mover'), pode ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null, arq);
-        const mostraOpc = pode && ['texto', 'lapis'].includes(S.qFerr);
+        rc(S.ui.qDoca, ferrB('mover', 'Mover'), pode && S.mestre ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null,
+          pode ? [ferrB('marca', 'Marcar'), ferrB('laser', 'Laser')] : null, arq);
+        const mostraOpc = pode && ['texto', 'lapis', 'marca'].includes(S.qFerr);
         S.ui.qOpc.hidden = !mostraOpc;
         if (mostraOpc) rc(S.ui.qOpc,
           h('div', { class: 'cm-qcores' }, Q_CORES.map((c) => h('button', { type: 'button', class: 'cm-qcor' + (S.qCor === c ? ' on' : '') + (c === 'auto' ? ' cm-qauto' : ''), style: `--c:${c === 'auto' ? qTinta() : c}`, 'aria-label': c === 'auto' ? 'Cor automática (contrasta com o fundo)' : `Cor ${c}`, title: c === 'auto' ? 'Automática: contrasta com o fundo' : c, onclick: () => { S.qCor = c; pintarBarraQ(); } }))),
-          h('div', { class: 'cm-qtams' }, (S.qFerr === 'lapis' ? Q_ESP : Q_TAM).map(([n, v]) => {
+          S.qFerr === 'marca' ? null : h('div', { class: 'cm-qtams' }, (S.qFerr === 'lapis' ? Q_ESP : Q_TAM).map(([n, v]) => {
             const on = S.qFerr === 'lapis' ? S.qEsp === v : S.qTam === v;
             return h('button', { type: 'button', class: 'cm-qtam' + (on ? ' on' : ''), title: n, 'aria-label': n, onclick: () => { if (S.qFerr === 'lapis') S.qEsp = v; else S.qTam = v; pintarBarraQ(); } },
               S.qFerr === 'lapis' ? h('i', { style: `height:${Math.max(2, v / 3)}px` }) : h('b', { text: 'Aa', style: `font-size:${10 + v / 6}px` }));
@@ -251,7 +258,7 @@
     if (S.ui.qCena) { S.ui.qCena.style.setProperty('--q-fundo', c.fundo); S.ui.qCena.style.setProperty('--q-grade', qGrade(c.grade)); }
     t.dataset.ferr = S.qFerr;
     const its = [...(S.d.quadro || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
-    const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto');
+    const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto'), marcas = its.filter((i) => i.tipo === 'marca');
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'cm-qtracos'); svg.setAttribute('viewBox', `0 0 ${QW} ${QH}`);
     for (const tr of tracos) {
@@ -273,7 +280,10 @@
       svg,
       textos.map((it) => el(it, h('div', { class: 'cm-qtexto', style: `color:${qCorReal(it.cor)};font-size:${it.tam || 42}px`, text: it.texto || '' }),
         h('small', { class: 'cm-qautor', text: it.autor === S.sess.gm ? 'mestre' : nome(it.autor) }))),
-      !its.length ? h('div', { class: 'cm-qvazio' }, h('b', { text: 'A história começa aqui' }), h('span', { text: S.escreve ? 'Escreva, desenhe ou solte uma imagem — use as ferramentas do lado esquerdo.' : 'Quando a mesa escrever, aparece aqui.' })) : null);
+      marcas.map((it) => h('div', { class: 'cm-qit cm-q-marca' + (qPode(it) ? ' cm-qmeu' : '') + (S.qSel === it.id ? ' cm-qsel' : ''), 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;--mc:${qCorMarca(it.cor)}` },
+        h('i', { class: 'cm-qmarca-alvo', 'aria-hidden': 'true' }), h('small', { class: 'cm-qautor', text: it.autor === S.sess.gm ? 'mestre' : nome(it.autor) }))),
+      !its.length ? h('div', { class: 'cm-qvazio' }, h('b', { text: 'A história começa aqui' }), h('span', { text: S.escreve && S.mestre ? 'Escreva, desenhe ou solte uma imagem — use as ferramentas do lado esquerdo.' : S.escreve ? 'Quando o mestre escrever, aparece aqui. Você pode marcar pontos e usar o laser.' : 'Quando a mesa escrever, aparece aqui.' })) : null,
+      qLaserCamada());
   }
   async function qApagar(id) {
     S.qSel = null;
@@ -329,14 +339,18 @@
         e.preventDefault(); v.setPointerCapture(e.pointerId);
         ar = { modo: 'tam', it, el: alca.parentElement, p0: p, w0: it.w || 360, h0: it.h || 0 }; S.qArrasto = 'tam'; return;
       }
-      if (f === 'lapis' && S.escreve) {
+      if (f === 'laser' && S.escreve) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'laser' }; S.qArrasto = 'laser'; laserComecar(p); return; }
+      // marcar: toque numa marca pega ela (como o Mover); em qualquer outro lugar (até em cima de imagem), marca
+      const naMarca = itemEm(e) && (S.d.quadro || []).some((x) => x.id === itemEm(e).dataset.id && x.tipo === 'marca');
+      if (f === 'marca' && S.escreve && !naMarca) { e.preventDefault(); salvar(() => qPor({ tipo: 'marca', x: p.x, y: p.y, cor: S.qCor, autor: S.me, ts: agora() })); return; }
+      if (f === 'lapis' && S.escreve && S.mestre) {
         e.preventDefault(); v.setPointerCapture(e.pointerId);
         const ns = 'http://www.w3.org/2000/svg', path = document.createElementNS(ns, 'path');
         path.setAttribute('stroke', qCorReal(S.qCor)); path.setAttribute('stroke-width', S.qEsp); S.ui.qSvg.append(path);
         ar = { modo: 'lapis', pts: [p.x, p.y], path }; path.setAttribute('d', qPts(ar.pts)); S.qArrasto = 'lapis'; return;
       }
-      if (f === 'borracha') { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'borracha', ids: new Set() }; S.qArrasto = 'borracha'; qApagarEm(e, ar); return; }
-      if (f === 'texto' && S.escreve) {
+      if (f === 'borracha' && S.mestre) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'borracha', ids: new Set() }; S.qArrasto = 'borracha'; qApagarEm(e, ar); return; }
+      if (f === 'texto' && S.escreve && S.mestre) {
         const it = itemEm(e) && (S.d.quadro || []).find((x) => x.id === itemEm(e).dataset.id);
         if (it && it.tipo === 'texto' && qPode(it)) { qEditarTexto(it); return; }
         e.preventDefault(); qEditarTexto({ x: p.x, y: p.y - 10, w: 420 }, true); return;
@@ -357,6 +371,7 @@
       if (!ar) return;
       if (ar.modo === 'vista') { v.scrollLeft = ar.sl - (e.clientX - ar.cx); v.scrollTop = ar.st - (e.clientY - ar.cy); return; }
       const p = qCoord(e);
+      if (ar.modo === 'laser') { laserAndar(p); return; }
       if (ar.modo === 'lapis') { const n = ar.pts.length; if (Math.hypot(p.x - ar.pts[n - 2], p.y - ar.pts[n - 1]) >= 3) { ar.pts.push(p.x, p.y); ar.path.setAttribute('d', qPts(ar.pts)); } return; }
       if (ar.modo === 'borracha') { qApagarEm(e, ar); return; }
       if (ar.modo === 'mover') { const dx = p.x - ar.p0.x, dy = p.y - ar.p0.y; if (Math.abs(dx) + Math.abs(dy) > 2) ar.mexeu = true; ar.nx = Math.round(Math.max(-200, Math.min(QW - 40, ar.x0 + dx))); ar.ny = Math.round(Math.max(-200, Math.min(QH - 40, ar.y0 + dy))); if (ar.el) { ar.el.style.left = ar.nx + 'px'; ar.el.style.top = ar.ny + 'px'; } return; }
@@ -369,6 +384,7 @@
     const solta = async () => {
       const a = ar; ar = null; if (S.qArrasto !== 'editando') S.qArrasto = null; v.classList.remove('cm-qpuxando');
       if (!a) return;
+      if (a.modo === 'laser') { laserFim(); return; }
       if (a.modo === 'lapis') { if (a.pts.length >= 4) await salvar(() => qPor({ tipo: 'traco', pts: a.pts.slice(0, 4000), cor: S.qCor, esp: S.qEsp, autor: S.me, ts: agora() })); else a.path.remove(); }
       else if (a.modo === 'borracha') { if (a.ids.size) await salvar(() => qTirar([...a.ids])); }
       else if (a.modo === 'mover' && a.mexeu) await salvar(() => qMudar(a.it.id, { x: a.nx, y: a.ny }));
@@ -380,6 +396,53 @@
     v.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); qZoom(Math.pow(1.15, Math.max(-1, Math.min(1, -e.deltaY / 100))), e.clientX, e.clientY); }, { passive: false });
     v.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && S.qSel && !e.target.closest('textarea')) { const it = (S.d.quadro || []).find((x) => x.id === S.qSel); if (it && qPode(it)) { e.preventDefault(); qApagar(it.id); } } });
   }
+  // ----- laser: um traço que brilha e some; passa pela sala ao vivo (não fica guardado) -----
+  const lasers = new Map(); // `${uid}:${k}` → { p (path), pts, t }
+  let laserMeu = null; // { k, chave, fila, t }
+  function qLaserCamada() {
+    if (!S.ui.qLaser) {
+      const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      sv.setAttribute('class', 'cm-qlaser'); sv.setAttribute('viewBox', `0 0 ${QW} ${QH}`); sv.setAttribute('aria-hidden', 'true');
+      S.ui.qLaser = sv;
+    }
+    return S.ui.qLaser;
+  }
+  function laserPor(chave, pts, fim) {
+    let l = lasers.get(chave);
+    if (!l) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      qLaserCamada().append(p); l = { p, pts: [] }; lasers.set(chave, l);
+    }
+    if (pts.length) { l.pts.push(...pts); l.p.setAttribute('d', qPts(l.pts.length > 2 ? l.pts : l.pts.concat(l.pts))); }
+    clearTimeout(l.t);
+    l.t = setTimeout(() => laserSome(chave), fim ? 0 : 4000); // sem notícia: some sozinho
+  }
+  function laserSome(chave) {
+    const l = lasers.get(chave); if (!l) return;
+    lasers.delete(chave); clearTimeout(l.t);
+    l.p.classList.add('cm-qlz-some'); setTimeout(() => l.p.remove(), 1300);
+  }
+  // chegou da mesa (sala-ao-vivo.js)
+  function laserChegou(d) { if (d && d.uid !== S.me && Array.isArray(d.pts)) laserPor(`${d.uid}:${d.k}`, d.pts, d.fim); }
+  function laserMandar(fim) {
+    const m = laserMeu; if (!m) return;
+    const pts = m.fila.splice(0);
+    if ((pts.length || fim) && salaAoVivo.ativo()) salaAoVivo.soltar({ t: 'laser', k: m.k, pts, fim: !!fim });
+    if (fim) { clearInterval(m.t); laserMeu = null; }
+  }
+  function laserComecar(p) {
+    if (laserMeu) laserFim();
+    const k = Math.random().toString(36).slice(2, 10);
+    laserMeu = { k, chave: `eu:${k}`, fila: [p.x, p.y], t: setInterval(() => laserMandar(false), 200) };
+    laserPor(laserMeu.chave, [p.x, p.y], false);
+  }
+  function laserAndar(p) {
+    const m = laserMeu; if (!m) return;
+    m.fila.push(p.x, p.y);
+    if (m.fila.length > 236) m.fila.splice(0, m.fila.length - 236);
+    laserPor(m.chave, [p.x, p.y], false);
+  }
+  function laserFim() { const m = laserMeu; if (!m) return; laserMandar(true); laserSome(m.chave); }
   function qApagarEm(e, ar) {
     const alvo = document.elementFromPoint(e.clientX, e.clientY);
     const p = alvo && alvo.closest && alvo.closest('path[data-id]');

@@ -162,9 +162,14 @@ test('quadro: importa do Firestore (coisas e fundo), guarda no SQLite e chega pr
   assert.deepEqual(pedacos.flatMap((x) => x.itens).map((x) => x.id), ['ex-mapa', 'trAntigo1']);
   assert.equal(pedacos.at(-1).fim, true);
   const p1 = await conectar('p1');
-  await falar(p1, { t: 'quadro+', item: { id: 'novoTexto1', tipo: 'texto', texto: 'Arasaka no cais', x: 100, y: 200 }, ref: 'q1' });
-  assert.deepEqual(gm.ultima(), { t: 'quadro+', item: { id: 'novoTexto1', tipo: 'texto', autor: 'p1', ts: gm.ultima().item.ts, texto: 'Arasaka no cais', x: 100, y: 200 } });
-  await falar(p1, { t: 'quadro~', id: 'novoTexto1', campos: { x: 400 } });
+  await falar(p1, { t: 'quadro+', item: { id: 'novoTexto1', tipo: 'texto', texto: 'Arasaka no cais', x: 100, y: 200 }, ref: 'q0' });
+  assert.deepEqual(p1.ultima(), { t: 'erro', codigo: 'sem-permissao', ref: 'q0' }); // o player só marca
+  await falar(p1, { t: 'quadro+', item: { id: 'novaMarca1', tipo: 'marca', x: 100, y: 200 }, ref: 'q1' });
+  assert.deepEqual(gm.ultima(), { t: 'quadro+', item: { id: 'novaMarca1', tipo: 'marca', autor: 'p1', ts: gm.ultima().item.ts, x: 100, y: 200 } });
+  await falar(p1, { t: 'quadro~', id: 'novaMarca1', campos: { x: 400 } });
+  // o laser passa pra todo mundo e não fica guardado
+  await falar(p1, { t: 'laser', k: 'l1', pts: [10, 20, 30, 40] });
+  assert.deepEqual(gm.ultima(), { t: 'laser', uid: 'p1', k: 'l1', pts: [10, 20, 30, 40], fim: false });
   await falar(p1, { t: 'quadro-', id: 'ex-mapa', ref: 'q2' });
   assert.deepEqual(p1.ultima(), { t: 'erro', codigo: 'sem-permissao', ref: 'q2' });
   await falar(gm, { t: 'quadro-conf', conf: { fundo: '#f4f1ea', grade: '#c9c3b6' } });
@@ -172,13 +177,13 @@ test('quadro: importa do Firestore (coisas e fundo), guarda no SQLite e chega pr
   const acordada = new Sala(ctx, env);
   const r = acordada.logica.entrar({ uid: 'p2', mestre: false });
   const it = r.filter((x) => x.t === 'quadro').flatMap((x) => x.itens);
-  assert.deepEqual(it.map((x) => x.id), ['ex-mapa', 'trAntigo1', 'novoTexto1']);
+  assert.deepEqual(it.map((x) => x.id), ['ex-mapa', 'trAntigo1', 'novaMarca1']);
   assert.equal(it[2].x, 400);
   assert.deepEqual(it[1].pts, [1, 2, 30, 40, 51, 60]);
   assert.deepEqual(r[0].quadroConf, { fundo: '#f4f1ea', grade: '#c9c3b6' });
   // excluir conta: o traço do p1 sai pra todo mundo
   assert.equal(await sala.apagarDe('p1'), 2);
-  assert.deepEqual(gm.recebidas.slice(-2).map((x) => x.t + ':' + x.id).sort(), ['quadro-:novoTexto1', 'quadro-:trAntigo1']);
+  assert.deepEqual(gm.recebidas.slice(-2).map((x) => x.t + ':' + x.id).sort(), ['quadro-:novaMarca1', 'quadro-:trAntigo1']);
 });
 
 test('documentos: o mestre traz do Firestore (fichas, alertas, ataques, fichas e estado dele); cada um recebe o que pode ler', async () => {

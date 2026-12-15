@@ -29,6 +29,7 @@ const ACESSO_NEGADO_VALE = 60e3; // recusa guardada por pouco tempo: o mestre po
 const ACESSO_RESERVA = 7 * 24 * 3600e3; // se o Firestore falhar, vale a última conferência boa até isso
 const RENOVAR = 55 * 60e3; // o token do Firebase dura 1 hora: o site manda outro antes disso
 const RAJADA_N = 80, RAJADA_MS = 10e3; // até 80 mensagens a cada 10 segundos por conexão (limpar ataques resolvidos manda vários)
+const LASER_N = 70; // o laser tem conta própria (até 70 a cada 10 segundos; passou disso, o traço é jogado fora sem aviso)
 const MAX_BYTES = 2000000; // a ficha com retrato passa de 600 mil; um traço comprido do quadro tem uns 20 mil
 const MAX_CONEXOES = 300;
 
@@ -186,7 +187,7 @@ export class Sala extends DurableObject {
     this.sql = ctx.storage.sql;
     this.criarTabelas();
     this.logica = new SalaLogica({ banco: bancoSql(this.sql) });
-    this.rajadas = new Map();
+    this.rajadas = new Map(); this.rajadasLaser = new Map();
     // o "ping" de manter a conexão viva é respondido sem acordar a sala
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
@@ -223,10 +224,10 @@ export class Sala extends DurableObject {
       try { ws.send(txt); } catch { /* já fechou */ }
     }
   }
-  excedeu(ws) {
-    const agora = Date.now(), l = (this.rajadas.get(ws) || []).filter((t) => agora - t < RAJADA_MS);
-    l.push(agora); this.rajadas.set(ws, l);
-    return l.length > RAJADA_N;
+  excedeu(ws, mapa = this.rajadas, max = RAJADA_N) {
+    const agora = Date.now(), l = (mapa.get(ws) || []).filter((t) => agora - t < RAJADA_MS);
+    l.push(agora); mapa.set(ws, l);
+    return l.length > max;
   }
 
   async acesso(sid, uid, token) {
@@ -292,7 +293,8 @@ export class Sala extends DurableObject {
     try { d = JSON.parse(bruto); } catch { return this.mandar(ws, { t: 'erro', codigo: 'formato' }); }
     if (!d || typeof d !== 'object') return this.mandar(ws, { t: 'erro', codigo: 'formato' });
     const at = ws.deserializeAttachment() || {};
-    if (this.excedeu(ws)) return this.mandar(ws, { t: 'erro', codigo: 'devagar', ref: d.ref });
+    if (d.t === 'laser') { if (this.excedeu(ws, this.rajadasLaser, LASER_N)) return; }
+    else if (this.excedeu(ws)) return this.mandar(ws, { t: 'erro', codigo: 'devagar', ref: d.ref });
     if (d.t === 'oi') return this.oi(ws, at, d);
     if (!at.uid) return this.fechar(ws, 4001, 'sem-oi');
     if (Date.now() - at.conf > RENOVAR) return this.mandar(ws, { t: 'erro', codigo: 'renovar', ref: d.ref });
@@ -302,8 +304,8 @@ export class Sala extends DurableObject {
     for (const x of r.alguns || []) this.espalhar(x.msg, x.pode);
   }
 
-  async webSocketClose(ws) { this.rajadas.delete(ws); this.fechar(ws, 1000, 'tchau'); }
-  async webSocketError(ws) { this.rajadas.delete(ws); }
+  async webSocketClose(ws) { this.rajadas.delete(ws); this.rajadasLaser.delete(ws); this.fechar(ws, 1000, 'tchau'); }
+  async webSocketError(ws) { this.rajadas.delete(ws); this.rajadasLaser.delete(ws); }
 
   // pros arquivos: quem é o mestre (pode enviar livro pra mesa) e quem pode baixar um livro (é da mesa e o livro está
   // na lista da sessão)

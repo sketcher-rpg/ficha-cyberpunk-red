@@ -715,5 +715,14 @@
 
   // ---------- menu ----------
   $('#btn-criar').addEventListener('click', () => abrir());
-  window.__criacaoRapida = { abrir, fechar, pintar, estado: () => est, paginaNoPdf, livroEscolhido, dados };
+  // uma tabela do livro (página impressa e qual tabela dela), lida do PDF da pessoa; null sem o livro ou se não achou.
+  // A Comunidade usa pras lesões críticas no Dano.
+  async function tabelaDoLivro(pag, tab = 0) {
+    if (!livroEscolhido()) return null;
+    await lerDoLivro([{ pag }]);
+    for (let i = 0; i < 150 && tabelaDe({ pag, tab }) === 'lendo'; i++) await new Promise((ok) => setTimeout(ok, 100)); // outro pedido lendo a mesma página
+    const t = tabelaDe({ pag, tab });
+    return t && typeof t === 'object' ? t : null;
+  }
+  window.__criacaoRapida = { abrir, fechar, pintar, estado: () => est, paginaNoPdf, livroEscolhido, dados, tabelaDoLivro };
 })();

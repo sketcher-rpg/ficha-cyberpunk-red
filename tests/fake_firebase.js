@@ -78,7 +78,7 @@ function pode(op, path, novo) {
     if (s.length === 4 && col === 'quadro') {
       if (leitura) return membroSala(sid);
       if (op === 'delete') return autorAtual() || gmSala(sid);
-      if (op === 'create') return membroSala(sid) && autorNovo() && ['texto', 'imagem', 'traco'].includes(novo.tipo);
+      if (op === 'create') return membroSala(sid) && autorNovo() && ['texto', 'imagem', 'traco', 'marca'].includes(novo.tipo) && (gmSala(sid) || novo.tipo === 'marca');
       if (op === 'update') return membroSala(sid) && (autorAtual() || gmSala(sid)) && novo.autor === old.autor && novo.tipo === old.tipo;
       return false;
     }

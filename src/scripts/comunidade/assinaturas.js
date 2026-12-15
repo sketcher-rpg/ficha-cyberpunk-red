@@ -74,6 +74,7 @@
     sinoBtnT.hidden = !passou;
     pintarConta(); pintarSino();
     document.querySelectorAll('[data-sec="ferramentas"]').forEach((b) => { b.hidden = !S.mestre; });
+    barraComo.hidden = !(S.comoPlayer && S.sess && !noLobby());
     appBtn.hidden = !S.lob.papel && !S.sess;
     if (!noLobby()) {
       sm.textContent = (S.d.mapa && S.d.mapa.cidade) || 'Comunidade';
@@ -114,11 +115,11 @@
       // entrou sem saber o sistema (pelo "Continuar", por exemplo) e a sessão é de outro: troca e volta pra ela
       if (deOutroSistema(S.sess)) { const sess = S.sess; sairSala(); trocarPraSessao(sess.gm, sess.id, sess); return; }
       pintarChips();
-      if (S.sess.encerrada && !S.mestre) expulsar('O mestre encerrou essa sessão.');
+      if (S.sess.encerrada && !mestreDeVerdade()) expulsar('O mestre encerrou essa sessão.');
     }, 'sessao');
     sub(sessRef(g.gm, g.id).collection('membros'), (s) => {
       S.lob.membrosSala = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
-      if (!S.mestre) { const st = acesso(S.sess, S.lob.membrosSala[S.me], (S.lob.meusPedidos || {})[g.id]); if (st === 'removido' || st === 'recusado') expulsar(null); }
+      if (!mestreDeVerdade()) { const st = acesso(S.sess, S.lob.membrosSala[S.me], (S.lob.meusPedidos || {})[g.id]); if (st === 'removido' || st === 'recusado') expulsar(null); }
     }, 'membros');
     sub(dok('conteudo', 'mapa'), (s) => { S.d.mapa = s.exists ? s.data() : null; }, 'mapa');
     // a Criação rápida que o mestre mandou (scripts/criacao/dados.js)

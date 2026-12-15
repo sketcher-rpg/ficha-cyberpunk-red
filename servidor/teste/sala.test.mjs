@@ -98,20 +98,45 @@ const traco = (n = 6) => Array.from({ length: n }, (_, i) => i * 10);
 
 test('quadro: cada tipo entra limpo, com o autor e o ts do servidor', () => {
   const s = nova();
-  const r = s.mensagem(p1, { t: 'quadro+', item: { id: 'cliente01', tipo: 'texto', texto: ' oi ', x: 10.4, y: 20, w: 300, cor: 'auto', tam: 42, autor: 'gm', lixo: 1 }, ref: 'a' });
+  const r = s.mensagem(gm, { t: 'quadro+', item: { id: 'cliente01', tipo: 'texto', texto: ' oi ', x: 10.4, y: 20, w: 300, cor: 'auto', tam: 42, autor: 'p1', lixo: 1 }, ref: 'a' });
   assert.deepEqual(r.este, [{ t: 'feito', ref: 'a', ids: ['cliente01'] }]);
-  assert.deepEqual(r.todos, [{ t: 'quadro+', item: { id: 'cliente01', tipo: 'texto', autor: 'p1', ts: 1000, texto: 'oi', x: 10, y: 20, w: 300, cor: 'auto', tam: 42 } }]);
-  s.mensagem(p2, { t: 'quadro+', item: { tipo: 'imagem', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', x: 0, y: 0, w: 3200, h: 2000 } });
-  s.mensagem(p2, { t: 'quadro+', item: { tipo: 'traco', pts: traco(7), cor: '#cf2b21', esp: 9 } });
+  assert.deepEqual(r.todos, [{ t: 'quadro+', item: { id: 'cliente01', tipo: 'texto', autor: 'gm', ts: 1000, texto: 'oi', x: 10, y: 20, w: 300, cor: 'auto', tam: 42 } }]);
+  s.mensagem(gm, { t: 'quadro+', item: { tipo: 'imagem', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', x: 0, y: 0, w: 3200, h: 2000 } });
+  s.mensagem(gm, { t: 'quadro+', item: { tipo: 'traco', pts: traco(7), cor: '#cf2b21', esp: 9 } });
+  s.mensagem(p2, { t: 'quadro+', item: { tipo: 'marca', x: 40.6, y: 50, cor: '#05d9e8', w: 9 } });
   const q = quadro(s);
-  assert.deepEqual(q.map((x) => x.tipo), ['texto', 'imagem', 'traco']);
+  assert.deepEqual(q.map((x) => x.tipo), ['texto', 'imagem', 'traco', 'marca']);
   assert.equal(q[2].pts.length, 6); // número ímpar de pontos: o último sai
-  assert.equal(q[1].autor, 'p2');
+  assert.deepEqual([q[3].autor, q[3].x, q[3].cor, q[3].w], ['p2', 41, '#05d9e8', undefined]);
+});
+
+test('quadro: o player só marca (texto, imagem e desenho são do mestre)', () => {
+  const s = nova();
+  const er = (d) => s.mensagem(p1, { t: 'quadro+', item: d, ref: 'r' }).este[0].codigo;
+  assert.equal(er({ tipo: 'texto', texto: 'oi', x: 0, y: 0 }), 'sem-permissao');
+  assert.equal(er({ tipo: 'imagem', img: 'abc', x: 0, y: 0 }), 'sem-permissao');
+  assert.equal(er({ tipo: 'traco', pts: traco(6) }), 'sem-permissao');
+  assert.equal(s.mensagem(p1, { t: 'quadro+', itens: [{ tipo: 'marca', x: 1, y: 1 }, { tipo: 'texto', texto: 'x', x: 0, y: 0 }], ref: 'r' }).este[0].codigo, 'sem-permissao');
+  assert.equal(s.banco.quadroContar(), 0, 'o lote inteiro é recusado');
+  assert.equal(er({ tipo: 'marca', x: 5, y: 6 }), undefined);
+  assert.equal(er({ tipo: 'marca', x: 5 }), 'formato');
+});
+
+test('laser: passa pra mesa na hora e não fica guardado', () => {
+  const s = nova();
+  const r = s.mensagem(p1, { t: 'laser', k: 'l1', pts: [1.4, 2, 30, 40], fim: false });
+  assert.deepEqual(r.todos, [{ t: 'laser', uid: 'p1', k: 'l1', pts: [1, 2, 30, 40], fim: false }]);
+  assert.deepEqual(r.este, []);
+  assert.equal(s.banco.quadroContar(), 0);
+  assert.deepEqual(s.mensagem(gm, { t: 'laser', k: 'l2', pts: [], fim: true }).todos, [{ t: 'laser', uid: 'gm', k: 'l2', pts: [], fim: true }]);
+  assert.equal(s.mensagem(p1, { t: 'laser', k: 'l1', pts: [1, 2, 3], ref: 'r' }).este[0].codigo, 'formato');
+  assert.equal(s.mensagem(p1, { t: 'laser', k: 'a b', pts: [1, 2], ref: 'r' }).este[0].codigo, 'formato');
+  assert.equal(s.mensagem(p1, { t: 'laser', k: 'l3', pts: [1, 'x'], ref: 'r' }).este[0].codigo, 'formato');
 });
 
 test('quadro: formato errado, id repetido e imagem perigosa são recusados', () => {
   const s = nova();
-  const er = (d) => s.mensagem(p1, { t: 'quadro+', item: d, ref: 'r' }).este[0].codigo;
+  const er = (d) => s.mensagem(gm, { t: 'quadro+', item: d, ref: 'r' }).este[0].codigo;
   assert.equal(er({ tipo: 'video', x: 1, y: 1 }), 'formato');
   assert.equal(er({ tipo: 'texto', x: 1, y: 1 }), 'formato'); // sem texto
   assert.equal(er({ tipo: 'traco', pts: [1, 2] }), 'formato');
@@ -120,21 +145,21 @@ test('quadro: formato errado, id repetido e imagem perigosa são recusados', () 
   assert.equal(er({ tipo: 'imagem', img: 'javascript:alert(1)', x: 0, y: 0 }), 'formato');
   assert.equal(er({ tipo: 'texto', texto: 'a', x: 0, y: 0, cor: 'red;background:url(x)' }), undefined); // cor ruim só some
   assert.equal(quadro(s).at(-1).cor, undefined);
-  s.mensagem(p1, { t: 'quadro+', item: { id: 'repetido1', tipo: 'texto', texto: 'a', x: 0, y: 0 } });
+  s.mensagem(gm, { t: 'quadro+', item: { id: 'repetido1', tipo: 'texto', texto: 'a', x: 0, y: 0 } });
   assert.equal(er({ id: 'repetido1', tipo: 'texto', texto: 'b', x: 0, y: 0 }), 'existe');
 });
 
 test('quadro: cada um mexe no que é seu; o mestre mexe em tudo', () => {
   const s = nova();
-  s.mensagem(p1, { t: 'quadro+', item: { id: 'dop1aaaa', tipo: 'texto', texto: 'do p1', x: 0, y: 0 } });
+  s.mensagem(p1, { t: 'quadro+', item: { id: 'dop1aaaa', tipo: 'marca', x: 0, y: 0 } });
   s.mensagem(gm, { t: 'quadro+', item: { id: 'dogmaaaa', tipo: 'imagem', img: 'abc', x: 0, y: 0, w: 100, h: 50 } });
   assert.equal(s.mensagem(p2, { t: 'quadro~', id: 'dop1aaaa', campos: { x: 5 }, ref: 'r' }).este[0].codigo, 'sem-permissao');
   assert.equal(s.mensagem(p1, { t: 'quadro-', id: 'dogmaaaa', ref: 'r' }).este[0].codigo, 'sem-permissao');
   assert.deepEqual(s.mensagem(p1, { t: 'quadro~', id: 'dop1aaaa', campos: { x: 50, y: 60, autor: 'gm', tipo: 'imagem' } }).todos, [{ t: 'quadro~', id: 'dop1aaaa', campos: { x: 50, y: 60 } }]);
-  assert.deepEqual(s.mensagem(gm, { t: 'quadro~', id: 'dop1aaaa', campos: { texto: 'editado pelo mestre' } }).todos[0].campos, { texto: 'editado pelo mestre' });
+  assert.deepEqual(s.mensagem(gm, { t: 'quadro~', id: 'dop1aaaa', campos: { cor: '#ffffff' } }).todos[0].campos, { cor: '#ffffff' });
   assert.equal(s.mensagem(gm, { t: 'quadro~', id: 'dogmaaaa', campos: { texto: 'imagem não tem texto' }, ref: 'r' }).este[0].codigo, 'formato');
   const it = quadro(s).find((x) => x.id === 'dop1aaaa');
-  assert.deepEqual([it.x, it.y, it.texto, it.autor, it.tipo], [50, 60, 'editado pelo mestre', 'p1', 'texto']);
+  assert.deepEqual([it.x, it.y, it.cor, it.autor, it.tipo], [50, 60, '#ffffff', 'p1', 'marca']);
   assert.deepEqual(s.mensagem(gm, { t: 'quadro-', ids: ['dop1aaaa', 'dogmaaaa', 'naoexiste'], ref: 'r' }).todos, [{ t: 'quadro-', id: 'dop1aaaa' }, { t: 'quadro-', id: 'dogmaaaa' }]);
   assert.equal(quadro(s).length, 0);
 });
@@ -144,7 +169,7 @@ test('quadro: vários de uma vez, com o ts antigo (recados do mural), e o limite
   const r = s.mensagem(gm, { t: 'quadro+', itens: [{ tipo: 'texto', texto: 'velho', x: 0, y: 0, ts: 500 }, { tipo: 'texto', texto: 'futuro', x: 0, y: 0, ts: 9e15 }], ref: 'l' });
   assert.equal(r.este[0].ids.length, 2);
   assert.deepEqual(r.todos.map((x) => x.item.ts), [500, 1000]);
-  const muitos = Array.from({ length: 100 }, (_, i) => ({ tipo: 'texto', texto: 't' + i, x: 0, y: 0 }));
+  const muitos = Array.from({ length: 100 }, (_, i) => ({ tipo: 'marca', x: i, y: 0 }));
   for (let i = 0; i < 9; i++) s.mensagem(p1, { t: 'quadro+', itens: muitos });
   assert.equal(s.banco.quadroContar(), 902);
   assert.equal(s.mensagem(p1, { t: 'quadro+', itens: muitos, ref: 'c' }).este[0].codigo, 'cheio');
@@ -163,7 +188,7 @@ test('quadro: o fundo só o mestre muda', () => {
 test('quadro: quem entra recebe em pedaços, o último marcado', () => {
   const s = nova();
   const grande = Array.from({ length: 100 }, () => ({ tipo: 'traco', pts: traco(3000), cor: 'auto', esp: 4 }));
-  s.mensagem(p1, { t: 'quadro+', itens: grande });
+  s.mensagem(gm, { t: 'quadro+', itens: grande });
   const msgs = s.entrar(p1);
   const pedacos = msgs.filter((x) => x.t === 'quadro');
   assert.ok(pedacos.length > 1, 'mais de um pedaço');

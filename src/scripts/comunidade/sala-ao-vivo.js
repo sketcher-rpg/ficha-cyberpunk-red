@@ -144,6 +144,9 @@
           case 'quadro-':
             this.quadro = this.quadro.filter((x) => x.id !== d.id); this.publicar();
             break;
+          case 'laser': // não fica guardado: só desenha (historia.js)
+            if (this.ehSala()) laserChegou(d);
+            break;
           case 'quadro-conf':
             this.quadroConf = d.conf || null; this.publicar();
             break;
@@ -273,6 +276,8 @@
     }
     const daSala = () => (salaSid ? conexao(salaSid) : null);
     async function enviar(d) { const cx = daSala(); if (!cx) throw erroDe('conexao'); return cx.enviar(d); }
+    // manda sem esperar resposta (o laser): se a conexão não está pronta, é jogado fora
+    function soltar(d) { const cx = daSala(); if (cx && cx.pronto) cx.mandar(d); }
     // o quadro mexido aqui na tela (antes de o servidor confirmar)
     function mexerQuadro(fn) { const cx = daSala(); if (cx) { cx.quadro = fn(cx.quadro); cx.publicar(); } }
     function quadroConfLocal(conf) { const cx = daSala(); if (cx) { cx.quadroConf = conf; cx.publicar(); } }
@@ -293,7 +298,7 @@
     addEventListener('online', reconectar);
 
     return {
-      ativo, entrar, sair, enviar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
+      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
       importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },
