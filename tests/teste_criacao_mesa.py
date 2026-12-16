@@ -79,7 +79,7 @@ async def main():
         checar(na_mesa, 'o lápis do mestre muda a criação da mesa na hora')
         await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(800)
         await p1.evaluate('''document.querySelector('.sk-cria-opc[aria-label="Solo"]').click()'''); await p1.wait_for_timeout(300)
-        checar('Mata por contrato' in (await p1.evaluate("document.querySelector('.sk-cria-mais')?.textContent") or ''), 'o player marca o Solo e vê o "Sobre" embaixo')
+        checar('Mata por contrato' in (await p1.evaluate("document.querySelector('.sk-cria-opc[aria-label=\"Solo\"] .sk-cria-opc-sobre')?.textContent") or ''), 'o player vê o "Sobre" do Solo embaixo do nome')
 
         # a criação da mesa vazia (ou só com etapas que dependem de escolha) não deixa o player na tela vazia: vale a dele
         await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
@@ -111,8 +111,7 @@ async def main():
         fam = await p1.evaluate("[...document.querySelectorAll('.sk-cria-corpo .sk-cria-rtopo > b')].some(b=>b.textContent==='Background familiar') && document.querySelector('.sk-cria-corpo').textContent.includes('Executivos Corporativos')")
         checar(fam, 'criação antiga da mesa: o Background familiar mostra as linhas do modelo')
         await p1.click('.sk-cria-passos li:nth-child(1) button'); await p1.wait_for_timeout(1200)
-        await p1.click('.sk-cria-opc[aria-label="Fixer"]'); await p1.wait_for_timeout(200)
-        so = await p1.evaluate("document.querySelector('.sk-cria-mais')?.textContent || ''")
+        so = await p1.evaluate("document.querySelector('.sk-cria-opc[aria-label=\"Fixer\"] .sk-cria-opc-sobre')?.textContent || ''")
         checar('mercado negro' in so, f'criação antiga da mesa: a opção sem "Sobre" mostra o resumo do modelo: {so[:80]}')
         await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
         # o mestre: a mesa sem começo recebe de novo a criação dele sozinha; e "Mandar pra mesa" não manda criação vazia

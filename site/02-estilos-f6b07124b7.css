@@ -1818,6 +1818,12 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .sk-cria-opc.on{--linha:var(--hud);color:#fff;filter:drop-shadow(0 0 7px var(--hud-brilho));
   --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/24px 100% no-repeat,var(--red)}
 .sk-cria-bltxt{white-space:pre-line}
+/* opção com resumo: o nome e, embaixo, o resumo em letra menor (placas mais largas) */
+.sk-cria-opcs.com-resumo{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.sk-cria-opc-nome{display:block}
+.sk-cria-opc-sobre{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:var(--vd-texto2)}
+.sk-cria-opc.on .sk-cria-opc-sobre{color:#fff;opacity:.88}
+.sk-cria-lin-txt{display:block;min-width:0}
 /* cada opção: o botão de marcar e, no canto, o lápis ✏️ (só o mestre); a opção marcada abre embaixo o complemento
    dela (ocupa a linha toda); o + do mestre no fim da lista */
 .sk-cria-opcw{position:relative;display:flex;min-width:0}

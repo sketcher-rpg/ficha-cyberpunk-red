@@ -50,12 +50,16 @@ async def main():
         checar(len(mais) == 1 and 'Vai pra ficha' in mais[0] and 'Impacto Carismático' in mais[0], f'marcar abre o que a opção põe na ficha: {mais}')
         await clica(pg, '.sk-cria-opc[aria-label="Rockerboy"]')
         checar(await pg.evaluate("!document.querySelector('.sk-cria-mais')"), 'desmarcar fecha')
+        # o resumo de cada opção fica à vista embaixo do nome, sem marcar; marcada, o painel mostra só o que vai pra ficha
+        vista = await pg.evaluate("""[...document.querySelectorAll('.sk-cria-opc')].filter(b=>['Ratos de Rua','Netrunner'].includes(b.getAttribute('aria-label')))
+          .map(b=>[b.querySelector('.sk-cria-opc-nome')?.textContent,b.querySelector('.sk-cria-opc-sobre')?.textContent.slice(0,30)])""")
+        checar(vista == [['Ratos de Rua', 'Utilize personagens pré-montad'], ['Netrunner', 'Especialistas em tecnologia ca']], f'o resumo aparece embaixo do nome, sem marcar: {vista}')
+        checar(await pg.evaluate("[...document.querySelectorAll('.sk-cria-opcs.com-resumo')].length") == 2, 'as listas com resumo ficam com placas mais largas')
         await clica(pg, '.sk-cria-opc[aria-label="Ratos de Rua"]')
-        rr = await pg.evaluate("[...document.querySelectorAll('.sk-cria-mais')].map(m=>m.textContent).join(' | ')")
-        checar('personagens pré-montados' in rr, f'o jeito de criar mostra o resumo dele: {rr}')
+        checar(await pg.evaluate("!document.querySelector('.sk-cria-mais')"), 'marcar um jeito (só resumo, nada pra ficha) não abre painel')
         await clica(pg, '.sk-cria-opc[aria-label="Netrunner"]')
         nr = await pg.evaluate("[...document.querySelectorAll('.sk-cria-mais')].map(m=>m.textContent).join(' | ')")
-        checar('invadir sistemas' in nr and 'Interface' in nr, f'o Papel mostra o resumo e o que vai pra ficha: {nr}')
+        checar('Interface' in nr and 'invadir sistemas' not in nr, f'marcado, o painel mostra só o que vai pra ficha (o resumo já está na opção): {nr}')
         await clica(pg, '.sk-cria-opc[aria-label="Netrunner"]')
         await clica(pg, '.sk-cria-opc[aria-label="Ratos de Rua"]')
 
@@ -71,8 +75,8 @@ async def main():
         cond = await pg.evaluate("__criacaoDados.local().etapas.find(e=>e.id==='lp-solo').conds[0].valores")
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         checar(cond == ['Solo Veterano'] and 'Lifepath do Solo' in nav, f'trocar o nome acompanha na condição da etapa e a marcada continua: {cond} {nav}')
-        sobre = await pg.evaluate("[...document.querySelectorAll('.sk-cria-mais')].map(m=>m.textContent).join(' | ')")
-        checar('Mercenário / com pipe' in sobre, f'depois de salvar, a opção marcada mostra o Sobre: {sobre}')
+        sobre = await pg.evaluate("document.querySelector('.sk-cria-opc[aria-label=\"Solo Veterano\"] .sk-cria-opc-sobre')?.textContent")
+        checar(sobre == 'Mercenário / com pipe', f'depois de salvar, a opção mostra o Sobre novo embaixo do nome: {sobre}')
 
         # ---------- o + e tirar ----------
         await clica(pg, '[aria-label="Pôr opção: Papel"]', 400)

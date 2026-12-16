@@ -357,9 +357,9 @@
       itens.flatMap((it, i) => {
         const on = atual === i, rot = `${nome}: ${it.n} · ${it.txt}`, ch = `${chave}#${i}`, op = opcao(ls[i].txt);
         const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc sk-cria-lin' + (on ? ' on' : ''), 'aria-checked': String(on), 'aria-label': rot, onclick: () => marcar(i) },
-          h('b', { text: it.n }), h('span', { text: it.txt }));
-        const mais = on && temMais(op);
-        return [opcaoComMais(ch, botao, rot, mestre, mais), editandoOp(ch) || mais ? painelOpcao({ ...op, livro: null }, mestre && {
+          h('b', { text: it.n }), op.sobre ? h('span', { class: 'sk-cria-lin-txt' }, ...nomeESobre({ ...op, txt: it.txt })) : h('span', { text: it.txt }));
+        const mais = on && temMais({ ...op, sobre: '' });
+        return [opcaoComMais(ch, botao, rot, mestre, mais), editandoOp(ch) || mais ? painelOpcao({ ...op, sobre: editandoOp(ch) ? op.sobre : '', livro: null }, mestre && {
           salvar: (n, ex, sobre) => gravarOpcao(e.id, t.id, (bl) => {
             if (!bl.linhas[i]) return;
             bl.linhas[i].txt = montarOpcao(n, ex, sobre);
@@ -466,6 +466,8 @@
   const editandoOp = (chave) => abertaOp.k === chave && abertaOp.editando;
   // a opção marcada mostra o complemento quando tem algum
   const temMais = (op) => !!String(op.sobre || '').trim() || op.extras.some(([c]) => acharCampo(c));
+  // o nome da opção e, embaixo em letra menor, o "Sobre" dela (fica sempre à vista: a pessoa lê antes de escolher)
+  const nomeESobre = (op) => (op.sobre ? [h('span', { class: 'sk-cria-opc-nome', text: op.txt }), h('small', { class: 'sk-cria-opc-sobre', text: op.sobre })] : [op.txt]);
   function opcaoComMais(chave, botao, rot, temLapis, aberta) {
     const ed = editandoOp(chave);
     return h('div', { class: 'sk-cria-opcw' + (ed ? ' aberta editando' : aberta ? ' aberta' : '') }, botao,
@@ -483,7 +485,7 @@
       const fechar = () => { const nova = abertaOp.nova; abertaOp.k = null; abertaOp.editando = false; abertaOp.nova = false; if (nova) edicao.apagar(); else pintarMantendo(); };
       return h('div', { class: 'sk-cria-mais editar', role: 'group', 'aria-label': `Editar: ${txt}` },
         h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Nome' }), nome),
-        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Sobre (aparece quando marca a opção)' }), desc),
+        h('label', { class: 'sk-cria-campo' }, h('span', { text: 'Sobre (aparece embaixo do nome da opção)' }), desc),
         edicao.semFicha ? null : h('label', { class: 'sk-cria-campo' }, h('span', { text: 'O que mais vai pra ficha (opcional)' }), ficha),
         h('div', { class: 'sk-cria-linha' },
           h('button', { type: 'button', class: 'sk-cria-bt mini pri', onclick: () => {
@@ -533,9 +535,9 @@
           const grade = b.opcoes.flatMap((o, i) => {
             const op = comSobre(e, b, opcao(o)), on = v === op.txt, ch = `${k}#${i}`;
             const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,
-              onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, op.txt);
-            const mais = on && temMais(op);
-            return [opcaoComMais(ch, botao, op.txt, mestre, mais), editandoOp(ch) || mais ? painelOpcao(op, mestre && {
+              onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, ...nomeESobre(op));
+            const mais = on && temMais({ ...op, sobre: '' });
+            return [opcaoComMais(ch, botao, op.txt, mestre, mais), editandoOp(ch) || mais ? painelOpcao(editandoOp(ch) ? op : { ...op, sobre: '' }, mestre && {
               salvar: (n, ex, sobre) => gravarOpcao(e.id, b.id, (bl, c) => {
                 const velho = opcao(bl.opcoes[i] || '').txt;
                 if (bl.opcoes[i] == null) return;
@@ -548,12 +550,13 @@
               }),
             }, editandoOp(ch)) : null];
           });
+          const comResumo = b.opcoes.some((o) => comSobre(e, b, opcao(o)).sobre);
           if (mestre) grade.push(portalMais(nome, () => {
             abertaOp.k = `${k}#${b.opcoes.length}`; abertaOp.editando = true; abertaOp.nova = true;
             gravarOpcao(e.id, b.id, (bl) => { bl.opcoes.push('Nova opção'); });
           }));
           return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: nome }), bt),
-            grade.filter(Boolean).length ? h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, grade) : null,
+            grade.filter(Boolean).length ? h('div', { class: 'sk-cria-opcs' + (comResumo ? ' com-resumo' : ''), role: 'radiogroup', 'aria-label': b.nome || 'Escolha' }, grade) : null,
             !b.opcoes.length && !mestre ? h('p', { class: 'sk-cria-txt', text: 'O mestre ainda não pôs as opções.' }) : null);
         }
         case 'livre': {
