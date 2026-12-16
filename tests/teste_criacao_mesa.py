@@ -96,7 +96,11 @@ async def main():
         # criação antiga na mesa, com a língua antes da região: o guia mostra a Região cultural primeiro (a língua sai dela)
         velha = await gm.evaluate("""(()=>{const m=JSON.parse(JSON.stringify(SISTEMA.criacao.modelo)),o=m.etapas.find(e=>e.id==='lifepath');
           const og=o.blocos.find(b=>b.id==='origem'); o.blocos.splice(o.blocos.indexOf(og),1); o.blocos.splice(o.blocos.findIndex(b=>b.id==='lingua4')+1,0,og);
-          for(const b of o.blocos) if(b.id==='lingua'){b.nome='Língua de origem (da sua região)';delete b.livro} return JSON.stringify(m)})()""")
+          for(const b of o.blocos) if(b.id==='lingua'){b.nome='Língua de origem (da sua região)';delete b.livro}
+          // de antes dos resumos: opções sem "Sobre" e o Background familiar sem linhas
+          for(const b of o.blocos) if(b.id==='familia') b.linhas=[];
+          for(const b of m.etapas[0].blocos) if(b.opcoes) b.opcoes=b.opcoes.map(x=>x.split(' | ').filter(p=>!p.startsWith('SOBRE')).join(' | '));
+          return JSON.stringify(m)})()""")
         await gm.evaluate("(j)=>window.__cmCriacao.salvar({dados:j})", velha); await gm.wait_for_timeout(1200)
         await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(500)
         await p1.click('#btn-menu'); await p1.wait_for_timeout(250)
@@ -104,6 +108,12 @@ async def main():
         await p1.click('.sk-cria-passos li:nth-child(2) button'); await p1.wait_for_timeout(1200)
         ordem = await p1.evaluate("[...document.querySelectorAll('.sk-cria-corpo .sk-cria-rtopo > b, .sk-cria-corpo .sk-cria-campo > span, .sk-cria-corpo h4')].map(x=>x.textContent).filter(t=>/Região|Língua/.test(t))")
         checar(ordem == ['Região cultural', 'Língua de origem (da sua região)'], f'criação antiga da mesa: Região cultural antes da Língua de origem: {ordem}')
+        fam = await p1.evaluate("[...document.querySelectorAll('.sk-cria-corpo .sk-cria-rtopo > b')].some(b=>b.textContent==='Background familiar') && document.querySelector('.sk-cria-corpo').textContent.includes('Executivos Corporativos')")
+        checar(fam, 'criação antiga da mesa: o Background familiar mostra as linhas do modelo')
+        await p1.click('.sk-cria-passos li:nth-child(1) button'); await p1.wait_for_timeout(1200)
+        await p1.click('.sk-cria-opc[aria-label="Fixer"]'); await p1.wait_for_timeout(200)
+        so = await p1.evaluate("document.querySelector('.sk-cria-mais')?.textContent || ''")
+        checar('mercado negro' in so, f'criação antiga da mesa: a opção sem "Sobre" mostra o resumo do modelo: {so[:80]}')
         await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
         # o mestre: a mesa sem começo recebe de novo a criação dele sozinha; e "Mandar pra mesa" não manda criação vazia
         await gm.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await gm.wait_for_timeout(1500)

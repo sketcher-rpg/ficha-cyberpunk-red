@@ -246,11 +246,22 @@
 
   // ---------- as tabelas do livro (do PDF da pessoa, lidas na hora e guardadas só na memória) ----------
   const lidas = {}; // `${livro}:${página impressa}` → tabelas da página · 'lendo' · null (não deu)
+  // o bloco igual no modelo do sistema (mesma etapa, mesmo id e tipo): as criações guardadas e as da mesa de antes de
+  // uma mudança no modelo pegam dele o que não têm (a página do livro, o "Sobre" das opções, as linhas de uma roleta)
+  function blocoDoModelo(e, b) {
+    const m = SISTEMA.criacao && SISTEMA.criacao.modelo, me = m && (m.etapas || []).find((x) => x.id === e.id);
+    return (me && (me.blocos || []).find((x) => x.id === b.id && x.tipo === b.tipo)) || null;
+  }
   function refDe(e, b) {
     if (b.livro) return b.livro;
-    const m = SISTEMA.criacao && SISTEMA.criacao.modelo, me = m && (m.etapas || []).find((x) => x.id === e.id);
-    const mb = me && (me.blocos || []).find((x) => x.id === b.id && x.tipo === b.tipo);
+    const mb = blocoDoModelo(e, b);
     return (mb && mb.livro) || null;
+  }
+  // opção sem "Sobre": o da mesma opção no modelo (pelo nome)
+  function comSobre(e, b, op) {
+    if (op.sobre) return op;
+    const mb = blocoDoModelo(e, b), o = mb && (mb.opcoes || []).map(opcao).find((x) => x.txt === op.txt);
+    return o && o.sobre ? { ...op, sobre: o.sobre } : op;
   }
   // a tabela (objeto) · 'lendo' · 'falta' (ainda não leu) · null (sem livro ou não achou)
   function tabelaDe(ref) {
@@ -273,7 +284,12 @@
     }).filter((l) => l.txt);
   }
   const curtoCampo = (c) => rotuloCampo(c).replace(/\s*\(.*\)$/, ''); // "CAR (COOL)" → "CAR"
-  const linhasDe = (e, b) => (b.linhas.length ? b.linhas : linhasDoLivro(refDe(e, b)));
+  // as linhas da roleta: as dela, as do modelo (quando ele traz) ou as lidas do PDF
+  const linhasDe = (e, b) => {
+    if (b.linhas.length) return b.linhas;
+    const mb = blocoDoModelo(e, b);
+    return mb && mb.linhas && mb.linhas.length ? mb.linhas : linhasDoLivro(refDe(e, b));
+  };
   async function lerDoLivro(refs) {
     const L = livroEscolhido();
     if (!L || !window.__livroItensPag || typeof tabelasDaPagina !== 'function') return;
@@ -515,7 +531,7 @@
           }
           const mestre = mestreAqui();
           const grade = b.opcoes.flatMap((o, i) => {
-            const op = opcao(o), on = v === op.txt, ch = `${k}#${i}`;
+            const op = comSobre(e, b, opcao(o)), on = v === op.txt, ch = `${k}#${i}`;
             const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,
               onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, op.txt);
             const mais = on && temMais(op);
@@ -557,7 +573,8 @@
     // mais de uma coisa pra sortear: um botão pra todas
     const tudo = sorteaveis.length > 1 ? h('div', { class: 'sk-cria-linha' }, botaoSorte('Sortear tudo', 'Sortear tudo', () => sortear(sorteaveis), false)) : null;
     // as tabelas que vêm do livro: lê as que faltam; sem o PDF, um aviso só (não um por tabela)
-    const doLivro = blocosValendo(e).map((b) => ((b.tipo === 'roleta' && !b.linhas.length) || b.tipo === 'livre' ? refDe(e, b) : null)).filter(Boolean);
+    const semLinhas = (b) => !b.linhas.length && !((blocoDoModelo(e, b) || {}).linhas || []).length;
+    const doLivro = blocosValendo(e).map((b) => ((b.tipo === 'roleta' && semLinhas(b)) || b.tipo === 'livre' ? refDe(e, b) : null)).filter(Boolean);
     if (doLivro.some((r) => tabelaDe(r) === 'falta')) lerDoLivro(doLivro);
     const semLivro = (doLivro.length || blocosValendo(e).some((b) => b.tipo === 'porOpcao')) && !livroEscolhido()
       ? h('p', { class: 'sk-cria-txt sk-cria-semlivro', text: 'Pondo o PDF do livro na página 6 · Livros, as tabelas aparecem aqui pra marcar. Ele fica só no seu aparelho.' }) : null;

@@ -143,9 +143,11 @@ async def main():
         await clica(pg, '.sk-cria-opc[aria-label="Ratos de Rua"]')
         await clica(pg, '.sk-cria-opc[aria-label="Rockerboy"]')
         await seguir(pg)
-        sem = await pg.evaluate("""(()=>({aviso:!!document.querySelector('.sk-cria-semlivro'),linhas:document.querySelectorAll('.sk-cria-lin').length,
-          campos:document.querySelectorAll('.sk-cria-rcard.vazio input').length,nota:document.querySelector('.sk-cria-rcard.vazio small').textContent}))()""")
-        checar(sem['aviso'] and sem['linhas'] == 0 and sem['campos'] >= 19 and sem['nota'] == 'sem o livro', f'sem o livro: um aviso só e o campo de escrever em cada tabela: {sem}')
+        # (o Background familiar não depende do livro: vem com as linhas resumidas do modelo)
+        sem = await pg.evaluate("""(()=>{const ls=[...document.querySelectorAll('.sk-cria-lin')];return {aviso:!!document.querySelector('.sk-cria-semlivro'),
+          linhas:ls.length,daFamilia:ls.every(l=>/Background familiar/.test(l.getAttribute('aria-label')||'')),
+          campos:document.querySelectorAll('.sk-cria-rcard.vazio input').length,nota:document.querySelector('.sk-cria-rcard.vazio small').textContent}})()""")
+        checar(sem['aviso'] and sem['linhas'] >= 10 and sem['daFamilia'] and sem['campos'] >= 18 and sem['nota'] == 'sem o livro', f'sem o livro: um aviso só e o campo de escrever em cada tabela: {sem}')
         await pg.fill('[aria-label="Região cultural"]', 'Marte')
         await seguir(pg); await seguir(pg)
         nums = await pg.evaluate("[...document.querySelectorAll('.sk-cria-num span')].map(s=>s.textContent)")
