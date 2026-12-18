@@ -84,3 +84,19 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 .p6 .lv-marks .bmark.ligado button.bm-link{background:var(--red)}
 .p6 .lv-marks .bmark.ligado button.bm-link::before{background:#fff}
 .p6 .lv-marks .bmark .bbtns button{flex:1 1 auto}
+
+/* ---- puxador do celular (livros/puxador.js): arrastar desce e sobe o livro, com a página num balão ---- */
+.lv-puxa{display:none;position:fixed;right:0;top:62px;bottom:10px;width:40px;z-index:152;touch-action:none}
+body.reading.lv-puxa-on .lv-puxa{display:block}
+body.reading.gaveta .lv-puxa{display:none}
+.lv-puxa::before{content:'';position:absolute;right:8px;top:0;bottom:0;width:2px;background:var(--red);opacity:.4}
+.lv-puxa-mov{position:absolute;right:0;top:0;width:100%;will-change:transform}
+.lv-puxa-mao{position:relative;margin-left:auto;margin-right:2px;width:32px;height:68px;background:rgba(0,0,0,.88);border:2px solid var(--red);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;opacity:.6;transition:opacity .25s;touch-action:none;cursor:grab;
+  clip-path:polygon(0 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.lv-puxa-mao i{display:block;width:14px;height:2px;background:#fff}
+.lv-puxa.vivo .lv-puxa-mao,.lv-puxa.arrastando .lv-puxa-mao{opacity:1}
+.lv-puxa.arrastando .lv-puxa-mao{background:var(--red);cursor:grabbing}
+.lv-puxa-bal{position:absolute;right:44px;top:18px;display:none;padding:6px 10px;background:rgba(0,0,0,.9);border:2px solid var(--red);
+  color:#fff;font:700 15px var(--font);white-space:nowrap;pointer-events:none}
+.lv-puxa.arrastando .lv-puxa-bal{display:block}

@@ -108,6 +108,8 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `{ detail: { pagina } }`. Quem precisa reagir escuta o evento — não embrulhe a função.
 - **Tecla Esc**: quem abre algo por cima registra `aoEsc(prioridade, fechar)` (ver `nucleo/esc.js`); um Esc
   fecha só a camada aberta de maior prioridade. Janelas modais tratam o próprio Esc e marcam o evento.
+- **Puxador do livro no celular** (`livros/puxador.js`): na leitura, só no celular, um puxador grande na borda direita
+  desce e sobe o livro (arrastar, com a página num balão; tocar no trilho pula pra lá). Some com a gaveta aberta.
 - **Voltar do aparelho/navegador** (`nucleo/voltar.js`): cada passo que a pessoa dá (trocar de tela — tela inicial,
   entrada, sessões, perfil, sala e aba, página da ficha — ou abrir algo por cima: menu ☰, Criação rápida, janelas,
   painéis; a lista está em `CAMADAS`) vira uma entrada no histórico (`pushState`, só com toque ou tecla, senão o Chrome
