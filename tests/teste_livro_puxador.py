@@ -67,7 +67,8 @@ async def main():
         checar(await pg.evaluate(PAG) == 30, 'abre na página 30')
         checar(await pg.evaluate(VISIVEL), 'celular: o puxador aparece na leitura')
         x, y, w, h, dir_ = await pg.evaluate(MAO)
-        checar(w >= 30 and h >= 60 and dir_ >= 386, f'puxador grande, colado na borda direita ({w:.0f}×{h:.0f})')
+        pw, ph = await pg.evaluate("(()=>{const r=document.querySelector('.lv-puxa-pega').getBoundingClientRect();return [r.width,r.height]})()")
+        checar(w <= 18 and h <= 36 and pw >= 40 and ph >= 56 and dir_ >= 386, f'puxador discreto ({w:.0f}×{h:.0f}) com área de pegar maior ({pw:.0f}×{ph:.0f}), na borda direita')
         # arrasta até embaixo: fim do livro
         await pg.mouse.move(x, y); await pg.mouse.down()
         checar(await pg.evaluate("document.querySelector('.lv-puxa').classList.contains('arrastando')"), 'pegou o puxador')
