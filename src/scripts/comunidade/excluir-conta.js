@@ -42,8 +42,12 @@
     const mestre = (S.lob.minhas || []).length;
     const ok = await confirmar(`Excluir a sua conta do Sketcher? Isso apaga o seu perfil, a sua foto, o que você escreveu nas sessões e a sua conta.${mestre ? `\n\nVocê é mestre de ${mestre} sessão${mestre === 1 ? '' : 'ões'}: elas também serão apagadas, com tudo dentro.` : ''}\n\nNão tem volta. A ficha e as anotações deste aparelho continuam aqui.`, 'Excluir conta');
     if (!ok) return;
-    if (!(await confirmar('Tem certeza? O Google vai pedir pra você confirmar a conta antes.', 'Sim, excluir'))) return;
-    try { await window.__cmReautenticar(); } catch { toast('Conta', 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
+    // conta de e-mail confirma com a senha; a do Google, na janela do Google
+    const deSenha = window.__cmConta && window.__cmConta.provedor === 'senha';
+    let senha = null;
+    if (deSenha) { senha = await pedirTexto('Pra confirmar, digite a senha da sua conta.', { tipo: 'password', sim: 'Excluir', auto: 'current-password' }); if (!senha) return; }
+    else if (!(await confirmar('Tem certeza? O Google vai pedir pra você confirmar a conta antes.', 'Sim, excluir'))) return;
+    try { await window.__cmReautenticar(senha); } catch { toast('Conta', deSenha ? 'A senha não confere. Nada foi apagado.' : 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
     toast('Conta', 'Apagando os seus dados… não feche a página.');
     const me = S.me, salaAtual = S.sess && !mestreDeVerdade() ? { id: S.sess.id, gm: S.sess.gm } : null;
     await arquivos.apagarMeus(); // imagens e livros enviados ao servidor da sala

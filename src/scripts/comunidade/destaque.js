@@ -43,7 +43,7 @@
     const { nome, email } = dadosConta();
     const sec = (tit, ...filhos) => h('div', { class: 'cm-conta-sec' }, tit ? h('div', { class: 'cm-conta-rot', text: tit }) : null, ...filhos);
     const out = [h('div', { class: 'cm-conta-hd' }, avatarConta(true), h('div', { class: 'cm-conta-id' },
-      h('b', { text: S.me ? (nome || 'Sua conta') : 'Sem conta' }), h('small', { text: S.me ? (email || (window.__cmLogout ? '' : 'Conta do Claude')) : 'Entre com o Google pra criar ou entrar em sessões.' })))];
+      h('b', { text: S.me ? (nome || 'Sua conta') : 'Sem conta' }), h('small', { text: S.me ? (email || (window.__cmLogout ? '' : 'Conta do Claude')) : 'Entre na sua conta pra criar ou entrar em sessões.' })))];
     if (S.me) {
       // Perfil e Sessões (saíram do menu da esquerda), com os contadores de novidade
       const num = (n) => (n ? (n > 99 ? '99+' : String(n)) : '');
@@ -54,7 +54,9 @@
       out.push(sec(null, h('div', { class: 'cm-conta-dupla' }, perfil, sessoes)));
     }
     if (!S.me) {
-      if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri cm-largo')));
+      const voltar = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
+      if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { voltar(); window.__cmLogin(); }, 'cm-pri cm-largo'),
+        btn('Entrar com e-mail', () => { fecharPops(); contaEmail.abrir('entrar', { antes: voltar }); }, 'cm-largo')));
     } else {
       const pa = papelAtual();
       out.push(sec('Entrar como', h('div', { class: 'cm-seg' }, [['mestre', 'Mestre'], ['player', 'Player']].map(([p, n]) =>

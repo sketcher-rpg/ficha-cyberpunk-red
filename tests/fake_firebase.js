@@ -15,7 +15,13 @@ if (!W.__FAKE) {
   const F = W.__FAKE = { store: load(), subs: new Set(), negados: [], user: null, logado: sessionStorage.getItem('fake-login') === '1' || /login=1/.test(location.hash) };
   // conta excluída não entra de novo pelo #login=1 do endereço (no site de verdade ela deixa de existir)
   try { if (JSON.parse(localStorage.getItem('fake-excluidas') || '[]').includes(u)) F.logado = false; } catch { /* ok */ }
-  F.user = u && F.logado ? { uid: u, displayName: NAMES[u] || u, email: u + '@x', getIdToken: async () => 'fake:' + u } : null;
+  F.user = u && F.logado ? { uid: u, displayName: NAMES[u] || u, email: u + '@x', providerData: [{ providerId: 'google.com' }], getIdToken: async () => 'fake:' + u } : null;
+  // contas de e-mail e senha (ficam no localStorage; quem entrou fica no sessionStorage, como o login do Google)
+  F.contas = () => { try { return JSON.parse(_g.call(localStorage, 'fake-contas') || '{}'); } catch { return {}; } };
+  F.gravarContas = (c) => _s.call(localStorage, 'fake-contas', JSON.stringify(c));
+  F.deEmail = (email) => { const c = F.contas()[email]; return c ? { uid: c.uid, displayName: c.nome || null, email, providerData: [{ providerId: 'password' }], getIdToken: async () => 'fake:' + c.uid } : null; };
+  const emailLogado = sessionStorage.getItem('fake-email');
+  if (emailLogado && F.deEmail(emailLogado)) F.user = F.deEmail(emailLogado);
   F.save = () => { localStorage.setItem(KEY, JSON.stringify(F.store)); F.subs.forEach((f) => f()); };
   addEventListener('storage', (e) => { if (e.key === KEY) { F.store = load(); F.subs.forEach((f) => f()); } });
   F.u0 = u;
@@ -150,15 +156,37 @@ function checar(op, path, novo) {
 
 // ---------- app / auth ----------
 export const initializeApp = (cfg) => ({ cfg });
-export const getAuth = () => ({});
+export const getAuth = () => ({ get currentUser() { return F.user; } });
 export class GoogleAuthProvider { setCustomParameters() {} }
 export const getRedirectResult = async () => null;
 export const onAuthStateChanged = (auth, cb) => { setTimeout(() => cb(F.user), 5); return () => {}; };
 export const signInWithPopup = async () => { sessionStorage.setItem('fake-login', '1'); F.user = { uid: F.u0, displayName: F.u0, getIdToken: async () => 'fake:' + F.u0 }; };
 export const signInWithRedirect = signInWithPopup;
-export const signOut = async () => { sessionStorage.removeItem('fake-login'); F.user = null; };
+export const signOut = async () => { sessionStorage.removeItem('fake-login'); sessionStorage.removeItem('fake-email'); F.user = null; };
+const erroAuth = (code) => Object.assign(new Error(code), { code });
+export const createUserWithEmailAndPassword = async (auth, email, senha) => {
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw erroAuth('auth/invalid-email');
+  if (String(senha).length < 6) throw erroAuth('auth/weak-password');
+  const c = F.contas(); if (c[email]) throw erroAuth('auth/email-already-in-use');
+  c[email] = { uid: 'e' + Object.keys(c).length + email.replace(/\W/g, '').slice(0, 8), senha, nome: '' }; F.gravarContas(c);
+  sessionStorage.setItem('fake-email', email); F.user = F.deEmail(email);
+  return { user: F.user };
+};
+export const signInWithEmailAndPassword = async (auth, email, senha) => {
+  const c = F.contas()[email];
+  if (!c || c.senha !== senha) throw erroAuth('auth/invalid-credential');
+  sessionStorage.setItem('fake-email', email); F.user = F.deEmail(email);
+  return { user: F.user };
+};
+export const updateProfile = async (user, { displayName }) => { const c = F.contas(); if (c[user.email]) { c[user.email].nome = displayName; F.gravarContas(c); } user.displayName = displayName; };
+export const sendPasswordResetEmail = async (auth, email) => { F.senhasNovas = [...(F.senhasNovas || []), email]; };
+export const EmailAuthProvider = { credential: (email, senha) => ({ email, senha }) };
+export const reauthenticateWithCredential = async (user, cred) => {
+  const c = F.contas()[cred.email]; if (!c || c.senha !== cred.senha) throw erroAuth('auth/invalid-credential');
+  F.reautenticou = (F.reautenticou || 0) + 1;
+};
 export const reauthenticateWithPopup = async () => { F.reautenticou = (F.reautenticou || 0) + 1; };
-export const deleteUser = async () => { F.contasExcluidas = [...(F.contasExcluidas || []), F.u0]; localStorage.setItem('fake-excluidas', JSON.stringify(F.contasExcluidas)); sessionStorage.removeItem('fake-login'); F.user = null; };
+export const deleteUser = async () => { const em = sessionStorage.getItem('fake-email'); if (em) { const c = F.contas(); delete c[em]; F.gravarContas(c); sessionStorage.removeItem('fake-email'); F.user = null; return; } F.contasExcluidas = [...(F.contasExcluidas || []), F.u0]; localStorage.setItem('fake-excluidas', JSON.stringify(F.contasExcluidas)); sessionStorage.removeItem('fake-login'); F.user = null; };
 
 // ---------- firestore ----------
 export const initializeFirestore = () => ({});

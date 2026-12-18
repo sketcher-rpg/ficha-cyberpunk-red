@@ -588,7 +588,7 @@
     const { nome, email } = dadosConta();
     const sec = (tit, ...filhos) => h('div', { class: 'cm-conta-sec' }, tit ? h('div', { class: 'cm-conta-rot', text: tit }) : null, ...filhos);
     const out = [h('div', { class: 'cm-conta-hd' }, avatarConta(true), h('div', { class: 'cm-conta-id' },
-      h('b', { text: S.me ? (nome || 'Sua conta') : 'Sem conta' }), h('small', { text: S.me ? (email || (window.__cmLogout ? '' : 'Conta do Claude')) : 'Entre com o Google pra criar ou entrar em sessões.' })))];
+      h('b', { text: S.me ? (nome || 'Sua conta') : 'Sem conta' }), h('small', { text: S.me ? (email || (window.__cmLogout ? '' : 'Conta do Claude')) : 'Entre na sua conta pra criar ou entrar em sessões.' })))];
     if (S.me) {
       // Perfil e Sessões (saíram do menu da esquerda), com os contadores de novidade
       const num = (n) => (n ? (n > 99 ? '99+' : String(n)) : '');
@@ -599,7 +599,9 @@
       out.push(sec(null, h('div', { class: 'cm-conta-dupla' }, perfil, sessoes)));
     }
     if (!S.me) {
-      if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri cm-largo')));
+      const voltar = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
+      if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { voltar(); window.__cmLogin(); }, 'cm-pri cm-largo'),
+        btn('Entrar com e-mail', () => { fecharPops(); contaEmail.abrir('entrar', { antes: voltar }); }, 'cm-largo')));
     } else {
       const pa = papelAtual();
       out.push(sec('Entrar como', h('div', { class: 'cm-seg' }, [['mestre', 'Mestre'], ['player', 'Player']].map(([p, n]) =>
@@ -2460,12 +2462,13 @@
     w.append(S.ui.lob);
     atualizarLobby();
   }
+  const voltarAqui = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
   function atualizarLobby() {
     const L = S.ui.lob; if (!L) return;
     if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
     if (!S.lob.papel) { rc(L, telaEscolha()); return; }
     if (!S.me) {
-      if (window.__cmLogin && (S.db || S.erro)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre com a conta Google pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), btn('Entrar com Google', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } window.__cmLogin(); }, 'cm-pri'))); return; }
+      if (window.__cmLogin && (S.db || S.erro)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre na sua conta pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), h('div', { class: 'cm-row cm-login-bts' }, btn('Entrar com Google', () => { voltarAqui(); window.__cmLogin(); }, 'cm-pri'), btn('Entrar com e-mail', () => contaEmail.abrir('entrar', { antes: voltarAqui }))))); return; }
       rc(L, h('div', { class: 'cm-vazio', text: S.db ? 'Entre na sua conta pra usar a Comunidade.' : 'Conectando…' })); return;
     }
     rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
@@ -2833,8 +2836,12 @@
     const mestre = (S.lob.minhas || []).length;
     const ok = await confirmar(`Excluir a sua conta do Sketcher? Isso apaga o seu perfil, a sua foto, o que você escreveu nas sessões e a sua conta.${mestre ? `\n\nVocê é mestre de ${mestre} sessão${mestre === 1 ? '' : 'ões'}: elas também serão apagadas, com tudo dentro.` : ''}\n\nNão tem volta. A ficha e as anotações deste aparelho continuam aqui.`, 'Excluir conta');
     if (!ok) return;
-    if (!(await confirmar('Tem certeza? O Google vai pedir pra você confirmar a conta antes.', 'Sim, excluir'))) return;
-    try { await window.__cmReautenticar(); } catch { toast('Conta', 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
+    // conta de e-mail confirma com a senha; a do Google, na janela do Google
+    const deSenha = window.__cmConta && window.__cmConta.provedor === 'senha';
+    let senha = null;
+    if (deSenha) { senha = await pedirTexto('Pra confirmar, digite a senha da sua conta.', { tipo: 'password', sim: 'Excluir', auto: 'current-password' }); if (!senha) return; }
+    else if (!(await confirmar('Tem certeza? O Google vai pedir pra você confirmar a conta antes.', 'Sim, excluir'))) return;
+    try { await window.__cmReautenticar(senha); } catch { toast('Conta', deSenha ? 'A senha não confere. Nada foi apagado.' : 'Não deu pra confirmar a conta. Nada foi apagado.'); return; }
     toast('Conta', 'Apagando os seus dados… não feche a página.');
     const me = S.me, salaAtual = S.sess && !mestreDeVerdade() ? { id: S.sess.id, gm: S.sess.gm } : null;
     await arquivos.apagarMeus(); // imagens e livros enviados ao servidor da sala

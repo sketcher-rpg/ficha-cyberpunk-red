@@ -22,6 +22,7 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/publico/` | Copiado como está pra raiz do site: ponte do Firebase (`fb.js`), configuração, leitor de PDF local (`livros_local.js` + `lib/`), PWA (`manifest.webmanifest`, `sw.js`), ícones, imagens de exemplo. |
 | `src/fontes/`, `src/imagens/` | Embutidos no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
+| `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho; o JS da tela (`nucleo/escolha-rpg.js`) inclui pelo build. |
 | `tools/` | `build.mjs` (monta o site) e `escuro.mjs` (gera o modo escuro). Só Node, sem dependências. |
 | `tests/` | Testes de ponta a ponta (Playwright) e comparação visual. |
 | `firebase/firestore.rules` | Regras do banco. São publicadas à mão no console do Firebase. |
@@ -95,7 +96,14 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   (5 s, 15 s… até 5 min) enquanto a tela ainda precisar.
 - **Pontes `window.__*`**: a ficha expõe `__fichaColetar`, `__fichaAplicar`, `__fichaLocal`,
   `__fichaRemota`, `__fichaVoltarLocal`; anotações e quadro expõem `__notes*`/`__board*`; o leitor expõe
-  `__livro*`; o modo escuro, `__cprEscuro`; o Firebase, `__cmLogin`, `__cmLogout`, `__cmConta`.
+  `__livro*`; o modo escuro, `__cprEscuro`; o Firebase, `__cmLogin`, `__cmLogout`, `__cmConta` (com `provedor`:
+  `google` ou `senha`) e, pra conta de e-mail e senha, `__cmEntrarEmail`, `__cmCriarConta` e `__cmEsqueciSenha`.
+- **Conta por e-mail e senha**: as janelas de Entrar, Criar conta e Esqueci a senha ficam em `nucleo/conta-email.js`
+  (`contaEmail.abrir(modo, { antes })`, no visual da tela inicial), usadas pela tela inicial e pela Comunidade (lobby e
+  menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra ela). Depois de entrar, o fb.js recarrega,
+  igual ao Google. Excluir a conta de e-mail pede a senha (`pedirTexto`, em `nucleo/confirmar.js`). A tela inicial
+  mostra a última conta vista neste aparelho (`sk-conta-vista`) até o Firebase chegar. O provedor E-mail/senha precisa
+  estar ligado no console (`FIREBASE.md`, passo 2).
 - **Troca de página**: `showPage(i)` avisa antes (`sk:trocando-pagina`) e depois (`sk:pagina`), com
   `{ detail: { pagina } }`. Quem precisa reagir escuta o evento — não embrulhe a função.
 - **Tecla Esc**: quem abre algo por cima registra `aoEsc(prioridade, fechar)` (ver `nucleo/esc.js`); um Esc
@@ -115,13 +123,24 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
 1. `scripts/cabeca/sistema.js` (no `<head>`, antes de tudo) decide qual: `#rpg=<id>` no endereço →
    última escolha (`sk-sistema`) → quem já tinha ficha do Cyberpunk RED fica nele → senão é a primeira
    visita (`html.sk-escolher`). Anota em `<html data-sistema="…">`.
-2. `scripts/nucleo/sistemas.js` é o registro: `SISTEMAS` (id, nome e `previa` — uma frase curta; os dois são o bloco
-   dele na tela de escolha, com o visual em `.sk-rpg-<id>` —,
+2. `scripts/nucleo/sistemas.js` é o registro: `SISTEMAS` (id, nome, `previa` — uma frase curta —,
    páginas da ficha, `recursos` = ferramentas da Comunidade que valem pro sistema), `SISTEMA` (o aberto),
    `chaveLocal(nome)` / `chaveDe(sistema, nome)` (chave no navegador) e `trocarSistema(id)`.
-3. `scripts/nucleo/escolha-rpg.js` é a tela de escolha, no vidro de visor do menu ☰ (título solto em cima, com mira
-   e régua; cada RPG é um grupo do menu: faixa com o nome e corpo com a prévia e "Jogar"; tocar no bloco escolhe): abre sozinha toda vez que o site abre (por cima da
-   entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. A ordem ao abrir é sempre:
+3. `scripts/nucleo/escolha-rpg.js` é a **tela inicial** (o portal do Sketcher, desenho do Matheus): abre sozinha toda vez
+   que o site abre (por cima da entrada da Comunidade, sem fechar até escolher) e por `abrirEscolhaRpg()`. São três
+   composições fixas, uma por tamanho de tela — computador 1440×924, tablet 820×1159 e celular 390×1509 (o modo vai
+   em `#sk-rpg[data-modo=pc|tab|cel]`, a partir de 1100 e 600 px de largura) —, e a composição inteira aumenta ou
+   diminui pra caber (zoom em `--ini-z`: no celular ocupa a largura; nos maiores cabe na largura e cresce até caber em
+   pé). Por baixo vai o desenho em SVG daquele tamanho (`src/inicio/arte-*.svg`: fundo, mascote, portal, enfeites e os
+   textos fixos, já na fonte certa), a moldura esticada na página toda (`moldura-*.svg` + `canto.svg`) e as imagens de
+   `publico/inicio/` (textura roxa, pergaminho, mascote). Por cima, nas coordenadas do desenho: os cards dos sistemas
+   (ícones em vetor, `src/inicio/icone-*.svg`), a dica, o **Começar**, o card da conta, a engrenagem (configurações:
+   "Efeitos arcanos" — estrelas piscando e a luz do portal, `sk-inicio-efeitos` — e a conta) e o "Bora jogar?" (também
+   começa). Tocar num card marca; Começar entra. Quem volta já encontra o RPG de antes marcado (é só o Começar).
+   Os cards são os do desenho (`CARDS_INICIO`): Cyberpunk RED, Dungeons & Dragons, Ordem Paranormal e "Em breve";
+   o que não está em `SISTEMAS` aparece e avisa "em breve" (pra ligar um, registra o mesmo id). Fontes Alegreya e
+   Caveat embutidas (`fontes/sk-*.woff`, só os caracteres usados); cores em variáveis (o modo escuro não mexe).
+   A ordem ao abrir é sempre:
    escolher o RPG → Termos, se faltar aceitar (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa
    sessão de outro RPG (`sk-entrar`) e recarga pedida pelo site (`sk-pular-rpg` no sessionStorage, vale uma vez;
@@ -202,7 +221,7 @@ Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos
 `ficha/paginas.html`), incluído em `src/pagina.html` ao lado dos outros.
 
 Hoje só existe o Cyberpunk RED (o Sistema livre foi apagado em dez/2026). Mesmo com um sistema só, a
-escolha de RPG é a primeira tela ao abrir o site; `#rpg=` desconhecido é ignorado. Dados `sk-livre-*` que ficaram no aparelho não são
+tela inicial é a primeira ao abrir o site; o card do sistema novo entra em `CARDS_INICIO` (ícone, nome e subtítulo); `#rpg=` desconhecido é ignorado. Dados `sk-livre-*` que ficaram no aparelho não são
 apagados, só não aparecem mais.
 
 **Livros por sistema**: os livros que o sistema já conhece ficam no registro (`livros`). PDFs guardados no aparelho levam o sistema (`sistema` no IndexedDB); os de antes do

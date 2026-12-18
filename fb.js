@@ -74,9 +74,20 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     }
     const db = { doc: docRef, collection: colRef };
 
-    // ---------- conta (login com Google) ----------
+    // ---------- conta (Google ou e-mail e senha) ----------
     const provedor = new A.GoogleAuthProvider();
     provedor.setCustomParameters({ prompt: 'select_account' });
+    try { auth.languageCode = 'pt-BR'; } catch { /* e-mails do Firebase (senha nova) em português */ }
+    // conta só com e-mail e senha (sem Google ligado nela): confirmar a conta pede a senha
+    const deSenha = (u) => !!u && (u.providerData || []).some((p) => p.providerId === 'password') && !(u.providerData || []).some((p) => p.providerId === 'google.com');
+    // e-mail e senha (janelas em nucleo/conta-email.js): depois de entrar, recarrega como no Google; os erros sobem com o código do Firebase
+    window.__cmEntrarEmail = async (email, senha) => { await A.signInWithEmailAndPassword(auth, email, senha); location.reload(); };
+    window.__cmCriarConta = async (nome, email, senha) => {
+      const c = await A.createUserWithEmailAndPassword(auth, email, senha);
+      try { await A.updateProfile(c.user, { displayName: String(nome).slice(0, 40) }); } catch { /* fica com o começo do e-mail */ }
+      location.reload();
+    };
+    window.__cmEsqueciSenha = (email) => A.sendPasswordResetEmail(auth, email);
     window.__cmLogin = async () => {
       try { await A.signInWithPopup(auth, provedor); location.reload(); }
       catch (e) {
@@ -88,14 +99,22 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
       }
     };
     window.__cmLogout = async () => { try { await A.signOut(auth); await limparCopiaLocal(); } finally { location.reload(); } };
-    // trocar de conta: sai e já abre a escolha de conta do Google
-    window.__cmTrocarConta = async () => { try { await A.signOut(auth); } catch { /* ok */ } await limparCopiaLocal(); await window.__cmLogin(); location.reload(); };
+    // trocar de conta: sai e já abre a escolha de conta do Google (conta de e-mail: sai e a tela inicial oferece entrar de novo)
+    window.__cmTrocarConta = async () => {
+      const senha = deSenha(auth.currentUser);
+      try { await A.signOut(auth); } catch { /* ok */ }
+      await limparCopiaLocal();
+      if (senha) { try { sessionStorage.removeItem('cpr-com-poslogin'); } catch { /* ok */ } location.reload(); return; }
+      await window.__cmLogin(); location.reload();
+    };
     try { await A.getRedirectResult(auth); } catch { /* sem login pendente */ }
     const eu = await new Promise((res) => { const un = A.onAuthStateChanged(auth, (u) => { un(); res(u); }); });
     // voltou do login por redirecionamento sem entrar (Safari/Firefox bloqueiam esse caminho): avisa
     let voltouRedir = false; try { voltouRedir = sessionStorage.getItem('cpr-fb-redir') === '1'; sessionStorage.removeItem('cpr-fb-redir'); } catch { /* ok */ }
     if (voltouRedir && !eu) setTimeout(() => alertar('O navegador bloqueou a janela de login. Permita pop-ups para este site (ícone na barra de endereço) e toque em “Entrar com Google” de novo.'), 800);
-    window.__cmConta = eu ? { nome: eu.displayName || '', email: eu.email || '', foto: eu.photoURL || '' } : null;
+    window.__cmConta = eu ? { nome: eu.displayName || '', email: eu.email || '', foto: eu.photoURL || '', provedor: deSenha(eu) ? 'senha' : 'google' } : null;
+    // a tela inicial mostra a conta na hora da próxima abertura (antes de o Firebase chegar); sem conta, apaga
+    try { if (eu) localStorage.setItem('sk-conta-vista', JSON.stringify({ nome: eu.displayName || '', email: eu.email || '', foto: eu.photoURL || '' })); else localStorage.removeItem('sk-conta-vista'); } catch { /* ok */ }
     if (eu) {
       // nome que os outros veem nos avisos e listas
       // nome pra mesa e, se a pessoa já aceitou os Termos neste navegador, o comprovante do aceite (versão e quando)
@@ -186,9 +205,11 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     };
     // aceite dos Termos com a página aberta (versão nova): grava o comprovante na hora
     window.__cmRegistrarTermos = (t) => { if (eu && t && t.v) F.setDoc(F.doc(fs, 'usuarios/' + eu.uid), { termos: String(t.v).slice(0, 40), termosTs: Number(t.ts) || Date.now() }, { merge: true }).catch(() => {}); };
-    // excluir a conta (o resto dos dados a Comunidade apaga antes): o Google pede pra confirmar a conta
+    // excluir a conta (o resto dos dados a Comunidade apaga antes): o Google pede pra confirmar a conta; a de e-mail, a senha
     if (eu) {
-      window.__cmReautenticar = () => A.reauthenticateWithPopup(auth.currentUser, provedor);
+      window.__cmReautenticar = (senha) => (deSenha(auth.currentUser)
+        ? A.reauthenticateWithCredential(auth.currentUser, A.EmailAuthProvider.credential(auth.currentUser.email, senha || ''))
+        : A.reauthenticateWithPopup(auth.currentUser, provedor));
       window.__cmExcluirConta = async () => { await A.deleteUser(auth.currentUser); await limparCopiaLocal(); };
     }
     window.__cmFbApi = { db, user, assets: eu ? assets : null };

@@ -1,10 +1,11 @@
 /* ================= sistemas de RPG =================
    O Sketcher roda um sistema por vez, escolhido antes de a página carregar (ver cabeca/sistema.js) e
    anotado em <html data-sistema="…">. Trocar de sistema recarrega a página: cada um começa limpo.
-   Cada sistema diz o nome e uma prévia bem curta (o bloco dele na tela de escolha, com o visual em .sk-rpg-<id>), os nomes das páginas da
+   Cada sistema diz o nome, uma prévia bem curta, os nomes das páginas da
    ficha (até 3: são as abas 1–3; Anotações, História e Livros vêm depois, iguais pra todos) e quais
    ferramentas da Comunidade valem pra ele. O conteúdo próprio (páginas, campos, regras) mora em
-   src/sistemas/<id>/, e a ficha se registra com registrarFicha (ver nucleo/ficha.js). */
+   src/sistemas/<id>/, e a ficha se registra com registrarFicha (ver nucleo/ficha.js). O card dele na tela inicial
+   (ícone, nome e o subtítulo) fica em CARDS_INICIO, em nucleo/escolha-rpg.js, com o mesmo id. */
 const SISTEMAS = {
   cpr: {
     id: 'cpr',

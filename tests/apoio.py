@@ -81,3 +81,9 @@ async def buscar(pg, code):
 IR_FICHA = ("(()=>{document.querySelector('#comu .cm-app').click();"
             "const i=Math.max(0,[...document.querySelectorAll('.sheet')].findIndex((s)=>s.classList.contains('active')));"
             "document.querySelectorAll('#menu .tab')[i].click()})()")
+
+
+async def comecar(pg, rpg='cpr'):
+    """Tela inicial: marca o sistema e toca em Começar (o que a pessoa faz)."""
+    await pg.click(f'#sk-rpg .ini-card[data-rpg="{rpg}"]')
+    await pg.click('#sk-rpg .ini-comecar')

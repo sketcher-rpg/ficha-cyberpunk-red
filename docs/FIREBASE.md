@@ -2,7 +2,7 @@
 
 Esta pasta é o site inteiro: ficha, anotações, história, leitor de livros e Comunidade (Mestre/Player).
 Ele fica de graça no **GitHub Pages**, e a Comunidade guarda os dados no **Firebase** (também grátis).
-Qualquer pessoa entra com a **conta Google** e escolhe ser Mestre ou Player.
+Qualquer pessoa entra com a **conta Google** ou com **e-mail e senha** e escolhe ser Mestre ou Player.
 
 São uns 15 minutos, uma vez só. Siga na ordem.
 
@@ -33,6 +33,12 @@ O plano que já vem (Spark) é gratuito e não pede cartão.
 
 1. No menu da esquerda: **Criação → Authentication** → **Vamos começar**.
 2. Aba **Método de login** → **Google** → ligue **Ativar** → escolha seu e-mail de suporte → **Salvar**.
+3. Ainda em **Método de login** → **Adicionar novo provedor** → **E-mail/senha** → ligue só a primeira chave
+   (**E-mail/senha**; deixe "Link do e-mail (login sem senha)" desligado) → **Salvar**.
+   É o "Criar conta" e o "Já tem uma conta? Entrar" da tela inicial. Sem isso, quem tenta vê
+   "A conta por e-mail ainda não foi ligada no Sketcher".
+4. (Opcional) Aba **Modelos** → o e-mail de **Redefinição de senha** já sai em português (o site pede `pt-BR`);
+   dá pra trocar o nome de quem envia pra "Sketcher" e o texto, se quiser.
 
 ## Passo 3 — Criar o banco de dados e colar as regras
 
@@ -170,6 +176,8 @@ Se mudar o `firestore.rules`, cole de novo no Firebase (passo 3, aba Regras → 
 | “Este endereço ainda não foi autorizado no Firebase” | faça o passo 6 |
 | “O servidor recusou: você não tem permissão” | as regras não foram publicadas (passo 3) ou foram coladas pela metade |
 | A janela do Google não abre | o navegador bloqueou o pop-up: permita pop-ups pro site e tente de novo |
+| “A conta por e-mail ainda não foi ligada no Sketcher” | ligue o provedor **E-mail/senha** (passo 2, item 3) |
+| O link de senha nova não chega | olhe o spam; em Authentication → Modelos dá pra conferir o remetente |
 | Mudei algo e o site não mudou | espere 1–2 min e recarregue com Ctrl+F5 |
 
 O plano gratuito do Firebase tem um limite diário de leituras e gravações que sobra pra uma mesa de RPG.
