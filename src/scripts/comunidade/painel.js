@@ -85,4 +85,23 @@
   }
   window.__comuAbrir = abrir;
   window.__comuEstado = S;
+  // pro voltar do aparelho (nucleo/voltar.js): onde a pessoa está na Comunidade e como voltar pra lá
+  window.__comuLugar = {
+    atual() {
+      if (!S.aberto) return null;
+      if (S.sess && !S.verLobby) return 'sala:' + S.sec;
+      const p = S.lob.papel || '';
+      if (S.me && S.lob.editarPerfil) return 'perfil:' + p;
+      return p ? 'lobby:' + p : 'entrada';
+    },
+    ir(l) {
+      if (!l) { fechar(); return; }
+      if (l.startsWith('sala:')) { if (S.sess) abrir(l.slice(5)); return; }
+      // entrada, sessões e perfil: a lista (a sessão atual, se tiver, continua ligada por baixo)
+      if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
+      const papel = l === 'entrada' ? null : l.slice(l.indexOf(':') + 1) || null;
+      S.lob.editarPerfil = l.startsWith('perfil:');
+      if ((S.lob.papel || null) !== papel) trocarPapel(papel); else atualizarLobby();
+    },
+  };
 
