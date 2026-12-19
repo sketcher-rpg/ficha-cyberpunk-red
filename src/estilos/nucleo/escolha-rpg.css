@@ -189,3 +189,5 @@ button.ini-card:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2
 
 /* no toque não precisa da barra de rolagem: some (no celular ela vinha na cor do site, fora do roxo da tela) */
 @media (pointer:coarse){.ini{scrollbar-width:none}.ini::-webkit-scrollbar{display:none}}
+/* o celular pode pintar a barra com a cor da página toda: enquanto a tela inicial está aberta, ela é roxa */
+html.ini-aberta{scrollbar-color:var(--ini-barra,#83557F) #24132B}
