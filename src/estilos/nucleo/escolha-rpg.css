@@ -136,11 +136,11 @@ button.ini-card:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2
 .ini-engrenagem,.ini-bora{position:absolute;padding:0;margin:0;border:0;background:transparent;cursor:pointer;border-radius:8px}
 .ini-engrenagem{left:1304px;top:16px;width:44px;height:44px}
 .ini[data-modo=tab] .ini-engrenagem{left:732px}
-.ini[data-modo=cel] .ini-engrenagem{left:324px;top:2px}
+.ini[data-modo=cel] .ini-engrenagem{left:330px;top:17px;width:38px;height:38px}
 .ini-engrenagem:hover,.ini-engrenagem[aria-expanded=true]{background:var(--ini-hover)}
 .ini-bora{left:1214px;top:828px;width:134px;height:37px;border-radius:4px}
 .ini[data-modo=tab] .ini-bora{left:633px;top:1069px;width:138px;height:31px}
-.ini[data-modo=cel] .ini-bora{left:225px;top:1419px;width:140px;height:33px}
+.ini[data-modo=cel] .ini-bora{left:127px;top:1419px;width:140px;height:33px}
 .ini-bora:hover{background:var(--ini-hover)}
 
 /* ---------- configurações (engrenagem): cartão de pergaminho embaixo dela ---------- */
@@ -148,7 +148,7 @@ button.ini-card:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2
   background:var(--ini-perg);border:1px solid var(--ini-perg-borda);box-shadow:0 4px 1px var(--ini-sombra-perg);isolation:isolate}
 .ini-config::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/pergaminho.webp") center/cover;opacity:.72}
 .ini[data-modo=tab] .ini-config{right:calc(820px - 776px)}
-.ini[data-modo=cel] .ini-config{right:calc(390px - 368px);top:56px;width:346px}
+.ini[data-modo=cel] .ini-config{right:calc(390px - 368px);top:62px;width:346px}
 .ini-config[hidden]{display:none}
 
 /* rótulos e títulos das janelas, no estilo dos cards grandes */
