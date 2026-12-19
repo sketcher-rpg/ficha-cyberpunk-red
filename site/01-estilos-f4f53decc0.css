@@ -202,7 +202,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   --ini-serif:"Sk Alegreya",Georgia,"Times New Roman",serif;--ini-mao:"Sk Caveat","Segoe Print",cursive}
 
 /* ---------- a página ---------- */
-.ini{position:fixed;inset:0;z-index:380;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+.ini{position:fixed;inset:0;z-index:380;overflow-x:hidden;overflow-y:auto;scrollbar-color:var(--ini-bt-roxo-borda) var(--ini-fundo);overscroll-behavior:contain;
   background:var(--ini-fundo);color:var(--ini-tinta);font-family:var(--ini-serif);-webkit-font-smoothing:antialiased}
 .ini[hidden]{display:none}
 .ini:focus{outline:none}

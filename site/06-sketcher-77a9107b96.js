@@ -2585,12 +2585,14 @@ const escolhaRpg = (() => {
   const aplicarEfeitos = () => tela.classList.toggle('efeitos', efeitosLigados());
 
   // ---------- abrir e fechar ----------
+  function barraDoCelular(c) { const m = document.querySelector('meta[name="theme-color"]'); if (m && c) m.content = c; }
   function abrir() {
     montar();
     if (typeof openMenu === 'function') openMenu(false);
     if (tela.hidden) voltarFoco = document.activeElement;
     cfg.hidden = true; tela.querySelector('.ini-engrenagem').setAttribute('aria-expanded', 'false');
     tela.hidden = false;
+    barraDoCelular('#24132B'); // a barra de cima do celular no roxo do fundo, não na cor do site
     modo = null; ajustar();
     aplicarEfeitos();
     pintarConta();
@@ -2605,6 +2607,7 @@ const escolhaRpg = (() => {
   function fechar() {
     if (!tela || tela.hidden || primeiraVez()) return false;
     tela.hidden = true;
+    barraDoCelular(typeof corDaFicha === 'function' ? corDaFicha() : null);
     const v = voltarFoco; voltarFoco = null;
     if (v && v.isConnected && v.getClientRects().length && !v.closest('#menu:not(.open)')) v.focus({ preventScroll: true });
     return true;
