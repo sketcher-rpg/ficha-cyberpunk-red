@@ -3,6 +3,7 @@
 @font-face{font-family:"Sketcher Titulo";src:url("data:font/woff2;base64,{{base64 fontes/oxanium.woff2}}") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
 :root{--font-titulo:"Sketcher Titulo",var(--font)}
 #cm-aba-lado b,
+#cpr-nova .cpr-nova-tit,
 #cpr-nova button,
 #lv-falta b,
 #menu .m-sec,

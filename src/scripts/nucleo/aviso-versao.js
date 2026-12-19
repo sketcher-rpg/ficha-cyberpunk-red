@@ -5,7 +5,7 @@
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
-    b.innerHTML = '<span>Saiu uma versão nova do site.</span><button type="button">Atualizar agora</button>';
+    b.innerHTML = '<b class="cpr-nova-tit">Versão nova</b><span class="cpr-nova-txt">O Sketcher mudou desde que você abriu. Atualize pra pegar as novidades.</span><button type="button">Atualizar agora</button>';
     b.querySelector('button').onclick = function () { location.reload(); };
     document.body.appendChild(b);
   }

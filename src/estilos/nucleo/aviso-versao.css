@@ -1,2 +1,20 @@
-/* ---------- aviso de versão nova do site (nucleo/aviso-versao.js) ---------- */
-#cpr-nova{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:600;display:flex;align-items:center;gap:12px;background:#0d0d0d;color:#fff;border:2px solid var(--red);padding:8px 10px 8px 14px;font:600 14px var(--font,sans-serif);box-shadow:0 8px 20px rgba(0,0,0,.45);max-width:calc(100vw - 20px)}#cpr-nova button{background:var(--red);color:#fff;border:0;font:700 13px var(--font,sans-serif);letter-spacing:1px;text-transform:uppercase;padding:7px 12px;cursor:pointer;white-space:nowrap}
+/* ---------- aviso de versão nova do site (nucleo/aviso-versao.js) ----------
+   Do jeito das caixas do site: linha vermelha, faixa com o título e o canto de baixo cortado com a diagonal.
+   No celular o texto ocupa a largura toda e o botão vai pra baixo. */
+#cpr-nova{--ln:2px;--c:16px;position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:600;width:min(560px,calc(100vw - 20px));
+  display:grid;grid-template-columns:1fr auto;grid-template-areas:"tit tit" "txt bt";align-items:center;gap:10px 14px;
+  background:#0d0d0d;color:#fff;border:var(--ln) solid var(--red);padding:0 16px 16px 0;font:400 15px/1.4 var(--font,sans-serif);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+#cpr-nova::after{content:'';position:absolute;right:calc(-1 * var(--ln));bottom:calc(-1 * var(--ln));
+  width:calc(var(--c) + var(--ln));height:calc(var(--c) + var(--ln));pointer-events:none;
+  background:linear-gradient(to bottom right,transparent calc(50% - var(--ln) * .5),var(--red) calc(50% - var(--ln) * .5),var(--red) calc(50% + var(--ln) * .5),transparent calc(50% + var(--ln) * .5))}
+#cpr-nova .cpr-nova-tit{grid-area:tit;justify-self:start;background:var(--red);color:#fff;font:700 14px var(--font,sans-serif);letter-spacing:2px;text-transform:uppercase;
+  padding:5px 24px 5px 14px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+#cpr-nova .cpr-nova-txt{grid-area:txt;padding-left:16px}
+#cpr-nova button{grid-area:bt;background:transparent;color:#fff;border:var(--ln) solid var(--red);font:700 13px var(--font,sans-serif);letter-spacing:1px;text-transform:uppercase;
+  padding:8px 14px;cursor:pointer;white-space:nowrap}
+#cpr-nova button:hover,#cpr-nova button:focus-visible{background:var(--red);outline:none}
+@media (max-width:480px){
+  #cpr-nova{grid-template-columns:1fr;grid-template-areas:"tit" "txt" "bt"}
+  #cpr-nova button{margin-left:16px;padding:10px 14px}
+}
