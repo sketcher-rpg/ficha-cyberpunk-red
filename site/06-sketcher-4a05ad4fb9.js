@@ -1465,7 +1465,7 @@ const ARTE_INICIO = {
 
 
 <image id="image0_2_2" width="960" height="520" preserveAspectRatio="none" href="inicio/fundo.webp"></image>
-<image id="image1_2_2" width="960" height="520" preserveAspectRatio="none" href="inicio/pergaminho.webp"></image>
+<image id="image1_2_2" width="960" height="520" preserveAspectRatio="none" href="inicio/papel.webp"></image>
 
 <image id="image3_2_2" width="512" height="512" preserveAspectRatio="none" href="inicio/mascote.webp"></image>
 </defs>
@@ -1920,7 +1920,7 @@ const ARTE_INICIO = {
 
 
 <image id="image0_2_7" width="960" height="520" preserveAspectRatio="none" href="inicio/fundo.webp"></image>
-<image id="image1_2_7" width="960" height="520" preserveAspectRatio="none" href="inicio/pergaminho.webp"></image>
+<image id="image1_2_7" width="960" height="520" preserveAspectRatio="none" href="inicio/papel.webp"></image>
 
 <image id="image3_2_7" width="512" height="512" preserveAspectRatio="none" href="inicio/mascote.webp"></image>
 </defs>
@@ -2384,7 +2384,7 @@ const ARTE_INICIO = {
 
 
 <image id="image0_2_12" width="960" height="520" preserveAspectRatio="none" href="inicio/fundo.webp"></image>
-<image id="image1_2_12" width="960" height="520" preserveAspectRatio="none" href="inicio/pergaminho.webp"></image>
+<image id="image1_2_12" width="960" height="520" preserveAspectRatio="none" href="inicio/papel.webp"></image>
 
 <image id="image3_2_12" width="512" height="512" preserveAspectRatio="none" href="inicio/mascote.webp"></image>
 </defs>
