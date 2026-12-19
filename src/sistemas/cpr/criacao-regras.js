@@ -120,6 +120,12 @@
     // mestre mexeu
     versao: 5,
     troca: 2,
+    // de que versão é uma criação guardada (a da mesa não tem marca): com "Equipamento" ou "Modelo do Papel" do jeito
+    // antigo e sem o "Modelo do Papel" novo (as listas do Papel, com as escolhas de kit), é da 3; senão, 0 (em dia)
+    antiga(c) {
+      const ids = new Set(c.etapas.map((e) => e.id));
+      return !ids.has('modelo') && (ids.has('equip') || ids.has('modelo-rr')) ? 3 : 0;
+    },
     remendos: {
       3: (c) => { // o nome do personagem: "Opcional" no lugar de "Dá pra deixar pra depois"
         const e = c.etapas.find((x) => x.id === 'papel'), b = e && e.blocos.find((x) => x.id === 'nome');

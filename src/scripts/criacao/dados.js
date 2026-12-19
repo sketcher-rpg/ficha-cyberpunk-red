@@ -142,7 +142,18 @@
     if (!d || !d.dados) return null;
     let c = null;
     try { c = limpar(JSON.parse(d.dados)); } catch { return null; }
+    atualizarAntiga(c);
     return semComeco(c) ? null : c;
+  }
+  // criação guardada num modelo antigo (a da mesa, ou a do aparelho que escapou da troca): o sistema diz de que versão
+  // ela é (SISTEMA.criacao.antiga) e passa pelos remendos dali pra frente, sem perder o que o mestre mexeu
+  function atualizarAntiga(c) {
+    const cr = SISTEMA.criacao;
+    const de = cr && typeof cr.antiga === 'function' ? +cr.antiga(c) || 0 : 0;
+    if (!de) return false;
+    const rem = cr.remendos || {};
+    for (let v = de + 1; v <= +cr.versao; v++) if (rem[v]) { try { rem[v](c); } catch { /* remendo que não serve: segue */ } }
+    return true;
   }
   // a que vale agora: na sessão, a da mesa (se o mestre mandou); senão, a do aparelho
   function atual() { modeloPadrao(); return daMesa() || local; }
@@ -160,6 +171,7 @@
     const versao = String(SISTEMA.criacao.versao || 1), troca = +SISTEMA.criacao.troca || +versao;
     let marca = null;
     try { marca = localStorage.getItem(MARCA); } catch { /* sem armazenamento */ }
+    if (atualizarAntiga(local)) guardar();
     if (marca === versao) return;
     if (vazia(local)) {
       if (!marca) { local = limpar(modelo); guardar(); }
