@@ -61,7 +61,7 @@
     // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
     clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
     if (tMudou) return;
-    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); if (S.mestre) pintarFerr(); });
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); if (S.mestre) pintarFerr(); });
   }
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto);
@@ -146,6 +146,7 @@
       sub(col('fichasMestre'), (s) => { S.d.fichasM = lista(s); if (R.id) pintarRemota(); }, 'fichasM');
       sub(col('ataques'), (s) => { S.d.ataques = lista(s).sort((a, b) => (b.ts || 0) - (a.ts || 0)); checarContestados(); if (R.id) pintarRemota(); }, 'ataques');
       sub(dok('mestreEstado', 'ordem'), (s) => { S.d.ordem = s.exists ? s.data() : null; if (R.id) pintarRemota(); }, 'ordem');
+      sub(dok('mestreEstado', 'netrun'), (s) => { S.d.netrun = s.exists ? s.data() : null; }, 'netrun');
       for (const doc of ['ocultas', 'mortas', 'favoritas']) sub(dok('mestreEstado', doc), (s) => { S.d[doc] = s.exists ? s.data() : {}; if (R.id) pintarRemota(); }, doc);
       sub(col('conversas'), (s) => { S.d.conversas = lista(s); }, 'conversas');
     } else {

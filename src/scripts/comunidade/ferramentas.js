@@ -20,6 +20,7 @@
       op('fichas', 'Fichas', `${membrosSala().length} players · ${(S.d.fichasM || []).filter((f) => f.tipo === 'npc').length} NPCs · ${(S.d.fichasM || []).filter((f) => f.tipo === 'monstro').length} monstros`),
       op('combate', 'Combate', v ? `Rodada ${o.rodada || 1} · vez de ${tituloFicha(v.tipo, v.id)}` : 'Ordem de jogada, ataques e alertas', cont ? h('b', { class: 'cm-n', text: cont }) : null),
       SISTEMA.geradores ? op('geradores', 'Geradores', 'Inimigos, encontro e Arquitetura NET do livro') : null,
+      SISTEMA.geradores ? op('netrun', 'Netrun', S.d.netrun && S.d.netrun.on ? `Ao vivo · ${S.d.netrun.arq.nome || 'Arquitetura'} · ${nome(S.d.netrun.runner)}` : 'Monte a Arquitetura NET e jogue com a mesa', S.d.netrun && S.d.netrun.on ? h('b', { class: 'cm-n', text: 'ao vivo' }) : null) : null,
       h('button', { type: 'button', class: 'cm-fm-op cm-fm-como', onclick: () => verComoPlayer(true) },
         h('span', { class: 'cm-fm-op-txt' }, h('b', { text: 'Ver como player' }), h('small', { text: 'A sessão do jeito que a mesa vê' })), h('span', { class: 'cm-fm-op-ir' }, icone('proximo'))));
   }

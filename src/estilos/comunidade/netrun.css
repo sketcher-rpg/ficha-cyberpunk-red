@@ -1,0 +1,50 @@
+/* Netrun (Ferramentas › Netrun) e o painel NET ao vivo do player — o mapa usa as peças do gerador (.cm-ger-mapa) */
+.cm-net{display:flex;flex-direction:column;gap:14px}
+.cm-net-bloco{display:flex;flex-direction:column;gap:10px}
+.cm-net-sel{border:var(--ln) solid var(--red);font:700 14px var(--font);padding:6px 8px;background:#fff;color:var(--ink);max-width:100%}
+.cm-net-lista{display:flex;flex-direction:column;gap:6px}
+.cm-net-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:var(--ln) solid var(--red);background:#fff;padding:8px 10px}
+.cm-net-item-txt{display:flex;flex-direction:column;min-width:0}
+.cm-net-item-txt b{font:700 15px var(--font)}
+.cm-net-item-txt small{font-size:12px;color:#555}
+.cm-net-topo{justify-content:space-between}
+.cm-net-andar{font:inherit;text-align:left;cursor:pointer;color:var(--ink);width:100%;height:100%}
+div.cm-net-andar{cursor:default}
+.cm-net-dv{font:700 11px var(--font);letter-spacing:.06em;color:#555}
+.cm-net-andar.t-ice,.cm-net-andar.t-demonio{border-left-width:5px}
+.cm-net-andar.t-ice b,.cm-net-andar.t-demonio b{color:var(--red)}
+.cm-net-andar.sel{outline:3px solid var(--ink);outline-offset:1px}
+.cm-net-andar.oculto{border-style:dashed;opacity:.62}
+.cm-net-andar.feito{background:#eee}
+.cm-net-andar.feito b{text-decoration:line-through;text-decoration-thickness:2px}
+.cm-net-andar.aqui{background:#000;border-color:var(--red);color:#fff;opacity:1}
+.cm-net-andar.aqui small,.cm-net-andar.aqui .cm-net-dv{color:#ccc}
+.cm-net-andar.aqui b{color:#fff}
+.cm-net-painel{display:flex;flex-direction:column;gap:10px;border:var(--ln) solid var(--red);background:#fff;padding:0 12px 12px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.cm-net-painel>.cm-faixa{margin:0 -12px}
+.cm-net-painel textarea{width:100%;box-sizing:border-box}
+.cm-net-txt{margin:0;white-space:pre-wrap;font-size:14px}
+.cm-net-rez{align-items:center}
+.cm-net-rez b{font:700 16px var(--font);min-width:70px}
+.cm-net-vivo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#000;color:#fff;padding:10px 12px;border-left:5px solid var(--red)}
+.cm-net-vivo-txt{display:flex;flex-direction:column;min-width:0}
+.cm-net-vivo-txt b{font:700 16px var(--font)}
+.cm-net-vivo-txt small{color:#ccc;font-size:12.5px}
+/* o painel do player: um cabeçalho preto no canto de baixo; aberto, cresce pra cima */
+.cm-net-flut{position:fixed;left:12px;bottom:12px;z-index:60;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:#fff;border:var(--ln) solid var(--red);box-shadow:4px 4px 0 #000;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+.cm-net-flut[hidden]{display:none}
+.cm-net-flut-cab{display:flex;align-items:center;gap:8px;background:#000;color:#fff;border:0;padding:8px 12px;font:inherit;cursor:pointer;text-align:left;zoom:1}
+.cm-net-flut-cab b{font:700 14px var(--font);letter-spacing:.12em;text-transform:uppercase}
+.cm-net-flut-cab small{flex:1;color:#bbb;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-net-flut-cab .ic{filter:invert(1)}
+.cm-net-led{width:8px;height:8px;background:var(--red);box-shadow:0 0 6px var(--red);animation:cm-net-pisca 1.4s steps(2) infinite}
+@keyframes cm-net-pisca{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.cm-net-led{animation:none}}
+.cm-net-flut-corpo{display:flex;flex-direction:column;gap:10px;padding:0 10px 10px;overflow:auto}
+.cm-net-flut-corpo>.cm-faixa{margin:0 -10px}
+.cm-net-acoes{display:flex;flex-direction:column;gap:8px}
+.cm-net-bts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cm-net-acao{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:6px 8px;min-width:0;overflow:hidden}
+.cm-net-acao b{font:700 13px var(--font)}
+.cm-net-acao small{font:400 10.5px/1.2 var(--font);color:#555;text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+@media (max-width:640px){.cm-net-bts{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-net-flut{left:8px;bottom:8px;width:calc(100vw - 16px)}}

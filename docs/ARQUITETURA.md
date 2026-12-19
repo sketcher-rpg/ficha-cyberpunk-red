@@ -225,6 +225,17 @@ do sistema fica em `SISTEMA.geradores` (no CPR, `sistemas/cpr/geradores.js`: as 
 nível = base − atributo; a habilidade do Papel vira Papel/Habilidade/Nível; cyberware no lugar dele; o que não tem
 campo vai pras Notas). O livro usado é o Livro Básico (`livro: 'red'`) ou, sem ele, o escolhido na Criação rápida.
 
+**Netrun** (Comunidade › Ferramentas › Netrun; `comunidade/netrun.js` + `estilos/comunidade/netrun.css`, só nos sistemas
+com `geradores`): o mestre monta Arquiteturas NET num editor (principal + galhos que saem de um andar dele; cada andar tem
+tipo — Senha, Arquivo, Nó de Controle, Black ICE, Demônio, Outro —, nome, DV, REZ, anotações e a página do livro) e guarda
+no aparelho (`sk-cpr-net-arquiteturas`); "Levar pra Netrun" no gerador de Arquitetura NET abre a gerada no editor. Na
+mesa, "Começar Netrun" escolhe a Arquitetura e o Netrunner: o estado inteiro fica em `mestreEstado/netrun` (só o mestre
+lê) e a mesa recebe só os andares mostrados, sem DV nem anotações, em `vivo.netrun` (`vivoGravar`). O mestre põe o
+Netrunner num andar, mostra/esconde, marca vencido e mexe no REZ; avisos curtos vão pro chat. O player vê o painel
+"NET ao vivo" no canto de baixo (por cima da ficha e da Comunidade); o Netrunner rola as Ações NET ali (1d10 +
+Interface, com crítico), a Interface vem do Nível da Habilidade do Papel quando o Papel é Netrunner, e a rolagem cai no
+chat. "Ver no livro" abre a página anotada no leitor de Livros. Nenhuma regra nova no banco nem no servidor.
+
 Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos` de `cabeca/sistema.js`
 (o `<head>` roda antes do registro) e o conteúdo próprio em `src/sistemas/<id>/` (`ficha.js`, `ficha.css`,
 `ficha/paginas.html`), incluído em `src/pagina.html` ao lado dos outros.

@@ -259,7 +259,7 @@
     };
     rc(box,
       h('div', { class: 'cm-ger-ctrl' }, campoG('Dificuldade', segDe(difs, G.dif, (i) => { G.dif = i; pintarNet(box); }, 'Dificuldade da Arquitetura'))),
-      h('div', { class: 'cm-row' }, btn(a ? 'Gerar outra' : 'Gerar', gerar, 'cm-pri'), a ? btn('Copiar', copiar) : null),
+      h('div', { class: 'cm-row' }, btn(a ? 'Gerar outra' : 'Gerar', gerar, 'cm-pri'), a ? btn('Copiar', copiar) : null, a ? btn('Levar pra Netrun ›', () => netAbrirDoGerador(a)) : null),
       a ? h('p', { class: 'cm-ger-dica cm-ger-resumo', text: `${a.total} andares · ${a.galhos.length ? `${a.galhos.length} ${a.galhos.length === 1 ? 'galho' : 'galhos'} além do principal` : 'sem galhos'}${a.dif ? ` · ${a.dif}` : ''}` }) : null,
       mapa);
   }

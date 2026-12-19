@@ -230,7 +230,7 @@ async def main():
         checar('Geradores' in menu, f'o menu das Ferramentas tem Geradores: {menu}')
         await gm.click('.cm-fm-op:has-text("Geradores")'); await gm.wait_for_timeout(600)
         topo = await gm.evaluate("[document.querySelector('.cm-h h2').textContent,[...document.querySelectorAll('.cm-ferr-troca')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))]")
-        checar(topo == ['Geradores', ['Fichas', 'Combate', 'Geradores*']], f'a tela Geradores, com a troca no topo: {topo}')
+        checar(topo == ['Geradores', ['Fichas', 'Combate', 'Geradores*', 'Netrun']], f'a tela Geradores, com a troca no topo: {topo}')
         sem = await txt(gm, '.cm-ger-sem')
         checar(bool(sem) and 'PDF do Livro Básico' in sem, f'sem o livro: o aviso de pôr o PDF: {sem}')
 
