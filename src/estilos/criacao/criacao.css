@@ -348,4 +348,11 @@
 .sk-cria-kit li.escolha{grid-column:1/-1;display:block;border-bottom:0;padding:0}
 .sk-cria-kit li.escolha .sk-cria-opcs{margin:2px 0 4px}
 .sk-cria-kit li.falta .sk-cria-opc{border-style:dashed}
+/* tabelas do Papel juntas: o nome de cada uma e o grupo do que já vem (fechado até abrir) */
+.sk-cria-sub{margin:12px 0 2px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--vd-texto2)}
+.sk-cria-ganhos>summary{list-style:none;cursor:pointer}
+.sk-cria-ganhos>summary::-webkit-details-marker{display:none}
+.sk-cria-ganhos>summary h4::after{content:'+';flex:0 0 auto;width:auto;height:auto;min-width:0;background:none;font-size:18px;letter-spacing:0;color:var(--hud)}
+.sk-cria-ganhos[open]>summary h4::after{content:'−'}
+.sk-cria-ganhos>summary:focus-visible{outline:2px solid var(--hud);outline-offset:2px}
 .sk-cria-bl-cond{margin-top:8px;padding-top:6px;border-top:1px dashed var(--hud-fio)}

@@ -7503,7 +7503,7 @@ function npcsDoEncontro(texto, npcs) {
     if (doLivro.some((r) => tabelaDe(r) === 'falta')) lerDoLivro(doLivro);
     const semLivro = (doLivro.length || blocosValendo(e).some((b) => b.tipo === 'porOpcao')) && !livroEscolhido()
       ? h('p', { class: 'sk-cria-txt sk-cria-semlivro', text: 'Pondo o PDF do livro na página 6 · Livros, as tabelas aparecem aqui pra marcar. Ele fica só no seu aparelho.' }) : null;
-    return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), semLivro, tudo, ...partes, refs.length ? noLivro(refs) : null];
+    return [...titulo(e.nome || 'Etapa', e.texto.trim() || null), semLivro, tudo, ...juntarKits(partes), refs.length ? noLivro(refs) : null];
   }
   function cartaoPontos(e, b, k, sorteaveis) {
     const itens = b.itens.filter((it) => it.campo), val = ptsVal(e, b), sobra = b.total - ptsUsados(e, b), nome = b.nome || 'Pontos';
@@ -7591,18 +7591,45 @@ function npcsDoEncontro(texto, npcs) {
         return h('li', { class: campo ? null : 'fora' }, h('span', { text: x.nome }), h('b', { text: String(x.nivel) }), campo ? null : h('small', { text: 'não tem na ficha' }));
       })), h('p', { class: 'sk-cria-mais-ficha', text: 'Vai pra ficha com esses níveis.' }));
     }
-    // itens: o que tem "ou" vira escolha (sortear escolhe ao acaso)
+    // itens: o que tem "ou" vira escolha (sortear escolhe ao acaso); o resto já vem com a opção
+    const fixos = [];
     const linhas = col.itens.map((t, i) => {
       const ps = partesOu(t);
-      if (ps.length < 2) return h('li', null, h('span', { text: t }));
+      if (ps.length < 2) { fixos.push(h('li', null, h('span', { text: t }))); return null; }
       const ch = `${k}#${i}`, m = est.ex[ch];
       sorteaveis.push({ sortear: () => D.d(ps.length) - 1, aplicar: (v) => { est.ex[ch] = v; } });
       return h('li', { class: 'escolha' + (m == null ? ' falta' : '') }, h('div', { class: 'sk-cria-opcs', role: 'radiogroup', 'aria-label': `${nome}: ${ps.join(' ou ')}` },
         ps.map((p, j) => h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (m === j ? ' on' : ''), 'aria-checked': String(m === j), 'aria-label': p,
           onclick: () => { est.ex[ch] = m === j ? null : j; repintarFoco('.sk-cria-opc'); } }, p))));
     });
-    return caixa(h('ul', { class: 'sk-cria-kit' }, linhas),
-      col.perda ? h('p', { class: 'sk-cria-mais-ficha', text: `Perda de Humanidade: ${col.perda.hum} (EMP −${col.perda.emp}).` }) : null);
+    const sec = caixa(h('ul', { class: 'sk-cria-kit' }, linhas.filter(Boolean), fixos));
+    // juntarKits junta as tabelas de itens da etapa: as escolhas em cima, o que já vem num grupo fechado
+    sec.__kit = { nome, escolhas: linhas.filter(Boolean), fixos,
+      perda: col.perda ? h('p', { class: 'sk-cria-mais-ficha', text: `Perda de Humanidade: ${col.perda.hum} (EMP −${col.perda.emp}).` }) : null };
+    return sec;
+  }
+  // as tabelas de itens de uma etapa (armas, equipamento, cyberware do Papel): as escolhas de todas juntas em cima e o
+  // que já vem sem escolher num grupo só, fechado até a pessoa abrir (fica aberto entre um toque e outro)
+  let ganhosAbertos = false;
+  function juntarKits(partes) {
+    const kits = partes.filter((x) => x && x.__kit);
+    if (!kits.length) return partes;
+    const sub = (t) => h('h5', { class: 'sk-cria-sub', text: t });
+    const comEsc = kits.filter((x) => x.__kit.escolhas.length);
+    const esc = comEsc.length ? h('section', { class: 'sk-cria-grupo sk-cria-porop' }, h('div', { class: 'sk-cria-gtopo' }, h('h4', { text: 'Suas escolhas' })),
+      comEsc.map((x) => [comEsc.length > 1 ? sub(x.__kit.nome) : null, h('ul', { class: 'sk-cria-kit' }, x.__kit.escolhas)])) : null;
+    const comFixo = kits.filter((x) => x.__kit.fixos.length || x.__kit.perda);
+    let ganhos = null;
+    if (comFixo.length) {
+      ganhos = h('details', { class: 'sk-cria-grupo sk-cria-porop sk-cria-ganhos' }, h('summary', null, h('h4', { text: 'O que já vem com o Papel' })),
+        comFixo.map((x) => [sub(x.__kit.nome), x.__kit.fixos.length ? h('ul', { class: 'sk-cria-kit' }, x.__kit.fixos) : null, x.__kit.perda]));
+      ganhos.open = ganhosAbertos;
+      ganhos.addEventListener('toggle', () => { ganhosAbertos = ganhos.open; });
+    }
+    const i = partes.indexOf(kits[0]);
+    const out = partes.filter((x) => !kits.includes(x));
+    out.splice(i, 0, esc, ganhos);
+    return out;
   }
 
   // o que uma etapa manda pra ficha: [{ campo, nome, v, soma }]

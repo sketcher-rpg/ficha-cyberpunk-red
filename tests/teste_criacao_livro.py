@@ -214,9 +214,13 @@ async def main():
         checar(kit == ['Atletismo|2', 'Briga|6', 'Armas de uma Mão|6', 'Disparo Automático|6', 'Coisa Estranha|4|não tem na ficha'], f'Ratos de Rua: as perícias do Papel com o nível, lidas do livro: {kit}')
         await pg.evaluate(PASSO, 'Modelo do Papel'); await pg.wait_for_timeout(2600)
         mod = await pg.evaluate("[...document.querySelectorAll('.sk-cria-porop')].map(s=>[s.querySelector('h4').textContent,[...s.querySelectorAll('.sk-cria-kit li')].map(l=>l.textContent)])")
-        checar(mod[0] == ['Armas e armaduras', ['Rifle de Assalto', 'Arma Branca PesadaEscudo Balístico', 'Munição de Rifle Básica x70', 'Armadura Corporal Blindagem Leve (SP11)', 'Armadura de Cabeça Blindagem Leve (SP11)']],
-               f'armas do Papel: as linhas quebradas viram um item só e o "ou" vira escolha: {mod[0]}')
-        checar(mod[2][1] == ['Biomonitor', 'Link Neural', 'Sandevistan SpeedwareWolvers'] and 'Perda de Humanidade: 14 (EMP −2)' in await txt(pg, '.sk-cria-corpo'), f'cyberware e a perda de Humanidade: {mod[2]}')
+        checar(mod[0] == ['Suas escolhas', ['Arma Branca PesadaEscudo Balístico', 'Sandevistan SpeedwareWolvers']],
+               f'as escolhas do Papel (o "ou", com as linhas quebradas num item só) juntas em cima: {mod[0]}')
+        fixos = mod[1][1] if len(mod) > 1 else []
+        checar(mod[1][0] == 'O que já vem com o Papel' and fixos[:4] == ['Rifle de Assalto', 'Munição de Rifle Básica x70', 'Armadura Corporal Blindagem Leve (SP11)', 'Armadura de Cabeça Blindagem Leve (SP11)']
+               and fixos[-2:] == ['Biomonitor', 'Link Neural'] and await pg.evaluate("!document.querySelector('.sk-cria-ganhos').open")
+               and 'Perda de Humanidade: 14 (EMP −2)' in await pg.evaluate("document.querySelector('.sk-cria-ganhos').textContent"),
+               f'o que já vem sem escolher fica num grupo fechado, com a perda de Humanidade: {mod[1:]}')
         await pg.evaluate(PASSO, 'Pronto'); await pg.wait_for_timeout(1800)
         av = await pg.evaluate("[...document.querySelectorAll('.sk-cria-avisos li')].map(l=>l.textContent)")
         checar(any('Falta marcar 1 opção em Armas e armaduras' in a for a in av) and any('Falta marcar 1 opção em Cyberware' in a for a in av), f'o Pronto avisa o que falta marcar: {av}')
