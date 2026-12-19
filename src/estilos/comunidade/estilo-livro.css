@@ -22,7 +22,7 @@
 .cm-faixa.cm-faixa-aliado{background:#000}
 .cm-faixa.cm-faixa-mortos{background:#2b2b2b}
 .cm-faixa.cm-faixa-mortos::after{background:#2b2b2b}
-.cm-lado .cm-faixa::after,.cm-faixa-link::after,#cm-remota .cm-faixa::after,.cm-ferr-painel .cm-faixa::after{display:none}
+.cm-lado .cm-faixa::after,.cm-faixa-link::after,#cm-remota .cm-faixa::after{display:none}
 .cm-lado{overflow-x:clip}
 
 /* nota de canto: papel cinza rasgado, como as caixas "… em Ação" do livro */

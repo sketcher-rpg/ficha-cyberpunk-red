@@ -95,10 +95,10 @@ async def main():
         print('mestre moveu a marca do player:', antes, '->', depois)
         if not depois > antes: print('FALHOU: o mestre mexe na marca do player')
         # o mestre vê como player (Ferramentas) e volta
-        await gm.click('.cm-tab[data-sec="ferramentas"]'); await gm.wait_for_timeout(300)
-        await gm.click('.cm-fm-como'); await gm.wait_for_timeout(600)
+        await gm.click('.cm-interruptor'); await gm.wait_for_timeout(300)
+        await gm.click('.cm-tab-como'); await gm.wait_for_timeout(600)
         como = await gm.evaluate("""[__comuEstado.mestre, !document.querySelector('.cm-como').hidden, [...document.querySelectorAll('.cm-qdoca .cm-qdb')].map(b=>b.dataset.f).join(),
-          document.querySelector('.cm-tab[data-sec="ferramentas"]').hidden]""")
+          document.querySelector('.cm-interruptor').hidden]""")
         print('vendo como player:', como)
         if como != [False, True, 'mover,marca,laser', True]: print('FALHOU: ver como player', como)
         n0 = await gm.evaluate("__comuEstado.d.quadro.length")

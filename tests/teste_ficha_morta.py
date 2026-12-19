@@ -26,7 +26,7 @@ async def main():
         await gm.click('#cm-remota button:has-text("Fichas")'); await gm.wait_for_timeout(800)
         print('mortas:', await gm.evaluate("[...document.querySelectorAll('.cm-fb-w.cm-fb-morta')].map(e=>e.innerText.split(String.fromCharCode(10)).filter(Boolean).join(' '))"))
         await gm.screenshot(path='tests/saida/cav_fichas.png', full_page=True)
-        await gm.click('.cm-ferr-troca:has-text("Combate")'); await gm.wait_for_timeout(500)
+        await gm.click('.cm-tab[data-ferr="combate"]'); await gm.wait_for_timeout(500)
         await gm.click('.cm-fb-add:has-text("inimigo")'); await gm.wait_for_timeout(400)
         print('picker:', await gm.evaluate("[...document.querySelectorAll('.cm-add-item b')].map(e=>e.textContent)"))
         for cb in await gm.locator('.cm-add-item:has-text("MON") input').all(): await cb.check()

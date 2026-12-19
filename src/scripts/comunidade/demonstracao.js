@@ -104,9 +104,8 @@
   SECOES.ferramentas = {
     montar(w) {
       const ver = S.ferrVer === 'combate' || ((S.ferrVer === 'geradores' || S.ferrVer === 'netrun') && SISTEMA.geradores) ? S.ferrVer : 'fichas';
-      const troca = (v, txt) => h('button', { type: 'button', class: 'cm-ferr-troca' + (ver === v ? ' on' : ''), onclick: () => { S.ferrVer = v; montar(); } }, txt);
-      w.append(h('div', { class: 'cm-h' }, h('h2', { text: { combate: 'Combate', geradores: 'Geradores', netrun: 'Netrun' }[ver] || 'Fichas' }),
-        h('div', { class: 'cm-ferr-trocas' }, troca('fichas', 'Fichas'), troca('combate', 'Combate'), SISTEMA.geradores ? troca('geradores', 'Geradores') : null, SISTEMA.geradores ? troca('netrun', 'Netrun') : null)));
+      S.ferrVer = ver;
+      w.append(h('div', { class: 'cm-h' }, h('h2', { text: { combate: 'Combate', geradores: 'Geradores', netrun: 'Netrun' }[ver] || 'Fichas' })));
       S.ui.area = h('div', { class: 'cm-fb-area' });
       w.append(S.ui.area);
     },

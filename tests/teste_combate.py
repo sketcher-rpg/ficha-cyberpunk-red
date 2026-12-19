@@ -36,10 +36,10 @@ async def main():
         p1, p2 = pls['p1'], pls['p2']
         # menu que desce
         await gm.wait_for_timeout(800)
-        await gm.click('.cm-tab[data-sec="ferramentas"]'); await gm.wait_for_timeout(500)
-        print('menu desce:', await gm.evaluate("[!document.querySelector('.cm-ferr-painel').hidden, document.querySelector('.cm-ferr-painel').innerText.split(String.fromCharCode(10)).filter(Boolean)]"))
+        await gm.click('.cm-interruptor'); await gm.wait_for_timeout(500)
+        print('interruptor Mestre:', await gm.evaluate("[document.querySelector('.cm-interruptor').getAttribute('aria-checked'), [...document.querySelectorAll('.cm-tab')].filter(t=>!t.hidden).map(t=>t.textContent)]"))
         await gm.screenshot(path='tests/saida/cb_menu.png')
-        await gm.click('.cm-fm-op:has-text("Fichas")'); await gm.wait_for_timeout(600)
+        await gm.click('.cm-tab[data-ferr="fichas"]'); await gm.wait_for_timeout(600)
         print('pagina fichas:', await gm.evaluate("document.querySelector('.cm-h h2').textContent"))
         await gm.locator('.cm-fb-novo').nth(1).click(); await gm.wait_for_timeout(1200)
         await gm.fill('[data-f="NOME"]', 'Ciberpsicopata'); await gm.fill('[data-f="PONTOS DE VIDA"]', '60'); await gm.wait_for_timeout(1500)
@@ -129,7 +129,7 @@ async def main():
         await gm.set_viewport_size({'width':390,'height':844}); await gm.wait_for_timeout(400)
         await gm.screenshot(path='tests/saida/cb_combate_cel.png', full_page=True)
         await gm.set_viewport_size({'width':1400,'height':900}); await gm.wait_for_timeout(300)
-        await gm.click('.cm-ferr-troca:has-text("Fichas")'); await gm.wait_for_timeout(600)
+        await gm.click('.cm-tab[data-ferr="fichas"]'); await gm.wait_for_timeout(600)
         print('bloco na vez:', await gm.evaluate("[...document.querySelectorAll('.cm-fb-w.cm-vez')].map(e=>e.innerText.split(String.fromCharCode(10))[0])"))
         await gm.screenshot(path='tests/saida/cb_blocos.png', full_page=True)
         # celular: painel recolhido

@@ -14,6 +14,20 @@
 .cm-tab{flex:0 0 auto;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px;display:flex;align-items:center;gap:6px}
 .cm-tab:hover{color:#fff}
 .cm-tab.on{color:#fff;border-bottom-color:var(--red)}
+/* interruptor Mestre: no fim da barra, troca as abas da mesa pelas ferramentas do mestre */
+.cm-tabs-fim{flex:1 0 10px}
+.cm-tabs{scroll-padding-inline-end:170px;padding-right:0!important}
+.cm-interruptor{flex:0 0 auto;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px 14px;cursor:pointer;position:sticky;right:0;background:#24262a;box-shadow:-12px 0 10px -4px #24262a}
+.cm-interruptor:hover,.cm-interruptor.on{color:#fff}
+.cm-interruptor[hidden]{display:none}
+.cm-int-trilho{position:relative;width:42px;height:22px;background:#000;border:2px solid #6a6a6a;box-sizing:border-box;clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));transition:border-color .15s}
+.cm-int-bola{position:absolute;top:3px;left:3px;width:12px;height:12px;background:#8a8a8a;transition:left .15s,background .15s}
+.cm-interruptor.on .cm-int-trilho{border-color:var(--red);background:color-mix(in srgb,var(--red) 22%,#000)}
+.cm-interruptor.on .cm-int-bola{left:24px;background:var(--red)}
+.cm-interruptor .cm-n{position:absolute;top:2px;right:0}
+@media (prefers-reduced-motion:reduce){.cm-int-trilho,.cm-int-bola{transition:none}}
+.cm-tab[hidden]{display:none}
+.cm-tab-como{color:#8f8f8f;font-style:normal}
 .cm-n{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 11px var(--font);letter-spacing:0;vertical-align:middle}
 .cm-n:empty{display:none}
 .cm-lento{flex:0 0 auto;background:var(--red)!important;color:#fff;border:0!important;text-align:center;font-weight:700;padding:6px 12px!important}

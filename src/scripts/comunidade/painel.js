@@ -3,8 +3,32 @@
   const appBtn = h('button', { type: 'button', class: 'cm-app', 'aria-label': 'Menu principal', title: 'Menu principal', onclick: () => openMenu(true) }, icone('menu', 'so'), h('b', { class: 'cm-dot', 'data-total': '' }));
   const papel = h('span', { class: 'cm-papel' });
   const titulo = h('div', { class: 'cm-tit' }, h('small', { text: 'Comunidade' }), h('span', { class: 'cm-cidade', text: 'Cidade' }));
+  // a barra de abas tem dois lados: o da mesa (História, NPCs…) e o do mestre (as ferramentas). O interruptor Mestre,
+  // no fim da barra, troca um pelo outro; ligado = a seção Ferramentas aberta.
+  const FERR_ABAS = [['fichas', 'Fichas'], ['combate', 'Combate'], ['geradores', 'Geradores', true], ['netrun', 'Netrun', true]];
+  const interruptor = h('button', { type: 'button', class: 'cm-interruptor', role: 'switch', 'aria-checked': 'false', 'data-sec': 'ferramentas', title: 'Ferramentas do mestre',
+    onclick: () => { if (S.sec === 'ferramentas' && S.aberto) abrir(S.secMesa || 'historia'); else abrir('ferramentas'); } },
+  h('span', { class: 'cm-int-rot', text: 'Mestre' }), h('span', { class: 'cm-int-trilho', 'aria-hidden': 'true' }, h('span', { class: 'cm-int-bola' })), h('b', { class: 'cm-n', 'data-n': 'ferramentas' }));
   const tabs = h('nav', { class: 'cm-tabs', role: 'tablist', 'aria-label': 'Seções da comunidade' },
-    SECS.map(([k, n]) => h('button', { type: 'button', class: 'cm-tab', role: 'tab', 'data-sec': k, onclick: (e) => { if (k === 'ferramentas' && S.mestre) { e.stopPropagation(); alternarFerr(); } else abrir(k); } }, n, h('b', { class: 'cm-n', 'data-n': k }))));
+    SECS.filter(([k]) => k !== 'ferramentas').map(([k, n]) => h('button', { type: 'button', class: 'cm-tab', role: 'tab', 'data-sec': k, onclick: () => abrir(k) }, n, h('b', { class: 'cm-n', 'data-n': k }))),
+    FERR_ABAS.map(([k, n, cpr]) => h('button', { type: 'button', class: 'cm-tab cm-tab-mestre', role: 'tab', 'data-ferr': k, 'data-cpr': cpr ? '1' : null, hidden: true, onclick: () => { S.ferrVer = k; abrir('ferramentas'); } }, n)),
+    h('button', { type: 'button', class: 'cm-tab cm-tab-mestre cm-tab-como', 'data-ferr': 'como', hidden: true, onclick: () => verComoPlayer(true) }, 'Ver como player'),
+    h('span', { class: 'cm-tabs-fim' }), interruptor);
+  // qual lado da barra aparece e qual aba fica marcada
+  function pintarAbas() {
+    const ferr = S.sec === 'ferramentas' && S.mestre;
+    const ver = FERR_ABAS.some(([k, , cpr]) => k === S.ferrVer && (!cpr || SISTEMA.geradores)) ? S.ferrVer : 'fichas';
+    interruptor.hidden = !S.mestre;
+    interruptor.setAttribute('aria-checked', String(ferr)); interruptor.classList.toggle('on', ferr);
+    tabs.classList.toggle('cm-tabs-mestre', ferr);
+    tabs.querySelectorAll('.cm-tab').forEach((t) => {
+      const k = t.dataset.sec, f = t.dataset.ferr;
+      const on = f ? (ferr && f === ver) : (!ferr && k === S.sec);
+      t.hidden = f ? (!ferr || (t.dataset.cpr && !SISTEMA.geradores)) : ferr;
+      t.classList.toggle('on', on); if (t.getAttribute('role') === 'tab') t.setAttribute('aria-selected', on);
+      if (on && S.aberto) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }
   // novidades: sino na barra, com painel suspenso
   // novidades: sino na barra da Comunidade e na barra da ficha (vai junto pra todo lado), com painel suspenso
   const sinos = [];
@@ -35,7 +59,6 @@
   const barraComo = h('div', { class: 'cm-como', hidden: true, role: 'status' }, h('span', { text: 'Você está vendo a sessão como um player vê. Nada é gravado.' }),
     h('button', { type: 'button', class: 'cm-btn cm-mini cm-pri', text: 'Voltar pro mestre', onclick: () => verComoPlayer(false) }));
   painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), sinoBtn, contaBtn), tabs), barraComo, avisoLento, corpo);
-  queueMicrotask(() => painel.querySelector('.cm-top').append(ferrPainel));
   const fecharPops = () => { if (!sinoPainel.hidden) alternarSino(false); if (!contaPainel.hidden) alternarConta(false); };
   document.addEventListener('click', fecharPops);
   aoEsc(60, () => { if (sinoPainel.hidden && contaPainel.hidden) return false; fecharPops(); return true; });
@@ -47,11 +70,12 @@
     if (sec === 'pistas') sec = 'chat'; // as Pistas deram lugar ao Chat da mesa
     S.sec = (sec && SECOES[sec] && NOME_SEC[sec]) ? sec : (SECOES[S.sec] && NOME_SEC[S.sec] ? S.sec : 'historia');
     if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
+    if (S.sec !== 'ferramentas') S.secMesa = S.sec;
     S.aberto = true; S.verLobby = false;
     painel.hidden = false; marca.hidden = !(S.sess && !S.mestre && !marca.hidden);
     document.body.classList.add('comu-on');
     if (typeof openMenu === 'function') openMenu(false);
-    tabs.querySelectorAll('.cm-tab').forEach((t) => { const on = t.dataset.sec === S.sec; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); if (on) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    pintarAbas();
     montar();
     marcarMenu();
   }

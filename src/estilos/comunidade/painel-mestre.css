@@ -14,11 +14,11 @@ body.cm-lado-on .stage{padding-right:290px}
 .cm-ml-corpo{flex:1;overflow-y:auto;padding:10px 12px 90px;display:flex;flex-direction:column;gap:8px}
 .cm-ml-acoes{display:flex;flex-wrap:wrap;gap:6px}
 .cm-ml-dica{color:#bbb!important}
-#cm-remota .cm-btn,.cm-ferr-painel .cm-btn{background:transparent;color:#fff;border-color:var(--red)}
-#cm-remota .cm-btn.cm-pri,.cm-ferr-painel .cm-btn.cm-pri{background:var(--red)}
-#cm-remota .cm-btn:hover,.cm-ferr-painel .cm-btn:hover{background:var(--red-dark,#a11)}
-#cm-remota .cm-faixa,.cm-ferr-painel .cm-faixa{background:#fff;color:#000;margin-top:6px}
-#cm-remota .cm-vazio,.cm-ferr-painel .cm-vazio{color:#999;font-size:13px;padding:4px 2px}
+#cm-remota .cm-btn{background:transparent;color:#fff;border-color:var(--red)}
+#cm-remota .cm-btn.cm-pri{background:var(--red)}
+#cm-remota .cm-btn:hover{background:var(--red-dark,#a11)}
+#cm-remota .cm-faixa{background:#fff;color:#000;margin-top:6px}
+#cm-remota .cm-vazio{color:#999;font-size:13px;padding:4px 2px}
 .cm-ml-lista{display:flex;flex-direction:column;gap:4px}
 .cm-ml-item{display:flex;align-items:center;gap:8px;width:100%;background:#1b1b1b;border:1px solid #333;color:#fff;font:600 14px var(--font);padding:6px 8px;cursor:pointer;text-align:left}
 .cm-ml-item:hover:not(:disabled){border-color:var(--red);background:#241414}
@@ -55,23 +55,6 @@ body.cm-lado-on .zoomfab{right:308px}
 /* ficha da vez: o brilho é uma moldura por cima que só muda de opacidade; a ficha em si nunca vira imagem congelada */
 body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer-events:none;z-index:2;box-shadow:0 0 0 2px var(--red),0 0 14px 2px var(--red),0 0 30px 4px var(--red);animation:cmVezPisca 1.4s ease-in-out infinite}
 
-/* menu que desce da aba Ferramentas */
-.cm-top{position:relative}
-.cm-ferr-painel{--ln:2px;position:absolute;left:14px;top:100%;z-index:5;width:290px;max-width:calc(100vw - 16px);background:#0d0d0d;color:#fff;border:var(--ln) solid var(--red);border-top:0;
-  display:flex;flex-direction:column;gap:6px;padding:8px;box-shadow:0 12px 24px rgba(0,0,0,.45)}
-.cm-ferr-painel[hidden]{display:none!important}
-.cm-fm-op{display:flex;align-items:center;gap:10px;width:100%;background:#1b1b1b;border:1px solid #333;color:#fff;padding:10px 12px;cursor:pointer;text-align:left;font-family:var(--font)}
-.cm-fm-op:hover,.cm-fm-op.on{border-color:var(--red);background:#241414}
-.cm-fm-op.on{box-shadow:inset 4px 0 0 var(--red)}
-.cm-fm-op-txt{display:flex;flex-direction:column;flex:1;min-width:0}
-.cm-fm-op-txt b{font:700 17px var(--font);letter-spacing:1.5px;text-transform:uppercase}
-.cm-fm-op-txt small{font-size:12px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cm-fm-op-ir{font:700 22px/1 var(--font);color:var(--red)}
-.cm-ferr-trocas{display:flex;margin-left:auto;border:var(--ln) solid var(--red)}
-.cm-ferr-troca{background:#fff;color:var(--ink);border:0;font:700 13px var(--font);letter-spacing:1px;text-transform:uppercase;padding:6px 14px;cursor:pointer}
-.cm-ferr-troca+.cm-ferr-troca{border-left:var(--ln) solid var(--red)}
-.cm-ferr-troca.on{background:var(--red);color:#fff}
-.cm-h:has(.cm-ferr-trocas){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cm-cb-acoes{display:flex;flex-wrap:wrap;gap:8px}
 .cm-at-falhou .cm-rot,.cm-at-aceito .cm-rot{background:var(--red);color:#fff}
 .cm-at-contestado .cm-linha-txt small{color:var(--red);font-weight:700}
@@ -104,4 +87,3 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 /* o mestre vendo como player: faixa em cima com o jeito de voltar */
 .cm-como{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#0d0d0d;color:#fff;border-left:6px solid var(--red);font:700 14px var(--font)}
 .cm-como span{flex:1 1 200px}
-.cm-fm-como{border-style:dashed}

@@ -41,7 +41,7 @@ async def main():
         # mestre: Arquitetura no aparelho, abre a Netrun pelas Ferramentas
         await gm.evaluate(f"localStorage.setItem(chaveLocal('net-arquiteturas'), JSON.stringify([{ARQ}]))")
         await gm.evaluate("__comuAbrir('ferramentas')"); await gm.wait_for_timeout(600)
-        await gm.click('.cm-ferr-troca:has-text("Netrun")'); await gm.wait_for_timeout(600)
+        await gm.click('.cm-tab[data-ferr="netrun"]'); await gm.wait_for_timeout(600)
         tela = await txt(gm, '#comu .cm-principal')
         print('netrun mestre:', tela[:300])
         if 'Torre Arasaka' not in tela or 'Interface 4' not in tela: print('FALHOU: tela inicial da Netrun')

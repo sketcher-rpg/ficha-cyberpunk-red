@@ -211,6 +211,11 @@ JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do
 roleta pode ler a tabela de uma página do PDF que o mestre carregou (`pdf.js`, com `__livroItensPag` do
 `livros_local.js`).
 
+**Interruptor Mestre** (barra de abas da Comunidade, `painel.js`): só o mestre vê. Desligado, a barra mostra as abas da
+mesa (História, NPCs, Chat, Missões, Perfis); ligado, troca pelas ferramentas do mestre (Fichas, Combate, Geradores,
+Netrun, Ver como player). Ligado = a seção `ferramentas` aberta, com `S.ferrVer` dizendo qual ferramenta; desligar volta
+pra última aba da mesa (`S.secMesa`). Fica preso no canto direito da barra, também no celular.
+
 **Geradores do mestre** (Comunidade › Ferramentas › Geradores; `comunidade/geradores.js`): inimigos prontos por nível
 (Capangas, Tenentes, Minichefes, Chefe; "Quantos" começa no que o livro sugere pros players da mesa; "Criar ficha" põe
 nas fichas do mestre como NPC ou monstro, do lado dos inimigos, numerando nomes repetidos), encontro (rolar d100 numa

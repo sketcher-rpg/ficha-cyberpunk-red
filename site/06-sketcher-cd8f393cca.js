@@ -3102,8 +3102,7 @@ showPage(0);
 (() => {
   // o que conta como "algo por cima" (fecha com o Esc); a Criação rápida e as janelas da conta também
   const CAMADAS = ['#menu.open', '#sk-cria:not([hidden])', '#sk-conta-email:not([hidden])', '#ini-config:not([hidden])', '.cfm-bg',
-    '.jn-bg', '.cm-modal-fundo', '#bkmodal.open', 'body.reading #lvdrawer.aberta', '#zoom-pop.open', '.cm-sino-painel:not([hidden])',
-    '.cm-ferr-painel:not([hidden])'];
+    '.jn-bg', '.cm-modal-fundo', '#bkmodal.open', 'body.reading #lvdrawer.aberta', '#zoom-pop.open', '.cm-sino-painel:not([hidden])'];
   const visivel = (e) => !!e && e.getClientRects().length > 0;
   const camadas = () => CAMADAS.reduce((n, s) => n + [...document.querySelectorAll(s)].filter(visivel).length, 0);
   const bloqueado = () => visivel(document.getElementById('sk-termos')); // os Termos não saem com o voltar

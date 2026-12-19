@@ -86,7 +86,7 @@
   }
   function sairSala() {
     S.verLobby = false;
-    sairRemota(true); alternarFerr(false);
+    sairRemota(true);
     limparSala();
     S.sess = null; S.mestre = false; S.comoPlayer = false;
     avisarCriacao();

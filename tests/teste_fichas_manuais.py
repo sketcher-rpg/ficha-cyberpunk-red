@@ -38,7 +38,7 @@ async def main():
         await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
         print('mestre vê:', await gm.evaluate("[...document.querySelectorAll('.cm-fb-player')].map(b=>b.innerText.split(String.fromCharCode(10)).filter(Boolean).join(' '))"))
         await gm.set_viewport_size({'width':390,'height':844}); await gm.wait_for_timeout(300)
-        await gm.click('.cm-ferr-troca:has-text("Combate")'); await gm.wait_for_timeout(400)
+        await gm.click('.cm-tab[data-ferr="combate"]'); await gm.wait_for_timeout(400)
         await gm.click('.cm-cb-acoes button:has-text("Atacar")'); await gm.wait_for_timeout(400)
         await gm.screenshot(path='tests/saida/mira_cel.png')
         await gm.locator('.cm-mira-alvo').first.click(); await gm.wait_for_timeout(400)
