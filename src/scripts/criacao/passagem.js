@@ -11,7 +11,7 @@
    O dano piora a cada passo (desgaste, que também deixa cicatriz na moldura: hud.js). Tocar de novo pula. Com "menos
    movimento" ligado no aparelho não tem animação. */
 (function criacaoPassagem() {
-  const DUR = 1500, TROCA = 0.55;
+  const DUR = 1500, TROCA = 0.55, ANEIS = 4; // anéis no túnel (eram 8: ficava carregado demais)
   const ERROS = ['ERR 0x3F · SINAL INSTÁVEL', 'PERDA DE PACOTE 12%', 'SETOR 07 SEM RESPOSTA', 'REROTEANDO ENERGIA…', 'FALHA NO NÚCLEO 0x1C'];
   const GLIFOS = '#%&01X7/\\<>';
   const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,11 +85,11 @@
     const tPassado = desgaste * 1.5;
 
     function anel(i, t) {
-      let z = 6 - ((t * 7 + i * 0.8) % 6.4);
+      let z = 6 - ((t * 7 + i * (6.4 / ANEIS)) % 6.4);
       if (dir < 0) z = 6.2 - z;
       if (z <= 0.2) return;
       const r = (base * 0.28) / z * 3.4, a = Math.min(1, (6 - z) / 2) * Math.min(1, z / 0.6);
-      if (i === 5 && t > 0.4 && (t > 0.48 || Math.random() < 0.5)) return; // o anel que falha e some
+      if (i === ANEIS - 1 && t > 0.4 && (t > 0.48 || Math.random() < 0.5)) return; // o anel que falha e some
       const quebrado = i % 2 === 0 && Math.random() < 0.6 + 0.4 * k, rot = t * (i % 2 ? 2 : -1.5) + i;
       const dx = i === 2 ? R(-5, 5) * k : 0;
       x.save();
@@ -228,7 +228,7 @@
         g.addColorStop(0, `rgba(0,0,0,${0.55 * Math.min(1, t * 6) * (1 - Math.max(0, (t - 0.55) / 0.15))})`); g.addColorStop(1, 'rgba(0,0,0,0)');
         x.fillStyle = g; x.fillRect(0, 0, W, H);
       }
-      if (t < 1) for (let i = 0; i < 8; i++) anel(i, t);
+      if (t < 1) for (let i = 0; i < ANEIS; i++) anel(i, t);
       contador(t);
       numeros(t, agora);
       // linha de varredura
