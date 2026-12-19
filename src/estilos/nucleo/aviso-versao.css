@@ -1,20 +1,22 @@
 /* ---------- aviso de versão nova do site (nucleo/aviso-versao.js) ----------
-   Do jeito das caixas do site: linha vermelha, faixa com o título e o canto de baixo cortado com a diagonal.
-   No celular o texto ocupa a largura toda e o botão vai pra baixo. */
-#cpr-nova{--ln:2px;--c:16px;position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:600;width:min(560px,calc(100vw - 20px));
-  display:grid;grid-template-columns:1fr auto;grid-template-areas:"tit tit" "txt bt";align-items:center;gap:10px 14px;
-  background:#0d0d0d;color:#fff;border:var(--ln) solid var(--red);padding:0 16px 16px 0;font:400 15px/1.4 var(--font,sans-serif);
-  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
-#cpr-nova::after{content:'';position:absolute;right:calc(-1 * var(--ln));bottom:calc(-1 * var(--ln));
-  width:calc(var(--c) + var(--ln));height:calc(var(--c) + var(--ln));pointer-events:none;
-  background:linear-gradient(to bottom right,transparent calc(50% - var(--ln) * .5),var(--red) calc(50% - var(--ln) * .5),var(--red) calc(50% + var(--ln) * .5),transparent calc(50% + var(--ln) * .5))}
-#cpr-nova .cpr-nova-tit{grid-area:tit;justify-self:start;background:var(--red);color:#fff;font:700 14px var(--font,sans-serif);letter-spacing:2px;text-transform:uppercase;
-  padding:5px 24px 5px 14px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
-#cpr-nova .cpr-nova-txt{grid-area:txt;padding-left:16px}
-#cpr-nova button{grid-area:bt;background:transparent;color:#fff;border:var(--ln) solid var(--red);font:700 13px var(--font,sans-serif);letter-spacing:1px;text-transform:uppercase;
-  padding:8px 14px;cursor:pointer;white-space:nowrap}
-#cpr-nova button:hover,#cpr-nova button:focus-visible{background:var(--red);outline:none}
+   No jeito da tela inicial: pergaminho com borda marrom, rótulo espaçado, título na Alegreya e o botão roxo do "Criar conta".
+   As cores vêm das variáveis do portal (escolha-rpg.css), que o modo escuro não mexe. No celular o botão vai pra baixo, largo. */
+#cpr-nova{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:600;width:min(460px,calc(100vw - 20px));isolation:isolate;
+  display:grid;grid-template-columns:1fr auto;grid-template-areas:"rot rot" "tit tit" "txt bt";align-items:end;gap:0 16px;
+  padding:16px 18px 18px;border-radius:7px;background:var(--ini-perg);border:1px solid var(--ini-perg-borda);color:var(--ini-tinta);
+  box-shadow:0 4px 1px var(--ini-sombra-perg),0 18px 50px var(--ini-sombra-longe);font-family:var(--ini-serif);-webkit-font-smoothing:antialiased}
+#cpr-nova::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/pergaminho.webp") center/cover;opacity:.72;pointer-events:none}
+#cpr-nova .cpr-nova-rot{grid-area:rot;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--ini-rot)}
+#cpr-nova .cpr-nova-tit{grid-area:tit;margin-top:4px;font-size:23px;line-height:28px;font-weight:800}
+#cpr-nova .cpr-nova-txt{grid-area:txt;margin-top:4px;font-size:14.5px;line-height:20px}
+#cpr-nova button{grid-area:bt;position:relative;isolation:isolate;height:40px;padding:0 18px 2px;border-radius:5px;cursor:pointer;white-space:nowrap;
+  background:var(--ini-bt-roxo);border:1px solid var(--ini-bt-roxo-borda);color:var(--ini-claro);box-shadow:0 1.6px 0 var(--ini-bt-roxo-sombra);
+  font:700 14px var(--ini-serif);-webkit-tap-highlight-color:transparent;transition:filter .12s ease,transform .12s ease}
+#cpr-nova button::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/fundo.webp") center/cover;opacity:.26;pointer-events:none}
+#cpr-nova button:hover{filter:brightness(1.07)}
+#cpr-nova button:active{transform:translateY(1px)}
+#cpr-nova button:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2px}
 @media (max-width:480px){
-  #cpr-nova{grid-template-columns:1fr;grid-template-areas:"tit" "txt" "bt"}
-  #cpr-nova button{margin-left:16px;padding:10px 14px}
+  #cpr-nova{grid-template-columns:1fr;grid-template-areas:"rot" "tit" "txt" "bt"}
+  #cpr-nova button{margin-top:14px;height:44px}
 }

@@ -7,7 +7,7 @@
 @font-face{font-family:"Sk Alegreya";src:url("data:font/woff;base64,{{base64 fontes/sk-alegreya.woff}}") format("woff");font-weight:400 800;font-style:normal;font-display:swap}
 @font-face{font-family:"Sk Caveat";src:url("data:font/woff;base64,{{base64 fontes/sk-caveat.woff}}") format("woff");font-weight:700;font-style:normal;font-display:swap}
 
-#sk-rpg,#sk-conta-email{--zb:1;--ini-fundo:#24132B;--ini-tinta:#2D1930;--ini-claro:#FBE0AE;--ini-ouro:#EDC584;--ini-rot:#633051;
+#sk-rpg,#sk-conta-email,#cpr-nova{--zb:1;--ini-fundo:#24132B;--ini-tinta:#2D1930;--ini-claro:#FBE0AE;--ini-ouro:#EDC584;--ini-rot:#633051;
   --ini-perg:#E2BA83;--ini-perg-borda:#7D4A33;--ini-sombra-perg:rgba(20,13,24,.75);--ini-foco:#6E3A77;--ini-foco2:#FFE0A0;
   --ini-bt-claro:#F3CFAB;--ini-bt-claro-borda:#724450;--ini-bt-claro-sombra:rgba(137,85,52,.47);
   --ini-bt-roxo:#542958;--ini-bt-roxo-borda:#83557F;--ini-bt-roxo-sombra:rgba(42,23,46,.47);
