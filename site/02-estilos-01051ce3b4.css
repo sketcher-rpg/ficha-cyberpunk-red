@@ -303,8 +303,9 @@ body.comu-on #backdrop{z-index:275}
 .cm-btn .ic+span,.cm-btn span+.ic{margin-left:.35em}
 .cm-btn.cm-so-ic{padding-left:8px;padding-right:8px}
 
-/* portão (Mestre / Player): fica no meio da tela, mais largo e com cartões maiores */
-.cm-body:has(.sk-esc-grid){display:flex;flex-direction:column;justify-content:center}
+/* portão (Mestre / Player): fica no meio da tela, mais largo e com cartões maiores
+   ("safe": se não couber na tela, encosta em cima em vez de cortar o topo) */
+.cm-body:has(.sk-esc-grid){display:flex;flex-direction:column;justify-content:safe center}
 .cm-body:has(.sk-esc-grid)>.cm-folha{flex:0 0 auto;width:100%;max-width:1500px}
 [data-vivo]>.sk-esc-grid{gap:20px}
 @media (min-width:700px) and (min-height:600px){[data-vivo]>.sk-esc-grid{grid-auto-rows:minmax(300px,auto)}}
