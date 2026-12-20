@@ -37,6 +37,17 @@ async def main():
         print('do gerador:', conv)
         if conv[0] != ['senha:6', 'arquivo:8', 'ice:None'] and conv[0] != ['senha:6', 'arquivo:8', 'ice:null']: print('FALHOU: tipos/DV do gerador', conv[0])
         if conv[2] != 'no' or conv[3] != '0/1 0/2 0/3 1/3': print('FALHOU: galho do gerador fora do lugar', conv)
+        # galho de galho, ponte e névoa (o que a mesa recebe)
+        mod = await gm.evaluate("""(()=>{const T=__netrunTeste;const a={id:'x',principal:[{id:'p1',tipo:'senha'},{id:'p2',tipo:'ice'},{id:'p3',tipo:'arquivo'}],ramos:[{id:'r1',de:'p2',andares:[{id:'g1',tipo:'no'},{id:'g2',tipo:'senha'}]},{id:'r2',de:'g1',andares:[{id:'h1',tipo:'demonio'}]}],ligacoes:[{a:'p3',b:'g1'}]};
+          const cels=T.celulas(a).map(c=>c.a.id+':'+c.col+'/'+c.lin+'<'+(c.pai||'-'));
+          const pub=T.publico({arq:a,runner:'u',pos:'p2',vistos:['p1','p2','p3'],feitos:['p1'],rez:{}});
+          const b=JSON.parse(JSON.stringify(a)); b.ramos[0].andares=[]; T.arrumar(b);
+          return [cels.join(' '), pub.andares.map(x=>x.id+'<'+(x.pai||'-')).join(' '), pub.ligacoes.length, pub.ocultos.map(o=>o.col+'/'+o.lin+'<'+o.pai).join(' '), JSON.stringify(pub).includes('g1'), b.ramos.length, b.ligacoes.length]})()""")
+        print('modelo:', mod)
+        if mod[0] != 'p1:0/1<- p2:0/2<p1 p3:0/3<p2 g1:1/3<p2 g2:1/4<g1 h1:2/4<g1': print('FALHOU: posições com galho de galho', mod[0])
+        if mod[1] != 'p1<- p2<p1 p3<p2' or mod[2] != 0 or mod[3] != '1/3<p2' or mod[4]: print('FALHOU: névoa/ponte no que a mesa recebe', mod)
+        if mod[5] != 0 or mod[6] != 0: print('FALHOU: arrumar depois de apagar o galho', mod)
+        # formatos do gerador (sem o PDF: só a forma)
         print('interface:', await gm.evaluate("[__netrunTeste.interfaceDe({PAPEL:'Netrunner',NIVEL:'4'}), __netrunTeste.interfaceDe({PAPEL:'Solo',NIVEL:'4'}), __netrunTeste.acoesPorTurno(4), __netrunTeste.acoesPorTurno(10)]"))
         # mestre: Arquitetura no aparelho, abre a Netrun pelas Ferramentas
         await gm.evaluate(f"localStorage.setItem(chaveLocal('net-arquiteturas'), JSON.stringify([{ARQ}]))")
@@ -74,9 +85,23 @@ async def main():
         await gm.click('#comu button:has-text("Editar Arquitetura")'); await gm.wait_for_timeout(500)
         await gm.click('.cm-net-andar:has-text("Torreta")'); await gm.wait_for_timeout(300)
         ed = await txt(gm, '#comu .cm-principal'); print('editor:', ed[:200])
-        if 'Galho daqui' in ed or 'Apagar andar' not in ed: print('FALHOU: painel do andar do galho')
+        if 'Galho daqui' not in ed or 'Ligar a outro andar' not in ed or 'Apagar andar' not in ed: print('FALHOU: painel do andar do galho')
+        await gm.click('#comu button:has-text("Ligar a outro andar")'); await gm.wait_for_timeout(300)
+        alvos = await gm.evaluate("document.querySelectorAll('.cm-net-andar.alvo').length")
+        await gm.click('.cm-net-andar.alvo >> nth=0'); await gm.wait_for_timeout(400)
+        linhas = await gm.evaluate("[document.querySelectorAll('.cm-net-linhas path').length, document.querySelectorAll('.cm-net-linhas path.ponte').length, (document.querySelector('.cm-ger-resumo')||{}).textContent]")
+        print('ponte no editor:', alvos, linhas)
+        if alvos < 1 or linhas[1] != 1 or '1 ponte' not in (linhas[2] or ''): print('FALHOU: ligar a outro andar')
         await gm.screenshot(path='tests/saida/netrun_editor.png')
+        await gm.click('.cm-net-topo button:has-text("Salvar")'); await gm.wait_for_timeout(1500)
         await gm.click('.cm-net-topo button:first-child'); await gm.wait_for_timeout(500)
+        # celular: o player vê a lista em árvore
+        await p1.set_viewport_size({'width': 390, 'height': 800}); await p1.wait_for_timeout(600)
+        lst = await p1.evaluate("[document.querySelectorAll('.cm-net-flut .cm-net-li').length, document.querySelectorAll('.cm-net-flut .cm-net-li.recuo').length, document.querySelectorAll('.cm-net-flut .cm-net-q').length]")
+        print('player no celular:', lst)
+        if lst[0] < 3 or lst[2] < 1: print('FALHOU: lista em árvore no celular')
+        await p1.screenshot(path='tests/saida/netrun_p1_cel.png')
+        await p1.set_viewport_size({'width': 1400, 'height': 900}); await p1.wait_for_timeout(400)
         # encerrar
         gm.once('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await gm.click('#comu button:has-text("Encerrar Netrun")'); await gm.wait_for_timeout(500)

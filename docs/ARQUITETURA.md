@@ -240,6 +240,12 @@ Netrunner num andar, mostra/esconde, marca vencido e mexe no REZ; avisos curtos 
 "NET ao vivo" no canto de baixo (por cima da ficha e da Comunidade); o Netrunner rola as Ações NET ali (1d10 +
 Interface, com crítico), a Interface vem do Nível da Habilidade do Papel quando o Papel é Netrunner, e a rolagem cai no
 chat. "Ver no livro" abre a página anotada no leitor de Livros. Nenhuma regra nova no banco nem no servidor.
+Formato da Arquitetura: `principal` (andares em ordem), `ramos` (`{de, andares}`: um galho pendurado embaixo de
+qualquer andar, do principal ou de outro galho) e `ligacoes` (`{a, b}`: pontes entre caminhos, o H). O mapa
+(`netMapa`) é uma grade com as linhas num svg por baixo; no celular (até 640px) vira lista em árvore. A mesa recebe
+também `pai` de cada andar, as pontes entre andares vistos e `ocultos`: o caminho que continua depois de um andar
+visto aparece como "?", sem dizer o que é. O gerador tem formato: Do livro (regra do D10), Garfo, Tridente, H
+(duas torres saindo do lobby com uma ponte no meio) ou Surpresa.
 
 Pra acrescentar um sistema: uma entrada em `SISTEMAS`, o id na lista `conhecidos` de `cabeca/sistema.js`
 (o `<head>` roda antes do registro) e o conteúdo próprio em `src/sistemas/<id>/` (`ficha.js`, `ficha.css`,

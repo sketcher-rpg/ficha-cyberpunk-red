@@ -330,6 +330,21 @@ async def main():
           return bad})()""")
         checar(regras == [], f'150 Arquiteturas: 3d6 andares, lobby nos 2 primeiros, galhos só depois do 2º e mais curtos que o principal, a coluna da dificuldade, Programa/Senha sem repetir: {regras[:5]}')
 
+        formas = await gm.evaluate("""(async()=>{const bad=[],vistos={};
+          for(let n=0;n<120;n++){const f=['garfo','tridente','h','surpresa'][n%4],a=await __geradoresTeste.arquitetura(n%4,f);const P=a.principal.length;vistos[a.formato]=1;
+            const tot=P+a.galhos.reduce((s,g)=>s+g.andares.length,0);
+            if(tot!==a.total||tot>18)bad.push(f+' total '+tot);
+            for(const g of a.galhos){if(g.de<2||g.de+g.andares.length>P)bad.push(f+' galho '+g.de+'+'+g.andares.length+' P'+P);}
+            if(f==='garfo'&&a.galhos.length!==1)bad.push('garfo '+a.galhos.length);
+            if(f==='tridente'&&(a.galhos.length!==2||a.galhos[0].de!==a.galhos[1].de))bad.push('tridente');
+            if(f==='h'){const l=a.ligacoes[0];if(a.galhos.length!==1||a.galhos[0].de!==2||!l||a.principal[l.a[1]].andar!==a.galhos[0].andares[l.b[1]].andar)bad.push('h '+JSON.stringify(l));}}
+          return [bad,Object.keys(vistos).sort()]})()""")
+        checar(formas[0] == [] and len(formas[1]) >= 3, f'formatos Garfo, Tridente, H e Surpresa: {formas[0][:5]} {formas[1]}')
+        await gm.click('.cm-net-fmt:has(b:text-is("H"))'); await gm.click('#comu button:has-text("Gerar")'); await gm.wait_for_timeout(500)
+        hmapa = await gm.evaluate("[document.querySelector('.cm-ger-resumo').textContent, document.querySelectorAll('.cm-net-linhas path.ponte').length]")
+        checar(hmapa[0].startswith('H ·') and hmapa[1] == 1, f'o gerador desenha o H com a ponte: {hmapa}')
+        await gm.screenshot(path='tests/saida/ger_h.png')
+
         checar(not erros, f'sem erros na página: {erros}')
         await b.close()
     if FALHAS:

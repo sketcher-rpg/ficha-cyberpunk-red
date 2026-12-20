@@ -200,19 +200,39 @@
   // os andares (3d6), os galhos (D10: 7 ou mais é um galho, rola de novo até não dar), os dois primeiros andares do
   // galho principal na tabela do lobby e o resto na coluna da dificuldade; Programa ou Senha repetido rola de novo
   const PODE_REPETIR = /arquivo|file|n[óo] de controle|control node/i;
-  function gerarArquitetura(t, col) {
-    const andares = dado(6) + dado(6) + dado(6);
+  // formatos: 'livro' segue a regra do livro (D10 pros galhos); 'garfo' abre em 2 caminhos, 'tridente' em 3 (os dois
+  // galhos saem do mesmo andar) e 'h' tem duas torres saindo do lobby, ligadas por uma ponte no meio. O total continua
+  // 3d6 (com um mínimo pra caber o formato); o principal é sempre o mais comprido (tem o último andar).
+  const ARQ_MIN = { garfo: 5, tridente: 6, h: 6 };
+  function formaArquitetura(formato, andares) {
+    if (formato === 'garfo' || formato === 'tridente') {
+      const T = Math.max(andares, ARQ_MIN[formato]), k = T >= 9 && formato === 'garfo' ? 3 : 2, resto = T - k, n = formato === 'garfo' ? 1 : 2;
+      const g = Math.max(1, Math.floor((resto - 1) / (n + 1)));
+      const ramos = Array.from({ length: n }, () => g);
+      let P = T - g * n;
+      if (formato === 'tridente' && P - k > g + 2 && Math.random() < 0.5) { ramos[1]++; P--; } // um dos galhos às vezes um andar maior
+      return { total: T, P, ramos, des: ramos.map(() => k), liga: null };
+    }
+    if (formato === 'h') {
+      const T = Math.max(andares, ARQ_MIN.h), b = Math.floor((T - 2) / 2), P = T - b; // torre A = principal (lobby + a), torre B = galho do andar 2
+      const linha = 2 + Math.ceil(b / 2); // a ponte fica na altura do meio da torre B
+      return { total: T, P, ramos: [b], des: [2], liga: { a: [-1, linha - 1], b: [0, linha - 3] } };
+    }
     let galhos = 0;
     while (dado(10) >= 7 && galhos < 6) galhos++;
-    // o galho principal é o mais comprido (tem o último andar) e só pode ramificar depois do 2º andar
     let P = andares;
     const ramos = [];
     for (let g = 0; g < galhos; g++) if (P - 1 >= 4) { P--; ramos.push(1); }
-    // cada galho cresce tirando andar do principal, enquanto o principal for 3 andares maior que todos os galhos
     for (let k = 0; k < 60 && ramos.length; k++) {
       const i = dado(ramos.length) - 1;
       if (P - 1 - 3 >= Math.max(...ramos.map((r, j) => (j === i ? r + 1 : r))) && Math.random() < 0.5) { P--; ramos[i]++; }
     }
+    return { total: andares, P, ramos, des: ramos.map((len) => 2 + dado(Math.max(1, P - len - 2)) - 1), liga: null }; // 2 ≤ de, de + len < P
+  }
+  function gerarArquitetura(t, col, formato = 'livro') {
+    if (formato === 'surpresa') formato = ['livro', 'garfo', 'tridente', 'h'][dado(4) - 1];
+    const forma = formaArquitetura(formato, dado(6) + dado(6) + dado(6));
+    const { P, ramos } = forma;
     const usados = new Set();
     const rolar = (tab, coluna, n, f) => {
       let txt = '';
@@ -227,15 +247,29 @@
     };
     const ultLobby = t.lobby.linhas[t.lobby.linhas.length - 1].ate;
     const principal = Array.from({ length: P }, (_, i) => ({ andar: i + 1, lobby: i < 2, o: i < 2 ? rolar(t.lobby, 0, 1, ultLobby) : rolar(t.outros, col, 3) }));
-    const outros = ramos.map((len) => {
-      const de = 2 + dado(Math.max(1, P - len - 2)) - 1; // pendura embaixo do andar "de" (2 ≤ de, de + len < P)
+    const outros = ramos.map((len, k) => {
+      const de = forma.des[k]; // pendura embaixo do andar "de"
       return { de, andares: Array.from({ length: len }, (_, i) => ({ andar: de + 1 + i, o: rolar(t.outros, col, 3) })) };
     });
-    return { total: andares, principal, galhos: outros, dif: t.outros.colunas[col] };
+    return { total: forma.total, principal, galhos: outros, ligacoes: forma.liga ? [forma.liga] : [], formato, dif: t.outros.colunas[col] };
   }
   const textoArq = (a) => [`Arquitetura NET${a.dif ? ` (${a.dif})` : ''}: ${a.total} andares, ${a.galhos.length} ${a.galhos.length === 1 ? 'galho' : 'galhos'}`,
     ...a.principal.map((x) => `Andar ${x.andar}${x.lobby ? ' (lobby)' : ''}: ${x.o}`),
-    ...a.galhos.flatMap((g, i) => [`Galho ${i + 2}, embaixo do andar ${g.de}:`, ...g.andares.map((x) => `  Andar ${x.andar}: ${x.o}`)])].join('\n');
+    ...a.galhos.flatMap((g, i) => [`Galho ${i + 2}, embaixo do andar ${g.de}:`, ...g.andares.map((x) => `  Andar ${x.andar}: ${x.o}`)]),
+    ...(a.ligacoes || []).map((l) => `Ponte: andar ${l.a[0] < 0 ? a.principal[l.a[1]].andar : a.galhos[l.a[0]].andares[l.a[1]].andar} do principal ↔ andar ${a.galhos[l.b[0]].andares[l.b[1]].andar} do galho ${l.b[0] + 2}`)].join('\n');
+  // botões de formato, com o desenho de cada um
+  const ARQ_FORMATOS = [['livro', 'Do livro', 'galhos no D10'], ['garfo', 'Garfo', 'abre em 2'], ['tridente', 'Tridente', 'abre em 3'], ['h', 'H', '2 torres e ponte'], ['surpresa', 'Surpresa', 'qualquer um']];
+  const ARQ_DESENHO = {
+    livro: [[40, 8, 40, 72], [40, 36, 62, 48], [62, 48, 62, 64]], garfo: [[40, 8, 40, 36], [40, 36, 20, 50], [40, 36, 60, 50], [20, 50, 20, 72], [60, 50, 60, 72]],
+    tridente: [[40, 8, 40, 72], [40, 30, 14, 44], [40, 30, 66, 44], [14, 44, 14, 72], [66, 44, 66, 72]], h: [[40, 8, 40, 20], [18, 20, 62, 20], [18, 20, 18, 72], [62, 20, 62, 72], [18, 46, 62, 46]],
+    surpresa: [[40, 8, 40, 40], [40, 40, 16, 54], [40, 24, 64, 38], [64, 38, 64, 72], [16, 54, 16, 70]],
+  };
+  function desenhoFormato(k) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 80 80'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'cm-net-fmt-svg');
+    svg.innerHTML = ARQ_DESENHO[k].map(([a, b, c, d]) => `<path d="M${a} ${b}L${c} ${d}"/>`).join('');
+    return svg;
+  }
   async function pintarNet(box) {
     lendo(box);
     const t = await lerGer('net');
@@ -243,25 +277,29 @@
     if (!t) { rc(box, h('div', { class: 'cm-vazio', text: `Não achei as tabelas da Arquitetura NET na página ${gerCfg().net.pag} do livro.` })); return; }
     const difs = t.outros.colunas.map((c, i) => [i, c.replace(/^(piso|andar|floor)\s+/i, '')]);
     if (G.dif == null || G.dif >= difs.length) G.dif = Math.min(1, difs.length - 1);
-    const gerar = () => { G.arq = gerarArquitetura(t, G.dif); pintarNet(box); };
+    G.netBox = box;
+    if (!G.formato) G.formato = 'livro';
+    const gerar = () => { G.arq = gerarArquitetura(t, G.dif, G.formato); pintarNet(box); };
     const a = G.arq;
     let mapa = null;
     if (a) {
-      const cols = 1 + a.galhos.length, linhas = a.principal.length;
-      const cel = (x, col, extra, rot) => h('div', { class: 'cm-ger-andar' + (x.lobby ? ' lobby' : '') + (extra ? ' ' + extra : ''), style: `grid-row:${x.andar};grid-column:${col + 1}`, role: 'listitem' },
-        h('small', { text: rot || (x.lobby ? `Andar ${x.andar} · lobby` : `Andar ${x.andar}`) }), h('b', { text: x.o }));
-      mapa = h('div', { class: 'cm-ger-mapa', style: `grid-template-columns:repeat(${cols},minmax(130px,210px));grid-template-rows:repeat(${linhas},auto)`, role: 'list', 'aria-label': 'Andares da Arquitetura' },
-        a.principal.map((x) => cel(x, 0, a.galhos.some((g) => g.de === x.andar) ? 'ramifica' : '')),
-        a.galhos.flatMap((g, i) => g.andares.map((x, j) => cel(x, i + 1, j === 0 ? 'galho-ini' : 'galho', j === 0 ? `Andar ${x.andar} · sai do ${g.de}` : ''))));
+      // o mesmo mapa da Netrun, com as linhas: o andar mostra o que saiu na tabela
+      const arq = netDoGerador(a), lobby = new Set(arq.principal.slice(0, 2).map((x) => x.id)), txt = new Map();
+      arq.principal.forEach((x, i) => txt.set(x.id, a.principal[i].o)); arq.ramos.forEach((r, k) => r.andares.forEach((x, j) => txt.set(x.id, a.galhos[k].andares[j].o)));
+      mapa = netMapa(netCelulas(arq), (c) => h('div', { class: 'cm-ger-andar' + (lobby.has(c.a.id) ? ' lobby' : '') + (c.col ? ' galho' : '') },
+        h('small', { text: `Andar ${c.n}${lobby.has(c.a.id) ? ' · lobby' : c.col ? ' · galho' : ''}` }), h('b', { text: txt.get(c.a.id) })), netLigacoes(arq));
     }
+    const formatos = h('div', { class: 'cm-net-fmts', role: 'group', 'aria-label': 'Formato da Arquitetura' }, ARQ_FORMATOS.map(([k, n, sub]) => h('button', { type: 'button', class: 'cm-net-fmt' + (G.formato === k ? ' on' : ''), 'aria-pressed': String(G.formato === k), onclick: () => { G.formato = k; pintarNet(box); } },
+      desenhoFormato(k), h('b', { text: n }), h('small', { text: sub }))));
     const copiar = async () => {
       try { await navigator.clipboard.writeText(textoArq(a)); toast('Arquitetura NET', 'Copiada. Cole nas Anotações ou no chat.'); } catch { toast('Arquitetura NET', 'Não deu pra copiar aqui.'); }
     };
     rc(box,
+      campoG('Formato', formatos),
       h('div', { class: 'cm-ger-ctrl' }, campoG('Dificuldade', segDe(difs, G.dif, (i) => { G.dif = i; pintarNet(box); }, 'Dificuldade da Arquitetura'))),
       h('div', { class: 'cm-row' }, btn(a ? 'Gerar outra' : 'Gerar', gerar, 'cm-pri'), a ? btn('Copiar', copiar) : null, a ? btn('Levar pra Netrun ›', () => netAbrirDoGerador(a)) : null),
-      a ? h('p', { class: 'cm-ger-dica cm-ger-resumo', text: `${a.total} andares · ${a.galhos.length ? `${a.galhos.length} ${a.galhos.length === 1 ? 'galho' : 'galhos'} além do principal` : 'sem galhos'}${a.dif ? ` · ${a.dif}` : ''}` }) : null,
+      a ? h('p', { class: 'cm-ger-dica cm-ger-resumo', text: `${{ garfo: 'Garfo · ', tridente: 'Tridente · ', h: 'H · ' }[a.formato] || ''}${a.total} andares · ${a.galhos.length ? `${a.galhos.length} ${a.galhos.length === 1 ? 'galho' : 'galhos'} além do principal` : 'sem galhos'}${(a.ligacoes || []).length ? ' · 1 ponte' : ''}${a.dif ? ` · ${a.dif}` : ''}` }) : null,
       mapa);
   }
   // pros testes: gerar várias Arquiteturas e conferir as regras, e o que foi lido do livro
-  window.__geradoresTeste = { arquitetura: async (dif) => { const t = await lerGer('net'); return t ? gerarArquitetura(t, dif) : null; }, ler: lerGer };
+  window.__geradoresTeste = { arquitetura: async (dif, formato) => { const t = await lerGer('net'); return t ? gerarArquitetura(t, dif, formato) : null; }, ler: lerGer };

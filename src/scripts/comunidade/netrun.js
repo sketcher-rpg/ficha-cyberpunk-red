@@ -10,7 +10,7 @@
   const NET_ACOES = [['Desbravar', 'revela os andares à frente'], ['Backdoor', 'contra a DV da Senha'], ['Controle', 'assume um Nó de Controle'],
     ['Identificar', 'lê um Arquivo (Eye-Dee)'], ['Scanner', 'acha Arquiteturas por perto'], ['Slide', 'foge de um Black ICE'], ['Zap', 'ataque simples'],
     ['Programa', 'ataque ou efeito de um programa'], ['Desconectar', 'sai da Arquitetura']];
-  const N = { modo: 'lista', edit: null, sel: null, runner: null, arqMesa: null, chave: '', aberto: false, interface: null, rolando: false, chaveFlut: '' };
+  const N = { modo: 'lista', edit: null, sel: null, ligando: null, runner: null, arqMesa: null, chave: '', aberto: false, interface: null, rolando: false, chaveFlut: '' };
   const netId = () => Math.random().toString(36).slice(2, 10);
 
   // ---------- Arquiteturas guardadas no aparelho do mestre ----------
@@ -27,16 +27,36 @@
     return ok;
   }
   const andarNovo = (tipo = 'senha') => ({ id: netId(), tipo, nome: '', dv: tipo === 'ice' || tipo === 'demonio' ? null : 6, rez: null, txt: '', pag: null });
-  const arqNova = () => ({ id: netId(), nome: 'Nova Arquitetura', local: '', principal: [andarNovo('senha')], ramos: [] });
-  // todos os andares com onde ficam no mapa: coluna 0 é o principal; cada galho tem a sua coluna e começa na linha
-  // de baixo do andar de onde sai
+  const arqNova = () => ({ id: netId(), nome: 'Nova Arquitetura', local: '', principal: [andarNovo('senha')], ramos: [], ligacoes: [] });
+  // todos os andares com onde ficam no mapa: coluna 0 é o principal; cada galho tem a sua coluna e começa na linha de
+  // baixo do andar de onde sai (que pode ser do principal ou de outro galho). `pai` é o andar de cima no caminho.
   function netCelulas(a) {
-    const out = (a.principal || []).map((x, i) => ({ a: x, col: 0, lin: i + 1, ramo: null, n: i + 1 }));
-    (a.ramos || []).forEach((r, k) => {
-      const i = (a.principal || []).findIndex((x) => x.id === r.de);
-      r.andares.forEach((x, j) => out.push({ a: x, col: k + 1, lin: i + 2 + j, ramo: r, n: i + 2 + j }));
-    });
+    const out = [], onde = new Map();
+    (a.principal || []).forEach((x, i) => { const c = { a: x, col: 0, lin: i + 1, ramo: null, n: i + 1, pai: i ? a.principal[i - 1].id : null }; out.push(c); onde.set(x.id, c); });
+    let falta = (a.ramos || []).slice(), col = 1;
+    for (let volta = 0; falta.length && volta <= (a.ramos || []).length; volta++) {
+      falta = falta.filter((r) => {
+        const de = onde.get(r.de); if (!de) return true;
+        const c0 = col++;
+        r.andares.forEach((x, j) => { const c = { a: x, col: c0, lin: de.lin + 1 + j, ramo: r, n: de.lin + 1 + j, pai: j ? r.andares[j - 1].id : r.de }; out.push(c); onde.set(x.id, c); });
+        return false;
+      });
+    }
     return out;
+  }
+  // ligações (pontes) entre dois andares de caminhos diferentes: o H
+  const netLigacoes = (a) => { const ids = new Set(netCelulas(a).map((c) => c.a.id)); return (a.ligacoes || []).filter((l) => ids.has(l.a) && ids.has(l.b)); };
+  // depois de apagar: galho sem andar ou pendurado num andar que sumiu sai junto; ligação de andar que sumiu também
+  function netArrumar(a) {
+    a.ramos = a.ramos || []; a.ligacoes = a.ligacoes || [];
+    for (let k = 0; k < 20; k++) {
+      const ids = new Set([...a.principal, ...a.ramos.flatMap((r) => r.andares)].map((x) => x.id));
+      const antes = a.ramos.length;
+      a.ramos = a.ramos.filter((r) => r.andares.length && ids.has(r.de));
+      if (a.ramos.length === antes) break;
+    }
+    const ids = new Set(netCelulas(a).map((c) => c.a.id));
+    a.ligacoes = a.ligacoes.filter((l) => ids.has(l.a) && ids.has(l.b) && l.a !== l.b);
   }
   const netTotal = (a) => netCelulas(a).length;
   const netAndar = (a, id) => netCelulas(a).find((c) => c.a.id === id) || null;
@@ -52,7 +72,10 @@
     const andar = (o) => { const m = /DV\s*(\d+)/i.exec(o || ''); const tipo = netTipoDe(o || ''); return { ...andarNovo(tipo), nome: (o || '').trim(), dv: m ? +m[1] : (tipo === 'ice' || tipo === 'demonio' ? null : 6) }; };
     const principal = g.principal.map((x) => andar(x.o));
     const ramos = g.galhos.map((r) => ({ id: netId(), de: (principal[r.de - 1] || principal[principal.length - 1]).id, andares: r.andares.map((x) => andar(x.o)) }));
-    return { id: netId(), nome: `Arquitetura ${g.dif || ''}`.trim(), local: '', principal, ramos };
+    const pega = ([gi, i]) => (gi < 0 ? principal[i] : (ramos[gi] || { andares: [] }).andares[i]);
+    const ligacoes = (g.ligacoes || []).map((l) => ({ a: (pega(l.a) || {}).id, b: (pega(l.b) || {}).id })).filter((l) => l.a && l.b);
+    const nomes = { garfo: 'Garfo', tridente: 'Tridente', h: 'H' };
+    return { id: netId(), nome: ['Arquitetura', nomes[g.formato], g.dif].filter(Boolean).join(' '), local: '', principal, ramos, ligacoes };
   }
   function netAbrirDoGerador(g) {
     const a = netDoGerador(g);
@@ -71,7 +94,10 @@
     const cels = netCelulas(r.arq), vistos = new Set(r.vistos || []), feitos = new Set(r.feitos || []);
     return {
       on: true, nome: r.arq.nome || 'Arquitetura', runner: r.runner || null, pos: r.pos || null, ts: agora(),
-      andares: cels.filter((c) => vistos.has(c.a.id)).map((c) => ({ id: c.a.id, col: c.col, lin: c.lin, tipo: c.a.tipo, nome: c.a.nome || '', rez: c.a.tipo === 'ice' || c.a.tipo === 'demonio' ? ((r.rez || {})[c.a.id] ?? c.a.rez ?? null) : null, feito: feitos.has(c.a.id) })),
+      andares: cels.filter((c) => vistos.has(c.a.id)).map((c) => ({ id: c.a.id, col: c.col, lin: c.lin, pai: vistos.has(c.pai) ? c.pai : null, tipo: c.a.tipo, nome: c.a.nome || '', rez: c.a.tipo === 'ice' || c.a.tipo === 'demonio' ? ((r.rez || {})[c.a.id] ?? c.a.rez ?? null) : null, feito: feitos.has(c.a.id) })),
+      ligacoes: netLigacoes(r.arq).filter((l) => vistos.has(l.a) && vistos.has(l.b)).map((l) => ({ a: l.a, b: l.b })),
+      // o caminho que continua depois de um andar visto aparece como "?", sem dizer o que é
+      ocultos: cels.filter((c) => !vistos.has(c.a.id) && vistos.has(c.pai)).map((c, k) => ({ id: `q${k}`, col: c.col, lin: c.lin, pai: c.pai })),
     };
   }
   const limpo = (o) => JSON.parse(JSON.stringify(o));
@@ -130,7 +156,7 @@
     if (r && N.modo === 'lista') N.modo = 'mesa';
     if (!r && N.modo === 'mesa') N.modo = 'lista';
     const fichaR = r && fichaDe(r.runner);
-    const chave = JSON.stringify([N.modo, N.sel, N.runner, N.arqMesa, r && r.ini, r && JSON.stringify([r.pos, r.vistos, r.feitos, r.rez]), fichaR && fichaR.dados && fichaR.dados.NIVEL, membrosSala().join()]);
+    const chave = JSON.stringify([N.modo, N.sel, N.ligando, N.runner, N.arqMesa, r && r.ini, r && JSON.stringify([r.pos, r.vistos, r.feitos, r.rez]), fichaR && fichaR.dados && fichaR.dados.NIVEL, membrosSala().join()]);
     if (S.ui.net && S.ui.net.isConnected && N.chave === chave && N.modo !== 'editar') return;
     if (S.ui.net && S.ui.net.isConnected && N.modo === 'editar' && N.chave.startsWith('["editar"')) return; // o editor se pinta sozinho
     N.chave = chave;
@@ -150,7 +176,7 @@
       players.length ? players.map((u) => h('option', { value: u, selected: u === N.runner, text: `${tituloFicha('player', u)}${interfaceDe((fichaDe(u) || {}).dados) != null ? ` · Interface ${interfaceDe(fichaDe(u).dados)}` : ''}` })) : h('option', { value: '', text: 'Nenhum player na mesa' }));
     const arqSel = h('select', { class: 'cm-net-sel', 'aria-label': 'Arquitetura', onchange: (e) => { N.arqMesa = e.target.value; } },
       lista.length ? lista.map((a) => h('option', { value: a.id, selected: a.id === N.arqMesa, text: `${a.nome || 'Arquitetura'} · ${netTotal(a)} andares` })) : h('option', { value: '', text: 'Nenhuma Arquitetura salva' }));
-    const editar = (a) => { N.edit = limpo(a); N.modo = 'editar'; N.sel = null; repintarNet(); };
+    const editar = (a) => { N.edit = limpo(a); N.modo = 'editar'; N.sel = null; N.ligando = null; repintarNet(); };
     const apagarArq = async (a) => { if (!(await confirmar(`Apagar “${a.nome || 'Arquitetura'}” deste aparelho?`, 'Apagar'))) return; netGuardar(netLista().filter((x) => x.id !== a.id)); repintarNet(); };
     const copiar = (a) => { netSalvarArq({ ...limpo(a), id: netId(), nome: `${a.nome || 'Arquitetura'} (cópia)` }); repintarNet(); };
     rc(box,
@@ -168,35 +194,109 @@
           : h('div', { class: 'cm-vazio', text: 'Nenhuma Arquitetura ainda. Crie uma ou gere pelo livro.' })));
   }
 
-  // o mapa: o principal na primeira coluna, um galho por coluna; cada andar é um botão
-  function netMapa(cels, celula) {
-    const cols = Math.max(1, ...cels.map((c) => c.col + 1)), lins = Math.max(1, ...cels.map((c) => c.lin));
-    return h('div', { class: 'cm-ger-mapa cm-net-mapa', style: `grid-template-columns:repeat(${cols},minmax(140px,220px));grid-template-rows:repeat(${lins},auto)`, role: 'list', 'aria-label': 'Andares da Arquitetura' },
-      cels.map((c) => h('div', { style: `grid-row:${c.lin};grid-column:${c.col + 1}`, role: 'listitem', class: 'cm-net-cel' }, celula(c))));
+  // o mapa: o principal na primeira coluna, um galho por coluna, uma linha ligando cada andar ao de cima e as pontes
+  // entre caminhos. No celular vira uma lista em árvore: cada galho entra com recuo logo depois do andar de onde sai.
+  const netEstreito = () => window.matchMedia('(max-width: 640px)').matches;
+  function netMapa(cels, celula, ligacoes = [], fantasmas = []) {
+    const todas = [...cels, ...fantasmas.map((f) => ({ ...f, fantasma: true }))];
+    const el = (c) => (c.fantasma ? h('div', { class: 'cm-ger-andar cm-net-andar cm-net-q', 'aria-label': 'Caminho ainda escondido' }, h('b', { text: '?' })) : celula(c));
+    const ligasDe = (id) => ligacoes.filter((l) => l.a === id || l.b === id).map((l) => (l.a === id ? l.b : l.a));
+    const nomeLin = new Map(cels.map((c) => [c.a.id, c.n || c.lin]));
+    if (netEstreito()) {
+      const filhos = new Map();
+      todas.forEach((c) => { const k = c.pai || ''; if (!filhos.has(k)) filhos.set(k, []); filhos.get(k).push(c); });
+      const out = [];
+      const andar = (c, nivel) => {
+        const pontes = c.fantasma ? [] : ligasDe(c.a.id);
+        out.push(h('div', { class: `cm-net-li${nivel ? ' recuo' : ''}`, style: `--nivel:${nivel}`, role: 'listitem' }, el(c),
+          pontes.length ? h('small', { class: 'cm-net-ponte-txt', text: `ponte com o andar ${pontes.map((p) => nomeLin.get(p)).join(', ')}` }) : null));
+        const fs = (filhos.get(c.fantasma ? '-' : c.a.id) || []).slice().sort((x, y) => x.col - y.col);
+        // o mesmo caminho segue no mesmo nível; quem abre outra coluna entra com recuo
+        const segue = fs.find((f) => f.col === c.col), outros = fs.filter((f) => f !== segue);
+        outros.forEach((f) => andar(f, nivel + 1));
+        if (segue) andar(segue, nivel);
+      };
+      (filhos.get('') || []).forEach((c) => andar(c, 0));
+      return h('div', { class: 'cm-net-lista-mapa', role: 'list', 'aria-label': 'Andares da Arquitetura' }, out);
+    }
+    const cols = Math.max(1, ...todas.map((c) => c.col + 1)), lins = Math.max(1, ...todas.map((c) => c.lin));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'cm-net-linhas'); svg.setAttribute('aria-hidden', 'true');
+    const grade = h('div', { class: 'cm-ger-mapa cm-net-mapa', style: `grid-template-columns:repeat(${cols},minmax(140px,220px));grid-template-rows:repeat(${lins},auto)`, role: 'list', 'aria-label': 'Andares da Arquitetura' },
+      todas.map((c) => h('div', { style: `grid-row:${c.lin};grid-column:${c.col + 1}`, role: 'listitem', class: 'cm-net-cel', 'data-id': c.fantasma ? c.id : c.a.id }, el(c))));
+    const box = h('div', { class: 'cm-net-mapa-box' }, svg, grade);
+    const desenhar = () => {
+      if (!box.isConnected) return;
+      const r = {};
+      grade.querySelectorAll('.cm-net-cel').forEach((e) => { r[e.dataset.id] = { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; });
+      svg.setAttribute('width', grade.scrollWidth); svg.setAttribute('height', grade.scrollHeight);
+      const caminhos = [];
+      const linha = (d, cls) => caminhos.push(`<path class="${cls}" d="${d}"/>`);
+      todas.forEach((c) => {
+        const id = c.fantasma ? c.id : c.a.id, p = r[c.pai], f = r[id];
+        if (!p || !f) return;
+        const px = p.x + p.w / 2, pb = p.y + p.h, fx = f.x + f.w / 2, ft = f.y;
+        if (Math.abs(px - fx) < 1) linha(`M${px} ${pb}V${ft}`, c.fantasma ? 'q' : '');
+        else { const ym = (pb + ft) / 2; linha(`M${px} ${pb}V${ym}H${fx}V${ft}`, c.fantasma ? 'q' : ''); }
+      });
+      ligacoes.forEach((l) => {
+        let A = r[l.a], B = r[l.b]; if (!A || !B) return;
+        if (A.x > B.x) [A, B] = [B, A];
+        const ya = A.y + A.h / 2, yb = B.y + B.h / 2, xa = A.x + A.w, xb = B.x;
+        if (Math.abs(ya - yb) < 1) linha(`M${xa} ${ya}H${xb}`, 'ponte');
+        else { const xm = (xa + xb) / 2; linha(`M${xa} ${ya}H${xm}V${yb}H${xb}`, 'ponte'); }
+      });
+      svg.innerHTML = caminhos.join('');
+    };
+    requestAnimationFrame(desenhar); setTimeout(desenhar, 40); // a aba em segundo plano não roda requestAnimationFrame
+    if (window.ResizeObserver) new ResizeObserver(() => desenhar()).observe(grade);
+    return box;
   }
+  // passar de celular pra tela larga (ou o contrário) desenha o mapa de novo
+  let netEstreitoAntes = netEstreito();
+  window.addEventListener('resize', () => {
+    const agoraE = netEstreito(); if (agoraE === netEstreitoAntes) return;
+    netEstreitoAntes = agoraE;
+    if (S.ui.net && S.ui.net.isConnected) { if (N.modo === 'editar') { N.chave = ''; S.ui.net.replaceChildren(); netEditor(S.ui.net); } else repintarNet(); }
+    if (G.netBox && G.netBox.isConnected && G.aba === 'net') pintarNet(G.netBox);
+    N.chaveFlut = ''; pintarNetFlut();
+  });
   const rotAndar = (c) => `Andar ${c.n}${c.col ? ' · galho' : ''}`;
+  const rotId = (a, id) => { const c = netAndar(a, id); return c ? `${rotAndar(c)} · ${c.a.nome || netTipoNome(c.a.tipo)}` : '—'; };
 
   function netEditor(box) {
     const a = N.edit, cels = netCelulas(a);
     const salvarEd = () => { if (netSalvarArq(limpo(a))) toast('Arquitetura NET', 'Salva neste aparelho.'); };
     const voltar = async () => {
       const salva = netLista().find((x) => x.id === a.id);
-      if (!salva || JSON.stringify({ ...salva, ts: 0 }) !== JSON.stringify({ ...a, ts: 0 })) {
+      const igual = (x) => JSON.stringify({ ...x, ramos: x.ramos || [], ligacoes: x.ligacoes || [], ts: 0 });
+      if (!salva || igual(salva) !== igual(a)) {
         if (!(await confirmar('Sair sem salvar as mudanças?', 'Sair'))) return;
       }
-      N.modo = netRun() ? 'mesa' : 'lista'; N.edit = null; N.sel = null; repintarNet();
+      N.modo = netRun() ? 'mesa' : 'lista'; N.edit = null; N.sel = null; N.ligando = null; repintarNet();
     };
     const pinta = () => { box.replaceChildren(); netEditor(box); };
     const selC = N.sel && netAndar(a, N.sel);
     const nomeI = h('input', { class: 'cm-in', value: a.nome || '', maxlength: 60, 'aria-label': 'Nome da Arquitetura', oninput: (e) => { a.nome = e.target.value; } });
     const localI = h('input', { class: 'cm-in', value: a.local || '', maxlength: 80, placeholder: 'Ex.: escritório da corpo, 20º andar', 'aria-label': 'Onde fica', oninput: (e) => { a.local = e.target.value; } });
-    const mapa = netMapa(cels, (c) => h('button', { type: 'button', class: `cm-ger-andar cm-net-andar t-${c.a.tipo}${c.col ? ' galho' : ''}${N.sel === c.a.id ? ' sel' : ''}`, 'aria-pressed': String(N.sel === c.a.id), onclick: () => { N.sel = N.sel === c.a.id ? null : c.a.id; pinta(); } },
-      h('small', { text: `${rotAndar(c)} · ${netTipoNome(c.a.tipo)}` }), h('b', { text: c.a.nome || netTipoNome(c.a.tipo) }),
-      h('span', { class: 'cm-net-dv', text: [c.a.dv ? `DV ${c.a.dv}` : '', c.a.rez ? `REZ ${c.a.rez}` : ''].filter(Boolean).join(' · ') })));
+    a.ligacoes = a.ligacoes || [];
+    const ligados = (x, y) => a.ligacoes.some((l) => (l.a === x && l.b === y) || (l.a === y && l.b === x));
+    const alvo = (c) => N.ligando && c.a.id !== N.ligando && !ligados(N.ligando, c.a.id) && c.pai !== N.ligando && (netAndar(a, N.ligando) || {}).pai !== c.a.id;
+    const tocar = (c) => {
+      if (N.ligando) {
+        if (!alvo(c)) return;
+        a.ligacoes.push({ a: N.ligando, b: c.a.id }); N.sel = N.ligando; N.ligando = null;
+        toast('Arquitetura NET', 'Ponte criada. Salve pra guardar.'); pinta(); return;
+      }
+      N.sel = N.sel === c.a.id ? null : c.a.id; pinta();
+    };
+    const mapa = netMapa(cels, (c) => h('button', { type: 'button', class: `cm-ger-andar cm-net-andar t-${c.a.tipo}${c.col ? ' galho' : ''}${N.sel === c.a.id ? ' sel' : ''}${alvo(c) ? ' alvo' : ''}`, 'aria-pressed': String(N.sel === c.a.id), onclick: () => tocar(c) },
+      h('small', { text: `${rotAndar(c)} · ${netTipoNome(c.a.tipo)}${alvo(c) ? ' · toque pra ligar' : ''}` }), h('b', { text: c.a.nome || netTipoNome(c.a.tipo) }),
+      h('span', { class: 'cm-net-dv', text: [c.a.dv ? `DV ${c.a.dv}` : '', c.a.rez ? `REZ ${c.a.rez}` : ''].filter(Boolean).join(' · ') })), netLigacoes(a));
     rc(box,
       h('div', { class: 'cm-row cm-net-topo' }, btn('← Voltar', voltar), btn('Salvar', salvarEd, 'cm-pri')),
       h('div', { class: 'cm-ger-ctrl' }, campoG('Nome', nomeI), campoG('Onde fica', localI)),
-      h('p', { class: 'cm-ger-dica cm-ger-resumo', text: `${cels.length} andares · ${a.ramos.length ? `${a.ramos.length} ${a.ramos.length === 1 ? 'galho' : 'galhos'}` : 'sem galhos'} · toque num andar pra mexer` }),
+      h('p', { class: 'cm-ger-dica cm-ger-resumo', text: `${cels.length} andares · ${a.ramos.length ? `${a.ramos.length} ${a.ramos.length === 1 ? 'galho' : 'galhos'}` : 'sem galhos'}${a.ligacoes.length ? ` · ${a.ligacoes.length} ${a.ligacoes.length === 1 ? 'ponte' : 'pontes'}` : ''} · ${N.ligando ? 'toque no andar de destino da ponte' : 'toque num andar pra mexer'}` }),
       mapa,
       selC ? netPainelAndar(a, selC, pinta) : h('div', { class: 'cm-row' }, btn('＋ Andar no fim', () => { const x = andarNovo('ice'); a.principal.push(x); N.sel = x.id; pinta(); })));
   }
@@ -209,14 +309,17 @@
     const galho = () => { const n = andarNovo('ice'); a.ramos.push({ id: netId(), de: x.id, andares: [n] }); N.sel = n.id; pinta(); };
     const tirar = () => {
       if (!c.ramo && a.principal.length === 1) { toast('Arquitetura NET', 'A Arquitetura precisa de pelo menos um andar.'); return; }
+      // galhos que saíam daqui passam pro andar de cima no mesmo caminho (ou somem, se não tem)
+      const cima = c.pai;
       lista.splice(i, 1);
-      if (c.ramo && !c.ramo.andares.length) a.ramos = a.ramos.filter((r) => r !== c.ramo);
-      if (!c.ramo) { // galhos que saíam daqui passam pro andar de cima (ou somem, se era o primeiro)
-        const cima = a.principal[Math.max(0, i - 1)];
-        a.ramos = a.ramos.filter((r) => r.de !== x.id || !!cima).map((r) => (r.de === x.id ? { ...r, de: cima.id } : r));
-      }
+      a.ramos.forEach((r) => { if (r.de === x.id && cima) r.de = cima; });
+      netArrumar(a);
       N.sel = null; pinta();
     };
+    const ligar = () => { N.ligando = N.ligando === x.id ? null : x.id; pinta(); };
+    const desligar = (l) => { a.ligacoes = a.ligacoes.filter((y) => y !== l); pinta(); };
+    const minhas = (a.ligacoes || []).filter((l) => l.a === x.id || l.b === x.id);
+    const sai = c.pai ? `Sai do ${rotId(a, c.pai).toLowerCase()}.` : 'Primeiro andar: é onde o Netrunner entra.';
     return h('section', { class: 'cm-net-painel', 'aria-label': `Andar ${c.n}` },
       h('div', { class: 'cm-faixa', text: `${rotAndar(c)} · ${netTipoNome(x.tipo)}` }),
       campoG('Tipo', tipoSeg),
@@ -225,8 +328,12 @@
         num('DV', 'dv', 30), x.tipo === 'ice' || x.tipo === 'demonio' ? num('REZ', 'rez', 99) : null, num('Página no livro', 'pag', 999)),
       campoG(x.tipo === 'arquivo' ? 'O que tem no Arquivo' : x.tipo === 'no' ? 'O que ele controla' : 'Anotações (só você vê)',
         h('textarea', { class: 'cm-ta', rows: 3, maxlength: 1500, oninput: (e) => { x.txt = e.target.value; } }, x.txt || '')),
+      h('p', { class: 'cm-ger-dica', text: sai }),
+      N.ligando === x.id ? h('div', { class: 'cm-net-aviso', role: 'status' }, 'Toque no andar de destino, em outro caminho. Os que podem receber a ponte estão tracejados. ', btn('Cancelar', ligar, 'cm-mini')) : null,
+      minhas.length ? h('div', { class: 'cm-net-ligas' }, h('b', { text: 'Pontes' }), minhas.map((l) => h('div', { class: 'cm-row' },
+        h('span', { text: `↔ ${rotId(a, l.a === x.id ? l.b : l.a)}` }), btn('Desfazer ponte', () => desligar(l), 'cm-mini')))) : null,
       h('div', { class: 'cm-row' },
-        btn('Andar abaixo', abaixo, 'cm-mini'), !c.ramo ? btn('Galho daqui', galho, 'cm-mini') : null,
+        btn('Andar abaixo', abaixo, 'cm-mini'), btn('Galho daqui', galho, 'cm-mini'), btn(N.ligando === x.id ? 'Cancelar ponte' : 'Ligar a outro andar', ligar, 'cm-mini'),
         btn('Subir', () => mover(-1), 'cm-mini', i === 0), btn('Descer', () => mover(1), 'cm-mini', i === lista.length - 1),
         x.pag ? btn('Ver no livro', () => netVerLivro(x.pag), 'cm-mini') : null,
         btn('Apagar andar', tirar, 'cm-mini')));
@@ -243,7 +350,7 @@
       h('small', { text: `${rotAndar(c)}${r.pos === c.a.id ? ' · Netrunner aqui' : ''}${vistos.has(c.a.id) ? '' : ' · escondido'}` }),
       h('b', { text: c.a.nome || netTipoNome(c.a.tipo) }),
       h('span', { class: 'cm-net-dv', text: [netTipoNome(c.a.tipo), c.a.dv ? `DV ${c.a.dv}` : '', rez != null ? `REZ ${rez}` : '', feitos.has(c.a.id) ? 'vencido' : ''].filter(Boolean).join(' · ') }));
-    });
+    }, netLigacoes(r.arq));
     let painel = null;
     if (selC) {
       const x = selC.a, id = x.id, rez = (r.rez || {})[id] ?? x.rez, temRez = x.tipo === 'ice' || x.tipo === 'demonio';
@@ -302,11 +409,13 @@
     const cab = h('button', { type: 'button', class: 'cm-net-flut-cab', 'aria-expanded': String(N.aberto), onclick: alternar },
       h('span', { class: 'cm-net-led' }), h('b', { text: 'NET ao vivo' }), h('small', { text: sou ? 'você está conectado' : `${nome(n.runner)} na rede` }), icone(N.aberto ? 'seta-baixo' : 'proximo'));
     if (!N.aberto) { rc(netFlut, cab); return; }
-    const cels = (n.andares || []).map((x) => ({ a: x, col: x.col, lin: x.lin, n: x.lin }));
+    const cels = (n.andares || []).map((x) => ({ a: x, col: x.col, lin: x.lin, n: x.lin, pai: x.pai }));
     const mapa = cels.length ? netMapa(cels, (c) => h('div', { class: `cm-ger-andar cm-net-andar t-${c.a.tipo}${c.col ? ' galho' : ''}${c.a.feito ? ' feito' : ''}${n.pos === c.a.id ? ' aqui' : ''}` },
-      h('small', { text: `${rotAndar(c)}${n.pos === c.a.id ? ' · aqui' : ''}` }), h('b', { text: c.a.nome || netTipoNome(c.a.tipo) }),
-      h('span', { class: 'cm-net-dv', text: [netTipoNome(c.a.tipo), c.a.rez != null ? `REZ ${c.a.rez}` : '', c.a.feito ? 'vencido' : ''].filter(Boolean).join(' · ') })))
+      h('small', { text: `${rotAndar(c)}${n.pos === c.a.id ? ' · você está aqui' : ''}` }), h('b', { text: c.a.nome || netTipoNome(c.a.tipo) }),
+      h('span', { class: 'cm-net-dv', text: [netTipoNome(c.a.tipo), c.a.rez != null ? `REZ ${c.a.rez}` : '', c.a.feito ? 'vencido' : ''].filter(Boolean).join(' · ') })), n.ligacoes || [], n.ocultos || [])
       : h('div', { class: 'cm-vazio', text: 'Nenhum andar à vista ainda.' });
+    const aqui = cels.find((c) => c.a.id === n.pos), qs = (n.ocultos || []).length;
+    const onde = h('p', { class: 'cm-ger-dica cm-net-onde', text: [aqui ? `Você está no andar ${aqui.lin}: ${aqui.a.nome || netTipoNome(aqui.a.tipo)}.` : '', qs ? `${qs} ${qs === 1 ? 'caminho escondido' : 'caminhos escondidos'} à frente (?). Desbravar revela.` : ''].filter(Boolean).join(' ') });
     let acoes = null;
     if (sou) {
       const ifc = h('input', { class: 'cm-ger-num', type: 'number', min: 1, max: 10, value: N.interface ?? '', inputmode: 'numeric', 'aria-label': 'Interface', oninput: (e) => { const v = parseInt(e.target.value, 10); N.interface = Number.isFinite(v) ? v : null; } });
@@ -314,7 +423,8 @@
         h('div', { class: 'cm-ger-ctrl' }, campoG('Interface', ifc), h('p', { class: 'cm-ger-dica', text: N.interface ? `${acoesPorTurno(N.interface)} Ações NET por Turno` : 'Nível da Habilidade do Papel' })),
         h('div', { class: 'cm-net-bts' }, NET_ACOES.map(([a, dica]) => h('button', { type: 'button', class: 'cm-btn cm-net-acao', title: dica, onclick: () => netRolar(a) }, h('b', { text: a }), h('small', { text: dica })))));
     }
-    rc(netFlut, cab, h('div', { class: 'cm-net-flut-corpo' }, h('div', { class: 'cm-faixa', text: n.nome || 'Arquitetura' }), mapa, acoes));
+    rc(netFlut, cab, h('div', { class: 'cm-net-flut-corpo' }, h('div', { class: 'cm-faixa', text: n.nome || 'Arquitetura' }), onde.textContent ? onde : null, mapa, acoes));
   }
+  aoEsc(52, () => { if (!N.ligando || N.modo !== 'editar' || !S.ui.net || !S.ui.net.isConnected) return false; N.ligando = null; S.ui.net.replaceChildren(); netEditor(S.ui.net); return true; });
   aoEsc(50, () => { if (netFlut.hidden || !N.aberto) return false; N.aberto = false; N.chaveFlut = ''; pintarNetFlut(); return true; });
-  window.__netrunTeste = { lista: netLista, doGerador: netDoGerador, celulas: netCelulas, publico: netPublico, interfaceDe, acoesPorTurno };
+  window.__netrunTeste = { lista: netLista, doGerador: netDoGerador, celulas: netCelulas, publico: netPublico, arrumar: netArrumar, interfaceDe, acoesPorTurno };

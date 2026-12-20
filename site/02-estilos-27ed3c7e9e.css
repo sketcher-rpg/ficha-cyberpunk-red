@@ -775,7 +775,7 @@ div.cm-net-andar{cursor:default}
 .cm-net-vivo-txt b{font:700 16px var(--font)}
 .cm-net-vivo-txt small{color:#ccc;font-size:12.5px}
 /* o painel do player: um cabeçalho preto no canto de baixo; aberto, cresce pra cima */
-.cm-net-flut{position:fixed;left:12px;bottom:12px;z-index:60;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:#fff;border:var(--ln) solid var(--red);box-shadow:4px 4px 0 #000;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+.cm-net-flut{--ln:2px;--corte:12px;font-family:var(--font);position:fixed;left:12px;bottom:12px;z-index:60;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:#fff;border:var(--ln) solid var(--red);box-shadow:4px 4px 0 #000;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
 .cm-net-flut[hidden]{display:none}
 .cm-net-flut-cab{display:flex;align-items:center;gap:8px;background:#000;color:#fff;border:0;padding:8px 12px;font:inherit;cursor:pointer;text-align:left;zoom:1}
 .cm-net-flut-cab b{font:700 14px var(--font);letter-spacing:.12em;text-transform:uppercase}
@@ -792,6 +792,40 @@ div.cm-net-andar{cursor:default}
 .cm-net-acao b{font:700 13px var(--font)}
 .cm-net-acao small{font:400 10.5px/1.2 var(--font);color:#555;text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
 @media (max-width:640px){.cm-net-bts{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-net-flut{left:8px;bottom:8px;width:calc(100vw - 16px)}}
+/* mapa com linhas: as linhas ficam num svg por baixo dos andares; os vãos da grade abrem espaço pra elas */
+.cm-net-mapa-box{position:relative;max-width:100%;overflow-x:auto;padding-bottom:4px}
+.cm-net-mapa-box>.cm-ger-mapa{overflow:visible;gap:22px 34px;position:relative;z-index:1;padding:2px}
+.cm-net-linhas{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
+.cm-net-linhas path{fill:none;stroke:var(--red);stroke-width:3;stroke-linejoin:miter}
+.cm-net-linhas path.ponte{stroke-width:4}
+.cm-net-linhas path.q{stroke:#9a9a9a;stroke-width:2;stroke-dasharray:5 5}
+.cm-net-q{border:2px dashed #9a9a9a!important;background:#fafafa!important;align-items:center;justify-content:center;min-height:52px}
+.cm-net-q b{font:800 20px "Sketcher Titulo",var(--font);color:#8a8a8a}
+.cm-net-andar.alvo{border-style:dashed;background:var(--tint,#fcefee)}
+.cm-net-andar.sel{background:#000;color:#fff}
+.cm-net-andar.sel small,.cm-net-andar.sel .cm-net-dv{color:#ccc}
+.cm-net-andar.sel b{color:#fff}
+/* no celular: lista em árvore, galho com recuo e um traço de onde sai */
+.cm-net-lista-mapa{display:flex;flex-direction:column;gap:6px}
+.cm-net-li{display:flex;flex-direction:column;gap:2px;margin-left:calc(var(--nivel,0) * 20px)}
+.cm-net-li.recuo{position:relative;padding-left:16px}
+.cm-net-li.recuo::before{content:"";position:absolute;left:0;top:-6px;width:10px;height:28px;border-left:3px solid var(--red);border-bottom:3px solid var(--red)}
+.cm-net-ponte-txt{font:700 11px var(--font);color:var(--red);text-transform:uppercase;letter-spacing:.08em}
+/* editor: aviso de ponte e lista de pontes */
+.cm-net-aviso{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--tint,#fcefee);border-left:4px solid var(--red);padding:8px 10px;font-size:14px}
+.cm-net-ligas{display:flex;flex-direction:column;gap:4px}
+.cm-net-ligas>b{font:700 12px var(--font);text-transform:uppercase;letter-spacing:.12em}
+.cm-net-ligas .cm-row{align-items:center;justify-content:space-between}
+.cm-net-onde{margin:0}
+/* gerador: botões de formato com o desenho */
+.cm-net-fmts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:640px}
+.cm-net-fmt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;background:#fff;border:var(--ln) solid var(--red);cursor:pointer;color:var(--ink);font:inherit;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.cm-net-fmt.on{background:var(--tint,#fcefee);outline:2px solid var(--red);outline-offset:-5px}
+.cm-net-fmt b{font:800 12px "Sketcher Titulo",var(--font);text-transform:uppercase;letter-spacing:.1em}
+.cm-net-fmt small{font-size:11px;color:#555;text-align:center;line-height:1.2}
+.cm-net-fmt-svg{width:48px;height:48px}
+.cm-net-fmt-svg path{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:square}
+@media (max-width:640px){.cm-net-fmts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* =================================================================
    ESTILO DO LIVRO
    Detalhes tirados da diagramação do livro de regras do Cyberpunk RED:
