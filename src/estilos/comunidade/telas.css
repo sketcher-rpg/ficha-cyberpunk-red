@@ -37,7 +37,7 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 
 /* ---------- entrada da Comunidade ---------- */
 .cm-entrada{display:flex;flex-direction:column;overflow-x:clip}
-.cm-esc-col{display:flex;flex-direction:column;min-width:0}
+.cm-esc-col{display:flex;flex-direction:column;min-width:0;overflow-x:clip}
 .cm-esc-lado{display:none}
 /* nome: Sketcher e o RPG do mesmo tamanho, um embaixo do outro, no meio; a seta de voltar fica na altura do Sketcher */
 .cm-esc-topo{position:relative;container-type:inline-size;padding:6px 0 0}
