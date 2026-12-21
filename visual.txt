@@ -1,0 +1,4 @@
+✗ escolha: 57467 pixels diferentes em (290, 129, 1006, 791)
+✗ escolha-escuro: 55611 pixels diferentes em (290, 129, 1006, 791)
+
+18 de 20 telas iguais à base
