@@ -345,11 +345,11 @@ body.comu-on #backdrop{z-index:275}
   .cm-esc-trocar{width:44px;height:44px;flex:none;padding:0;display:flex;align-items:center;justify-content:center}
   .cm-esc-trocar-txt{display:none}
   .cm-esc-trocar-ic{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
-  .cm-esc-linha{display:block;height:2px;background:var(--red);margin:10px 0 0}
+  .cm-esc-linha{display:block;height:2px;background:var(--red);margin:10px -20px 0}
   [data-vivo]>.sk-esc-grid{display:flex;flex-direction:column;gap:0}
   [data-vivo]>.cm-continuar,[data-vivo]>.sk-esc-grid .sk-escolha{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"n t s" "n c s";align-items:center;column-gap:14px;row-gap:2px;text-align:left}
   [data-vivo]>.cm-continuar{padding:18px 16px;margin:0}
-  [data-vivo]>.sk-esc-grid .sk-escolha{background:none;border:0;border-bottom:2px solid color-mix(in srgb,var(--ink) 18%,transparent);clip-path:none;padding:22px 16px}
+  [data-vivo]>.sk-esc-grid .sk-escolha{background:none;border:0;border-bottom:2px solid color-mix(in srgb,var(--ink) 18%,transparent);clip-path:none;padding:22px 20px;margin:0 -20px}
   [data-vivo]>.sk-esc-grid .sk-escolha::after{display:none}
   [data-vivo] .cm-esc-n{display:block;grid-area:n;font:800 30px var(--font-titulo,var(--font));color:var(--red);line-height:1}
   [data-vivo]>.cm-continuar .cm-esc-n{color:#0d0d0d}
