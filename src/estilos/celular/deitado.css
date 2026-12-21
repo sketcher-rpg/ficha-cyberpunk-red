@@ -7,7 +7,7 @@ body.land .savestatus{writing-mode:vertical-rl;transform:rotate(180deg);font-siz
 body.land .stage{padding:5px 5px 5px 51px}
 body.land.qe-open .stage{padding-top:80px}
 body.land .rotatehint{display:none!important}
-body.land .linkbar{top:8px;left:calc(50% + 23px);font-size:13px;padding:8px 14px}
+body.land .linkbar{font-size:13px;padding:6px 8px 6px 12px}
 body.land .scaler.fl .sheet{position:relative;transform:none!important;width:100%;height:calc(100vh - 10px);min-height:300px;border-width:3px;padding:6px;
   clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 body.land .scaler.fl .phead{font-size:18px;min-width:0;padding:4px 20px 4px 10px}

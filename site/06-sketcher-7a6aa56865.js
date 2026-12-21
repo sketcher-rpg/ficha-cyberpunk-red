@@ -4909,7 +4909,7 @@ function setupLivros() {
       im.alt = `${LIVROS[curBook].nome} — página ${i}`;
       im.dataset.pg = i;
       im.style.aspectRatio = `${w} / ${h}`;
-      im.addEventListener('load', () => poeTexto(im));
+      im.addEventListener('load', () => { im.classList.add('ok'); poeTexto(im); }); // até carregar, a página aparece como um quadro "carregando"
       frag.append(im);
     }
     stack.append(frag);
@@ -5549,6 +5549,7 @@ function setupLivros() {
     stopLinkMode();
   }, true);
   aoEsc(70, () => { if (!linkModeFor) return false; stopLinkMode(); return true; });
+  $('#linkbar-x').addEventListener('click', (e) => { e.stopPropagation(); stopLinkMode(); });
 
   // --- janela da página salva: a própria página do livro de fundo, número e título por cima, o grupo e a nota ---
   let grupoEscolhido = '';

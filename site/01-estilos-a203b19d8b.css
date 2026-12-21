@@ -806,10 +806,17 @@ body.land .qd-topo{flex-wrap:nowrap}
 .bkbadge:hover{transform:scale(1.15)}
 
 /* barra do modo vincular */
-.linkbar{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:120;background:#000;color:#fff;
-  border:3px solid var(--red);padding:10px 22px;font-size:16px;font-weight:700;letter-spacing:.5px;
-  display:none;text-transform:uppercase}
-.linkbar.open{display:block}
+.linkbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:560px;z-index:120;
+  background:var(--barra,#24262a);color:#fff;border:0;border-left:6px solid var(--red);padding:10px 10px 10px 14px;font-size:15px;
+  display:none;align-items:center;gap:12px;--c:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+.linkbar.open{display:flex}
+.linkbar b{font:800 12px var(--font-titulo,var(--font));letter-spacing:.2em;text-transform:uppercase;color:var(--red);flex:none}
+.linkbar span{flex:1;line-height:1.3}
+.linkbar button{flex:none;min-height:40px;padding:0 14px;background:none;color:#fff;border:2px solid var(--red);font:700 12px var(--font-titulo,var(--font));letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.linkbar button:hover{background:var(--red)}
+/* página do livro ainda carregando: um quadro listrado no lugar do ícone de imagem quebrada */
+.lv-stack img:not(.ok){color:transparent;font-size:0;background:repeating-linear-gradient(135deg,rgba(127,127,127,.10) 0 14px,rgba(127,127,127,.04) 14px 28px)}
+.lv-stack img:not(.ok)::before{content:none}
 
 /* janela da página salva (marcacoes.js): estilo de tela de jogo, como a Criação rápida — cantoneiras, a página do
    livro de fundo com o número grande e o título por cima, régua, grupo (nomes coloridos que correm pro lado) e nota */
@@ -943,7 +950,7 @@ body.land .savestatus{writing-mode:vertical-rl;transform:rotate(180deg);font-siz
 body.land .stage{padding:5px 5px 5px 51px}
 body.land.qe-open .stage{padding-top:80px}
 body.land .rotatehint{display:none!important}
-body.land .linkbar{top:8px;left:calc(50% + 23px);font-size:13px;padding:8px 14px}
+body.land .linkbar{font-size:13px;padding:6px 8px 6px 12px}
 body.land .scaler.fl .sheet{position:relative;transform:none!important;width:100%;height:calc(100vh - 10px);min-height:300px;border-width:3px;padding:6px;
   clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 body.land .scaler.fl .phead{font-size:18px;min-width:0;padding:4px 20px 4px 10px}

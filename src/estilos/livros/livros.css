@@ -55,10 +55,17 @@
 .bkbadge:hover{transform:scale(1.15)}
 
 /* barra do modo vincular */
-.linkbar{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:120;background:#000;color:#fff;
-  border:3px solid var(--red);padding:10px 22px;font-size:16px;font-weight:700;letter-spacing:.5px;
-  display:none;text-transform:uppercase}
-.linkbar.open{display:block}
+.linkbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:560px;z-index:120;
+  background:var(--barra,#24262a);color:#fff;border:0;border-left:6px solid var(--red);padding:10px 10px 10px 14px;font-size:15px;
+  display:none;align-items:center;gap:12px;--c:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+.linkbar.open{display:flex}
+.linkbar b{font:800 12px var(--font-titulo,var(--font));letter-spacing:.2em;text-transform:uppercase;color:var(--red);flex:none}
+.linkbar span{flex:1;line-height:1.3}
+.linkbar button{flex:none;min-height:40px;padding:0 14px;background:none;color:#fff;border:2px solid var(--red);font:700 12px var(--font-titulo,var(--font));letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.linkbar button:hover{background:var(--red)}
+/* página do livro ainda carregando: um quadro listrado no lugar do ícone de imagem quebrada */
+.lv-stack img:not(.ok){color:transparent;font-size:0;background:repeating-linear-gradient(135deg,rgba(127,127,127,.10) 0 14px,rgba(127,127,127,.04) 14px 28px)}
+.lv-stack img:not(.ok)::before{content:none}
 
 /* janela da página salva (marcacoes.js): estilo de tela de jogo, como a Criação rápida — cantoneiras, a página do
    livro de fundo com o número grande e o título por cima, régua, grupo (nomes coloridos que correm pro lado) e nota */
