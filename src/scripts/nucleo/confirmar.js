@@ -20,16 +20,16 @@ window.confirmar = function (msg, sim = 'Sim', nao = 'Cancelar') {
   });
 };
 
-// pedirTexto(mensagem, { tipo, sim, nao }): a mesma janela com um campo (tipo 'password' pra senha).
+// pedirTexto(mensagem, { tipo, sim, nao, valor }): a mesma janela com um campo (tipo 'password' pra senha; valor já vem escrito).
 // Devolve uma Promise<string|null>; Esc, clicar fora ou "não" = null.
-window.pedirTexto = function (msg, { tipo = 'text', sim = 'OK', nao = 'Cancelar', auto = '' } = {}) {
+window.pedirTexto = function (msg, { tipo = 'text', sim = 'OK', nao = 'Cancelar', auto = '', valor = '' } = {}) {
   return new Promise((resolve) => {
     const bg = document.createElement('div');
     bg.className = 'cfm-bg';
     bg.innerHTML = '<form class="cfm" role="alertdialog" aria-modal="true"><p></p><input><div class="cfm-bts"><button type="button" class="no"></button><button type="submit" class="ok"></button></div></form>';
     const f = bg.querySelector('form'), inp = bg.querySelector('input');
     bg.querySelector('p').textContent = msg;
-    inp.type = tipo; inp.setAttribute('aria-label', msg); if (auto) inp.autocomplete = auto;
+    inp.type = tipo; inp.setAttribute('aria-label', msg); if (auto) inp.autocomplete = auto; if (valor) inp.value = valor;
     bg.querySelector('.no').textContent = nao;
     bg.querySelector('.ok').textContent = sim;
     const fim = (v) => { bg.remove(); document.removeEventListener('keydown', tecla, true); resolve(v); };
@@ -39,6 +39,6 @@ window.pedirTexto = function (msg, { tipo = 'text', sim = 'OK', nao = 'Cancelar'
     f.addEventListener('submit', (e) => { e.preventDefault(); fim(inp.value); });
     document.addEventListener('keydown', tecla, true);
     document.body.append(bg);
-    inp.focus();
+    inp.focus(); if (valor) inp.select();
   });
 };

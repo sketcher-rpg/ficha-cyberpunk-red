@@ -68,12 +68,7 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 .bkmodal{z-index:200}
 .linkbar{z-index:205}
 .bkmodal .bkbox{box-sizing:border-box;max-height:calc(100vh - 20px);overflow:auto}
-.bkmodal .bkrow > *{min-width:0}
-@media (max-width:520px){
-  .bkmodal .bkrow{flex-direction:column;gap:8px}
-  .bkmodal .bkbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .bkmodal .bkbtns button{font-size:13px;padding:10px 4px}
-}
+@media (max-width:520px){ .bkmodal .bk-foto{height:150px} }
 
 /* ---- cartão de página salva: × pequeno em cima à esquerda, seta (vincular) em cima à direita ---- */
 .bmark{position:relative;padding-top:34px}
@@ -102,3 +97,8 @@ body.reading.gaveta .lv-puxa{display:none}
 .lv-puxa-bal{position:absolute;right:28px;top:0;display:none;padding:6px 10px;background:rgba(0,0,0,.9);border:2px solid var(--red);
   color:#fff;font:700 15px var(--font);white-space:nowrap;pointer-events:none}
 .lv-puxa.arrastando .lv-puxa-bal{display:block}
+
+/* grupos das páginas salvas na gaveta: linhas fininhas (sem a altura dos botões da gaveta) */
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo{height:auto;padding:3px 2px;line-height:1.25;border-width:0 0 2px;background:none}
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo-mais{height:auto;padding:0 6px;font-size:20px;border:0;background:none}
+.p6.lvreader .lvdrawer .lv-marks .lv-criar button,.p6.lvreader .lvdrawer .lv-marks .lv-gmenu button{height:auto;padding:4px 0;border:0;background:none}

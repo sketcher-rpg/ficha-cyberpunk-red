@@ -5229,19 +5229,116 @@ function setupLivros() {
     if (e.key === 'Enter') runSearch();
   });
 
-  function renderMarks() {
-    const list = $('#lv-marks');
-    list.innerHTML = '';
-    if (!marks.length) {
-      list.append(el('div', 'lv-empty', 'Nenhuma página salva ainda. Vai pra página importante e toca em ★ Salvar página.'));
-      renderBadges();
-      return;
-    }
-    for (const m of marks) {
+  // --- grupos das páginas salvas ---
+  // Cada página pode estar num grupo (m.grupo = nome). Os grupos (nome e cor) ficam numa lista própria, junto das
+  // páginas salvas, só no aparelho. Na lista: uma linha fininha por grupo (nome na cor dele, quantas) que abre e
+  // fecha; o + quase transparente cria um grupo ali mesmo; segurar (ou botão direito) no nome renomeia, troca a cor
+  // ou apaga; a página muda de grupo arrastando pelos pontinhos ⋮⋮. A cor sai de uma barra (matiz).
+  const GRUPOS_KEY = LIVROS_KEY + '-grupos';
+  let grupos = [];
+  try { grupos = JSON.parse(localStorage.getItem(GRUPOS_KEY) || '[]'); if (!Array.isArray(grupos)) grupos = []; } catch { grupos = []; }
+  const corDe = (h) => `hsl(${Math.round(h)} 72% 58%)`;
+  const grupo = (nome) => grupos.find((g) => g.nome === nome);
+  // página com grupo que não está na lista (backup antigo, outro aparelho): o grupo volta com uma cor
+  for (const m of marks) if (m.grupo && !grupo(m.grupo)) grupos.push({ nome: m.grupo, h: (grupos.length * 67) % 360 });
+  const guardarGrupos = () => { try { localStorage.setItem(GRUPOS_KEY, JSON.stringify(grupos)); scheduleSave(); } catch { /* cheio: fica na memória */ } };
+  const abertos = new Set();
+  let criando = false, menuDe = null;
+
+  // a barra de cor: um trilho com as cores e um tracinho na escolhida; toca ou arrasta
+  function barraCor(h, aoMudar) {
+    const b = el('div', 'lv-cor');
+    b.setAttribute('role', 'slider'); b.setAttribute('aria-label', 'Cor do grupo'); b.tabIndex = 0;
+    b.setAttribute('aria-valuemin', '0'); b.setAttribute('aria-valuemax', '360');
+    const marca = el('span', 'lv-cor-marca'); b.append(marca);
+    const por = (v) => { h = ((v % 360) + 360) % 360; marca.style.left = `${(h / 360) * 100}%`; b.setAttribute('aria-valuenow', String(Math.round(h))); aoMudar(h); };
+    const doPonto = (e) => { const r = b.getBoundingClientRect(); por(Math.max(0, Math.min(359, ((e.clientX - r.left) / r.width) * 360))); };
+    b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); doPonto(e); e.preventDefault(); });
+    b.addEventListener('pointermove', (e) => { if (b.hasPointerCapture(e.pointerId)) doPonto(e); });
+    b.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { por(h + 12); e.preventDefault(); } else if (e.key === 'ArrowLeft') { por(h - 12); e.preventDefault(); } e.stopPropagation(); });
+    marca.style.left = `${(h / 360) * 100}%`; b.setAttribute('aria-valuenow', String(Math.round(h)));
+    return b;
+  }
+  // linha de criar grupo (na lista e na janela da página salva)
+  function criador(aoCriar, aoCancelar) {
+    let h = (grupos.length * 67 + 140) % 360;
+    const box = el('div', 'lv-criar');
+    const nome = el('input', 'lv-criar-nome'); nome.type = 'text'; nome.maxLength = 40; nome.placeholder = 'Nome do grupo'; nome.setAttribute('aria-label', 'Nome do grupo');
+    nome.style.color = corDe(h);
+    const rot = el('span', 'lv-criar-rot'); rot.textContent = 'Cor do grupo';
+    const barra = barraCor(h, (v) => { h = v; nome.style.color = corDe(h); });
+    const ok = el('button', 'lv-criar-ok'); ok.type = 'button'; ok.textContent = 'Criar';
+    const nao = el('button', 'lv-criar-nao'); nao.type = 'button'; nao.textContent = 'Cancelar';
+    const criar = () => {
+      const n = nome.value.trim().slice(0, 40);
+      if (!n) { nome.focus(); return; }
+      if (!grupo(n)) { grupos.push({ nome: n, h: Math.round(h) }); guardarGrupos(); }
+      aoCriar(n);
+    };
+    ok.addEventListener('click', criar);
+    nao.addEventListener('click', aoCancelar);
+    nome.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') criar(); if (e.key === 'Escape') aoCancelar(); });
+    const bts = el('div', 'lv-criar-bts'); bts.append(ok, nao);
+    box.append(nome, rot, barra, bts);
+    setTimeout(() => nome.focus(), 30);
+    return box;
+  }
+  // menu de um grupo: renomear, cor, apagar (apagar não apaga as páginas: voltam pra "Sem grupo")
+  function menuGrupo(g) {
+    const box = el('div', 'lv-gmenu');
+    const ren = el('button', ''); ren.type = 'button'; ren.textContent = 'Renomear';
+    ren.addEventListener('click', async () => {
+      const novo = ((await pedirTexto('Novo nome do grupo', { sim: 'Renomear', valor: g.nome })) || '').trim().slice(0, 40);
+      if (!novo || novo === g.nome) return;
+      if (grupo(novo)) { status.textContent = `Já existe um grupo “${novo}”.`; return; }
+      for (const m of marks) if (m.grupo === g.nome) m.grupo = novo;
+      if (abertos.delete(g.nome)) abertos.add(novo);
+      g.nome = novo; menuDe = null; guardarGrupos(); persist(); renderMarks();
+    });
+    const cor = el('div', 'lv-gmenu-cor'); const rc = el('span', ''); rc.textContent = 'Cor';
+    cor.append(rc, barraCor(g.h, (h) => { g.h = Math.round(h); guardarGrupos(); const n = document.querySelector(`.lv-grupo[data-g="${CSS.escape(g.nome)}"] .lv-grupo-nome`); if (n) n.style.color = corDe(h); for (const c of document.querySelectorAll(`.bmark[data-g="${CSS.escape(g.nome)}"]`)) c.style.borderLeftColor = corDe(h); }));
+    const apa = el('button', 'lv-gmenu-apagar'); apa.type = 'button'; apa.textContent = 'Apagar grupo';
+    apa.addEventListener('click', async () => {
+      if (!(await confirmar(`Apagar o grupo “${g.nome}”? As páginas dele voltam pra “Sem grupo”.`))) return;
+      for (const m of marks) if (m.grupo === g.nome) delete m.grupo;
+      grupos = grupos.filter((x) => x !== g); menuDe = null; guardarGrupos(); persist(); renderMarks();
+    });
+    box.append(ren, cor, apa);
+    return box;
+  }
+  // arrastar a página pelos pontinhos e soltar no nome do grupo
+  function puxador(m, card) {
+    const pega = el('button', 'bm-puxa'); pega.type = 'button';
+    pega.setAttribute('aria-label', 'Arrastar pra outro grupo'); pega.title = 'Arrastar pra outro grupo';
+    let alvo = null;
+    const sob = (e) => { const x = document.elementFromPoint(e.clientX, e.clientY); return x && x.closest('.lv-grupo'); };
+    pega.addEventListener('pointerdown', (e) => { pega.setPointerCapture(e.pointerId); card.classList.add('arrastando'); e.preventDefault(); });
+    pega.addEventListener('pointermove', (e) => {
+      if (!pega.hasPointerCapture(e.pointerId)) return;
+      const g = sob(e);
+      if (g !== alvo) { if (alvo) alvo.classList.remove('alvo'); alvo = g; if (alvo) alvo.classList.add('alvo'); }
+    });
+    const fim = (e) => {
+      card.classList.remove('arrastando');
+      if (alvo) {
+        alvo.classList.remove('alvo');
+        const n = alvo.dataset.g || '';
+        if ((m.grupo || '') !== n) { if (n) m.grupo = n; else delete m.grupo; persist(); renderMarks(); status.textContent = n ? `Página movida pra “${n}”.` : 'Página sem grupo.'; }
+      }
+      alvo = null;
+      if (e && pega.hasPointerCapture(e.pointerId)) pega.releasePointerCapture(e.pointerId);
+    };
+    pega.addEventListener('pointerup', fim);
+    pega.addEventListener('pointercancel', fim);
+    return pega;
+  }
+  function cardMarca(m) {
       const item = el('div', 'bmark');
-      item.append(el('div', 'bt', m.title || '(sem título)'));
-      item.append(el('div', 'bi', `${LIVROS[m.book] ? LIVROS[m.book].nome : m.book} · página ${m.page}`));
-      if (m.note) item.append(el('div', 'bn', m.note));
+      const g = m.grupo && grupo(m.grupo);
+      if (g) { item.dataset.g = g.nome; item.style.borderLeftWidth = '6px'; item.style.borderLeftColor = corDe(g.h); }
+      const bt = el('div', 'bt'); bt.textContent = m.title || '(sem título)'; item.append(bt);
+      const bi = el('div', 'bi'); bi.textContent = `${LIVROS[m.book] ? LIVROS[m.book].nome : m.book} · página ${m.page}`; item.append(bi);
+      if (m.note) { const bn = el('div', 'bn'); bn.textContent = m.note; item.append(bn); }
       const btns = el('div', 'bbtns');
       const abrir = el('button', '', 'Abrir'); abrir.type = 'button';
       abrir.addEventListener('click', () => abrirLeitura(m.book, m.page));
@@ -5261,9 +5358,58 @@ function setupLivros() {
       });
       btns.append(abrir, editar);
       item.append(del, vinc);
+      if (grupos.length) item.append(puxador(m, item));
       item.append(btns);
-      list.append(item);
+      return item;
+  }
+  function linhaGrupo(nome, n) {
+    const g = nome ? grupo(nome) : null;
+    const aberto = abertos.has(nome);
+    const cab = el('button', 'lv-grupo'); cab.type = 'button';
+    cab.dataset.g = nome;
+    cab.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    const nm = el('span', 'lv-grupo-nome'); nm.textContent = nome || 'Sem grupo';
+    if (g) nm.style.color = corDe(g.h);
+    const ct = el('span', 'lv-grupo-n'); ct.textContent = String(n);
+    cab.append(el('span', 'lv-grupo-seta', aberto ? '▾' : '▸'), nm, ct);
+    cab.addEventListener('click', () => { if (cab.dataset.segurou) { delete cab.dataset.segurou; return; } if (abertos.has(nome)) abertos.delete(nome); else abertos.add(nome); renderMarks(); });
+    if (g) {
+      const abrirMenu = () => { menuDe = menuDe === g.nome ? null : g.nome; renderMarks(); };
+      cab.addEventListener('contextmenu', (e) => { e.preventDefault(); abrirMenu(); });
+      let t = null;
+      cab.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; t = setTimeout(() => { cab.dataset.segurou = '1'; abrirMenu(); }, 550); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) cab.addEventListener(ev, () => clearTimeout(t));
     }
+    return cab;
+  }
+  function renderMarks() {
+    const list = $('#lv-marks');
+    list.innerHTML = '';
+    const mais = el('button', 'lv-grupo-mais'); mais.type = 'button'; mais.textContent = '+';
+    mais.setAttribute('aria-label', 'Criar grupo'); mais.title = 'Criar grupo';
+    mais.addEventListener('click', () => { criando = true; renderMarks(); });
+    const fimDaLista = () => list.append(criando ? criador((n) => { criando = false; abertos.add(n); renderMarks(); }, () => { criando = false; renderMarks(); }) : mais);
+    if (!marks.length && !grupos.length) {
+      list.append(el('div', 'lv-empty', 'Nenhuma página salva ainda. Vai pra página importante e toca em ★ Salvar página.'));
+      fimDaLista();
+      renderBadges();
+      return;
+    }
+    if (!grupos.length) {
+      for (const m of marks) list.append(cardMarca(m));
+      fimDaLista();
+      renderBadges();
+      return;
+    }
+    const nomes = [...grupos.map((g) => g.nome)];
+    if (marks.some((m) => !m.grupo || !grupo(m.grupo))) nomes.push('');
+    for (const nome of nomes) {
+      const doGrupo = marks.filter((m) => (m.grupo && grupo(m.grupo) ? m.grupo : '') === nome);
+      list.append(linhaGrupo(nome, doGrupo.length));
+      if (nome && menuDe === nome) list.append(menuGrupo(grupo(nome)));
+      if (abertos.has(nome)) for (const m of doGrupo) list.append(cardMarca(m));
+    }
+    fimDaLista();
     renderBadges();
   }
 
@@ -5333,7 +5479,62 @@ function setupLivros() {
   }, true);
   aoEsc(70, () => { if (!linkModeFor) return false; stopLinkMode(); return true; });
 
-  // --- modal de edição ---
+  // --- janela da página salva: a própria página do livro de fundo, número e título por cima, o grupo e a nota ---
+  let grupoEscolhido = '';
+  function pintarFoto() {
+    const book = $('#bk-book').value, p = Math.max(1, parseInt($('#bk-page').value, 10) || 1);
+    $('#bk-num').textContent = String(p);
+    $('#bk-livro').textContent = LIVROS[book] ? LIVROS[book].nome : '';
+    const img = $('#bk-img');
+    img.removeAttribute('src');
+    if (LIVROS[book]) setLivroSrc(img, book, p);
+  }
+  { const img = $('#bk-img'); img.addEventListener('load', () => img.classList.add('ok')); img.addEventListener('error', () => img.classList.remove('ok')); }
+  $('#bk-book').addEventListener('change', pintarFoto);
+  $('#bk-page').addEventListener('input', pintarFoto);
+  function pintarGrupos() {
+    const box = $('#bk-grupos'); box.replaceChildren();
+    const q = $('#bk-busca-txt').hidden ? '' : $('#bk-busca-txt').value.trim().toLowerCase();
+    const opc = (nome, cor) => {
+      const b = el('button', 'bk-g'); b.type = 'button';
+      b.textContent = nome || 'Sem grupo';
+      if (cor) b.style.color = cor;
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', grupoEscolhido === nome ? 'true' : 'false');
+      b.addEventListener('click', () => { grupoEscolhido = nome; pintarGrupos(); });
+      box.append(b);
+    };
+    if (!q) opc('', '');
+    for (const g of grupos) if (!q || g.nome.toLowerCase().includes(q)) opc(g.nome, corDe(g.h));
+    const mais = el('button', 'bk-g bk-g-mais'); mais.type = 'button'; mais.textContent = '+'; mais.setAttribute('aria-label', 'Criar grupo');
+    mais.addEventListener('click', () => {
+      const c = criador((n) => { grupoEscolhido = n; c.remove(); pintarGrupos(); }, () => c.remove());
+      box.parentNode.insertBefore(c, box.nextSibling.nextSibling);
+    });
+    box.append(mais);
+    trilho();
+    const sel = box.querySelector('[aria-checked=true]'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function trilho() {
+    const box = $('#bk-grupos'), t = $('#bk-trilho');
+    const w = box.scrollWidth, v = box.clientWidth;
+    t.parentNode.hidden = w <= v + 2;
+    t.style.width = `${Math.max(12, (v / w) * 100)}%`;
+    t.style.left = `${w > v ? (box.scrollLeft / w) * 100 : 0}%`;
+  }
+  $('#bk-grupos').addEventListener('scroll', trilho, { passive: true });
+  $('#bk-busca').addEventListener('click', () => {
+    const i = $('#bk-busca-txt'); i.hidden = !i.hidden; $('#bk-busca').setAttribute('aria-expanded', String(!i.hidden));
+    if (!i.hidden) { i.value = ''; i.focus(); }
+    pintarGrupos();
+  });
+  $('#bk-busca-txt').addEventListener('input', pintarGrupos);
+  $('#bk-busca-txt').addEventListener('keydown', (e) => e.stopPropagation());
+  function pintarVinculo(m) {
+    $('#bk-vinc-txt').textContent = m.link ? (m.linkLabel || m.link) : 'Vincular';
+    $('#bk-vinc').title = m.link ? 'Trocar o campo da ficha' : 'Vincular a um campo da ficha';
+    $('#bk-unlink').hidden = !m.link;
+    $('#bk-linkinfo').textContent = m.link ? `Vinculado a “${m.linkLabel || m.link}” na ficha.` : '';
+  }
   function openModal(id) {
     const m = marks.find(x => x.id === id);
     if (!m) return;
@@ -5343,26 +5544,32 @@ function setupLivros() {
     $('#bk-book').value = m.book;
     $('#bk-page').value = m.page;
     $('#bk-note').value = m.note || '';
-    $('#bk-linkinfo').textContent = m.link ? `Vinculado a “${m.linkLabel || m.link}” na ficha.` : 'Não vinculado a nenhum campo da ficha.';
+    grupoEscolhido = m.grupo && grupo(m.grupo) ? m.grupo : '';
+    $('#bk-busca-txt').hidden = true; $('#bk-busca').setAttribute('aria-expanded', 'false');
+    for (const c of document.querySelectorAll('#bkmodal .lv-criar')) c.remove();
+    pintarVinculo(m);
+    pintarFoto();
     $('#bkmodal').classList.add('open');
+    pintarGrupos();
   }
   function closeModal() { editing = null; $('#bkmodal').classList.remove('open'); }
-  $('#bk-save').addEventListener('click', () => {
+  function salvarModal() {
     const m = marks.find(x => x.id === editing);
-    if (m) {
-      m.title = $('#bk-title').value.trim();
-      m.book = $('#bk-book').value;
-      m.page = Math.max(1, parseInt($('#bk-page').value, 10) || 1);
-      m.note = $('#bk-note').value;
-      persist();
-      renderMarks();
-    }
-    closeModal();
-  });
+    if (!m) return null;
+    m.title = $('#bk-title').value.trim();
+    m.book = $('#bk-book').value;
+    m.page = Math.max(1, parseInt($('#bk-page').value, 10) || 1);
+    m.note = $('#bk-note').value;
+    if (grupoEscolhido && grupo(grupoEscolhido)) { m.grupo = grupoEscolhido; abertos.add(grupoEscolhido); } else delete m.grupo;
+    persist();
+    renderMarks();
+    return m;
+  }
+  $('#bk-save').addEventListener('click', () => { salvarModal(); closeModal(); });
+  $('#bk-vinc').addEventListener('click', () => { const m = salvarModal(); closeModal(); if (m) startLinkMode(m.id); });
   $('#bk-unlink').addEventListener('click', () => {
     const m = marks.find(x => x.id === editing);
-    if (m) { m.link = null; m.linkLabel = null; persist(); renderMarks(); }
-    closeModal();
+    if (m) { m.link = null; m.linkLabel = null; persist(); renderMarks(); pintarVinculo(m); }
   });
   $('#bk-del').addEventListener('click', async () => {
     const m = marks.find(x => x.id === editing);
@@ -5370,8 +5577,8 @@ function setupLivros() {
       marks = marks.filter(x => x.id !== m.id);
       persist();
       renderMarks();
+      closeModal();
     }
-    closeModal();
   });
   $('#bk-close').addEventListener('click', closeModal);
   $('#bkmodal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });

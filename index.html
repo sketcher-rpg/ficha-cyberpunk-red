@@ -18,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="b6709ada0de5">
+<meta name="cpr-build" content="a4a893ff3888">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'b6709ada0de5', avisou = false;
+  var atual = 'a4a893ff3888', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -46,10 +46,10 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
-<link rel="stylesheet" href="site/01-estilos-65a4dd8bbd.css">
+<link rel="stylesheet" href="site/01-estilos-096b433ebe.css">
 <link rel="stylesheet" href="site/02-estilos-27ed3c7e9e.css">
-<script src="site/05-sketcher-dda5865043.js"></script>
-<link rel="stylesheet" id="cpr-escuro-css" href="site/03-modo-escuro-c950d5c84f.css"></head>
+<script src="site/05-sketcher-6165ea7054.js"></script>
+<link rel="stylesheet" id="cpr-escuro-css" href="site/03-modo-escuro-9219c6a37d.css"></head>
 <body>
 
 <header class="toolbar">
@@ -289,24 +289,39 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </div>
 <div class="linkbar" id="linkbar">Modo vincular — clique no campo da ficha que vai apontar pra essa página (Esc cancela)</div>
 
-<div class="bkmodal" id="bkmodal" role="dialog" aria-label="Editar página salva">
+<div class="bkmodal" id="bkmodal" role="dialog" aria-label="Página salva">
   <div class="bkbox">
-    <h3>Página salva</h3>
-    <label>Título<input type="text" id="bk-title"></label>
+    <span class="bk-canto a" aria-hidden="true"></span><span class="bk-canto b" aria-hidden="true"></span><span class="bk-canto c" aria-hidden="true"></span><span class="bk-canto d" aria-hidden="true"></span>
+    <div class="bk-topo"><span class="bk-ponto" aria-hidden="true"></span><h3>Página salva</h3><button type="button" id="bk-close" class="bk-x" aria-label="Fechar"><i class="ic ic-fechar" aria-hidden="true"></i></button></div>
+    <div class="bk-foto">
+      <img id="bk-img" alt="">
+      <div class="bk-foto-txt">
+        <span class="bk-num" id="bk-num"></span>
+        <div class="bk-foto-tit"><input type="text" id="bk-title" aria-label="Título" placeholder="Título"><span class="bk-livro" id="bk-livro"></span></div>
+      </div>
+    </div>
     <div class="bkrow">
       <label>Livro<select id="bk-book"></select></label>
-      <label>Página<input type="number" id="bk-page" min="1"></label>
+      <label class="bk-pg">Página<input type="number" id="bk-page" min="1"></label>
+    </div>
+    <div class="bk-regua" aria-hidden="true"></div>
+    <div class="bk-grupo">
+      <div class="bk-grupo-topo"><span>Grupo</span><button type="button" id="bk-busca" class="bk-lupa" aria-label="Buscar grupo" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
+      <input type="search" id="bk-busca-txt" class="bk-busca-txt" placeholder="Buscar grupo" aria-label="Buscar grupo" hidden>
+      <div class="bk-grupos" id="bk-grupos" role="radiogroup" aria-label="Grupo"></div>
+      <div class="bk-trilho" aria-hidden="true"><span id="bk-trilho"></span></div>
     </div>
     <label>Nota<textarea id="bk-note" placeholder="Lembretes, resumo da página…"></textarea></label>
     <div class="bklinkinfo" id="bk-linkinfo"></div>
     <div class="bkbtns">
-      <button id="bk-save" type="button">Salvar</button>
-      <button id="bk-unlink" type="button">Desvincular</button>
-      <button id="bk-del" class="danger" type="button">Excluir</button>
-      <button id="bk-close" type="button">Fechar</button>
+      <button id="bk-save" type="button" class="bk-salvar">Salvar</button>
+      <button id="bk-vinc" type="button" class="bk-vinc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span id="bk-vinc-txt">Vincular</span></button>
+      <button id="bk-unlink" type="button" class="bk-desv" hidden>Desvincular</button>
+      <button id="bk-del" class="danger bk-lixo" type="button" aria-label="Excluir" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
     </div>
   </div>
 </div>
+
 <input type="file" id="portrait-file" accept="image/*" hidden>
 <input type="file" id="board-file" accept="image/*" hidden>
 <input type="file" id="notes-file" accept="image/*" hidden>
@@ -341,7 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/06-sketcher-cd8f393cca.js"></script>
+<script src="site/06-sketcher-268d77b382.js"></script>
 <script src="site/07-sketcher-d29e208a27.js"></script>
 <script src="site/08-comunidade-4a34dbbf57.js"></script>
 </body>
