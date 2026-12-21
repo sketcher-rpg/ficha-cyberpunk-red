@@ -1,4 +1,6 @@
-/* ============ impressão ============ */
+/* ============ impressão ============
+   Aqui o !important fica de propósito: o JS põe largura, altura, zoom e display direto nas páginas (zoom.js, menu-abas.js)
+   e só ele ganha desse estilo; e esconder os botões precisa ganhar de qualquer estado (aberto, hover, celular). */
 @media print{
   @page{size:A4 landscape;margin:8mm}
   body{background:#fff}
