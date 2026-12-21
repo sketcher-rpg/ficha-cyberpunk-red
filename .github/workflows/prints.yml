@@ -17,6 +17,15 @@ jobs:
       - run: pip install playwright pillow
       - run: python -m playwright install --with-deps chromium
       - run: python tests/prints_comunidade.py tests/saida/prints
+      - name: Testes de ponta a ponta
+        run: python tests/rodar.py 2>&1 | tee tests/saida/prints/testes.txt
+        env:
+          TESTES_JUNTOS: '2'
+      - name: Comparação visual (base = main)
+        run: |
+          git fetch -q --depth=1 origin main && git worktree add -q base-main FETCH_HEAD
+          SKETCHER_SITE=base-main python tests/visual.py base > /dev/null
+          python tests/visual.py comparar 2>&1 | tee tests/saida/prints/visual.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -53,8 +53,9 @@ async def rodada(b, nome, tela, cel, escuro):
     await p1.click('#comu button:has-text("Buscar sessão")'); await p1.wait_for_timeout(600)
     await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
     await p1.evaluate("__comuEstado.db.doc('perfis/p1').set({ apelido: 'Ana', ts: 1 })")
-    await p1.evaluate("""for (const [k,v] of [['NOME','Kira Volt'],['PAPEL','Netrunner']]) { const e=document.querySelector('[data-f="'+k+'"]'); if (e) { e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); } }""")
-    await p1.wait_for_timeout(3000)
+    await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(900)
+    await p1.fill('[data-f="NOME"]', 'Kira Volt'); await p1.fill('[data-f="PAPEL"]', 'Netrunner'); await p1.wait_for_timeout(3000)
+    await p1.evaluate("__comuAbrir('chat')"); await p1.wait_for_timeout(900)
     await foto(p1, '6-sala-player')
 
     await gm.bring_to_front(); await gm.wait_for_timeout(1500)
