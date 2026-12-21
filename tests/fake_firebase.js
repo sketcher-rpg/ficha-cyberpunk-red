@@ -62,18 +62,38 @@ function pode(op, path, novo) {
   const [c0, a, c1, b, c2, c, c3] = s;
   const so = (o, ks) => !!o && Object.keys(o).every((k) => ks.includes(k));
   const txt = (o, k, max) => !(k in o) || o[k] == null || (typeof o[k] === 'string' && o[k].length <= max);
-  if (c0 === 'usuarios' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['nome', 'ts', 'termos', 'termosTs']) && typeof novo.nome === 'string' && novo.nome.length <= 80 && txt(novo, 'termos', 40));
-  if (c0 === 'perfis' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['apelido', 'personagem', 'papelPj', 'bio', 'foto', 'ts']) && txt(novo, 'apelido', 60) && txt(novo, 'personagem', 80) && txt(novo, 'papelPj', 60) && txt(novo, 'bio', 2000) && txt(novo, 'foto', 200));
-  if (c0 === 'pedidos' && s.length === 2) return a === me;
+  // tetos de tamanho (firestore.rules): tipo e tamanho de cada campo
+  const num = (o, k) => !(k in o) || o[k] == null || typeof o[k] === 'number';
+  const sn = (o, k) => !(k in o) || o[k] == null || typeof o[k] === 'boolean';
+  const ehMapa = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const VISTO = ['historia', 'npcs', 'chat', 'missoes', 'perfil', 'ferramentas', 'novidades', 'mural', 'mapa', 'pistas'];
+  const itemQuadro = (d) => Object.keys(d).length <= 16 && txt(d, 'texto', 5000) && txt(d, 'img', 200) && txt(d, 'cor', 40)
+    && (!('pts' in d) || d.pts == null || (Array.isArray(d.pts) && d.pts.length <= 8000)) && ['x', 'y', 'w', 'h', 'tam', 'esp', 'ts'].every((k) => num(d, k))
+    && (d.tipo !== 'marca' || so(d, ['tipo', 'x', 'y', 'cor', 'autor', 'ts']));
+  const resumoConversa = (d) => Object.keys(d).length <= 12 && txt(d, 'ultimoTexto', 300) && txt(d, 'ultimoNpc', 100) && txt(d, 'ultimoDe', 20) && num(d, 'ultimoTs') && num(d, 'ts');
+  const msgNpc = (d) => so(d, ['npc', 'de', 'autor', 'texto', 'ts']) && txt(d, 'npc', 100) && txt(d, 'de', 20) && txt(d, 'autor', 128) && typeof d.texto === 'string' && d.texto.length <= 2000 && num(d, 'ts');
+  if (c0 === 'usuarios' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['nome', 'ts', 'termos', 'termosTs']) && typeof novo.nome === 'string' && novo.nome.length <= 80 && txt(novo, 'termos', 40) && num(novo, 'ts') && num(novo, 'termosTs'));
+  if (c0 === 'perfis' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['apelido', 'personagem', 'papelPj', 'bio', 'foto', 'ts']) && txt(novo, 'apelido', 60) && txt(novo, 'personagem', 80) && txt(novo, 'papelPj', 60) && txt(novo, 'bio', 2000) && txt(novo, 'foto', 200) && num(novo, 'ts'));
+  if (c0 === 'pedidos' && s.length === 2) return a === me && (leitura || op === 'delete' || (so(novo, ['itens', 'ts']) && ehMapa(novo.itens || {}) && Object.keys(novo.itens || {}).length <= 300 && num(novo, 'ts')));
   if (c0 === 'assets' && s.length === 2) return op === 'get' || (op === 'create' && so(novo, ['dono', 'url', 'ts']) && novo.dono === me && typeof novo.url === 'string' && novo.url.length < 1000000 && /^data:image\/(jpeg|png|webp|gif|avif);base64,/.test(novo.url)) || (op === 'delete' && old && old.dono === me);
-  if (c0 === 'data' && a === 'users') return c1 === me && (s.length <= 4 || leitura || op === 'delete' || mestreOk());
+  if (c0 === 'data' && a === 'users') {
+    if (c1 !== me) return false;
+    if (leitura || op === 'delete') return true;
+    if (s.length === 4) return /^visto-[A-Za-z0-9_-]{1,64}$/.test(b) && so(novo, VISTO) && VISTO.every((k) => num(novo, k));
+    return mestreOk();
+  }
   if (c0 === 'chaves' && s.length === 2) return a === me && op === 'get'; // só o console cria (firestore.rules)
   if (c0 === 'convites' && s.length === 2) return op === 'get' || (op === 'create' && mestreOk() && novo.gm === me && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(a)) || ((op === 'update' || op === 'delete') && old && old.gm === me);
   if (c0 === 'mestres' && c1 === 'sessoes') {
     const gm = a, sid = b;
     if (s.length === 4) return op === 'get' || (op === 'list' && gm === me) || (!leitura && mestreOk() && gm === me && (op === 'delete' || novo.gm === me));
     if (s.length === 6 && c2 === 'membros') return leitura || (gm === me && mestreOk());
-    if (s.length === 6 && c2 === 'pedidos' && (leitura || (c === me && c !== gm))) return true;
+    if (s.length === 6 && c2 === 'pedidos') {
+      if (leitura) return true;
+      if (c !== me || c === gm) return false;
+      if (op === 'delete') return true;
+      return !!D()[`mestres/${gm}/sessoes/${sid}`] && so(novo, ['gm', 'codigo', 'nome', 'ts', 'cancelado']) && txt(novo, 'gm', 128) && txt(novo, 'codigo', 20) && txt(novo, 'nome', 200) && num(novo, 'ts') && sn(novo, 'cancelado');
+    }
     if (s.length === 6) return leitura ? liberado(gm, sid) : (gm === me && mestreOk());
     return false;
   }
@@ -84,15 +104,15 @@ function pode(op, path, novo) {
     if (s.length === 4 && col === 'quadro') {
       if (leitura) return membroSala(sid);
       if (op === 'delete') return autorAtual() || gmSala(sid);
-      if (op === 'create') return membroSala(sid) && autorNovo() && ['texto', 'imagem', 'traco', 'marca'].includes(novo.tipo) && (gmSala(sid) || novo.tipo === 'marca');
-      if (op === 'update') return membroSala(sid) && (autorAtual() || gmSala(sid)) && novo.autor === old.autor && novo.tipo === old.tipo;
+      if (op === 'create') return membroSala(sid) && autorNovo() && ['texto', 'imagem', 'traco', 'marca'].includes(novo.tipo) && (gmSala(sid) || novo.tipo === 'marca') && itemQuadro(novo);
+      if (op === 'update') return membroSala(sid) && (autorAtual() || gmSala(sid)) && novo.autor === old.autor && novo.tipo === old.tipo && itemQuadro(novo);
       return false;
     }
     if (s.length === 4 && ['mural', 'comentarios', 'descobertas', 'aceites'].includes(col)) {
       if (leitura) return membroSala(sid);
       if (op === 'delete') return autorAtual() || gmSala(sid);
       if (col === 'mural' || col === 'comentarios' || col === 'descobertas') return false; // mural e pistas antigos: só ler e apagar
-      if (col === 'aceites') return membroSala(sid) && autorNovo() && id === novo.missao + '_' + me;
+      if (col === 'aceites') return membroSala(sid) && autorNovo() && id === novo.missao + '_' + me && so(novo, ['missao', 'autor', 'estado', 'ts']) && txt(novo, 'missao', 100) && txt(novo, 'estado', 20) && num(novo, 'ts');
       if (op === 'create') return membroSala(sid) && autorNovo();
       return false;
     }
@@ -105,11 +125,12 @@ function pode(op, path, novo) {
     if (col === 'conversas') {
       if (s.length === 4) {
         if (op === 'list') return gmSala(sid);
-        return (id === me && membroSala(sid)) || gmSala(sid);
+        if (leitura || op === 'delete') return (id === me && membroSala(sid)) || gmSala(sid);
+        return resumoConversa(novo) && (gmSala(sid) || (id === me && membroSala(sid) && so(novo, ['ultimoTs', 'ultimoTexto', 'ultimoNpc', 'ultimoDe', 'ts'])));
       }
       if (s.length === 6 && c2 === 'msgs') {
         if (leitura) return (id === me && membroSala(sid)) || gmSala(sid);
-        if (op === 'create') return (id === me && membroSala(sid) && autorNovo() && novo.de === 'jogador') || gmSala(sid);
+        if (op === 'create') return msgNpc(novo) && ((id === me && membroSala(sid) && autorNovo() && novo.de === 'jogador') || gmSala(sid));
         if (op === 'delete') return gmSala(sid);
         return false;
       }
@@ -118,11 +139,12 @@ function pode(op, path, novo) {
       if (op === 'get') return (id === me && membroSala(sid)) || gmSala(sid);
       if (op === 'list') return gmSala(sid);
       if (op === 'delete') return !!me && (id === me || gmSala(sid));
-      return novo.por === me && ((id === me && membroSala(sid)) || gmSala(sid));
+      return novo.por === me && ((id === me && membroSala(sid)) || gmSala(sid))
+        && so(novo, ['dados', 'ts', 'por', 'nome']) && ehMapa(novo.dados || {}) && Object.keys(novo.dados || {}).length <= 1000 && txt(novo, 'nome', 200) && num(novo, 'ts');
     }
     if (col === 'alertas' && s.length === 4) {
       if (leitura) return membroSala(sid);
-      if (op === 'create') return gmSala(sid) && novo.autor === me;
+      if (op === 'create') return gmSala(sid) && novo.autor === me && so(novo, ['texto', 'ts', 'autor']) && txt(novo, 'texto', 1000) && num(novo, 'ts');
       if (op === 'delete') return gmSala(sid);
       return false;
     }
@@ -133,7 +155,7 @@ function pode(op, path, novo) {
       if (op === 'update') {
         if (gmSala(sid)) return true;
         const ks = [...new Set([...Object.keys(novo), ...Object.keys(old || {})])].filter((k) => JSON.stringify(novo[k]) !== JSON.stringify((old || {})[k]));
-        return !!old && old.alvo === me && membroSala(sid) && old.estado === 'pendente' && ['aceito', 'contestado'].includes(novo.estado) && ks.every((k) => k === 'estado' || k === 'respTs');
+        return !!old && old.alvo === me && membroSala(sid) && old.estado === 'pendente' && ['aceito', 'contestado'].includes(novo.estado) && ks.every((k) => k === 'estado' || k === 'respTs') && num(novo, 'respTs');
       }
     }
     if (col === 'denuncias' && s.length === 4) { // eram do mural antigo: só ler e apagar
