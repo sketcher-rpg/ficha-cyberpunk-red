@@ -27,7 +27,7 @@ service cloud.firestore {
     function gmSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && gmDe(sid) == eu() && mestreOk(); }
     // acesso de mestre da conta: o documento /chaves/{uid} existe (criado só no console; ver /chaves e docs/FIREBASE.md)
     // ou é a conta do responsável (e-mail confirmado do login), que é mestre mesmo sem o documento
-    function donoDoSite() { return logado() && request.auth.token.email == 'matheus95533@gmail.com' && request.auth.token.email_verified == true; }
+    function donoDoSite() { return logado() && request.auth.token.get('email', '') == 'matheus95533@gmail.com' && request.auth.token.get('email_verified', false) == true; }
     function mestreOk() { return logado() && (donoDoSite() || exists(/databases/$(database)/documents/chaves/$(eu()))); }
     function autorNovo() { return request.resource.data.autor == eu(); }
     function autorAtual() { return resource.data.autor == eu(); }
@@ -111,11 +111,12 @@ service cloud.firestore {
         allow write: if mestreOk() && gm == eu();
       }
     }
-    // marca de qual mestre é cada sessão (usada nas conferências acima)
+    // marca de qual mestre é cada sessão (usada nas conferências acima); o mestre não passa a marca pra outra conta
     match /sessoes/{sid} {
       allow get: if logado();
       allow create: if mestreOk() && request.resource.data.gm == eu() && exists(sessDoc(eu(), sid));
-      allow update, delete: if logado() && resource.data.gm == eu();
+      allow update: if logado() && resource.data.gm == eu() && request.resource.data.gm == eu();
+      allow delete: if logado() && resource.data.gm == eu();
 
       // ----- o que a mesa escreve dentro da sala -----
       // mural antigo (virou a História): ninguém escreve mais; o mestre lê pra levar os recados pro quadro e apaga
