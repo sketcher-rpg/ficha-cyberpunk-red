@@ -2525,7 +2525,7 @@
     v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('class', 'cm-esc-trocar-ic'); v.setAttribute('aria-hidden', 'true');
     p.setAttribute('d', 'M4 8h13l-3-3M20 16H7l3 3'); v.append(p); return v; };
   function telaEscolha() {
-    // no celular vira uma lista numerada (00 Continuar, 01 Mestre, 02 Player): número, frase curta e seta só aparecem lá
+    // no celular vira uma lista numerada (01 Mestre, 02 Player, 03 Continuar por último): número, frase curta e seta só aparecem lá
     const cartao = (cls, tit, txt, p, n, curto) => h('button', { type: 'button', class: `sk-escolha ${cls}`, onclick: () => trocarPapel(p) },
       h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: n }),
       h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'sk-esc-txt', text: txt }), h('span', { class: 'cm-esc-curto', text: curto }),
@@ -2533,7 +2533,7 @@
     let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
       ? h('button', { type: 'button', class: 'cm-continuar', onclick: () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null) },
-        h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: '00' }), h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
+        h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: '03' }), h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
           u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : ''), h('span', { class: 'sk-esc-ir' }, 'Entrar ', icone('proximo')))
       : null;
     return [h('div', { class: 'cm-esc-topo' }, h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome })),
