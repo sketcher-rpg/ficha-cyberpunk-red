@@ -34,7 +34,17 @@ try {
   }
 
   const docs = {}, prontas = {}, andamento = {};
-  let fila = Promise.resolve(); // desenha uma página por vez (poupa memória no celular)
+  // desenha uma página por vez (poupa memória no celular). A pedida por último vai primeiro (é a que está na tela),
+  // e a que saiu de perto da tela antes de começar sai da fila (__livroCancelar)
+  const espera = [];
+  let desenhando = false;
+  function proxima() {
+    if (desenhando || !espera.length) return;
+    const t = espera.pop();
+    desenhando = true;
+    desenhar(t.b, t.p).then((u) => { prontas[t.k] = u; t.res(u); }, t.rej)
+      .finally(() => { desenhando = false; delete andamento[t.k]; proxima(); });
+  }
   const temLocal = (b) => !!(LIVROS[b] && LIVROS[b].local);
   const getDoc = (b) => docs[b] || (docs[b] = op('pdfs', 'readonly', (s) => s.get(b)).then((r) => {
     if (!r) throw new Error('sem-pdf');
@@ -107,12 +117,23 @@ try {
     load(b, p) {
       const k = b + ':' + p;
       if (prontas[k]) return Promise.resolve(prontas[k]);
-      if (andamento[k]) return andamento[k];
+      if (andamento[k]) { // pedida de novo: volta pro começo da fila
+        const i = espera.findIndex((t) => t.k === k);
+        if (i >= 0) espera.push(espera.splice(i, 1)[0]);
+        return andamento[k];
+      }
       if (!temLocal(b)) return Promise.reject(new Error('sem-pdf'));
       if (p < 1 || p > LIVROS[b].paginas) return Promise.reject(new Error('página fora do livro'));
-      const tarefa = () => desenhar(b, p).then((u) => (prontas[k] = u));
-      fila = fila.then(tarefa, tarefa);
-      return (andamento[k] = fila.finally(() => { delete andamento[k]; }));
+      return (andamento[k] = new Promise((res, rej) => { espera.push({ k, b, p, res, rej }); proxima(); }));
+    },
+    // tira da fila uma página que ainda não começou a ser desenhada; devolve true se tirou
+    cancelar(b, p) {
+      const k = b + ':' + p, i = espera.findIndex((t) => t.k === k);
+      if (i < 0) return false;
+      const [t] = espera.splice(i, 1);
+      delete andamento[k];
+      t.rej(new Error('cancelado'));
+      return true;
     },
   });
 

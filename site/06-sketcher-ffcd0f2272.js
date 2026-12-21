@@ -4896,11 +4896,20 @@ function setupLivros() {
     const [w, h] = LIVROS[curBook].dim;
     const stack = el('div', 'lv-stack');
     const frag = document.createDocumentFragment();
-    const obs = new IntersectionObserver((es) => es.forEach((e) => {
-      if (!e.isIntersecting) return;
-      obs.unobserve(e.target);
-      setLivroSrc(e.target, e.target.dataset.book, +e.target.dataset.pg);
-    }), { root: view, rootMargin: '1500px 0px' });
+    // as páginas perto da tela são pedidas da mais longe pra mais perto: a fila desenha primeiro a última pedida,
+    // então a página do meio da tela aparece antes. A que se afasta antes de ser desenhada sai da fila.
+    const meio = (r) => r.top + r.height / 2;
+    const obs = new IntersectionObserver((es) => {
+      const c = es[0] && es[0].rootBounds ? meio(es[0].rootBounds) : innerHeight / 2;
+      es.forEach((e) => {
+        const im = e.target;
+        if (!e.isIntersecting && im.dataset.want && !im.getAttribute('src') && window.__livroCancelar
+          && window.__livroCancelar(im.dataset.book, +im.dataset.pg)) delete im.dataset.want;
+      });
+      es.filter((e) => e.isIntersecting && !e.target.getAttribute('src'))
+        .sort((a, b) => Math.abs(meio(b.boundingClientRect) - c) - Math.abs(meio(a.boundingClientRect) - c))
+        .forEach((e) => setLivroSrc(e.target, e.target.dataset.book, +e.target.dataset.pg));
+    }, { root: view, rootMargin: '1500px 0px' });
     for (let i = 1; i <= LIVROS[curBook].paginas; i++) {
       const im = el('img');
       im.dataset.book = curBook;
@@ -4909,7 +4918,7 @@ function setupLivros() {
       im.alt = `${LIVROS[curBook].nome} — página ${i}`;
       im.dataset.pg = i;
       im.style.aspectRatio = `${w} / ${h}`;
-      im.addEventListener('load', () => { im.classList.add('ok'); poeTexto(im); }); // até carregar, a página aparece como um quadro "carregando"
+      im.addEventListener('load', () => { obs.unobserve(im); im.classList.add('ok'); poeTexto(im); }); // até carregar, a página aparece como um quadro "carregando"
       frag.append(im);
     }
     stack.append(frag);

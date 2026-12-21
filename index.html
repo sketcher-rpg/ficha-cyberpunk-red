@@ -18,11 +18,11 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
 </script>
 <script src="firebase-config.js"></script>
 <script type="module" src="fb.js"></script>
-<meta name="cpr-build" content="a7831cc1a4e8">
+<meta name="cpr-build" content="70c52bc58a0e">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'a7831cc1a4e8', avisou = false;
+  var atual = '70c52bc58a0e', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -338,6 +338,14 @@ window.claude = { use: (n) => window.__fbPronto.then((a) => (a ? a[n] || null : 
     if (falhou) return Promise.reject(falhou);
     return new Promise((res, rej) => fila.push([b, p, res, rej]));
   };
+  // a página saiu de perto da tela antes de ser desenhada: sai da fila (true se saiu)
+  window.__livroCancelar = (b, p) => {
+    if (real) return !!(real.cancelar && real.cancelar(b, p));
+    const i = fila.findIndex(([fb, fp]) => fb === b && fp === p);
+    if (i < 0) return false;
+    fila.splice(i, 1)[0][3](new Error('cancelado'));
+    return true;
+  };
   window.__livroReady = (impl) => { real = impl; fila.splice(0).forEach(([b, p, res, rej]) => impl.load(b, p).then(res, rej)); };
   window.__livroFail = (e) => { falhou = e; fila.splice(0).forEach(([, , , rej]) => rej(e)); };
 })();
@@ -356,8 +364,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/06-sketcher-7a6aa56865.js"></script>
+<script src="site/06-sketcher-ffcd0f2272.js"></script>
 <script src="site/07-sketcher-d29e208a27.js"></script>
-<script src="site/08-comunidade-57002e23e8.js"></script>
+<script src="site/08-comunidade-4094691a9c.js"></script>
 </body>
 </html>

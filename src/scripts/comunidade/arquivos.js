@@ -1,7 +1,7 @@
   // ---------- arquivos no servidor da sala: PDFs dos livros da mesa e imagens (servidor/src/arquivos.js) ----------
   // Com o servidor ligado (salaUrl), os livros e as imagens vão pra ele em vez do Firestore. Cada arquivo vai em pedaços
   // de 1 MB; o id é o SHA-256 da lista dos SHA-256 dos pedaços, então o mesmo livro enviado por outro mestre não sobe
-  // de novo, e um envio que parou continua de onde estava. Livro: só quem é da mesa baixa, em blocos de 8 MB.
+  // de novo, e um envio que parou continua de onde estava. Livro: só quem é da mesa baixa, em blocos de 8 MB, 3 por vez.
   // Imagem nova tem id "i_<sha>"; as antigas (id do Firestore) o servidor traz do Firestore na primeira vez.
   const arquivos = (() => {
     const PEDACO = 1024 * 1024;
@@ -38,15 +38,25 @@
       }
       return id;
     }
+    // os blocos vêm 3 por vez (o primeiro diz quantos são); um bloco que falhou tenta mais uma vez
     async function baixar(id, sid, prog) {
-      const partes = [];
-      let b = 0, blocos = 1;
-      do {
-        const r = await pedir(`/arquivo/${id}/bloco/${b}?sala=${encodeURIComponent(sid)}`);
-        blocos = Number(r.headers.get('X-Blocos')) || 1;
-        partes.push(new Uint8Array(await r.arrayBuffer()));
-        b++; if (prog) prog(b / blocos);
-      } while (b < blocos);
+      const caminho = (b) => `/arquivo/${id}/bloco/${b}?sala=${encodeURIComponent(sid)}`;
+      const pegar = async (b) => {
+        try { return new Uint8Array(await (await pedir(caminho(b))).arrayBuffer()); } catch (e) {
+          if (e && e.code !== 'unavailable') throw e;
+          return new Uint8Array(await (await pedir(caminho(b))).arrayBuffer());
+        }
+      };
+      const r0 = await pedir(caminho(0));
+      const blocos = Number(r0.headers.get('X-Blocos')) || 1;
+      const partes = new Array(blocos);
+      partes[0] = new Uint8Array(await r0.arrayBuffer());
+      let feitos = 1, prox = 1;
+      if (prog) prog(feitos / blocos);
+      const trabalhar = async () => {
+        while (prox < blocos) { const b = prox++; partes[b] = await pegar(b); feitos++; if (prog) prog(feitos / blocos); }
+      };
+      await Promise.all(Array.from({ length: Math.min(3, blocos - 1) }, trabalhar));
       const out = new Uint8Array(partes.reduce((s, p) => s + p.length, 0));
       let pos = 0; for (const p of partes) { out.set(p, pos); pos += p.length; }
       return out.buffer;
