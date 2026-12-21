@@ -1,0 +1,6 @@
+em-pe-imprimir-ficha: 1343 elementos, 0 diferenças, ruído 0
+em-pe-imprimir-anotacoes: 1343 elementos, 0 diferenças, ruído 0
+em-pe-imprimir-leitor: 1373 elementos, 0 diferenças, ruído 0
+em-pe-imprimir-ficha-escuro: 1343 elementos, 0 diferenças, ruído 0
+em-pe-imprimir-historia: 1343 elementos, 0 diferenças, ruído 0
+pronto

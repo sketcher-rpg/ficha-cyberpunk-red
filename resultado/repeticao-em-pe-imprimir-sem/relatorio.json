@@ -1,0 +1,37 @@
+{
+ "em-pe-imprimir-ficha": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-anotacoes": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-leitor": {
+  "elementos": 1373,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-ficha-escuro": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-historia": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ }
+}
