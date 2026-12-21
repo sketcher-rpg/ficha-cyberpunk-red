@@ -111,6 +111,7 @@ async def main():
         fam = await p1.evaluate("[...document.querySelectorAll('.sk-cria-corpo .sk-cria-rtopo > b')].some(b=>b.textContent==='Background familiar') && document.querySelector('.sk-cria-corpo').textContent.includes('Executivos Corporativos')")
         checar(fam, 'criação antiga da mesa: o Background familiar mostra as linhas do modelo')
         await p1.click('.sk-cria-passos li:nth-child(1) button'); await p1.wait_for_timeout(1200)
+        await p1.evaluate('''document.querySelector('.sk-cria-opc[aria-label="Fixer"]').click()'''); await p1.wait_for_timeout(300)  # o resumo só aparece com a opção marcada
         so = await p1.evaluate("document.querySelector('.sk-cria-opc[aria-label=\"Fixer\"] .sk-cria-opc-sobre')?.textContent || ''")
         checar('mercado negro' in so, f'criação antiga da mesa: a opção sem "Sobre" mostra o resumo do modelo: {so[:80]}')
         await p1.click('.sk-cria-x'); await p1.wait_for_timeout(300)
