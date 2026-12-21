@@ -36,5 +36,6 @@ body.cm-remota #btn-clear{display:none!important}
   .cm-escolha-ficha{background:var(--paper)}
   .cm-sf-caixa{border:0;clip-path:none;padding:6px 8px 20px}
   .cm-sf-caixa::after{display:none}
+  .cm-sf-parte{overflow:hidden} /* sem a caixa cortando, a linha da faixa passava da tela */
 }
 body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
