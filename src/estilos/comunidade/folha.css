@@ -198,6 +198,7 @@
   .cm-folha>.cm-wrap.cm-com-lado{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
   /* entrada em lista numerada (00 Continuar, 01 Mestre, 02 Player); Trocar de RPG vira só o ícone, do lado do nome */
+  .cm-body:has(.sk-esc-grid){justify-content:flex-start} /* a entrada começa em cima, sem centralizar na tela */
   .cm-esc-topo{flex-wrap:nowrap;align-items:center}
   .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(4.4vw,32px);gap:0;padding-bottom:.4em}
   .cm-esc-trocar{width:44px;height:44px;flex:none;padding:0;display:flex;align-items:center;justify-content:center}
