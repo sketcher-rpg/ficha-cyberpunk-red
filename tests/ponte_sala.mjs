@@ -7,7 +7,7 @@
 //   sai:   {c,envia} {c,fecha,motivo} {n,status,tipo,corpo(base64),cab}
 import { createInterface } from 'node:readline';
 import { SalaLogica } from '../servidor/src/sala.js';
-import { ArquivosLogica, tipoDe, PEDACO } from '../servidor/src/arquivos.js';
+import { ArquivosLogica, tipoDe, PEDACO, FORA_DA_MESA } from '../servidor/src/arquivos.js';
 
 const salas = new Map(), conexoes = new Map(), bloqueados = new Set(), mestres = new Map();
 const arquivos = new ArquivosLogica();
@@ -85,14 +85,22 @@ async function http(e) {
   if (qual === 'inicio') {
     const d = JSON.parse(corpo.toString() || 'null'), classe = tipoDe(d && d.tipo);
     if (classe === 'livro' && (!sid || !livro || mestres.get(sid) !== uid)) return json(403, { erro: 'sem-permissao' });
-    const r = await arquivos.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono: classe === 'livro' ? `${uid}:${sid}:${livro}` : uid });
+    // imagem: na sala, quem é da mesa; fora (foto do perfil), até FORA_DA_MESA.max; nova gasta a cota (como no Worker)
+    const fora = classe === 'imagem' && !sid, dono = classe === 'livro' ? `${uid}:${sid}:${livro}` : fora ? uid + ':perfil' : uid;
+    if (classe === 'imagem') {
+      if (sid && bloqueados.has(uid)) return json(403, { erro: 'sem-permissao' });
+      if (fora && d.tamanho > FORA_DA_MESA.max) return json(413, { erro: 'grande' });
+      if (arquivos.gastaCota(id, dono) && !arquivos.gastar(uid, d.tamanho)) return json(429, { erro: 'cota' });
+    }
+    const r = await arquivos.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono });
+    if (fora && !r.erro) for (const velha of arquivos.foraDaMesa(uid, id)) arquivos.soltar(velha, uid + ':perfil');
     return json(r.erro ? 400 : 200, r);
   }
   if (/^\d+$/.test(qual)) {
     if (corpo.length > PEDACO) return json(413, { erro: 'grande' });
     if (!arquivos.banco.donosDe(id).some((x) => x === uid || x.startsWith(uid + ':'))) return json(403, { erro: 'sem-permissao' });
     const r = await arquivos.pedaco(id, Number(qual), new Uint8Array(corpo));
-    return json(r.erro ? 400 : 200, r);
+    return json(r.erro ? (r.erro === 'tipo' ? 415 : 400) : 200, r);
   }
   if (qual.startsWith('bloco/')) {
     const pode = sid && !bloqueados.has(uid) && sala(sid).banco.docsDe('livros').some((x) => x.d && x.d.arquivo === id);
