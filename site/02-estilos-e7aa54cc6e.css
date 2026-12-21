@@ -2169,7 +2169,7 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:.28em;text-align:left;letter-spacing:.04em;line-height:1.1;padding-bottom:.36em;
     font-size:min(calc((100cqi - 64px) / 16.4),46px)}
   .cm-esc-topo .sk-esc-logo b{position:relative;top:.36em}
-  .cm-esc-trocar{position:static;flex:none;margin:0 0 0 -12px;height:52px;align-self:flex-start;margin-top:calc(min(calc((100cqi - 64px) / 16.4),46px) * .74 - 26px)}
+  .cm-esc-trocar{position:static;flex:none;margin:0 0 0 -12px;height:52px;align-self:flex-start;margin-top:calc(min(calc((100cqi - 64px) / 16.4),46px) * .48 - 26px)}
   .cm-esc-regua::before{left:64px;transform:none}
   .cm-esc-lado{display:block;align-self:stretch;min-width:0;padding-top:4px}
   .cm-esc-lado .cm-faixa{align-self:flex-start;display:inline-flex;gap:10px;margin:0 0 2px}
