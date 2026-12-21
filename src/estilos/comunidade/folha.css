@@ -209,7 +209,7 @@
   .cm-esc-trocar-ic{display:block;font-size:24px;line-height:1}
   .cm-esc-linha{display:block;height:2px;margin:10px -20px 0;background:var(--red)}
   [data-vivo]>.sk-esc-grid{display:flex;flex-direction:column;gap:0}
-  [data-vivo]>.cm-continuar,[data-vivo]>.sk-esc-grid .sk-escolha{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"n t s" "n c s";align-items:center;column-gap:14px;row-gap:2px;text-align:left}
+  [data-vivo]>.cm-continuar,[data-vivo]>.sk-esc-grid .sk-escolha{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"n t s" "n c s";align-items:center;justify-content:normal;column-gap:14px;row-gap:2px;text-align:left}
   [data-vivo]>.cm-continuar{padding:18px 16px;margin:18px 0 0;order:1} /* Continuar por último */
   [data-vivo]>.sk-esc-grid .sk-escolha{--cm-g:color-mix(in srgb,var(--ink) 45%,transparent);--cm-f:color-mix(in srgb,var(--ink) 16%,transparent);border:0;clip-path:none;padding:22px 20px;margin:0 -20px;background-color:transparent;background-image:linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-f),var(--cm-f));background-size:22px 3px,6px 3px,6px 3px,12px 3px,calc(100% - 120px) 1px;background-position:left 20px bottom,right 46px bottom,right 36px bottom,right 20px bottom,left 48px bottom;background-repeat:no-repeat} /* divisória de terminal: traço, linha fina e blocos na ponta (cores em variável pro modo escuro gerado não mexer) */
   [data-vivo]>.sk-esc-grid .sk-escolha::after{display:none}

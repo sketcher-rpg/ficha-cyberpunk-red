@@ -1,0 +1,11 @@
+/* pc-sala: versão de PC da mudança feita no celular (ajuste de 21/12).
+   Só a sala (folha com a coluna lateral): sem a moldura grande em volta, a folha vira o fundo,
+   o conteúdo fica direto na página e o rodapé da sessão encosta no fim da tela. */
+@media (min-width:641px){
+  .cm-folha:has(>.cm-com-lado)>.sk-moldura{display:none}
+  .cm-body:has(>.cm-folha>.cm-com-lado){background:var(--paper);padding:0}
+  .cm-folha>.cm-wrap.cm-com-lado{padding:18px 28px 20px;column-gap:26px}
+  .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
+  /* coluna lateral separada por uma linha fina na cor do site, sem caixa em volta */
+  .cm-com-lado>.cm-lado{border-left:1px solid color-mix(in srgb,var(--red) 40%,transparent);padding-left:20px;align-self:stretch}
+}

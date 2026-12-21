@@ -1,0 +1,10 @@
+/* pc-escolha-ficha: versão de PC da mudança feita no celular (sem bloco dentro de bloco) */
+@media (min-width:641px){
+  .cm-escolha-ficha{background:var(--paper);padding:34px 32px 48px}
+  .cm-sf-caixa{max-width:1100px;border:0;clip-path:none;padding:0;background:transparent;gap:18px}
+  .cm-sf-caixa::after{display:none}
+  .cm-sf-topo h2{font-size:30px}
+  .cm-sf-partes{gap:32px;margin-top:6px}
+  /* sem a caixa cortando, a linha da faixa (2400px) vazava até a borda da tela: fica dentro de cada coluna */
+  .cm-sf-parte{overflow:hidden}
+}
