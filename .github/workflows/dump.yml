@@ -24,7 +24,9 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: node ferramenta/marcar.mjs "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/marcado.json" "$GITHUB_WORKSPACE/arquivos.json"
+      - run: mkdir -p fonte && cp -r site/src site/tools fonte/ && cp -r ferramenta/sobrepor/. fonte/
+      - run: node ferramenta/marcar.mjs "$GITHUB_WORKSPACE/fonte" "$GITHUB_WORKSPACE/marcado.json" "$GITHUB_WORKSPACE/arquivos.json"
+      - run: echo "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/marcado.json" "$GITHUB_WORKSPACE/arquivos.json"
       - run: pip install playwright pillow && python -m playwright install --with-deps chromium
       - run: python ferramenta/dump_${{ matrix.parte }}.py 2>&1 | tee log-${{ matrix.parte }}.txt
         env:
