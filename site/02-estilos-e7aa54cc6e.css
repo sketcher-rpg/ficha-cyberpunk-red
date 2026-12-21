@@ -2038,12 +2038,15 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-esc-sub{font-size:15px;line-height:1.35;color:color-mix(in srgb,var(--ink) 62%,transparent);overflow:hidden;text-overflow:ellipsis}
 .cm-esc-sub b{color:var(--ink)}
 .cm-esc-sub em{font-style:normal;color:var(--red)}
-.cm-esc-seta{grid-column:3;display:flex;align-items:center;font-size:22px;line-height:1;transition:transform .15s}
+.cm-esc-seta{grid-column:3;display:flex;align-items:center;font-size:22px;line-height:1;transition:transform .15s;align-self:start;height:24px;margin-top:0}
+.cm-esc-seta .ic{display:block}
 .cm-esc-op:is(:hover,:focus-visible):not(:disabled) .cm-esc-seta{transform:translateX(4px)}
 @media (prefers-reduced-motion:reduce){.cm-esc-seta{transition:none}}
 
 /* ---------- entrada da Comunidade ---------- */
 .cm-entrada{display:flex;flex-direction:column;overflow-x:clip}
+.cm-esc-col{display:flex;flex-direction:column;min-width:0;overflow-x:clip}
+.cm-esc-lado{display:none}
 /* nome: Sketcher e o RPG do mesmo tamanho, um embaixo do outro, no meio; a seta de voltar fica na altura do Sketcher */
 .cm-esc-topo{position:relative;container-type:inline-size;padding:6px 0 0}
 .cm-esc-topo .sk-esc-logo{display:flex;flex-direction:column;align-items:center;gap:0;margin:0;padding:0;text-align:center;white-space:nowrap;
@@ -2060,8 +2063,8 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   background:linear-gradient(var(--red),var(--red)) left bottom/100% 2px no-repeat}
 .cm-esc-regua::before{content:'';position:absolute;left:50%;bottom:0;width:120px;height:8px;transform:translateX(-50%);background:var(--red);
   clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%)}
-.cm-entrada>.cm-faixa{align-self:flex-start;margin:28px 0 2px}
-.cm-entrada>.cm-faixa+.cm-esc-lista{margin-top:0}
+.cm-esc-col>.cm-faixa,.cm-esc-cont>.cm-faixa{align-self:flex-start;margin:28px 0 2px}
+.cm-esc-cont{display:flex;flex-direction:column}
 /* Continuar: a mesma linha, com o número em preto e o canto cortado da ficha em volta (sem bloco pintado) */
 .cm-esc-op.cm-continuar::before{display:none}
 .cm-esc-op.cm-continuar{--c:14px;border:2px solid var(--red);padding-left:10px;margin-top:10px;
@@ -2135,11 +2138,11 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   .cm-esc-n{font-size:40px}
   .cm-esc-op .sk-esc-tit{font-size:28px}
   .cm-esc-sub{font-size:17px}
-  .cm-esc-seta{font-size:26px}
+  .cm-esc-seta{font-size:26px;height:31px}
   .cm-esc-trocar{left:-10px;width:52px}
   .cm-esc-trocar-ic{font-size:30px}
   .cm-esc-op.cm-continuar{padding-left:14px}
-  .cm-entrada>.cm-faixa{margin-top:36px}
+  .cm-esc-col>.cm-faixa,.cm-esc-cont>.cm-faixa{margin-top:36px}
 
   .cm-escolha-ficha{padding:40px 40px 56px}
   .cm-escolha-ficha .cm-sub{font-size:16px}
@@ -2155,3 +2158,25 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   .cm-body:has(>.cm-folha>.cm-com-lado){padding:0}
   .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
 }
+
+/* ---------- PC largo: a entrada encosta à esquerda e a direita ganha um painel ---------- */
+@media (min-width:1000px){
+  .cm-body:has(.cm-entrada)>.cm-folha{max-width:1320px}
+  .cm-folha>.cm-wrap:has(.cm-entrada){padding:40px 56px 24px}
+  .cm-entrada{display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);column-gap:clamp(56px,7vw,120px);align-items:start}
+  /* nome alinhado à esquerda numa linha só, com o CYBERPUNK RED caído (a quebradinha); a seta de voltar no meio do SKETCHER */
+  .cm-esc-topo{display:flex;align-items:center;gap:12px;padding-top:0}
+  .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:.28em;text-align:left;letter-spacing:.04em;line-height:1.1;padding-bottom:.36em;
+    font-size:min(calc((100cqi - 64px) / 16.4),46px)}
+  .cm-esc-topo .sk-esc-logo b{position:relative;top:.36em}
+  .cm-esc-trocar{position:static;flex:none;margin:0 0 0 -12px;height:52px;align-self:flex-start;margin-top:calc(min(calc((100cqi - 64px) / 16.4),46px) * .48 - 26px)}
+  .cm-esc-regua::before{left:64px;transform:none}
+  .cm-esc-lado{display:block;align-self:stretch;min-width:0;padding-top:4px}
+  .cm-esc-lado .cm-faixa{align-self:flex-start;display:inline-flex;gap:10px;margin:0 0 2px}
+  .cm-esc-lado{overflow-x:clip}
+}
+/* painel da direita: as sessões em que a pessoa está, pra entrar direto */
+.cm-lado-sessoes{display:flex;flex-direction:column}
+.cm-ss-tag{font-size:17px!important;letter-spacing:.08em;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--red)}
+.cm-lado-sessoes .cm-esc-op{grid-template-columns:52px minmax(0,1fr) auto}
+.cm-lado-sessoes .cm-esc-op .sk-esc-tit{text-transform:none;letter-spacing:.03em;font-size:22px}
