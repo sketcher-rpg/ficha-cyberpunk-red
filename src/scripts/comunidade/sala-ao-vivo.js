@@ -16,6 +16,9 @@
     const ativo = () => !!base() && !!(S.user && S.user.token);
     const erroDe = (codigo) => ({ code: codigo === 'sem-permissao' || codigo === 'sem-acesso' ? 'invalid_argument' : codigo === 'devagar' ? 'resource_exhausted' : codigo === 'cheio' ? 'quota_exceeded' : codigo === 'nao-existe' ? 'not-found' : 'unavailable', sala: codigo });
     const token = async (forcar) => { try { return await S.user.token(forcar); } catch { return null; } };
+    // sinal do App Check: o servidor repassa ao Firestore quando lê em nome da pessoa (null quando está desligado)
+    const appCheck = async () => { try { return S.user.appCheck ? await S.user.appCheck() : null; } catch { return null; } };
+    const comAppCheck = async (h) => { const ac = await appCheck(); return ac ? { ...h, 'X-Firebase-AppCheck': ac } : h; };
     const copia = (x) => (x === undefined || x === null ? x : typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
     const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
     const conexoes = new Map(); // sid → Conexao
@@ -78,7 +81,9 @@
           const tk = await token(this.tent > 2);
           if (this.ws !== w) return;
           if (!tk) { try { w.close(1000, 'sem-login'); } catch { /* ok */ } return; }
-          this.mandar({ t: 'oi', token: tk });
+          const ac = await appCheck();
+          if (this.ws !== w) return;
+          this.mandar(ac ? { t: 'oi', token: tk, ac } : { t: 'oi', token: tk });
         };
         w.onmessage = (ev) => { if (this.ws === w) this.receber(ev.data); };
         w.onclose = (ev) => {
@@ -183,7 +188,8 @@
       // o token do login vale 1 hora: manda um novo antes de vencer
       async renovar() {
         const tk = await token(false);
-        if (tk && this.ws && this.pronto) this.mandar({ t: 'oi', token: tk });
+        const ac = tk ? await appCheck() : null;
+        if (tk && this.ws && this.pronto) this.mandar(ac ? { t: 'oi', token: tk, ac } : { t: 'oi', token: tk });
       }
       // espera a conexão (que pode estar voltando) por alguns segundos
       conectada() {
@@ -289,7 +295,7 @@
       if (!base() || !S.user || !S.user.token) return;
       const tk = await token(false); if (!tk) return;
       const url = base().replace(/^ws/, 'http') + '/sala/' + encodeURIComponent(id) + '/' + qual;
-      try { await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }); } catch { /* segue */ }
+      try { await fetch(url, { method: 'POST', headers: await comAppCheck({ Authorization: 'Bearer ' + tk }) }); } catch { /* segue */ }
     }
 
     // a aba volta do segundo plano (celular dormiu) ou a internet volta: reconecta na hora

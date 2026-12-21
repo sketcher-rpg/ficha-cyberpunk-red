@@ -21,8 +21,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { SalaLogica } from './sala.js';
 import { verificarToken } from './token.js';
-import { conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga, lerConteudoAntigo } from './firestore.js';
-import { ArquivosLogica, parteDe, tipoDe, PEDACO } from './arquivos.js';
+import { credencial, conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga, lerConteudoAntigo } from './firestore.js';
+import { ArquivosLogica, parteDe, tipoDe, PEDACO, FORA_DA_MESA } from './arquivos.js';
 
 const ACESSO_VALE = 15 * 60e3; // a conferência de acesso vale isso (depois confere de novo no Firestore)
 const ACESSO_NEGADO_VALE = 60e3; // recusa guardada por pouco tempo: o mestre pode aprovar já já
@@ -39,7 +39,7 @@ const origens = (env) => String(env.ORIGENS || '').split(',').map((x) => x.trim(
 const origemOk = (req, env) => { const o = req.headers.get('Origin'); return !o || origens(env).includes(o); };
 function cabecalhos(req, env) {
   const o = req.headers.get('Origin');
-  const h = { 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  const h = { 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Firebase-AppCheck',
     'Access-Control-Expose-Headers': 'X-Blocos, X-Tamanho', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
   if (o && origens(env).includes(o)) h['Access-Control-Allow-Origin'] = o;
   return h;
@@ -47,6 +47,8 @@ function cabecalhos(req, env) {
 const resposta = (obj, status, h) => new Response(JSON.stringify(obj), { status, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } });
 const salaDe = (env, sid) => env.SALA.get(env.SALA.idFromName(sid));
 const arquivosDe = (env, id) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquivos-' + parteDe(id)));
+// a cota de imagens de cada conta fica num Arquivos à parte (só a tabela das contas), pelo começo do uid
+const contasDe = (env, uid) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('contas-' + uid[0]));
 const PARTES = '0123456789abcdef';
 
 export default {
@@ -63,6 +65,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     // daqui pra baixo, tudo com o token do login
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    // o que vai pro Firestore em nome da pessoa: o token e o sinal do App Check (firestore.js)
+    const cred = credencial(token, req.headers.get('X-Firebase-AppCheck'));
     let uid = null;
     const entrar = async () => { try { uid = await verificarToken(token, env.PROJETO); return true; } catch { return false; } };
     if (m && sidOk(m[1])) {
@@ -71,7 +75,7 @@ export default {
       const sid = m[1], sala = salaDe(env, sid);
       if (m[2] === '/apagar-meus') return resposta({ ok: true, apagadas: await sala.apagarDe(uid) }, 200, h);
       // a sala inteira: só o mestre dono, conferido no Firestore antes de a sessão sumir de lá
-      const a = await conferirAcesso(env.PROJETO, token, sid, uid).catch(() => ({ ok: false }));
+      const a = await conferirAcesso(env.PROJETO, cred, sid, uid).catch(() => ({ ok: false }));
       if (!a.ok || a.gm !== uid) return resposta({ erro: 'sem-permissao' }, 403, h);
       await sala.apagarTudo();
       return resposta({ ok: true }, 200, h);
@@ -86,34 +90,45 @@ export default {
       if (url.pathname === '/apagar-arquivos' && req.method === 'POST') {
         let n = 0;
         for (const p of PARTES) n += await env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquivos-' + p)).apagarDono(uid);
+        await contasDe(env, uid).apagarConta(uid);
         return resposta({ ok: true, apagados: n }, 200, h);
       }
       if (mi) {
         if (req.method !== 'GET') return resposta({ erro: 'metodo' }, 405, h);
         const id = mi[1] || 'legado-' + mi[2], arq = arquivosDe(env, id);
-        const r = mi[1] ? await arq.ler(id, null) : await arq.legado(mi[2], token, env.PROJETO);
+        const r = mi[1] ? await arq.ler(id, null) : await arq.legado(mi[2], cred, env.PROJETO);
         if (!r || tipoDe(r.tipo) !== 'imagem') return resposta({ erro: 'nao-existe' }, 404, h);
-        return new Response(r.bytes, { headers: { ...h, 'Content-Type': r.tipo, 'Cache-Control': 'private, max-age=31536000, immutable' } });
+        return new Response(r.bytes, { headers: { ...h, 'Content-Type': r.tipo, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=31536000, immutable' } });
       }
       const id = ma[1], arq = arquivosDe(env, id), qual = ma[2] || '';
       if (qual === 'inicio' && req.method === 'POST') {
         const d = await req.json().catch(() => null);
         if (!d) return resposta({ erro: 'formato' }, 400, h);
         const classe = tipoDe(d.tipo);
+        // imagem: dentro da sala, só quem é da mesa; fora (a foto do perfil), só pequena, e a conta guarda as últimas.
+        // Imagem nova gasta a cota do dia da conta
+        const fora = classe === 'imagem' && !sid;
+        if (classe === 'imagem') {
+          if (sid && !(await salaDe(env, sid).daMesa(sid, uid, cred))) return resposta({ erro: 'sem-permissao' }, 403, h);
+          if (!Number.isInteger(d.tamanho) || d.tamanho < 1) return resposta({ erro: 'formato' }, 400, h);
+          if (fora && d.tamanho > FORA_DA_MESA.max) return resposta({ erro: 'grande' }, 413, h);
+          if (await arq.gastaCota(id, fora ? uid + ':perfil' : uid) && !(await contasDe(env, uid).gastar(uid, d.tamanho))) return resposta({ erro: 'cota' }, 429, h);
+        }
         // livro: só o mestre da sessão; o dono é "mestre:sessão:livro" (o mesmo PDF em dois livros da mesa são dois
         // donos). Imagem: qualquer um que entrou, dono é ele
-        if (classe === 'livro' && (!sid || !livro || !(await salaDe(env, sid).ehMestre(sid, uid, token)))) return resposta({ erro: 'sem-permissao' }, 403, h);
-        const r = await arq.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono: classe === 'livro' ? `${uid}:${sid}:${livro}` : uid });
+        if (classe === 'livro' && (!sid || !livro || !(await salaDe(env, sid).ehMestre(sid, uid, cred)))) return resposta({ erro: 'sem-permissao' }, 403, h);
+        const r = await arq.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono: classe === 'livro' ? `${uid}:${sid}:${livro}` : fora ? uid + ':perfil' : uid });
+        if (fora && !r.erro) for (const velha of await contasDe(env, uid).foraDaMesa(uid, id)) await arquivosDe(env, velha).soltar(velha, uid + ':perfil');
         return resposta(r, r.erro ? 400 : 200, h);
       }
       if (/^\d+$/.test(qual) && req.method === 'POST') {
         const corpo = await req.arrayBuffer();
         if (corpo.byteLength > PEDACO) return resposta({ erro: 'grande' }, 413, h);
         const r = await arq.pedaco(id, Number(qual), corpo, uid);
-        return resposta(r, r.erro ? (r.erro === 'sem-permissao' ? 403 : 400) : 200, h);
+        return resposta(r, r.erro ? (r.erro === 'sem-permissao' ? 403 : r.erro === 'tipo' ? 415 : 400) : 200, h);
       }
       if (qual.startsWith('bloco/') && req.method === 'GET') {
-        if (!sid || !(await salaDe(env, sid).podeBaixar(sid, uid, token, id))) return resposta({ erro: 'sem-permissao' }, 403, h);
+        if (!sid || !(await salaDe(env, sid).podeBaixar(sid, uid, cred, id))) return resposta({ erro: 'sem-permissao' }, 403, h);
         const r = await arq.ler(id, Number(qual.slice(6)));
         if (!r) return resposta({ erro: 'nao-existe' }, 404, h);
         return new Response(r.bytes, { headers: { ...h, 'Content-Type': r.tipo, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Blocos': String(r.blocos), 'X-Tamanho': String(r.tamanho) } });
@@ -275,13 +290,14 @@ export class Sala extends DurableObject {
       this.mandar(ws, { t: 'erro', codigo: 'token' }); return this.fechar(ws, 4001, 'token');
     }
     if (at.uid && at.uid !== uid) return this.fechar(ws, 4001, 'outra-conta');
-    const a = await this.acesso(at.sid, uid, d.token);
+    const cred = credencial(d.token, d.ac);
+    const a = await this.acesso(at.sid, uid, cred);
     if (!a.ok) {
       // falha do Firestore: o site tenta de novo depois; sem acesso: o site para de tentar
       this.mandar(ws, { t: 'erro', codigo: a.falhou ? 'tente-depois' : 'sem-acesso' });
       return this.fechar(ws, a.falhou ? 4503 : 4003, a.falhou ? 'tente-depois' : 'sem-acesso');
     }
-    await this.importar(at.sid, this.logica.banco.metaPegar('gm'), d.token, uid);
+    await this.importar(at.sid, this.logica.banco.metaPegar('gm'), cred, uid);
     ws.serializeAttachment({ ...at, uid, mestre: !!a.mestre, conf: Date.now() });
     if (at.uid) this.mandar(ws, { t: 'renovado', ref: d.ref });
     else for (const x of this.logica.entrar({ uid, mestre: a.mestre })) this.mandar(ws, x);
@@ -310,6 +326,7 @@ export class Sala extends DurableObject {
   // pros arquivos: quem é o mestre (pode enviar livro pra mesa) e quem pode baixar um livro (é da mesa e o livro está
   // na lista da sessão)
   async ehMestre(sid, uid, token) { const a = await this.acesso(sid, uid, token); return !!(a.ok && a.mestre); }
+  async daMesa(sid, uid, token) { return !!(await this.acesso(sid, uid, token)).ok; }
   async podeBaixar(sid, uid, token, arquivo) {
     const a = await this.acesso(sid, uid, token);
     return !!a.ok && this.logica.banco.docsDe('livros').some((x) => x.d && x.d.arquivo === arquivo);
@@ -349,6 +366,9 @@ function bancoArquivosSql(sql) {
     donoTirar(id, d) { sql.exec('DELETE FROM donos WHERE id = ? AND dono = ?', id, d); },
     donosDe(id) { return sql.exec('SELECT dono FROM donos WHERE id = ?', id).toArray().map((r) => r.dono); },
     donosComeco(uid) { return sql.exec('SELECT id, dono FROM donos WHERE dono = ? OR substr(dono, 1, ?) = ?', uid, uid.length + 1, uid + ':').toArray().map((r) => ({ id: r.id, dono: r.dono })); },
+    contaPegar(uid) { const r = um(sql.exec('SELECT * FROM contas WHERE uid = ?', uid)); return r ? { dia: r.dia, n: r.n, bytes: r.bytes, fotos: JSON.parse(r.fotos) } : null; },
+    contaPor(uid, c) { sql.exec('INSERT OR REPLACE INTO contas (uid, dia, n, bytes, fotos) VALUES (?, ?, ?, ?, ?)', uid, c.dia, c.n, c.bytes, JSON.stringify(c.fotos)); },
+    contaApagar(uid) { sql.exec('DELETE FROM contas WHERE uid = ?', uid); },
     incompletosAntes(ts) { return sql.exec('SELECT id FROM arquivos WHERE completo = 0 AND ts < ?', ts).toArray().map((r) => r.id); },
   };
 }
@@ -361,9 +381,14 @@ export class Arquivos extends DurableObject {
     sql.exec('CREATE TABLE IF NOT EXISTS pedacos (id TEXT NOT NULL, i INTEGER NOT NULL, dados BLOB NOT NULL, PRIMARY KEY (id, i))');
     sql.exec('CREATE TABLE IF NOT EXISTS donos (id TEXT NOT NULL, dono TEXT NOT NULL, PRIMARY KEY (id, dono))');
     sql.exec('CREATE INDEX IF NOT EXISTS donos_dono ON donos (dono)');
+    sql.exec('CREATE TABLE IF NOT EXISTS contas (uid TEXT PRIMARY KEY, dia INTEGER NOT NULL, n INTEGER NOT NULL, bytes INTEGER NOT NULL, fotos TEXT NOT NULL)');
     this.logica = new ArquivosLogica({ banco: bancoArquivosSql(sql) });
   }
   inicio(d) { return this.logica.inicio(d); }
+  gastaCota(id, dono) { return this.logica.gastaCota(id, dono); }
+  gastar(uid, bytes) { return this.logica.gastar(uid, bytes); }
+  foraDaMesa(uid, id) { return this.logica.foraDaMesa(uid, id); }
+  apagarConta(uid) { return this.logica.apagarConta(uid); }
   // só quem começou o envio (é dono) manda os pedaços
   async pedaco(id, i, bytes, uid) {
     if (!this.logica.banco.donosDe(id).some((d) => d === uid || d.startsWith(uid + ':'))) return { erro: 'sem-permissao' };

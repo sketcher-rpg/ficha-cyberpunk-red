@@ -68,7 +68,12 @@ conta, 1 GB por objeto).
   de um arquivo.
 - **Envio**: `POST /arquivo/<id>/inicio` (com `{hashes, tamanho, tipo}`) responde os pedaços que faltam; depois um
   `POST /arquivo/<id>/<i>` por pedaço. Livro (`application/pdf`): só o mestre da sessão (`?sala=&livro=`), e o dono
-  fica `uid:sessão:livro`. Imagem: qualquer um que entrou, até 4 MB, dono é o uid.
+  fica `uid:sessão:livro`. Imagem: dentro da sala (`?sala=`), só quem é da mesa (mestre, aprovado ou entrada
+  direta), até 4 MB, dono é o uid. Fora da sala (a foto do perfil), só até 512 KB, dono `uid:perfil`, e cada conta
+  guarda as 3 últimas (a mais antiga solta). O primeiro pedaço tem que começar como imagem do tipo dito (JPEG, PNG,
+  GIF, WebP, AVIF); senão o envio sai e a resposta é 415. Cada conta envia até 100 imagens novas e 40 MB por dia
+  (UTC); imagem que já existe ou envio retomado não conta. Passou disso, 429. A conta do dia e a lista das fotos
+  ficam num `Arquivos` à parte, `contas-<1º caractere do uid>` (tabela `contas`).
 - **Livro**: `GET /arquivo/<id>/bloco/<b>?sala=` devolve 8 MB por vez (cabeçalho `X-Blocos`), só pra quem é da mesa
   e se a lista de livros da sessão (`livros` nos documentos da sala) tem aquele arquivo.
 - **Imagem**: `GET /img/<sha>` (o site usa o id `i_<sha>`). As antigas do Firestore (`assets/{id}`) vêm por
@@ -95,6 +100,9 @@ Durable Object). Baixar um livro de 27 MB são 4 pedidos (blocos de 8 MB) mais a
 
 ## Testar
 
-`node --test servidor/teste/` (ou `python3 tests/teste_servidor.py`, que também roda no `tests/rodar.py`): lógica
+`node --test servidor/teste/*.test.mjs` (na raiz do repositório; ou `python3 tests/teste_servidor.py`, que também
+roda no `tests/rodar.py`): lógica
 da sala, token (chaves RSA geradas na hora), conferência de acesso (Firestore falso) e o Durable Object com
 SQLite de verdade (`node:sqlite`). O site com o servidor: `python3 tests/teste_sala_ao_vivo.py`.
+As regras do Firestore (que o servidor usa pra conferir quem é da mesa) têm testes próprios no emulador: ver
+`firebase/teste/`.

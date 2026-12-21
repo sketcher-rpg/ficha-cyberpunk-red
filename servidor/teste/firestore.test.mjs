@@ -63,3 +63,17 @@ test('a conta do responsável é mestre mesmo sem chaves/{uid}', async () => {
   assert.equal(donoDoToken(tk({ email: 'outro@gmail.com', email_verified: true })), false);
   assert.equal(donoDoToken('lixo'), false);
 });
+
+test('App Check: o sinal do site vai junto pro Firestore; sem ele, só o token', async () => {
+  const { credencial } = await import('../src/firestore.js');
+  const vistos = [];
+  const espia = (buscar) => (url, op) => { vistos.push(op.headers); return buscar(url, op); };
+  const docs = base({ 'mestres/gm/sessoes/s1/membros/p1': { estado: 'aprovado' } });
+  assert.equal((await conferirAcesso('ficha-cpr', credencial('tk', 'sinal.ac-1'), 's1', 'p1', espia(fetchFalso({ docs })))).ok, true);
+  assert.ok(vistos.length && vistos.every((h) => h.Authorization === 'Bearer tk' && h['X-Firebase-AppCheck'] === 'sinal.ac-1'));
+  vistos.length = 0;
+  assert.equal((await conferirAcesso('ficha-cpr', credencial('tk', null), 's1', 'p1', espia(fetchFalso({ docs })))).ok, true);
+  assert.ok(vistos.length && vistos.every((h) => h.Authorization === 'Bearer tk' && !('X-Firebase-AppCheck' in h)));
+  // sinal com caractere estranho (cabeçalho quebrado) é ignorado
+  assert.equal(credencial('tk', 'a\r\nb'), 'tk');
+});

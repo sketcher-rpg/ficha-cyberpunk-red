@@ -1,6 +1,7 @@
   // ---------- imagens (mestre) ----------
   async function reduzir(file, max) {
-    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) return file;
+    // GIF e AVIF vão como estão, menos fora da sala (a foto do perfil tem que ser pequena: vira JPEG)
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type) && (S.sess || file.size <= 512 * 1024)) return file;
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');

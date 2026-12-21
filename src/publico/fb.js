@@ -14,12 +14,15 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
       import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
     ]);
     const app = initializeApp(cfg);
-    // App Check: com a chave do reCAPTCHA v3 no firebase-config.js, o Firebase só atende pedidos que vêm do
+    // App Check: com a chave do site do reCAPTCHA (Fraud Defense, o antigo reCAPTCHA Enterprise; o clássico foi descontinuado) no firebase-config.js, o Firebase só atende pedidos que vêm do
     // site (bots e scripts de fora ficam de fora quando a proteção estiver ligada no console). Sem chave, não faz nada.
+    // O servidor da sala lê o Firestore em nome da pessoa: ele recebe o sinal do App Check junto com o token do login.
+    let tokenAppCheck = async () => null;
     if (cfg.appCheckSiteKey) {
       try {
         const C = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app-check.js`);
-        C.initializeAppCheck(app, { provider: new C.ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+        const ac = C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+        tokenAppCheck = async () => { try { return (await C.getToken(ac, false)).token || null; } catch { return null; } };
       } catch (e) { console.warn('App Check não carregou', e); }
     }
     const auth = A.getAuth(app);
@@ -129,6 +132,8 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
       me: async () => (eu ? { id: eu.uid, name: eu.displayName || '' } : null),
       // token do login, pro servidor da sala conferir quem é (vale 1 hora; o Firebase renova sozinho)
       token: async (forcar) => (eu ? eu.getIdToken(!!forcar) : null),
+      // sinal do App Check (null sem a chave no firebase-config.js): vai junto pro servidor da sala
+      appCheck: () => tokenAppCheck(),
       can: async () => !!eu,
       isOwner: async () => false,
       canEdit: async () => !!eu,

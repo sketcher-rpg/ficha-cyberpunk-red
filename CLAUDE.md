@@ -22,7 +22,8 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
   é o documento `chaves/{uid}`, criado só no console (docs/FIREBASE.md). Chave de assinar o app e qualquer
   segredo nunca vão pro repositório (ficam nos segredos do GitHub). PDFs com direitos autorais também não.
 - Regras do Firestore (`firebase/firestore.rules`) são publicadas à mão pelo Matheus no console do Firebase:
-  avise quando uma mudança exigir publicar.
+  avise quando uma mudança exigir publicar. Mudou as regras: `cd firebase && npm install && npm run teste`
+  (emulador, precisa de Java) e ponha um caso novo em `firebase/teste/regras.test.mjs`.
 
 ## Onde está cada coisa
 - `docs/ARQUITETURA.md` — pastas, build, como as partes conversam, sistemas de RPG, dados. **Leia antes de mexer.**

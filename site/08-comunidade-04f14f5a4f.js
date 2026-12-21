@@ -111,6 +111,8 @@
       : c === 'invalid_argument' ? 'O servidor recusou: você não tem permissão pra isso.'
       : c === 'resource_exhausted' ? 'Muitas ações seguidas. Espere uns segundos e tente de novo.'
       : c === 'not-found' ? 'Isso já foi apagado.'
+      : c === 'cota_imagens' ? 'Você chegou ao limite de imagens de hoje. Amanhã libera de novo.'
+      : c === 'tipo_imagem' ? 'Esse arquivo não é uma imagem que o site aceita (JPG, PNG, WebP, GIF ou AVIF).'
       : 'Não deu pra salvar agora. Confira a conexão e tente de novo.';
     toast('Erro', msg);
   }
@@ -129,7 +131,8 @@
 
   // ---------- imagens (mestre) ----------
   async function reduzir(file, max) {
-    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) return file;
+    // GIF e AVIF vão como estão, menos fora da sala (a foto do perfil tem que ser pequena: vira JPEG)
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type) && (S.sess || file.size <= 512 * 1024)) return file;
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
@@ -1748,6 +1751,9 @@
     const ativo = () => !!base() && !!(S.user && S.user.token);
     const erroDe = (codigo) => ({ code: codigo === 'sem-permissao' || codigo === 'sem-acesso' ? 'invalid_argument' : codigo === 'devagar' ? 'resource_exhausted' : codigo === 'cheio' ? 'quota_exceeded' : codigo === 'nao-existe' ? 'not-found' : 'unavailable', sala: codigo });
     const token = async (forcar) => { try { return await S.user.token(forcar); } catch { return null; } };
+    // sinal do App Check: o servidor repassa ao Firestore quando lê em nome da pessoa (null quando está desligado)
+    const appCheck = async () => { try { return S.user.appCheck ? await S.user.appCheck() : null; } catch { return null; } };
+    const comAppCheck = async (h) => { const ac = await appCheck(); return ac ? { ...h, 'X-Firebase-AppCheck': ac } : h; };
     const copia = (x) => (x === undefined || x === null ? x : typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
     const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
     const conexoes = new Map(); // sid → Conexao
@@ -1810,7 +1816,9 @@
           const tk = await token(this.tent > 2);
           if (this.ws !== w) return;
           if (!tk) { try { w.close(1000, 'sem-login'); } catch { /* ok */ } return; }
-          this.mandar({ t: 'oi', token: tk });
+          const ac = await appCheck();
+          if (this.ws !== w) return;
+          this.mandar(ac ? { t: 'oi', token: tk, ac } : { t: 'oi', token: tk });
         };
         w.onmessage = (ev) => { if (this.ws === w) this.receber(ev.data); };
         w.onclose = (ev) => {
@@ -1915,7 +1923,8 @@
       // o token do login vale 1 hora: manda um novo antes de vencer
       async renovar() {
         const tk = await token(false);
-        if (tk && this.ws && this.pronto) this.mandar({ t: 'oi', token: tk });
+        const ac = tk ? await appCheck() : null;
+        if (tk && this.ws && this.pronto) this.mandar(ac ? { t: 'oi', token: tk, ac } : { t: 'oi', token: tk });
       }
       // espera a conexão (que pode estar voltando) por alguns segundos
       conectada() {
@@ -2021,7 +2030,7 @@
       if (!base() || !S.user || !S.user.token) return;
       const tk = await token(false); if (!tk) return;
       const url = base().replace(/^ws/, 'http') + '/sala/' + encodeURIComponent(id) + '/' + qual;
-      try { await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }); } catch { /* segue */ }
+      try { await fetch(url, { method: 'POST', headers: await comAppCheck({ Authorization: 'Bearer ' + tk }) }); } catch { /* segue */ }
     }
 
     // a aba volta do segundo plano (celular dormiu) ou a internet volta: reconecta na hora
@@ -2049,24 +2058,27 @@
     const ligado = () => salaAoVivo.ativo();
     const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
     const sha256 = async (d) => hex(await crypto.subtle.digest('SHA-256', d));
-    const erroDe = (status) => ({ code: status === 403 || status === 401 || status === 400 || status === 413 ? 'invalid_argument' : status === 404 ? 'not-found' : 'unavailable', status });
+    const erroDe = (status) => ({ code: status === 429 ? 'cota_imagens' : status === 415 ? 'tipo_imagem' : status === 403 || status === 401 || status === 400 || status === 413 ? 'invalid_argument' : status === 404 ? 'not-found' : 'unavailable', status });
     async function pedir(caminho, op = {}) {
       let tk = null; try { tk = await S.user.token(); } catch { /* sem login */ }
       if (!tk) throw erroDe(401);
+      // sinal do App Check: o servidor repassa ao Firestore quando lê algo antigo em nome da pessoa
+      let ac = null; try { ac = S.user.appCheck ? await S.user.appCheck() : null; } catch { /* desligado */ }
       let r;
-      try { r = await fetch(base() + caminho, { ...op, headers: { ...(op.headers || {}), Authorization: 'Bearer ' + tk } }); } catch { throw erroDe(0); }
+      try { r = await fetch(base() + caminho, { ...op, headers: { ...(op.headers || {}), Authorization: 'Bearer ' + tk, ...(ac ? { 'X-Firebase-AppCheck': ac } : {}) } }); } catch { throw erroDe(0); }
       if (!r.ok) throw erroDe(r.status);
       return r;
     }
 
     // envia (ou descobre que já está lá) e devolve o id; prog(0..1)
     // livro da mesa: sid e livro (o id na lista da sessão); imagem: sem os dois
+    // imagem: com sid e sem livro (dentro da sala, só quem é da mesa envia; fora, a foto do perfil, só pequena)
     async function enviar(bytes, tipo, sid, prog, livro) {
       const u8 = new Uint8Array(bytes), n = Math.max(1, Math.ceil(u8.length / PEDACO));
       const pedacos = Array.from({ length: n }, (_, i) => u8.subarray(i * PEDACO, (i + 1) * PEDACO));
       const hashes = await Promise.all(pedacos.map((p) => sha256(p)));
       const id = await sha256(new TextEncoder().encode(hashes.join('')));
-      const r = await pedir(`/arquivo/${id}/inicio${sid ? `?sala=${encodeURIComponent(sid)}&livro=${encodeURIComponent(livro)}` : ''}`, {
+      const r = await pedir(`/arquivo/${id}/inicio${sid ? `?sala=${encodeURIComponent(sid)}${livro ? `&livro=${encodeURIComponent(livro)}` : ''}` : ''}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, tamanho: u8.length, tipo }),
       });
       const { falta } = await r.json();
@@ -2106,7 +2118,7 @@
 
     async function enviarImagem(blob) {
       const tipo = /^image\/(jpeg|png|webp|gif|avif)$/.test(blob.type) ? blob.type : 'image/jpeg';
-      return 'i_' + await enviar(await blob.arrayBuffer(), tipo, null);
+      return 'i_' + await enviar(await blob.arrayBuffer(), tipo, (S.sess && S.sess.id) || null);
     }
     // a imagem (nova ou antiga) como endereço pra <img>
     async function imagem(id) {

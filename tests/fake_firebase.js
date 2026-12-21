@@ -79,7 +79,7 @@ function pode(op, path, novo) {
   }
   if (c0 === 'sessoes') {
     const sid = a;
-    if (s.length === 2) return op === 'get' || (op === 'create' && mestreOk() && novo.gm === me && !!D()[`mestres/${me}/sessoes/${sid}`]) || ((op === 'update' || op === 'delete') && old && old.gm === me);
+    if (s.length === 2) return op === 'get' || (op === 'create' && mestreOk() && novo.gm === me && !!D()[`mestres/${me}/sessoes/${sid}`]) || (op === 'update' && old && old.gm === me && novo && novo.gm === me) || (op === 'delete' && old && old.gm === me);
     const col = c1, id = b;
     if (s.length === 4 && col === 'quadro') {
       if (leitura) return membroSala(sid);

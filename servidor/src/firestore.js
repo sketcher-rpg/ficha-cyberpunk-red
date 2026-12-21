@@ -5,6 +5,13 @@ import { donoDoToken } from './token.js';
 
 const base = (p) => `https://firestore.googleapis.com/v1/projects/${p}/databases/(default)/documents`;
 
+// Credencial de quem pediu: o token do login e, com o App Check ligado no site, o sinal dele. Com o App Check
+// aplicado no Firestore, pedido sem esse sinal é recusado, então ele vai junto (cabeçalho X-Firebase-AppCheck).
+const AC_OK = /^[A-Za-z0-9_.-]{1,4096}$/;
+export const credencial = (token, ac) => (typeof ac === 'string' && AC_OK.test(ac) ? { id: String(token || ''), ac } : String(token || ''));
+export const idDe = (c) => (c && typeof c === 'object' ? c.id : c);
+const autorizacao = (c) => (c && typeof c === 'object' ? { Authorization: 'Bearer ' + c.id, 'X-Firebase-AppCheck': c.ac } : { Authorization: 'Bearer ' + c });
+
 function valor(v) {
   if (!v || typeof v !== 'object') return null;
   if ('stringValue' in v) return v.stringValue;
@@ -24,7 +31,7 @@ export function campos(f) {
 }
 
 async function lerDoc(projeto, token, caminho, buscar) {
-  const r = await buscar(base(projeto) + '/' + caminho, { headers: { Authorization: 'Bearer ' + token } });
+  const r = await buscar(base(projeto) + '/' + caminho, { headers: autorizacao(token) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('firestore ' + r.status);
   return campos((await r.json()).fields);
@@ -42,7 +49,7 @@ export async function conferirAcesso(projeto, token, sid, uid, buscar = fetch) {
   const s = await lerDoc(projeto, token, `mestres/${gm}/sessoes/${sid}`, buscar);
   if (!s) return { ok: false };
   if (uid === gm) {
-    if (donoDoToken(token)) return { ok: true, mestre: true, gm };
+    if (donoDoToken(idDe(token))) return { ok: true, mestre: true, gm };
     const chave = await lerDoc(projeto, token, `chaves/${uid}`, buscar).catch(() => null);
     return { ok: true, mestre: !!chave, gm };
   }
@@ -64,7 +71,7 @@ async function consultarEm(projeto, token, pai, colecao, direcao, limite, buscar
   if (direcao) q.orderBy = [{ field: { fieldPath: 'ts' }, direction: direcao }];
   const r = await buscar(`${base(projeto)}/${pai}:runQuery`, {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    headers: { ...autorizacao(token), 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredQuery: q }),
   });
   if (!r.ok) throw new Error('firestore ' + r.status);

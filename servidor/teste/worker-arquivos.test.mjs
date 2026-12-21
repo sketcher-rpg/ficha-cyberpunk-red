@@ -8,7 +8,7 @@ import { gerarChaves, token, fetchFalso } from './apoio.mjs';
 register('./cf-ganchos.mjs', import.meta.url);
 const { ctxFalso } = await import('./cf-workers.mjs');
 const { Sala, Arquivos, default: worker } = await import('../src/index.js');
-const { PEDACO, sha256, idDeHashes } = await import('../src/arquivos.js');
+const { PEDACO, sha256, idDeHashes, COTA_DIA, FORA_DA_MESA } = await import('../src/arquivos.js');
 
 const k = await gerarChaves('ka');
 const docs = {
@@ -28,9 +28,11 @@ function ambiente() {
   env.ARQUIVOS = { idFromName: (n) => n, get: (n) => (arqs[n] ||= new Arquivos(ctxFalso(), env)) };
   return { env, salas, arqs };
 }
-async function arquivo(tamanho, semente = 1) {
+const JPEG = [0xff, 0xd8, 0xff, 0xe0];
+async function arquivo(tamanho, semente = 1, cabeca = []) {
   const bytes = new Uint8Array(tamanho);
   for (let i = 0; i < tamanho; i++) bytes[i] = (i * 13 + semente) & 255;
+  bytes.set(cabeca.slice(0, tamanho));
   const pedacos = []; for (let i = 0; i < tamanho; i += PEDACO) pedacos.push(bytes.slice(i, i + PEDACO));
   const hashes = await Promise.all(pedacos.map((p) => sha256(p)));
   return { bytes, pedacos, hashes, id: await idDeHashes(hashes) };
@@ -69,16 +71,16 @@ test('livro da mesa: o mestre envia, quem é da mesa baixa, quem não é não; o
   assert.equal((await pedir(`/arquivo/${a.id}/bloco/0?sala=s1`, 'p1')).status, 404);
 });
 
-test('imagens: qualquer um que entrou envia e vê; a antiga do Firestore vem uma vez; excluir conta apaga', async () => {
+test('imagens: a foto do perfil (fora da mesa) envia e todos veem; a antiga do Firestore vem uma vez; excluir conta apaga', async () => {
   const { env } = ambiente();
   const tk = { p1: await token(k, { sub: 'p1' }), p2: await token(k, { sub: 'p2' }) };
   const pedir = (caminho, quem, op = {}) => worker.fetch(new Request('https://sala.x' + caminho, { ...op, headers: quem ? { Authorization: 'Bearer ' + tk[quem] } : {} }), env);
-  const img = await arquivo(3000, 9);
+  const img = await arquivo(3000, 9, JPEG);
   const r = await pedir(`/arquivo/${img.id}/inicio`, 'p1', { method: 'POST', body: JSON.stringify({ hashes: img.hashes, tamanho: 3000, tipo: 'image/jpeg' }) });
   assert.deepEqual(await r.json(), { falta: [0] });
   await pedir(`/arquivo/${img.id}/0`, 'p1', { method: 'POST', body: img.pedacos[0] });
   const v = await pedir(`/img/${img.id}`, 'p2');
-  assert.equal(v.status, 200); assert.equal(v.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal(v.status, 200); assert.equal(v.headers.get('Content-Type'), 'image/jpeg'); assert.equal(v.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.match(v.headers.get('Cache-Control'), /immutable/);
   assert.deepEqual(Buffer.from(await v.arrayBuffer()), Buffer.from(img.bytes));
   assert.equal((await pedir(`/img/${img.id}`, null)).status, 401, 'sem login não vê');
@@ -96,6 +98,43 @@ test('imagens: qualquer um que entrou envia e vê; a antiga do Firestore vem uma
   // CORS do site
   const pre = await worker.fetch(new Request('https://sala.x/img/' + img.id, { method: 'OPTIONS', headers: { Origin: 'https://sketcher-rpg.github.io' } }), env);
   assert.equal(pre.status, 204); assert.match(pre.headers.get('Access-Control-Allow-Methods'), /DELETE/);
+});
+
+test('imagens na sala: só quem é da mesa envia; tipo conferido; cota do dia; fora da mesa só pequena e as últimas', async () => {
+  const { env, arqs } = ambiente();
+  const tk = { gm: await token(k, { sub: 'gm' }), p1: await token(k, { sub: 'p1' }), p9: await token(k, { sub: 'p9' }), x: await token(k, { sub: 'x' }) };
+  const pedir = (caminho, quem, op = {}) => worker.fetch(new Request('https://sala.x' + caminho, { ...op, headers: { Authorization: 'Bearer ' + tk[quem] } }), env);
+  const inicio = (img, quem, sala) => pedir(`/arquivo/${img.id}/inicio${sala ? '?sala=' + sala : ''}`, quem, { method: 'POST', body: JSON.stringify({ hashes: img.hashes, tamanho: img.bytes.length, tipo: 'image/jpeg' }) });
+  const enviar = async (img, quem, sala) => { const r = await inicio(img, quem, sala); if (r.status !== 200) return r.status; return (await pedir(`/arquivo/${img.id}/0`, quem, { method: 'POST', body: img.pedacos[0] })).status; };
+  const ver = async (img) => (await pedir(`/img/${img.id}`, 'gm')).status;
+  // na sala: player aprovado e o mestre, sim; removido e quem não é da mesa, não
+  assert.equal(await enviar(await arquivo(2000, 1, JPEG), 'p1', 's1'), 200);
+  assert.equal(await enviar(await arquivo(2000, 2, JPEG), 'gm', 's1'), 200);
+  assert.equal(await enviar(await arquivo(2000, 3, JPEG), 'p9', 's1'), 403, 'removido não envia');
+  assert.equal(await enviar(await arquivo(2000, 4, JPEG), 'x', 's1'), 403, 'quem não é da mesa não envia');
+  assert.equal(await enviar(await arquivo(2000, 5, JPEG), 'x', 's2'), 403, 'sessão que não existe');
+  // na sala, até 4 MB; fora, só a foto pequena
+  assert.equal(await enviar(await arquivo(PEDACO * 2, 6, JPEG), 'p1', 's1'), 200);
+  assert.equal((await inicio(await arquivo(FORA_DA_MESA.max + 1, 7, JPEG), 'x')).status, 413, 'fora da mesa, imagem grande não');
+  // não é imagem: recusado no primeiro pedaço
+  const html = await arquivo(800, 8, [...Buffer.from('<html><script>alert(1)</script>')]);
+  assert.equal(await enviar(html, 'p1', 's1'), 415);
+  assert.equal(await ver(html), 404);
+  // fora da mesa: ficam só as últimas fotos da conta
+  const fotos = [];
+  for (let i = 0; i <= FORA_DA_MESA.guarda; i++) { fotos.push(await arquivo(1500, 20 + i, JPEG)); assert.equal(await enviar(fotos[i], 'x'), 200); }
+  assert.equal(await ver(fotos[0]), 404, 'a mais antiga saiu');
+  for (const f of fotos.slice(1)) assert.equal(await ver(f), 200);
+  // a mesma imagem que já está lá não gasta a cota; nova, com a cota do dia cheia, não entra
+  const p1cota = arqs['contas-p'];
+  assert.ok(await p1cota.gastar('p1', COTA_DIA.bytes - p1cota.logica.conta('p1').bytes - 10), 'enche a cota do p1 quase toda');
+  assert.equal((await inicio(await arquivo(2000, 1, JPEG), 'p1', 's1')).status, 200, 'já existe: não conta');
+  assert.equal((await inicio(await arquivo(2000, 40, JPEG), 'p1', 's1')).status, 429, 'cota do dia cheia');
+  assert.equal(await enviar(await arquivo(2000, 40, JPEG), 'gm', 's1'), 200, 'a cota é de cada conta');
+  // excluir conta: as fotos de fora da mesa saem e a linha da conta também
+  await pedir('/apagar-arquivos', 'x', { method: 'POST' });
+  for (const f of fotos) assert.equal(await ver(f), 404);
+  assert.equal(arqs['contas-x'].logica.banco.contaPegar('x'), null);
 });
 
 async function conectar(sala, tk) {
