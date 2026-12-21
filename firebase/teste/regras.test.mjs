@@ -253,3 +253,91 @@ describe('dentro da sala', () => {
     await assertFails(addDoc(collection(p1(), 'sessoes/s1/ataques'), { alvo: 'p1', estado: 'pendente' }));
   });
 });
+
+// tetos de tamanho: o caso grande de verdade passa, o lixo não (o Firestore aceita até 1 MiB por documento)
+describe('tetos de tamanho', () => {
+  const fichaGrande = () => {
+    const dados = {};
+    for (let i = 0; i < 350; i++) dados['CAMPO DA FICHA NUMERO ' + i] = 'texto de exemplo '.repeat(3);
+    dados.NOTAS = 'n'.repeat(5000);
+    dados.__img = 'data:image/jpeg;base64,' + 'A'.repeat(600000);
+    return dados;
+  };
+  test('ficha da mesa: a maior ficha de verdade (350 campos e retrato de 600 KB) passa', async () => {
+    await assertSucceeds(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: fichaGrande(), ts: 5, por: 'p1', nome: 'V' }));
+    await assertSucceeds(setDoc(doc(gm(), 'sessoes/s1/fichas/p1'), { dados: fichaGrande(), ts: 6, por: 'gm', nome: 'V' }));
+  });
+  test('ficha da mesa: campos demais, campo de fora ou nome gigante não passam', async () => {
+    const muitos = {}; for (let i = 0; i < 1001; i++) muitos['k' + i] = 1;
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: muitos, ts: 5, por: 'p1', nome: 'V' }));
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: {}, ts: 5, por: 'p1', nome: 'V', lixo: 'x' }));
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: {}, ts: 5, por: 'p1', nome: 'x'.repeat(201) }));
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: 'x'.repeat(1000), ts: 5, por: 'p1', nome: 'V' }));
+  });
+  test('espaço particular: só o "já vi" de cada sessão, com números', async () => {
+    await assertSucceeds(setDoc(doc(p1(), 'data/users/p1/visto-s1'), { historia: 1, npcs: 2, chat: 3, missoes: 4, perfil: 5, mural: 6, mapa: 7 }));
+    await assertSucceeds(setDoc(doc(p1(), 'data/users/p1/visto-AbCdEf0123456789xyZW'), { chat: 9 }));
+    await assertFails(setDoc(doc(p1(), 'data/users/p1/lixo'), { chat: 1 }));
+    await assertFails(setDoc(doc(p1(), 'data/users/p1/visto-s1'), { chat: 'x'.repeat(5000) }));
+    await assertFails(setDoc(doc(p1(), 'data/users/p1/visto-s1'), { chat: 1, lixo: 1 }));
+    await assertFails(setDoc(doc(p1(), 'data/users/p2/visto-s1'), { chat: 1 }));
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/users/p1/salvo-ficha'), { a: 1 }));
+    await assertSucceeds(deleteDoc(doc(p1(), 'data/users/p1/salvo-ficha')));
+  });
+  test('lista de pedidos do player: itens e ts, até 300 sessões', async () => {
+    const itens = {}; for (let i = 0; i < 300; i++) itens['s' + i] = { gm: 'gm', codigo: CODIGO, nome: 'Mesa', ts: 1 };
+    await assertSucceeds(setDoc(doc(p1(), 'pedidos/p1'), { itens, ts: 2 }));
+    itens.s300 = { gm: 'gm' };
+    await assertFails(setDoc(doc(p1(), 'pedidos/p1'), { itens, ts: 2 }));
+    await assertFails(setDoc(doc(p1(), 'pedidos/p1'), { itens: {}, ts: 2, lixo: 'x' }));
+  });
+  test('pedido de entrada: só numa sessão que existe e só os campos do pedido', async () => {
+    await assertSucceeds(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { gm: 'gm', codigo: CODIGO, nome: 'Mesa 1', ts: 1 }));
+    await assertSucceeds(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { gm: 'gm', codigo: CODIGO, nome: 'Mesa 1', ts: 2, cancelado: true }));
+    await assertFails(setDoc(doc(x(), 'mestres/gm/sessoes/fantasma/pedidos/x'), { gm: 'gm', codigo: CODIGO, ts: 1 }));
+    await assertFails(setDoc(doc(x(), 'mestres/inventado/sessoes/s1/pedidos/x'), { gm: 'inventado', ts: 1 }));
+    await assertFails(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { gm: 'gm', nome: 'x'.repeat(201), ts: 1 }));
+    await assertFails(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { gm: 'gm', ts: 1, lixo: 'x' }));
+    await assertSucceeds(deleteDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x')));
+  });
+  test('quadro: marca com lugar e cor passa; com campo de fora não', async () => {
+    await assertSucceeds(addDoc(collection(p1(), 'sessoes/s1/quadro'), { tipo: 'marca', x: 10, y: 20, cor: '#cf2b21', autor: 'p1', ts: 1 }));
+    await assertFails(addDoc(collection(p1(), 'sessoes/s1/quadro'), { tipo: 'marca', x: 10, y: 20, autor: 'p1', ts: 1, lixo: 'x'.repeat(100) }));
+    await assertFails(addDoc(collection(p1(), 'sessoes/s1/quadro'), { tipo: 'marca', x: 'x'.repeat(100), autor: 'p1' }));
+    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/quadro/q1'), { lixo: 'x' }));
+  });
+  test('quadro: texto de 1500 letras e traço de 4000 números passam; maiores não', async () => {
+    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'texto', texto: 't'.repeat(1500), x: 1, y: 1, w: 720, cor: 'auto', tam: 28, autor: 'gm', ts: 1 }));
+    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'traco', pts: Array.from({ length: 4000 }, (_, i) => i), cor: '#111111', esp: 9, autor: 'gm', ts: 1 }));
+    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'imagem', img: 'i_' + 'a'.repeat(64), x: 0, y: 0, w: 3000, h: 2000, autor: 'gm', ts: 1 }));
+    await assertFails(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'texto', texto: 't'.repeat(5001), autor: 'gm', ts: 1 }));
+    await assertFails(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'traco', pts: Array.from({ length: 8001 }, (_, i) => i), autor: 'gm', ts: 1 }));
+    await assertFails(updateDoc(doc(gm(), 'sessoes/s1/quadro/q2'), { texto: 't'.repeat(5001) }));
+  });
+  test('missão aceita: só os campos do aceite', async () => {
+    await assertSucceeds(setDoc(doc(p1(), 'sessoes/s1/aceites/m1_p1'), { missao: 'm1', autor: 'p1', estado: 'entregue', ts: 1 }));
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/aceites/m1_p1'), { missao: 'm1', autor: 'p1', estado: 'aceita', ts: 1, lixo: 'x' }));
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/aceites/m1_p1'), { missao: 'm1', autor: 'p1', estado: 'x'.repeat(5000), ts: 1 }));
+  });
+  test('conversa com NPC: mensagem de 1500 letras passa; maior ou com campo de fora não', async () => {
+    await assertSucceeds(addDoc(collection(p1(), 'sessoes/s1/conversas/p1/msgs'), { npc: 'n1', de: 'jogador', autor: 'p1', texto: 'm'.repeat(1500), ts: 1 }));
+    await assertSucceeds(setDoc(doc(p1(), 'sessoes/s1/conversas/p1'), { ultimoTs: 1, ultimoTexto: 'm'.repeat(140), ultimoNpc: 'n1', ultimoDe: 'jogador' }));
+    await assertSucceeds(setDoc(doc(gm(), 'sessoes/s1/conversas/p1'), { ts: 1, ultimoTs: 2, ultimoTexto: 'oi', ultimoNpc: 'n1', ultimoDe: 'npc' }));
+    await assertFails(addDoc(collection(p1(), 'sessoes/s1/conversas/p1/msgs'), { npc: 'n1', de: 'jogador', autor: 'p1', texto: 'm'.repeat(2001), ts: 1 }));
+    await assertFails(addDoc(collection(p1(), 'sessoes/s1/conversas/p1/msgs'), { npc: 'n1', de: 'jogador', autor: 'p1', texto: 'oi', ts: 1, lixo: 'x' }));
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/conversas/p1'), { ultimoTs: 1, ultimoTexto: 'oi', lixo: 'x'.repeat(1000) }));
+    await assertFails(setDoc(doc(p1(), 'sessoes/s1/conversas/p1'), { ultimoTs: 1, ultimoTexto: 'm'.repeat(301) }));
+  });
+  test('alerta e resposta do ataque: só texto curto e número', async () => {
+    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/alertas'), { texto: 'a'.repeat(300), ts: 1, autor: 'gm' }));
+    await assertFails(addDoc(collection(gm(), 'sessoes/s1/alertas'), { texto: 'oi', ts: 1, autor: 'gm', lixo: 'x' }));
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'sessoes/s1/ataques/a4'), { alvo: 'p1', estado: 'pendente', dano: 10 }));
+    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/ataques/a4'), { estado: 'aceito', respTs: 'x'.repeat(5000) }));
+    await assertSucceeds(updateDoc(doc(p1(), 'sessoes/s1/ataques/a4'), { estado: 'aceito', respTs: 7 }));
+  });
+  test('conta e perfil: ts é número', async () => {
+    await assertSucceeds(setDoc(doc(p1(), 'usuarios/p1'), { nome: 'Ana', ts: 1, termos: '2026-12', termosTs: 2 }));
+    await assertFails(setDoc(doc(p1(), 'usuarios/p1'), { nome: 'Ana', ts: 'x'.repeat(5000) }));
+    await assertFails(setDoc(doc(p1(), 'perfis/p1'), { apelido: 'A', ts: 'x'.repeat(5000) }));
+  });
+});

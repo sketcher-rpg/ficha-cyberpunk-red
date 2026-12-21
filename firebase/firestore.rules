@@ -32,15 +32,23 @@ service cloud.firestore {
     function autorNovo() { return request.resource.data.autor == eu(); }
     function autorAtual() { return resource.data.autor == eu(); }
 
-    // ----- contas -----
+    // ----- tetos de tamanho -----
+    // o Firestore aceita até 1 MiB por documento; estes tetos (com folga pro uso de verdade) impedem que uma conta
+    // logada encha o banco de lixo: cada campo tem tipo e tamanho, e onde dá, só entram os campos que o site grava
     function texto(m, campo, max) { return !m.keys().hasAny([campo]) || m[campo] == null || (m[campo] is string && m[campo].size() <= max); }
+    function num(m, campo) { return !m.keys().hasAny([campo]) || m[campo] == null || m[campo] is number; }
+    function sn(m, campo) { return !m.keys().hasAny([campo]) || m[campo] == null || m[campo] is bool; }
+    function lista(m, campo, max) { return !m.keys().hasAny([campo]) || m[campo] == null || (m[campo] is list && m[campo].size() <= max); }
+    function novo() { return request.resource.data; }
+
+    // ----- contas -----
     // nome da conta e o aceite dos Termos (versão e quando); só esses campos
     match /usuarios/{uid} {
       allow get: if logado();
       allow create, update: if logado() && uid == eu()
         && request.resource.data.keys().hasOnly(['nome', 'ts', 'termos', 'termosTs'])
         && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
-        && texto(request.resource.data, 'termos', 40);
+        && texto(request.resource.data, 'termos', 40) && num(novo(), 'ts') && num(novo(), 'termosTs');
       allow delete: if logado() && uid == eu();
     }
     // perfil na comunidade: um por vez, por quem sabe o id (ninguém lista o perfil de todo mundo)
@@ -50,12 +58,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['apelido', 'personagem', 'papelPj', 'bio', 'foto', 'ts'])
         && texto(request.resource.data, 'apelido', 60) && texto(request.resource.data, 'personagem', 80)
         && texto(request.resource.data, 'papelPj', 60) && texto(request.resource.data, 'bio', 2000)
-        && texto(request.resource.data, 'foto', 200);
+        && texto(request.resource.data, 'foto', 200) && num(novo(), 'ts');
       allow delete: if logado() && uid == eu();
     }
-    // lista particular de sessões que o player pediu pra entrar
+    // lista particular de sessões que o player pediu pra entrar: { itens: { sessão: pedido }, ts }
     match /pedidos/{uid} {
-      allow read, write: if logado() && uid == eu();
+      allow read, delete: if logado() && uid == eu();
+      allow create, update: if logado() && uid == eu() && novo().keys().hasOnly(['itens', 'ts'])
+        && novo().get('itens', {}) is map && novo().get('itens', {}).size() <= 300 && num(novo(), 'ts');
     }
     // imagens (fotos de perfil, mapas, NPCs, quadro): só imagem, até ~1 MB
     match /assets/{id} {
@@ -72,10 +82,16 @@ service cloud.firestore {
       allow get: if logado() && uid == eu();
       allow write: if false;
     }
-    // particular de cada pessoa: o que já viu (documentos soltos) e, só pra quem é mestre, os rascunhos e
-    // fichas de cada sessão (s-{sessão}/...). Apagar o que é seu sempre pode.
+    // particular de cada pessoa: o que já viu em cada sessão (visto-{sessão}: seção → quando) e, só pra quem é mestre,
+    // os rascunhos e fichas de cada sessão (s-{sessão}/...). Apagar o que é seu sempre pode (inclusive os salvo-* antigos).
+    function visto(d) {
+      return d.keys().hasOnly(['historia', 'npcs', 'chat', 'missoes', 'perfil', 'ferramentas', 'novidades', 'mural', 'mapa', 'pistas'])
+        && num(d, 'historia') && num(d, 'npcs') && num(d, 'chat') && num(d, 'missoes') && num(d, 'perfil')
+        && num(d, 'ferramentas') && num(d, 'novidades') && num(d, 'mural') && num(d, 'mapa') && num(d, 'pistas');
+    }
     match /data/users/{uid}/{doc} {
-      allow read, write: if logado() && uid == eu();
+      allow read, delete: if logado() && uid == eu();
+      allow create, update: if logado() && uid == eu() && doc.matches('^visto-[A-Za-z0-9_-]{1,64}$') && visto(novo());
     }
     match /data/users/{uid}/{pasta}/{resto=**} {
       allow read, delete: if logado() && uid == eu();
@@ -99,10 +115,14 @@ service cloud.firestore {
         allow read: if logado();
         allow write: if mestreOk() && gm == eu();
       }
-      // cópia do pedido de entrada: o próprio player grava; o mestre lê
+      // cópia do pedido de entrada: o próprio player grava (só numa sessão que existe); o mestre lê
       match /pedidos/{uid} {
         allow read: if logado();
-        allow write: if logado() && uid == eu() && uid != gm;
+        allow delete: if logado() && uid == eu() && uid != gm;
+        allow create, update: if logado() && uid == eu() && uid != gm && exists(sessDoc(gm, sid))
+          && novo().keys().hasOnly(['gm', 'codigo', 'nome', 'ts', 'cancelado'])
+          && texto(novo(), 'gm', 128) && texto(novo(), 'codigo', 20) && texto(novo(), 'nome', 200)
+          && num(novo(), 'ts') && sn(novo(), 'cancelado');
       }
       // cidade (conteudo/mapa), lugares, NPCs, missões, reputação (e as pistas antigas, até o mestre baixar e
       // apagar): o mestre escreve, a mesa lê
@@ -125,13 +145,20 @@ service cloud.firestore {
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
       // quadro da História: texto, imagem e desenho são do mestre; o player só marca (marca); cada um mexe no que é
-      // seu, o mestre mexe em tudo
+      // seu, o mestre mexe em tudo. A marca só tem lugar e cor; texto até 1500 letras no site, traço até 4000 números
+      function itemQuadro(d) {
+        return d.keys().size() <= 16 && texto(d, 'texto', 5000) && texto(d, 'img', 200) && texto(d, 'cor', 40)
+          && lista(d, 'pts', 8000) && num(d, 'x') && num(d, 'y') && num(d, 'w') && num(d, 'h') && num(d, 'tam')
+          && num(d, 'esp') && num(d, 'ts')
+          && (d.tipo != 'marca' || d.keys().hasOnly(['tipo', 'x', 'y', 'cor', 'autor', 'ts']));
+      }
       match /quadro/{id} {
         allow read: if membroSala(sid);
         allow create: if membroSala(sid) && autorNovo() && request.resource.data.tipo in ['texto', 'imagem', 'traco', 'marca']
-          && (gmSala(sid) || request.resource.data.tipo == 'marca');
+          && (gmSala(sid) || request.resource.data.tipo == 'marca') && itemQuadro(novo());
         allow update: if membroSala(sid) && (autorAtual() || gmSala(sid))
-          && request.resource.data.autor == resource.data.autor && request.resource.data.tipo == resource.data.tipo;
+          && request.resource.data.autor == resource.data.autor && request.resource.data.tipo == resource.data.tipo
+          && itemQuadro(novo());
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
       // comentários dos recados do mural antigo: só ler e apagar
@@ -156,32 +183,50 @@ service cloud.firestore {
       }
       match /aceites/{id} {
         allow read: if membroSala(sid);
-        allow create, update: if membroSala(sid) && autorNovo() && id == request.resource.data.missao + '_' + eu();
+        allow create, update: if membroSala(sid) && autorNovo() && id == request.resource.data.missao + '_' + eu()
+          && novo().keys().hasOnly(['missao', 'autor', 'estado', 'ts']) && texto(novo(), 'missao', 100)
+          && texto(novo(), 'estado', 20) && num(novo(), 'ts');
         allow delete: if logado() && (autorAtual() || gmSala(sid));
       }
-      // conversa com NPCs: cada player só vê a sua; o mestre vê todas e responde como NPC
+      // conversa com NPCs: cada player só vê a sua; o mestre vê todas e responde como NPC. O documento da conversa
+      // guarda só a última mensagem (cortada em 140 letras); cada mensagem tem até 1500 letras no site
+      function resumoConversa(d) {
+        return d.keys().size() <= 12 && texto(d, 'ultimoTexto', 300) && texto(d, 'ultimoNpc', 100)
+          && texto(d, 'ultimoDe', 20) && num(d, 'ultimoTs') && num(d, 'ts');
+      }
+      function msgNpc(d) {
+        return d.keys().hasOnly(['npc', 'de', 'autor', 'texto', 'ts']) && texto(d, 'npc', 100) && texto(d, 'de', 20)
+          && texto(d, 'autor', 128) && d.texto is string && d.texto.size() <= 2000 && num(d, 'ts');
+      }
       match /conversas/{uid} {
         allow get: if logado() && ((uid == eu() && membroSala(sid)) || gmSala(sid));
         allow list: if gmSala(sid);
-        allow write: if logado() && ((uid == eu() && membroSala(sid)) || gmSala(sid));
+        allow delete: if logado() && ((uid == eu() && membroSala(sid)) || gmSala(sid));
+        allow create, update: if logado() && resumoConversa(novo()) && (gmSala(sid) || (uid == eu() && membroSala(sid)
+          && novo().keys().hasOnly(['ultimoTs', 'ultimoTexto', 'ultimoNpc', 'ultimoDe', 'ts'])));
         match /msgs/{m} {
           allow read: if logado() && ((uid == eu() && membroSala(sid)) || gmSala(sid));
-          allow create: if logado() && ((uid == eu() && membroSala(sid) && autorNovo() && request.resource.data.de == 'jogador') || gmSala(sid));
+          allow create: if logado() && msgNpc(novo())
+            && ((uid == eu() && membroSala(sid) && autorNovo() && request.resource.data.de == 'jogador') || gmSala(sid));
           allow delete: if gmSala(sid);
         }
       }
-      // ficha de cada player: ele manda a dele; o mestre lê todas e pode mexer em qualquer uma
+      // ficha de cada player: ele manda a dele; o mestre lê todas e pode mexer em qualquer uma. Uma ficha de verdade tem
+      // uns 350 campos e o retrato (até 600 KB); o documento inteiro cabe em 1 MiB
       match /fichas/{uid} {
         allow get: if logado() && ((uid == eu() && membroSala(sid)) || gmSala(sid));
         allow list: if gmSala(sid);
         allow create, update: if logado() && request.resource.data.por == eu()
-          && ((uid == eu() && membroSala(sid)) || gmSala(sid));
+          && ((uid == eu() && membroSala(sid)) || gmSala(sid))
+          && novo().keys().hasOnly(['dados', 'ts', 'por', 'nome']) && novo().get('dados', {}) is map
+          && novo().get('dados', {}).size() <= 1000 && texto(novo(), 'nome', 200) && num(novo(), 'ts');
         allow delete: if logado() && (uid == eu() || gmSala(sid));
       }
-      // alerta do mestre: aparece na tela de todos da mesa
+      // alerta do mestre: aparece na tela de todos da mesa (até 300 letras no site)
       match /alertas/{id} {
         allow read: if membroSala(sid);
-        allow create: if gmSala(sid) && request.resource.data.autor == eu();
+        allow create: if gmSala(sid) && request.resource.data.autor == eu()
+          && novo().keys().hasOnly(['texto', 'ts', 'autor']) && texto(novo(), 'texto', 1000) && num(novo(), 'ts');
         allow delete: if gmSala(sid);
       }
       // ataque do mestre: o player atacado vê e só pode responder aceitar ou contestar
@@ -191,7 +236,7 @@ service cloud.firestore {
         allow create, delete: if gmSala(sid);
         allow update: if gmSala(sid) || (logado() && resource.data.alvo == eu() && membroSala(sid)
           && resource.data.estado == 'pendente' && request.resource.data.estado in ['aceito', 'contestado']
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'respTs']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'respTs']) && num(novo(), 'respTs'));
       }
       // denúncias (eram dos recados do mural antigo): só ler e apagar
       match /denuncias/{uid} {
