@@ -13,8 +13,8 @@ body.zm-toca .sheet.pdfpage .pdflayer{pointer-events:none}
 body.zm-toca .sheet.pdfpage{cursor:zoom-in}
 body.land .zmc{bottom:8px;right:8px;padding:3px}
 body.land .zmc-b{height:32px;min-width:32px;font-size:17px}
-body.land .zmc-dica{display:none!important}
-@media print{.zmc{display:none!important}}
+body.land .zmc-dica{display:none}
+@media print{.zmc{display:none}}
 body.zm-ctl .cm-marca{bottom:70px}
 .zm-selo{position:fixed;z-index:470;pointer-events:none;background:#0d0d0d;color:#fff;border:2px solid var(--red);padding:3px 8px;font:800 13px var(--font);letter-spacing:.06em}
 .zm-selo[hidden]{display:none}

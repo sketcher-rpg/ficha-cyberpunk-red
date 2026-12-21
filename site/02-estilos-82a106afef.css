@@ -1137,7 +1137,7 @@ body.cm-tb-remota .toolbar .brand{display:none}
 .cm-tb-ficha-txt b{font:800 19px var(--font);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--red)}
 @media (max-width:640px){.cm-tb-ficha{padding:2px 6px;gap:6px}.cm-tb-ficha-txt b{font-size:15px}.cm-tb-ficha .cm-marca-tag{display:none}}
-body.land .cm-tb-ficha{display:none!important}
+body.land .cm-tb-ficha{display:none}
 /* ===== ficha nítida no celular: ampliar / página inteira ===== */
 .zmc{position:fixed;right:10px;bottom:12px;z-index:185;display:flex;align-items:center;gap:6px;background:#0d0d0d;border:2px solid var(--red);padding:5px;font-family:var(--font);box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .zmc[hidden],.zmc [hidden]{display:none!important}
@@ -1153,8 +1153,8 @@ body.zm-toca .sheet.pdfpage .pdflayer{pointer-events:none}
 body.zm-toca .sheet.pdfpage{cursor:zoom-in}
 body.land .zmc{bottom:8px;right:8px;padding:3px}
 body.land .zmc-b{height:32px;min-width:32px;font-size:17px}
-body.land .zmc-dica{display:none!important}
-@media print{.zmc{display:none!important}}
+body.land .zmc-dica{display:none}
+@media print{.zmc{display:none}}
 body.zm-ctl .cm-marca{bottom:70px}
 .zm-selo{position:fixed;z-index:470;pointer-events:none;background:#0d0d0d;color:#fff;border:2px solid var(--red);padding:3px 8px;font:800 13px var(--font);letter-spacing:.06em}
 .zm-selo[hidden]{display:none}
@@ -1416,7 +1416,7 @@ body.land #menu .m-item{padding:7px 9px;font-size:12px;border-width:0}
 body.land #fold-paginas>.m-item{border-top:1px solid var(--red)}
 body.land #fold-paginas>.m-item:nth-child(-n+2){border-top:0}
 body.land #fold-paginas>.m-item:nth-child(odd){border-right:1px solid var(--red)}
-body.land #fold-comu{gap:0!important}
+body.land #fold-comu{gap:0}
 body.land #fold-comu>.m-item{border-top:1px solid var(--red)}
 body.land #fold-comu>.m-item:nth-child(-n+2){border-top:0}
 body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}
@@ -1632,7 +1632,7 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .lvbar .lvb-tot{font-size:calc(13px * var(--zb))}
 @media (min-width:700px){.lvbar button{min-width:calc(44px * var(--zb));padding:0 calc(10px * var(--zb))}#lvb-app .ic,#lvb-menu .ic{width:calc(30px * var(--zb));height:calc(30px * var(--zb))}}
 /* a barra tem 6px de distância do topo + 5px de folga em cima e embaixo + 2px de borda em cima e embaixo */
-.lvdrawer{top:calc(22px + 40px * var(--zb))!important}
+.lvdrawer{top:calc(22px + 40px * var(--zb))}
 .lv-view.reading .lv-stack{padding-top:calc(22px + 40px * var(--zb))}
 /* conta (perfil) na barra da leitura (comunidade/painel.js): só a foto, do tamanho dos outros botões da barra */
 .lvbar .cm-conta{zoom:1;height:calc(40px * var(--zb));padding:0 calc(4px * var(--zb));gap:0;justify-content:center;max-width:none}

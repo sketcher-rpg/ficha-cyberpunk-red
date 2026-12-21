@@ -5114,5 +5114,52 @@
     else if (k === '-' || k === '_' || k === 'Subtract') { e.preventDefault(); zoomEm(1 / 1.15, mx, my); }
     else if (k === '0' && zoomMode === 'manual') { e.preventDefault(); zoomMode = 'fit'; applyScale(); window.scrollTo(0, 0); const st = document.querySelector('.stage'); if (st) st.scrollLeft = 0; selo(Math.round((document.querySelector('.sheet.active').getBoundingClientRect().width / 1920) * 100)); }
   });
+
+  /* ===== mãozinha: segurar o botão direito e arrastar move a ficha, como num leitor de PDF =====
+     Só no PC (mouse) e só quando a ficha não cabe na tela (com zoom). Um clique direito sem arrastar continua
+     abrindo o menu do navegador (no Windows ele aparece ao soltar o botão). No Mac/Linux o menu abre ao apertar,
+     então ali ele só fica de fora em cima de um campo, pra copiar e colar continuar funcionando. */
+  const MEXEU = 4; // px até virar arrasto
+  let mao = null, arrastou = false;
+  const editavel = (el) => !!(el && el.closest && el.closest('input,textarea,select,[contenteditable]'));
+  const rola = (st) => st.scrollWidth > st.clientWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1;
+  function soltar() {
+    if (!mao) return;
+    if (mao.capa) mao.capa.remove();
+    arrastou = mao.mexeu;
+    mao = null;
+    setTimeout(() => { arrastou = false; }, 400); // o menu do Windows chega logo depois de soltar
+  }
+  addEventListener('pointerdown', (e) => {
+    if (e.button !== 2 || e.pointerType !== 'mouse' || toque() || !fichaAberta()) return;
+    const st = e.target.closest && e.target.closest('.stage');
+    if (!st || !rola(st)) return;
+    mao = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: st.scrollLeft, sy: scrollY, st, mexeu: false, capa: null };
+  }, true);
+  addEventListener('pointermove', (e) => {
+    if (!mao || e.pointerId !== mao.id) return;
+    if (!(e.buttons & 2)) { soltar(); return; }
+    const dx = e.clientX - mao.x, dy = e.clientY - mao.y;
+    if (!mao.mexeu) {
+      if (Math.abs(dx) < MEXEU && Math.abs(dy) < MEXEU) return;
+      mao.mexeu = true;
+      // capa invisível por cima de tudo: mostra a mão fechada e não deixa o arrasto passar por cima dos campos
+      const c = document.createElement('div');
+      c.className = 'zm-mao';
+      c.style.cssText = 'position:fixed;inset:0;z-index:2147483646;cursor:grabbing;background:transparent';
+      document.body.append(c); mao.capa = c;
+      try { c.setPointerCapture(e.pointerId); } catch (_) { /* sem captura: os eventos ainda chegam pela janela */ }
+    }
+    e.preventDefault();
+    mao.st.scrollLeft = mao.sl - dx;
+    window.scrollTo({ left: scrollX, top: mao.sy - dy, behavior: 'instant' });
+  }, true);
+  addEventListener('pointerup', (e) => { if (mao && e.pointerId === mao.id && !(e.buttons & 2)) soltar(); }, true);
+  addEventListener('pointercancel', (e) => { if (mao && e.pointerId === mao.id) soltar(); }, true);
+  addEventListener('blur', soltar);
+  addEventListener('contextmenu', (e) => {
+    if (arrastou) { e.preventDefault(); arrastou = false; return; }      // Windows: soltou depois de arrastar
+    if (mao && !mao.mexeu && !editavel(e.target)) e.preventDefault();  // Mac/Linux: o menu viria antes do arrasto
+  }, true);
 })();
 

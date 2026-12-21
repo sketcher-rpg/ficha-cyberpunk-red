@@ -3,10 +3,10 @@ body.mob .scaler.pp .sheet.active{display:block}
 body.mob .stage{padding:10px 8px 40px}
 body.mob .scaler{max-width:100%}
 /* Anotações e Livros ocupam a largura do celular */
-body.mob .scaler.fl .sheet{position:relative;transform:none!important;width:100%;height:calc(100vh - 110px);min-height:460px;border-width:3px;padding:8px;
+body.mob .scaler.fl .sheet{position:relative;transform:none;width:100%;height:calc(100vh - 110px);min-height:460px;border-width:3px;padding:8px;
   clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 body.mob .scaler.fl .phead{font-size:20px;min-width:0;padding:6px 20px 6px 10px}
-body.mob .notes-tools{flex-wrap:wrap!important}
+body.mob .notes-tools{flex-wrap:wrap}
 body.mob .board-hint{display:none}
 body.mob .npedit{font-size:18px;padding:12px}
 body.mob .btool{padding:6px 10px;font-size:15px}
@@ -15,5 +15,4 @@ body.mob .p6 .lv-view{flex:1 1 55%}
 body.mob .p6 .lv-side{flex:0 0 42%}
 body.mob .p6 .lv-tools{gap:6px}
 body.mob .p6 .lvpage{width:70px}
-body.mob .bkbadge{top:-8px;right:-6px}
 
