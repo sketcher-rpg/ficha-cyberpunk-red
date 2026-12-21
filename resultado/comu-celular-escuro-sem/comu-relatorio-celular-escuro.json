@@ -2,307 +2,277 @@
  "1-entrada-primeira-vez": {
   "elementos": 1332,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "1b-nova-sessao": {
   "elementos": 1327,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "1c-sessao-criada": {
   "elementos": 1341,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "2-player-codigo": {
   "elementos": 1296,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "6-sala-player": {
   "elementos": 1333,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "4-sala-mestre": {
   "elementos": 1455,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "5-sala-historia": {
   "elementos": 1546,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "5-sala-npcs": {
   "elementos": 1452,
-  "ruido": 202,
+  "ruido": 211,
   "diferencas": [
    [
-    "html:0/body:0/div:16/i:0",
+    "html:0/body:0/div:16/i:1",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:1",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:14",
     "",
     "visibility",
     "visible -> hidden"
    ],
+   [
+    "html:0/body:0/div:16/i:15",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:15",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:18",
+    "",
+    "width",
+    "8px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:18",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:19",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:20",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:20",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:23",
+    "(elemento só em um lado)",
+    "",
+    ""
+   ]
+  ]
+ },
+ "5-sala-chat": {
+  "elementos": 1427,
+  "ruido": 0,
+  "diferencas": []
+ },
+ "5-sala-missoes": {
+  "elementos": 1442,
+  "ruido": 0,
+  "diferencas": []
+ },
+ "5-sala-perfil": {
+  "elementos": 1455,
+  "ruido": 0,
+  "diferencas": []
+ },
+ "7-conta-aberto-comu": {
+  "elementos": 1572,
+  "ruido": 228,
+  "diferencas": [
+   [
+    "html:0/body:0/div:16/i:10",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:10",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:11",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:11",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:12",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:12",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:13",
+    "",
+    "visibility",
+    "hidden -> visible"
+   ],
+   [
+    "html:0/body:0/div:16/i:15",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:15",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:17",
+    "",
+    "visibility",
+    "hidden -> visible"
+   ],
+   [
+    "html:0/body:0/div:16/i:19",
+    "",
+    "width",
+    "12px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:19",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:19",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:2",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:2",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:21",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:25",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:25",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:4",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:4",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:7",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:7",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ]
+  ]
+ },
+ "7-sino-aberto-comu": {
+  "elementos": 1546,
+  "ruido": 0,
+  "diferencas": []
+ },
+ "3-escolha-ficha": {
+  "elementos": 1548,
+  "ruido": 0,
+  "diferencas": []
+ },
+ "7-conta-aberto-toolbar": {
+  "elementos": 1577,
+  "ruido": 226,
+  "diferencas": [
    [
     "html:0/body:0/div:16/i:11",
     "",
@@ -312,759 +282,73 @@
    [
     "html:0/body:0/div:16/i:12",
     "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:13",
-    "",
-    "right",
-    "-155.094px -> -149.797px"
-   ],
-   [
-    "html:0/body:0/div:16/i:13",
-    "",
-    "left",
-    "151.1px -> 145.8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:14",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:17",
-    "",
     "width",
-    "4px -> 12px"
-   ],
-   [
-    "html:0/body:0/div:16/i:17",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:18",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:2",
-    "",
-    "width",
-    "8px -> 4px"
-   ],
-   [
-    "html:0/body:0/div:16/i:2",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:22",
-    "",
-    "width",
-    "4px -> 12px"
-   ],
-   [
-    "html:0/body:0/div:16/i:22",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:23",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:3",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:4",
-    "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:4",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:5",
-    "",
-    "width",
-    "8px -> 4px"
-   ],
-   [
-    "html:0/body:0/div:16/i:5",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:7",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:8",
-    "",
-    "opacity",
-    "0.89 -> 0.6"
-   ],
-   [
-    "html:0/body:0/div:16/i:9",
-    "",
-    "top",
-    "178.4px -> 178px"
-   ],
-   [
-    "html:0/body:0/div:16/i:9",
-    "",
-    "bottom",
-    "-186.391px -> -186px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
- },
- "5-sala-chat": {
-  "elementos": 1427,
-  "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
- },
- "5-sala-missoes": {
-  "elementos": 1442,
-  "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
- },
- "5-sala-perfil": {
-  "elementos": 1455,
-  "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
- },
- "7-conta-aberto-comu": {
-  "elementos": 1572,
-  "ruido": 226,
-  "diferencas": [
-   [
-    "html:0/body:0/div:16/i:1",
-    "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:1",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:12",
-    "",
-    "width",
-    "4px -> 8px"
+    "12px -> 8px"
    ],
    [
     "html:0/body:0/div:16/i:12",
     "",
     "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -4, -4)"
    ],
    [
-    "html:0/body:0/div:16/i:13",
-    "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:13",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:18",
+    "html:0/body:0/div:16/i:15",
     "",
     "width",
     "8px -> 4px"
    ],
    [
-    "html:0/body:0/div:16/i:18",
+    "html:0/body:0/div:16/i:15",
     "",
     "transform",
     "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
    ],
    [
-    "html:0/body:0/div:16/i:3",
+    "html:0/body:0/div:16/i:16",
     "",
     "width",
-    "4px -> 12px"
+    "8px -> 4px"
    ],
    [
-    "html:0/body:0/div:16/i:3",
+    "html:0/body:0/div:16/i:16",
     "",
     "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
    ],
    [
-    "html:0/body:0/div:16/i:4",
+    "html:0/body:0/div:16/i:19",
     "",
     "width",
-    "4px -> 8px"
+    "12px -> 8px"
    ],
    [
-    "html:0/body:0/div:16/i:4",
+    "html:0/body:0/div:16/i:19",
     "",
     "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -4, -4)"
    ],
    [
-    "html:0/body:0/div:16/i:6",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:8",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
- },
- "7-sino-aberto-comu": {
-  "elementos": 1546,
-  "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
- },
- "3-escolha-ficha": {
-  "elementos": 1548,
-  "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
- },
- "7-conta-aberto-toolbar": {
-  "elementos": 1577,
-  "ruido": 221,
-  "diferencas": [
-   [
-    "html:0/body:0/div:16/i:0",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:17",
+    "html:0/body:0/div:16/i:25",
     "",
     "width",
     "12px -> 4px"
    ],
    [
-    "html:0/body:0/div:16/i:17",
+    "html:0/body:0/div:16/i:25",
     "",
     "transform",
     "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -2, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:17",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:19",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:20",
-    "",
-    "width",
-    "8px -> 4px"
-   ],
-   [
-    "html:0/body:0/div:16/i:20",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:23",
-    "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:23",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:23",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:25",
-    "",
-    "width",
-    "4px -> 12px"
-   ],
-   [
-    "html:0/body:0/div:16/i:25",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:3",
-    "",
-    "width",
-    "4px -> 12px"
-   ],
-   [
-    "html:0/body:0/div:16/i:3",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:3",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:4",
-    "",
-    "width",
-    "8px -> 4px"
-   ],
-   [
-    "html:0/body:0/div:16/i:4",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:5",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:6",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:7",
-    "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:7",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:7",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
    ]
   ]
  },
  "7-sino-aberto-toolbar": {
   "elementos": 1547,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  },
  "0-entrada-continuar": {
   "elementos": 1349,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
-   ]
-  ]
+  "diferencas": []
  }
 }
