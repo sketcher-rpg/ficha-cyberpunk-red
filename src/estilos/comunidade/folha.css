@@ -192,4 +192,10 @@
   .cm-folha>.sk-moldura{display:none}
   .cm-body{background:var(--paper)}
   .cm-folha>.cm-wrap{padding:10px 14px 24px}
+  /* o rodapé (número e nome da sessão) encosta no fim da tela, na altura da barra do celular */
+  .cm-body:has(>.cm-folha>.cm-com-lado){padding-bottom:0}
+  .cm-folha>.cm-wrap.cm-com-lado{padding-bottom:10px}
+  .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
+  /* Sketcher Cyberpunk Red numa linha só */
+  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(4.6vw,32px);gap:.4em}
 }
