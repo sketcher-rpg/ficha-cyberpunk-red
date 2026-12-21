@@ -25,7 +25,7 @@ BARRA = """() => { const b = document.querySelector('#cm-conta-painel .cm-conta-
   return { pos: +b.value, max: +b.max, valor: document.querySelector('#cm-conta-painel .cm-conta-tam-v').textContent }; }"""
 MOVER = """(s) => { const b = document.querySelector('#cm-conta-painel .cm-conta-tam-barra'); b.value = String(s);
   b.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelector('#cm-conta-painel .cm-conta-tam-v').textContent; }"""
-PRESO = """() => { const p = document.getElementById('cm-conta-painel').getBoundingClientRect(), b = document.querySelector('#comu .cm-bar .cm-conta').getBoundingClientRect();
+PRESO = """() => { const p = document.getElementById('cm-conta-painel').getBoundingClientRect(), b = [...document.querySelectorAll('#comu .cm-conta')].find((e) => e.getClientRects().length > 0).getBoundingClientRect();
   return { dx: Math.round(Math.abs(p.right - b.right)), dy: Math.round(p.top - b.bottom) }; }"""
 LEITURA = """() => { const b = document.getElementById('lvb-menu').getBoundingClientRect(), d = document.getElementById('lvdrawer').getBoundingClientRect();
   return { alt: Math.round(b.height), gaveta: Math.round(d.top - b.bottom) }; }"""
@@ -43,7 +43,7 @@ async def main():
         z = await pg.evaluate(ZOOM)
         checar(z['item'] == '1.25' and z['cartao'] == '1' and z['salvo'] is None, f'padrão: botões em 125%, cartões grandes sem mudar: {z}')
 
-        await pg.click('#comu .cm-bar .cm-conta'); await pg.wait_for_timeout(1300)
+        await pg.click('#comu .cm-conta:visible')  # no PC a entrada não tem a barra de cima: a conta fica no alto da direita; await pg.wait_for_timeout(1300)
         e = await pg.evaluate(BARRA)
         checar(e['valor'] == '125%' and 100 < e['pos'] < 120 and e['max'] == 200, f'Aparência mostra a barra em 125% (um pouco depois do meio): {e}')
         marcas = await pg.evaluate("[...document.querySelectorAll('#cm-conta-painel .cm-conta-tam-marcas span')].map(s => s.textContent)")
