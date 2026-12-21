@@ -28,6 +28,9 @@ jobs:
         run: python tests/teste_livro_rolagem_rapida.py
         env:
           PRINT_TAG: depois
+      - name: Prints no log (base64)
+        if: always()
+        run: for f in tests/saida/rolagem_rapida_memoria_*.png; do echo "===INI $f"; base64 -w0 "$f"; echo; echo "===FIM $f"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
