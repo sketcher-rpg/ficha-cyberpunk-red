@@ -11,7 +11,7 @@
     pintarTopo();
     if (!S.sess && !S.lob.papel) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha não depende da conexão
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
-    if (!S.db) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
+    if (!S.db && !S.semConta) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
     pintarTopo();
     if (noLobby()) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; }
     // sala: conteúdo da seção + coluna de resumo ao lado (no PC)
