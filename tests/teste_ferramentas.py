@@ -54,7 +54,7 @@ async def main():
         # mestre
         await gm.evaluate("__comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
         print('ferramentas:', await txt(gm, '#comu .cm-principal'))
-        await gm.click('.cm-fb-player'); await gm.wait_for_timeout(1200)
+        await gm.dblclick('.cm-fb-player'); await gm.wait_for_timeout(1200)
         print('gm vê:', await gm.evaluate(V('NOME')), await gm.evaluate(V('PAPEL')), 'barra:', await gm.evaluate("!document.getElementById('cm-remota').hidden"), 'semficha?', await gm.evaluate("document.body.classList.contains('cm-semficha')"))
         await gm.fill(f'[data-f="{campo}"]', '42'); await gm.fill('[data-f="PAPEL"]', 'Solo'); await gm.wait_for_timeout(2500)
         print('p1 recebeu:', await p1.evaluate(V(campo)), await p1.evaluate(V('PAPEL')), 'toast:', await p1.evaluate("[...document.querySelectorAll('.cm-toast')].map(t=>t.textContent).join(' | ')"))
@@ -101,7 +101,7 @@ async def main():
         await gm.screenshot(path='tests/saida/ferr_blocos_cel.png')
         await gm.set_viewport_size({'width':1400,'height':900}); await gm.wait_for_timeout(300)
         # reabre a NPC e confere que guardou
-        await gm.locator('.cm-fb-npc').first.click(); await gm.wait_for_timeout(1000)
+        await gm.locator('.cm-fb-npc').first.dblclick(); await gm.wait_for_timeout(1000)
         print('npc reaberta:', await gm.evaluate(V('NOME')), await gm.evaluate(V('PAPEL')))
         await gm.click('#cm-remota button:has-text("Fichas")'); await gm.wait_for_timeout(600)
         print('p1 lê ficha de NPC do mestre:', await p1.evaluate("""(async()=>{const db=await claude.use('db');const k=Object.keys(__FAKE.store).find(k=>/fichasMestre/.test(k));try{await db.doc(k).get();return 'LEU'}catch(e){return e.code}})()"""))

@@ -134,7 +134,7 @@ async def main():
         await gm.screenshot(path='tests/saida/cb_blocos.png', full_page=True)
         # celular: painel recolhido
         await gm.set_viewport_size({'width':390,'height':844}); await gm.wait_for_timeout(300)
-        await gm.click('.cm-fb-monstro'); await gm.wait_for_timeout(1000)
+        await gm.dblclick('.cm-fb-monstro'); await gm.wait_for_timeout(1000)
         print('cel:', await gm.evaluate("[document.getElementById('cm-remota').hidden, !document.getElementById('cm-aba-lado').hidden]"))
         await gm.click('.cm-ml-recolher'); await gm.wait_for_timeout(300)
         print('recolhido:', await gm.evaluate("[document.getElementById('cm-remota').hidden, !document.getElementById('cm-aba-lado').hidden]"))

@@ -25,7 +25,7 @@ async def main():
         await gm.locator('.cm-fb-monstro .cm-fb-olho:not(.cm-fb-estrela):not(.cm-fb-matar)').first.click(); await gm.wait_for_timeout(1200)
         print('ocultas:', await gm.evaluate("[...document.querySelectorAll('.cm-fb-w.cm-fb-oculta')].map(e=>e.innerText.split(String.fromCharCode(10)).filter(Boolean).slice(0,3).join(' '))"))
         await gm.screenshot(path='tests/saida/demo_oculta.png', full_page=True)
-        await gm.click('.cm-fb-demo'); await gm.wait_for_timeout(1200)
+        await gm.dblclick('.cm-fb-demo'); await gm.wait_for_timeout(1200)
         print('Vex:', [await gm.evaluate(V(k)) for k in ['NOME','PAPEL','REF','PONTOS DE VIDA','PONTOS DE VIDA 1','NVL 46 ARMAS A','ARMA 1','DANO 2']])
         await gm.screenshot(path='tests/saida/demo_vex.png')
         await gm.evaluate("showPage(2)"); await gm.wait_for_timeout(500)
