@@ -14,6 +14,9 @@
 //   {{base64 caminho}}     o arquivo em base64 (fonte e imagens embutidas no CSS)
 //   {{svg caminho}}        o SVG enxuto como data: URL (ícones do artista, ver tools/svg.mjs)
 //   {{escuro caminho}}     o bloco <style> do modo escuro, gerado de todo o CSS da página + ajustes à mão
+//   <style>{{> a.css}}…</style>   cada arquivo vai pra camada dele (@layer) e as telas ganham @scope (tools/camadas.mjs).
+//                          Sai em duas versões, com e sem @scope (navegador sem @scope descarta o bloco inteiro);
+//                          o <head> escolhe a certa na hora de carregar.
 //   __CPR_BUILD__          vira a impressão digital desta versão (avisa quem está com a página velha aberta)
 
 import { createHash } from 'node:crypto';
@@ -22,7 +25,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { blocoEscuro } from './escuro.mjs';
+import { cssEscuro } from './escuro.mjs';
+import { ORDEM, partirEmCamadas, escopar } from './camadas.mjs';
 import { svgEnxuto, urlSvg } from './svg.mjs';
 import { conferirBarreiras } from './barreiras.mjs';
 
@@ -54,10 +58,43 @@ function expandir(texto, pilha = []) {
 }
 
 // ---------- monta a página ----------
-let html = expandir(ler('pagina.html'));
-
-const escuro = html.match(/\{\{escuro ([^}]+)\}\}/);
-if (escuro) html = html.replace(escuro[0], () => blocoEscuro(html.replace(escuro[0], ''), ler(escuro[1])));
+// os <style> do pagina.html (só com inclusões de CSS) viram CSS em camadas, nas versões com e sem @scope
+const blocosCss = [];
+let pagina = ler('pagina.html').replace(/<style>((?:\{\{> [^}]+\}\})+)<\/style>/g, (_, incl) => {
+  blocosCss.push([...incl.matchAll(/\{\{> ([^}]+)\}\}/g)].map((m) => m[1]));
+  return `__ESTILOS_${blocosCss.length - 1}__`;
+});
+const trechosDe = { com: [], sem: [] };
+let comScope = 0;
+const faltaFora = [], trechosArq = {};
+const cssBloco = { com: [], sem: [] };
+blocosCss.forEach((arqs, k) => {
+  for (const v of ['com', 'sem']) {
+    let css = k === 0 ? `@layer ${ORDEM.join(',')};` : '';
+    for (const arq of arqs) {
+      for (const [camada, trecho] of partirEmCamadas(arq, expandir(ler(arq)))) {
+        let t = trecho;
+        if (v === 'com') { trechosArq[arq] = (trechosArq[arq] || 0) + 1; const [e, n, falta] = escopar(arq, trecho); t = e; comScope += n; faltaFora.push(...falta.map((x) => arq + ' ' + x)); }
+        css += `@layer ${camada}{${t}\n}`;
+        trechosDe[v].push([camada, t]);
+      }
+    }
+    cssBloco[v].push(css);
+  }
+});
+// regra de FORA_DO_SCOPE tem que existir em algum trecho do arquivo (escopar avisa em cada trecho que não tem)
+{ const cont = {}; for (const x of faltaFora) cont[x] = (cont[x] || 0) + 1;
+  const nunca = Object.entries(cont).filter(([x, k]) => k === trechosArq[x.split(' ')[0]]).map(([x]) => x);
+  if (nunca.length) throw new Error('FORA_DO_SCOPE não achou a regra: ' + nunca.join(', ')); }
+const estiloCom = (css, v, attrs = '') => `<style data-escopo="${v}"${attrs}>${css}</style>`;
+pagina = pagina.replace(/__ESTILOS_(\d+)__/g, (_, k) => estiloCom(cssBloco.com[k], 'com') + estiloCom(cssBloco.sem[k], 'sem'));
+const escuro = pagina.match(/\{\{escuro ([^}]+)\}\}/);
+if (escuro) {
+  const ajustes = partirEmCamadas(escuro[1], expandir(ler(escuro[1])));
+  pagina = pagina.replace(escuro[0], () => estiloCom(cssEscuro(trechosDe.com, ajustes), 'com', ' id="cpr-escuro-css"')
+    + estiloCom(cssEscuro(trechosDe.sem, ajustes), 'sem', ' id="cpr-escuro-css"'));
+}
+let html = expandir(pagina);
 
 const impressao = createHash('sha1').update(html, 'utf8').digest('hex').slice(0, 12);
 html = html.replaceAll('__CPR_BUILD__', impressao);
@@ -93,7 +130,14 @@ const nomeDe = (codigo, base, ext) => {
   return nome;
 };
 html = html.replace(/<style([^>]*)>([\s\S]*?)<\/style>/g, (todo, attrs, codigo) =>
-  (codigo.length <= PEQUENO ? todo : `<link rel="stylesheet"${attrs} href="${nomeDe(codigo, /cpr-escuro-css/.test(attrs) ? 'modo-escuro' : 'estilos', 'css')}">`));
+  (codigo.length <= PEQUENO && !/data-escopo/.test(attrs) ? todo
+    : `<link rel="stylesheet"${attrs} href="${nomeDe(codigo, (/cpr-escuro-css/.test(attrs) ? 'modo-escuro' : 'estilos') + (/data-escopo="sem"/.test(attrs) ? '-sem-scope' : ''), 'css')}">`));
+// cada par (com @scope, sem @scope) vira uma escolha feita no <head>: o navegador sem @scope pega a versão sem
+html = html.replace(/<link rel="stylesheet" data-escopo="com"([^>]*)>(?:\s*)<link rel="stylesheet" data-escopo="sem"([^>]*)>/g, (_, com, sem) => {
+  const a = `<link rel="stylesheet"${com}>`, b = `<link rel="stylesheet"${sem}>`;
+  return `<script>document.write(window.__skSemScope?'${b}':'${a}')</script><noscript>${a}</noscript>`;
+});
+if (/data-escopo/.test(html)) throw new Error('sobrou CSS com/sem @scope sem par');
 html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (todo, attrs, codigo) =>
   (/\bsrc=|type="module"/.test(attrs) || codigo.length <= PEQUENO ? todo : `<script${attrs} src="${nomeDe(codigo, /COMUNIDADE =/.test(codigo.slice(0, 300)) ? 'comunidade' : 'sketcher', 'js')}"></script>`));
 
@@ -129,5 +173,6 @@ if (conferir) {
   console.log('site em dia com src/ ✓');
 } else {
   const kb = (t) => (t.length / 1024).toFixed(0);
+  console.log(`${comScope} regras das telas com @scope`);
   console.log(`site gerado em ${relative(process.cwd(), saida) || '.'} — index.html ${kb(html)} KB + ${Object.keys(ARQUIVOS).length} arquivos em site/ (${kb(Object.values(ARQUIVOS).join(''))} KB), versão ${impressao}`);
 }

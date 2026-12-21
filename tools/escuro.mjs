@@ -172,7 +172,7 @@ export function converter(css) {
   for (const [prel, corpo] of blocos(css)) {
     if (prel.startsWith('@')) {
       const nome = prel.split(/\s+/)[0].toLowerCase();
-      if ((nome === '@media' || nome === '@supports') && !prel.toLowerCase().includes('print')) {
+      if (((nome === '@media' || nome === '@supports') && !prel.toLowerCase().includes('print')) || nome === '@layer' || nome === '@scope') {
         const dentro = converter(corpo);
         if (dentro) saida.push(prel + '{' + dentro + '}');
       }
@@ -191,8 +191,21 @@ export function converter(css) {
   return saida.join('');
 }
 
-// o bloco <style> do modo escuro, a partir de todo o CSS da página
-export function blocoEscuro(html, ajustes = '') {
-  const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('');
-  return '<style id="cpr-escuro-css">@media screen{' + converter(css) + ajustes + '}</style>';
+// O CSS do modo escuro, a partir dos trechos [camada, css] da página (na ordem) e dos ajustes escritos à mão.
+// Cada cópia fica na camada da regra de onde veio (e no mesmo @scope). Vale só na tela (@media screen) até a marca
+// "escuro-fora-da-tela" (estilos/criacao/criacao.css): dali pra frente, e os ajustes, ficam fora do @media screen,
+// como sempre foi (uma chave solta na criação fechava o @media screen ali; ver o comentário no arquivo).
+export const MARCA_FORA = '/* escuro-fora-da-tela */';
+export function cssEscuro(trechos, ajustes) {
+  let dentro = '', fora = '', passou = false;
+  for (const [camada, css] of trechos) {
+    const partes = css.split(MARCA_FORA);
+    partes.forEach((parte, k) => {
+      if (k > 0) passou = true;
+      const c = converter(parte);
+      if (c) { if (passou) fora += `@layer ${camada}{${c}}`; else dentro += `@layer ${camada}{${c}}`; }
+    });
+  }
+  if (!passou) throw new Error(`a marca ${MARCA_FORA} sumiu do CSS (ver tools/escuro.mjs)`);
+  return '@media screen{' + dentro + '}' + fora + ajustes.map(([camada, css]) => `@layer ${camada}{${css}}`).join('');
 }

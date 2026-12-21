@@ -1,4 +1,4 @@
-/* ---------- janela de confirmação (nucleo/confirmar.js) ---------- */
+@layer nucleo{/* ---------- janela de confirmação (nucleo/confirmar.js) ---------- */
 
 .cfm-bg{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .cfm{background:#fff;border:3px solid var(--red);max-width:420px;width:100%;padding:18px;font-family:var(--font);box-shadow:0 6px 24px rgba(0,0,0,.5)}
@@ -7,7 +7,8 @@
 .cfm button{font:700 16px var(--font);text-transform:uppercase;letter-spacing:.5px;padding:10px 16px;border:3px solid var(--red);background:#fff;color:#111;min-height:46px}
 .cfm button.ok{background:var(--red);color:#fff}
 .cfm input{display:block;width:100%;height:46px;margin:0 0 16px;padding:0 12px;border:3px solid var(--red);background:#fff;color:#111;font:400 17px var(--font)}
-/* ============ Anotações (dossiê) e História (mural) ============ */
+
+}@layer telas{/* ============ Anotações (dossiê) e História (mural) ============ */
 .pgsel{font:700 15px var(--font);height:38px;border:3px solid var(--red);background:#fff;color:#111;max-width:280px;padding:0 6px;color-scheme:light}
 .pgtitle{font:700 16px var(--font);height:38px;border:3px solid var(--red);padding:0 10px;width:260px;background:#fff;color:#111}
 .pgtitle:focus{outline:none;background:var(--tint)}
@@ -34,7 +35,8 @@
 #bt-cor-lbl{position:relative}
 #bt-cor-lbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 #bt-cor-lbl i{background:conic-gradient(#e33,#fd3,#3d6,#3cf,#86f,#f4c,#e33)}
-/* ---- neon: as linhas acendem na primeira vez que a página abre ---- */
+
+}@layer ajustes{/* ---- neon: as linhas acendem na primeira vez que a página abre ---- */
 @keyframes cprNeonArte{
   0%{opacity:.15;filter:brightness(.4)}
   5%{opacity:1;filter:brightness(1.7) drop-shadow(0 0 5px var(--red)) drop-shadow(0 0 14px var(--red))}
@@ -78,7 +80,8 @@ body:not(.mob) .sheet.brilha .pdfbg > .pdfart{
   animation:cprBorda .9s linear var(--d,0s) both}
 @media print{.brilha .pdfart,.brilha *,.brilha,.corrida{animation:none!important}.corrida{display:none!important}}
 
-/* ---- texto selecionável nas páginas dos livros (camada invisível do pdf.js por cima da imagem) ---- */
+
+}@layer telas{/* ---- texto selecionável nas páginas dos livros (camada invisível do pdf.js por cima da imagem) ---- */
 .lv-stack{position:relative}
 .lv-stack .textLayer{color-scheme:only light;position:absolute;text-align:initial;overflow:clip;opacity:1;line-height:1;
   -webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;caret-color:CanvasText;z-index:2;
@@ -96,7 +99,8 @@ body:not(.mob) .sheet.brilha .pdfbg > .pdfart{
 .lv-stack .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 .lv-stack .textLayer.selecting .endOfContent{top:0}
 .lv-stack img{-webkit-user-select:none;user-select:none}
-/* ================= COMUNIDADE =================
+
+}@layer telas{/* ================= COMUNIDADE =================
    mesmo visual da ficha: barra escura em cima, folha branca com borda vermelha,
    faixas pretas de título, campos com borda na cor do tema */
 #comu{--ln:2px;--corte:12px;position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-family:var(--font)}
@@ -105,7 +109,8 @@ body.comu-on{overflow:hidden}
 body.comu-on #menu{z-index:280}
 body.comu-on #backdrop{z-index:275}
 
-/* ---------- barra de cima (igual à da ficha) ---------- */
+
+}@layer telas{/* ---------- barra de cima (igual à da ficha) ---------- */
 .cm-top{flex:0 0 auto;background:#24262a;border-bottom:var(--ln) solid var(--red);color:#fff}
 .cm-bar{display:flex;align-items:center;gap:10px;padding:8px 14px}
 .cm-bar .cm-app{width:44px;height:40px;border:var(--ln) solid var(--red);background:transparent;color:#fff;font-size:22px;flex:0 0 auto;position:relative}
@@ -139,7 +144,8 @@ body.comu-on #backdrop{z-index:275}
 .cm-n:empty{display:none}
 .cm-lento{flex:0 0 auto;background:var(--red)!important;color:#fff;border:0!important;text-align:center;font-weight:700;padding:6px 12px!important}
 
-/* ---------- a folha ---------- */
+
+}@layer telas{/* ---------- a folha ---------- */
 .cm-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 10px 30px}
 .cm-folha{position:relative;max-width:1280px;margin:0 auto}
 .cm-wrap{position:relative;padding:22px 24px 26px;display:flex;flex-direction:column;gap:12px}
@@ -303,10 +309,10 @@ body.comu-on #backdrop{z-index:275}
 
 /* avisos flutuantes */
 .cm-toasts{position:fixed;right:12px;bottom:12px;z-index:320;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 24px))}
-.cm-toast{background:#fff;color:var(--ink);border:var(--ln) solid var(--red);padding:0;font:700 14px var(--font);cursor:pointer;display:flex;animation:cmEntra .2s ease-out;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.cm-toast>div{display:flex;flex-direction:column;width:100%}
-.cm-toast b{background:var(--red);color:#fff;text-transform:uppercase;font-size:11px;letter-spacing:1px;padding:3px 10px}
-.cm-toast>div>span{padding:7px 10px 9px;line-height:1.35;display:block}
+:where(.cm-toasts) .cm-toast{background:#fff;color:var(--ink);border:var(--ln) solid var(--red);padding:0;font:700 14px var(--font);cursor:pointer;display:flex;animation:cmEntra .2s ease-out;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+:where(.cm-toasts) .cm-toast>div{display:flex;flex-direction:column;width:100%}
+:where(.cm-toasts) .cm-toast b{background:var(--red);color:#fff;text-transform:uppercase;font-size:11px;letter-spacing:1px;padding:3px 10px}
+:where(.cm-toasts) .cm-toast>div>span{padding:7px 10px 9px;line-height:1.35;display:block}
 @keyframes cmEntra{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 
 /* menu principal */
@@ -326,7 +332,8 @@ body.comu-on #backdrop{z-index:275}
   .cm-folha>.cm-wrap.cm-com-lado{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
 }
-/* ---------- sessões ---------- */
+
+}@layer telas{/* ---------- sessões ---------- */
 .cm-sessao{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 12px;background:#fff}
 .cm-sessao-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .cm-sessao-nome{font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
@@ -370,7 +377,8 @@ html.cm-gate .cm-tabs{display:none}
   .cm-papel{display:none}
   .cm-in-codigo{font-size:18px;letter-spacing:2px;padding:7px 6px}
 }
-/* ---------- sala: conteúdo + coluna de resumo ---------- */
+
+}@layer telas{/* ---------- sala: conteúdo + coluna de resumo ---------- */
 .cm-wrap.cm-com-lado{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px;align-items:start}
 .cm-principal{display:flex;flex-direction:column;gap:12px;min-width:0}
 .cm-lado{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -396,25 +404,27 @@ html.cm-gate .cm-tabs{display:none}
 .cm-body:has(>.cm-folha>.cm-com-lado){display:flex;flex-direction:column}
 .cm-folha:has(>.cm-com-lado){max-width:none;margin:0;width:100%;flex:1 0 auto;display:flex;flex-direction:column}
 .cm-wrap.cm-com-lado{flex:1 0 auto;grid-template-rows:1fr auto}
-/* ---------- sino de novidades ---------- */
-.cm-sino{position:relative;width:40px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:var(--ln) solid var(--red);color:#fff;flex:0 0 auto}
-.cm-sino .ic{width:26px;height:26px}
-.cm-sino:hover,.cm-sino.on{background:var(--red)}
-.cm-sino .cm-n{position:absolute;top:-8px;right:-8px;border:2px solid #0d0d0d}
+
+}@layer telas{/* ---------- sino de novidades ---------- */
+:where(.toolbar,#lvbar,#comu) .cm-sino{position:relative;width:40px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:var(--ln) solid var(--red);color:#fff;flex:0 0 auto}
+:where(.toolbar,#lvbar,#comu) .cm-sino .ic{width:26px;height:26px}
+:where(.toolbar,#lvbar,#comu) .cm-sino:hover,:where(.toolbar,#lvbar,#comu) .cm-sino.on{background:var(--red)}
+:where(.toolbar,#lvbar,#comu) .cm-sino .cm-n{position:absolute;top:-8px;right:-8px;border:2px solid #0d0d0d}
 .cm-top{position:relative}
 .cm-sino-painel{position:absolute;right:10px;top:calc(100% - 4px);z-index:30;width:min(420px,calc(100vw - 20px));max-height:min(70vh,560px);display:flex;flex-direction:column;
   background:#fff;color:var(--ink);border:var(--ln) solid var(--red);box-shadow:0 10px 30px rgba(0,0,0,.45);
   clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
-.cm-sino-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#000;color:#fff;padding:6px 8px 6px 12px;font-weight:700;font-size:13px;letter-spacing:1.2px;text-transform:uppercase}
-.cm-sino-hd .cm-btn{background:#fff;color:var(--ink);min-height:28px}
-.cm-sino-lista{overflow-y:auto;display:flex;flex-direction:column}
-.cm-sino-lista>.cm-linha+.cm-linha{border-top:1px solid var(--red)}
-.cm-sino-lista .cm-linha{grid-template-columns:86px minmax(0,1fr) auto;padding:8px 10px;gap:8px}
-.cm-sino-lista .cm-linha-txt{font-size:14px}
-.cm-sino-lista .cm-vazio{border:0}
+:where(.cm-pop) .cm-sino-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#000;color:#fff;padding:6px 8px 6px 12px;font-weight:700;font-size:13px;letter-spacing:1.2px;text-transform:uppercase}
+:where(.cm-pop) .cm-sino-hd .cm-btn{background:#fff;color:var(--ink);min-height:28px}
+:where(.cm-pop) .cm-sino-lista{overflow-y:auto;display:flex;flex-direction:column}
+:where(.cm-pop) .cm-sino-lista>.cm-linha+.cm-linha{border-top:1px solid var(--red)}
+:where(.cm-pop) .cm-sino-lista .cm-linha{grid-template-columns:86px minmax(0,1fr) auto;padding:8px 10px;gap:8px}
+:where(.cm-pop) .cm-sino-lista .cm-linha-txt{font-size:14px}
+:where(.cm-pop) .cm-sino-lista .cm-vazio{border:0}
 
-.cm-sino[hidden],.cm-conta[hidden]{display:none}
-/* ---------- foto do NPC (mestre) ---------- */
+:where(.toolbar,#lvbar,#comu) .cm-sino[hidden],:where(.toolbar,#lvbar,#comu) .cm-conta[hidden]{display:none}
+
+}@layer telas{/* ---------- foto do NPC (mestre) ---------- */
 .cm-foto-box{flex:0 0 auto}
 .cm-foto{position:relative;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;background:none;cursor:pointer}
 .cm-foto-txt{background:#000;color:#fff;font:700 11px var(--font);letter-spacing:1px;text-transform:uppercase;padding:4px 6px;text-align:center}
@@ -423,7 +433,8 @@ html.cm-gate .cm-tabs{display:none}
 
 @media print{#comu,.cm-toasts{display:none!important}}
 
-/* ---------- mestre: acesso de mestre, ficha dos players ---------- */
+
+}@layer telas{/* ---------- mestre: acesso de mestre, ficha dos players ---------- */
 #menu .cm-go[hidden]{display:none!important}
 /* o mestre não tem ficha própria: a folha fica coberta e, por cima da página, ele escolhe a ficha de um jogador
    ou de um NPC/monstro (marca-canto.js) */
@@ -437,7 +448,8 @@ body.cm-remota #btn-clear{display:none!important}
 
 .cm-acesso-cod{font-size:15px}.cm-acesso-cod span{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
 body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
-/* ---------- ferramentas: fichas em blocos ---------- */
+
+}@layer telas{/* ---------- ferramentas: fichas em blocos ---------- */
 .cm-fb-area{display:flex;flex-direction:column;gap:18px}
 .cm-fb-grupo{display:flex;flex-direction:column;gap:8px}
 .cm-fb-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
@@ -466,7 +478,8 @@ body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
 .cm-fb-novo b{font-size:38px;line-height:1}
 @media (max-width:640px){.cm-fb-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cm-fb{min-height:128px}.cm-fb-corpo{flex-direction:column;gap:6px}.cm-fb-foto{width:44px;height:44px;flex-basis:44px}.cm-fb-txt b{font-size:15px}}
 
-/* ---------- painel da direita do mestre (com uma ficha aberta) ---------- */
+
+}@layer telas{/* ---------- painel da direita do mestre (com uma ficha aberta) ---------- */
 #cm-remota{--ln:2px;--corte:10px;position:fixed;right:0;top:0;bottom:0;width:290px;z-index:94;display:flex;flex-direction:column;background:#0d0d0d;color:#fff;
   border-left:var(--ln) solid var(--red);font-family:var(--font);box-shadow:-8px 0 24px rgba(0,0,0,.35)}
 #cm-remota[hidden],#cm-aba-lado[hidden]{display:none!important}
@@ -555,7 +568,8 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 /* o mestre vendo como player: faixa em cima com o jeito de voltar */
 .cm-como{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#0d0d0d;color:#fff;border-left:6px solid var(--red);font:700 14px var(--font)}
 .cm-como span{flex:1 1 200px}
-/* ---------- combate: aliados e inimigos em blocos ---------- */
+
+}@layer telas{/* ---------- combate: aliados e inimigos em blocos ---------- */
 .cm-faixa.cm-faixa-inimigo{background:var(--red)!important;color:#fff!important}
 .cm-cb-vezbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#0d0d0d;color:#fff;padding:10px 12px;border-left:6px solid var(--red)}
 .cm-cb-vezbar .cm-ml-vez-tit small{color:#aaa}
@@ -657,7 +671,8 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-dano-lesao{gap:6px;flex-wrap:nowrap}
 .cm-dano-lesao select{flex:1 1 auto;min-width:0}
 
-/* ---------- Ferramentas › Geradores (inimigos, encontro, Arquitetura NET) ---------- */
+
+}@layer telas{/* ---------- Ferramentas › Geradores (inimigos, encontro, Arquitetura NET) ---------- */
 .cm-ger{display:flex;flex-direction:column;gap:14px}
 /* as linhas vermelhas entre os botões são o fundo aparecendo no vão (funciona também quando quebra a linha) */
 .cm-ger-seg{display:flex;flex-wrap:wrap;gap:var(--ln);border:var(--ln) solid var(--red);align-self:flex-start;background:var(--red);max-width:100%}
@@ -720,7 +735,8 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-ger-andar.galho-ini small{color:var(--red)}
 .cm-ger-resumo{font-weight:700;color:var(--ink)}
 @media (max-width:640px){.cm-ger-grade{grid-template-columns:1fr}.cm-ger-seg-b{padding:7px 10px;font-size:12px}}
-/* Netrun (Ferramentas › Netrun) e o painel NET ao vivo do player — o mapa usa as peças do gerador (.cm-ger-mapa) */
+
+}@layer telas{/* Netrun (Ferramentas › Netrun) e o painel NET ao vivo do player — o mapa usa as peças do gerador (.cm-ger-mapa) */
 .cm-net{display:flex;flex-direction:column;gap:14px}
 .cm-net-bloco{display:flex;flex-direction:column;gap:10px}
 .cm-net-sel{border:var(--ln) solid var(--red);font:700 14px var(--font);padding:6px 8px;background:#fff;color:var(--ink);max-width:100%}
@@ -804,7 +820,8 @@ div.cm-net-andar{cursor:default}
 .cm-net-fmt-svg{width:48px;height:48px}
 .cm-net-fmt-svg path{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:square}
 @media (max-width:640px){.cm-net-fmts{grid-template-columns:repeat(3,minmax(0,1fr))}}
-/* =================================================================
+
+}@layer telas{/* =================================================================
    ESTILO DO LIVRO
    Detalhes tirados da diagramação do livro de regras do Cyberpunk RED:
    título de página largo com a régua vermelha que dá um degrau e desce
@@ -879,56 +896,57 @@ div.cm-net-andar{cursor:default}
   .cm-nota{max-width:none}
 }
 
-/* =================================================================
+
+}@layer telas{/* =================================================================
    SINO EM TODA TELA + MENU DA CONTA
    ================================================================= */
 .cm-pop{--ln:2px;--corte:12px;position:fixed;right:auto;top:60px;z-index:460;font-family:var(--font)}
 .cm-pop[hidden]{display:none!important}
-.cm-tb{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;--ln:2px}
-.cm-tb[hidden]{display:none!important}
+:where(.toolbar,#lvbar,#comu) .cm-tb{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;--ln:2px}
+:where(.toolbar,#lvbar,#comu) .cm-tb[hidden]{display:none!important}
 .toolbar .cm-sino{height:40px}
 .toolbar .cm-sino .cm-n{border-color:#0d0d0d}
-.cm-sino .cm-n:empty{display:none}
+:where(.toolbar,#lvbar,#comu) .cm-sino .cm-n:empty{display:none}
 
 /* botão da conta */
-.cm-conta{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 4px;background:transparent;border:var(--ln,2px) solid var(--red);color:#fff;cursor:pointer;max-width:230px;flex:0 1 auto;font-family:var(--font)}
-.cm-conta:hover,.cm-conta.on{background:var(--red)}
-.cm-conta.cm-conta-mestre .cm-av{background:var(--red);border-color:#fff}
-.cm-conta-txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.1;text-align:left}
-.cm-conta-nome{font:700 13px var(--font);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
-.cm-conta-papel{font:600 11px var(--font);letter-spacing:.06em;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
-.cm-conta:hover .cm-conta-papel,.cm-conta.on .cm-conta-papel{color:#fff}
-.cm-conta-seta{font-style:normal;font-size:11px;opacity:.8}
+:where(.toolbar,#lvbar,#comu) .cm-conta{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 4px;background:transparent;border:var(--ln,2px) solid var(--red);color:#fff;cursor:pointer;max-width:230px;flex:0 1 auto;font-family:var(--font)}
+:where(.toolbar,#lvbar,#comu) .cm-conta:hover,:where(.toolbar,#lvbar,#comu) .cm-conta.on{background:var(--red)}
+:where(.toolbar,#lvbar,#comu) .cm-conta.cm-conta-mestre .cm-av{background:var(--red);border-color:#fff}
+:where(.toolbar,#lvbar,#comu) .cm-conta-txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.1;text-align:left}
+:where(.toolbar,#lvbar,#comu) .cm-conta-nome{font:700 13px var(--font);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+:where(.toolbar,#lvbar,#comu) .cm-conta-papel{font:600 11px var(--font);letter-spacing:.06em;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+:where(.toolbar,#lvbar,#comu) .cm-conta:hover .cm-conta-papel,:where(.toolbar,#lvbar,#comu) .cm-conta.on .cm-conta-papel{color:#fff}
+:where(.toolbar,#lvbar,#comu) .cm-conta-seta{font-style:normal;font-size:11px;opacity:.8}
 .cm-av{flex:0 0 auto;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;background:#2b2b2b;border:2px solid var(--red);color:#fff;font:800 14px var(--font);overflow:hidden;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
 .cm-av img{width:100%;height:100%;object-fit:cover;display:block}
-.cm-conta .cm-av{width:34px;height:34px}
+:where(.toolbar,#lvbar,#comu) .cm-conta .cm-av{width:34px;height:34px}
 .cm-av-g{width:64px;height:64px;font-size:26px}
 
 /* painel da conta */
 .cm-conta-painel{width:min(340px,calc(100vw - 16px));max-height:min(80vh,640px);overflow-y:auto}
-.cm-conta-hd{display:flex;align-items:center;gap:12px;background:#000;color:#fff;padding:12px 14px}
-.cm-conta-id{display:flex;flex-direction:column;min-width:0}
-.cm-conta-id b{font:800 16px var(--font);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cm-conta-id small{font-size:12px;color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cm-conta-sec{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
-.cm-conta-sec+.cm-conta-sec{border-top:1px solid var(--tint3)}
-.cm-conta-rot{font:800 11px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+:where(.cm-pop) .cm-conta-hd{display:flex;align-items:center;gap:12px;background:#000;color:#fff;padding:12px 14px}
+:where(.cm-pop) .cm-conta-id{display:flex;flex-direction:column;min-width:0}
+:where(.cm-pop) .cm-conta-id b{font:800 16px var(--font);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.cm-pop) .cm-conta-id small{font-size:12px;color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.cm-pop) .cm-conta-sec{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+:where(.cm-pop) .cm-conta-sec+.cm-conta-sec{border-top:1px solid var(--tint3)}
+:where(.cm-pop) .cm-conta-rot{font:800 11px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
 .cm-seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--red)}
 .cm-seg-b{background:transparent;border:0;padding:9px 6px;font:800 13px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);cursor:pointer}
 .cm-seg-b+.cm-seg-b{border-left:2px solid var(--red)}
 .cm-seg-b:hover{background:var(--tint2)}
 .cm-seg-b.on{background:var(--red);color:#fff}
-.cm-conta-atual{display:flex;flex-direction:column;border-left:4px solid var(--red);padding:2px 0 2px 10px}
-.cm-conta-atual b{font-size:16px}
-.cm-conta-atual small{font-size:12px;color:#777}
-.cm-conta-lista{display:flex;flex-direction:column;border:2px solid var(--red)}
-.cm-conta-item{display:flex;align-items:center;gap:10px;background:transparent;border:0;padding:8px 10px;text-align:left;cursor:pointer;color:var(--ink);font:600 15px var(--font)}
-.cm-conta-item+.cm-conta-item{border-top:1px solid var(--tint3)}
-.cm-conta-item:nth-child(even){background:var(--salmao)}
-.cm-conta-item:hover{background:var(--tint2)}
-.cm-conta-item b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.cm-conta-item i{font-style:normal;color:var(--red);font-weight:800}
+:where(.cm-pop) .cm-conta-atual{display:flex;flex-direction:column;border-left:4px solid var(--red);padding:2px 0 2px 10px}
+:where(.cm-pop) .cm-conta-atual b{font-size:16px}
+:where(.cm-pop) .cm-conta-atual small{font-size:12px;color:#777}
+:where(.cm-pop) .cm-conta-lista{display:flex;flex-direction:column;border:2px solid var(--red)}
+:where(.cm-pop) .cm-conta-item{display:flex;align-items:center;gap:10px;background:transparent;border:0;padding:8px 10px;text-align:left;cursor:pointer;color:var(--ink);font:600 15px var(--font)}
+:where(.cm-pop) .cm-conta-item+.cm-conta-item{border-top:1px solid var(--tint3)}
+:where(.cm-pop) .cm-conta-item:nth-child(even){background:var(--salmao)}
+:where(.cm-pop) .cm-conta-item:hover{background:var(--tint2)}
+:where(.cm-pop) .cm-conta-item b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+:where(.cm-pop) .cm-conta-item i{font-style:normal;color:var(--red);font-weight:800}
 .cm-largo{width:100%;justify-content:center}
 .cm-conta-painel .cm-row{display:flex;gap:8px;flex-wrap:wrap}
 
@@ -940,14 +958,14 @@ div.cm-net-andar{cursor:default}
 .cm-switch.on i::after{left:25px;background:#fff}
 
 @media (max-width:640px){
-  .cm-conta{padding:0 4px;gap:4px;height:36px}
-  .cm-conta-txt,.cm-conta-seta{display:none}
-  .cm-conta .cm-av{width:30px;height:30px;font-size:14px}
+  :where(.toolbar,#lvbar,#comu) .cm-conta{padding:0 4px;gap:4px;height:36px}
+  :where(.toolbar,#lvbar,#comu) .cm-conta-txt,:where(.toolbar,#lvbar,#comu) .cm-conta-seta{display:none}
+  :where(.toolbar,#lvbar,#comu) .cm-conta .cm-av{width:30px;height:30px;font-size:14px}
   .toolbar .cm-sino{height:36px;width:38px}
-  .cm-tb{gap:8px}
+  :where(.toolbar,#lvbar,#comu) .cm-tb{gap:8px}
 }
 /* ficha deitada no celular: barra vira coluna na esquerda */
-body.land .cm-tb{flex-direction:column;gap:8px}
+body.land :where(.toolbar,#lvbar,#comu) .cm-tb{flex-direction:column;gap:8px}
 body.land .toolbar .cm-conta{padding:0 3px;height:34px}
 body.land .toolbar .cm-conta-txt,body.land .toolbar .cm-conta-seta{display:none}
 body.land .toolbar .cm-av{width:28px;height:28px;font-size:13px}
@@ -977,7 +995,8 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 .cm-conta-painel .cm-btn .ic{width:18px;height:18px}
 .cm-emoji{font-size:15px;line-height:1;margin-right:.35em}
 html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}
-/* =================================================================
+
+}@layer telas{/* =================================================================
    MENU DA CONTA COM CARA DE VISOR (como o menu ☰, estilos/nucleo/menu-scouter.css)
    Vidro meio transparente tingido com a cor do site (o que está atrás aparece borrado de leve), pontas afiadas e
    lascas na borda (só na margem), luzinha e régua nos títulos, mira no cabeçalho. Texto claro nos dois modos.
@@ -987,6 +1006,7 @@ html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}
    com a linha de varredura na borda, e as partes entram uma atrás da outra.
    ================================================================= */
 @property --cv-y{syntax:'<length-percentage>';inherits:true;initial-value:100%}
+}@layer escuro{
 #cm-conta-painel{--cv-y:100%;
   --cv-fundo:rgba(10,12,16,.64);--cv-cab:rgba(0,0,0,.52);--cv-linha:rgba(255,255,255,.14);--cv-brilho:rgba(255,255,255,.22);
   --cv-texto:#f0ede8;--cv-texto2:rgba(240,237,232,.68);--cv-sombra:rgba(0,0,0,.85);--cv-perigo:#ff8a80;
@@ -1006,6 +1026,7 @@ html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}
     100% max(0px,calc(var(--cv-y) - 24px)),calc(100% - 24px) var(--cv-y),
     42% var(--cv-y),calc(42% - 4px) max(0px,calc(var(--cv-y) - 4px)),calc(42% - 28px) max(0px,calc(var(--cv-y) - 4px)),calc(42% - 32px) var(--cv-y),
     0 var(--cv-y))}
+}@layer telas{
 
 /* cabeçalho: vidro escuro com a beirada de cima acesa, mira no canto e régua com falhas embaixo */
 #cm-conta-painel .cm-conta-hd{position:relative;background:linear-gradient(180deg,var(--cv-brilho),transparent 40%),color-mix(in srgb,var(--red) 24%,var(--cv-cab));
@@ -1033,7 +1054,9 @@ html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}
 #cm-conta-painel .cm-btn:hover{background:color-mix(in srgb,var(--red) 42%,transparent)}
 #cm-conta-painel .cm-btn.cm-pri{background:var(--red);color:#fff}
 #cm-conta-painel .cm-btn.cm-perigo{border-color:var(--cv-perigo);color:var(--cv-perigo)}
+}@layer escuro{
 #cm-conta-painel .cm-btn.cm-perigo:hover{background:color-mix(in srgb,var(--cv-perigo) 35%,transparent);color:#fff}
+}@layer telas{
 #cm-conta-painel .ic{filter:invert(1)}
 #cm-conta-painel .cm-conta-dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cm-conta-painel .cm-conta-dupla .cm-btn{width:100%;justify-content:center;position:relative}
@@ -1102,7 +1125,8 @@ html.cpr-escuro #cm-conta-painel.cv-abre::before{background:var(--acc2);box-shad
 #cm-conta-painel .cm-conta-tam-marcas span:nth-child(1){left:0}
 #cm-conta-painel .cm-conta-tam-marcas span:nth-child(2){left:50%;transform:translateX(-50%)}
 #cm-conta-painel .cm-conta-tam-marcas span:nth-child(3){right:0}
-/* =================================================================
+
+}@layer telas{/* =================================================================
    MARCA NO CANTO: em qual ficha o mestre está
    ================================================================= */
 .cm-marca{position:fixed;left:12px;bottom:12px;z-index:190;display:flex;align-items:center;gap:10px;max-width:min(380px,calc(100vw - 90px));
@@ -1136,8 +1160,10 @@ body.cm-tb-remota .toolbar .brand{display:none}
 body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--red)}
 @media (max-width:640px){.cm-tb-ficha{padding:2px 6px;gap:6px}.cm-tb-ficha-txt b{font-size:15px}.cm-tb-ficha .cm-marca-tag{display:none}}
 body.land .cm-tb-ficha{display:none}
-/* ===== ficha nítida no celular: ampliar / página inteira ===== */
+
+}@layer telas{/* ===== ficha nítida no celular: ampliar / página inteira ===== */
 .zmc{position:fixed;right:10px;bottom:12px;z-index:185;display:flex;align-items:center;gap:6px;background:#0d0d0d;border:2px solid var(--red);padding:5px;font-family:var(--font);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+}@layer celular{
 .zmc[hidden],.zmc [hidden]{display:none!important}
 .zmc-b{min-width:38px;height:38px;background:transparent;border:2px solid var(--red);color:#fff;font:800 20px var(--font);cursor:pointer;padding:0 8px}
 .zmc-b:active,.zmc-b:hover{background:var(--red)}
@@ -1159,7 +1185,8 @@ body.zm-ctl .cm-marca{bottom:70px}
 /* a ficha grande rola de lado dentro da área dela: a barra de cima fica sempre no lugar */
 @media screen{.stage{overflow-x:auto}}
 
-/* =================================================================
+
+}@layer telas{/* =================================================================
    HISTÓRIA: quadro com grade (mural + mapa juntos) — visual de mapa tático
    ================================================================= */
 .cm-qcena{position:relative;width:100%;aspect-ratio:16/10;max-height:78vh;min-height:360px;--q-fundo:#0d1016;--q-grade:color-mix(in srgb,var(--red) 45%,transparent);
@@ -1260,7 +1287,8 @@ body.zm-ctl .cm-marca{bottom:70px}
 
 /* a História usa a tela inteira (a largura vem da sala, em sala.css) e o quadro vai até o fim da janela */
 @media (min-width:900px){.cm-qcena{aspect-ratio:auto;height:calc(100vh - 190px);max-height:none;min-height:420px}}
-/* =================================================================
+
+}@layer telas{/* =================================================================
    MODO AJUDA: a ficha escurece e só o campo aberto fica aceso
    ================================================================= */
 .cm-foco-moldura{position:fixed;z-index:45;overflow:hidden;pointer-events:none;left:0;top:0;width:0;height:0}
@@ -1276,7 +1304,8 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-ml-ajuda span{text-align:left}
 @media print{.cm-foco-moldura,.cm-foco-leg{display:none!important}}
 
-/* ===== cor de destaque (secundária) — como o amarelo do Cyberpunk: rara, só onde o olho precisa ir ===== */
+
+}@layer ajustes{/* ===== cor de destaque (secundária) — como o amarelo do Cyberpunk: rara, só onde o olho precisa ir ===== */
 :root{--acc2:#fcee0a;--acc2-ink:#0d0d0d}
 /* modo ajuda */
 .cm-foco-luz{border-color:var(--acc2);box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 26px 5px color-mix(in srgb,var(--acc2) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--acc2) 40%,transparent)}
@@ -1303,8 +1332,10 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 .cm-marca-olho::after{background:var(--acc2)}
 .cm-tb-ficha{border-left-color:var(--acc2)}
 #menu .m-item.active{box-shadow:inset 5px 0 0 var(--acc2)}
+}@layer telas{
 /* campo que você está editando */
 :focus-visible{outline-color:var(--acc2)}
+}@layer ajustes{
 .fx>input:focus,.fx>textarea:focus{box-shadow:inset 0 -3px 0 var(--acc2)}
 .fx.qe-on{outline-color:var(--acc2)}
 /* escolha da cor de destaque no menu da conta */
@@ -1315,16 +1346,20 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 #menu .m-sec .chev,.cm-conta .cm-conta-seta{background:var(--acc2)}
 .cm-tit small{color:var(--acc2)}
 .cm-conta:not(:hover):not(.on) .cm-conta-papel{color:var(--acc2)}
-/* ===== seta pra baixo: o emblema do artista (divisa dupla) no lugar do ▾ ===== */
+
+}@layer ajustes{/* ===== seta pra baixo: o emblema do artista (divisa dupla) no lugar do ▾ ===== */
 :root{--seta-cpr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23000' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")}
+}@layer telas{
 .chev,.cm-conta-seta{display:inline-block;width:11px;height:13px;font-size:0!important;line-height:0;vertical-align:middle;background:currentColor;
   -webkit-mask:var(--seta-cpr) center/contain no-repeat;mask:var(--seta-cpr) center/contain no-repeat;flex:0 0 auto}
+}@layer ajustes{
 #menu .m-sec .chev{width:11px;height:13px;margin-left:auto}
 .cm-conta-seta{width:10px;height:12px;opacity:.85;margin-left:4px}
 .cm-sel,.pgsel,#lv-book,#bk-book{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%230d0d0d' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:11px 13px!important;padding-right:30px!important}
 html.cpr-escuro .cm-sel,html.cpr-escuro .pgsel,html.cpr-escuro #lv-book,html.cpr-escuro #bk-book{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23ece8e2' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")!important}
 
-/* ===== ícones do artista (src/icones/*.svg, embutidos pelo build) =====
+
+}@layer base{/* ===== ícones do artista (src/icones/*.svg, embutidos pelo build) =====
    Uso: <i class="ic ic-fechar" aria-hidden="true"></i> — no JS, icone('fechar'). (fechar = o X limpo; sair = o X na porta)
    O desenho tem corpo preto e contorno branco: aparece no papel, no vermelho e no modo escuro sem recolorir. */
 :root{
@@ -1359,22 +1394,29 @@ html.cpr-escuro .cm-sel,html.cpr-escuro .pgsel,html.cpr-escuro #lv-book,html.cpr
   --ic-zoom:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' fill='none' stroke-linecap='round'%3E%3Cg stroke='%23fff' stroke-width='30' stroke-linejoin='round'%3E%3Cpath d='M628 631C624 636 610 647 604 651C597 656 583 664 576 667C569 670 554 675 546 677C538 679 522 681 514 682C505 683 492 683 483 682C475 681 459 678 451 675C444 673 429 668 422 664C415 661 401 652 394 648C388 643 375 632 370 627C366 622 355 609 350 602C346 595 338 582 335 574C332 567 327 552 325 544C323 537 320 521 320 513C319 504 319 491 320 481C321 473 324 458 326 450C328 442 334 427 337 420C341 413 349 400 354 393C359 386 370 373 375 369C379 364 393 354 399 349C406 345 420 337 427 333C434 330 449 325 457 323C465 321 481 319 489 318C498 317 511 318 520 319C528 320 544 323 552 325C560 327 574 333 581 336C588 340 602 348 609 353C615 357 628 369 633 373C637 378 648 391 653 398C657 405 665 419 668 426C672 433 677 448 678 456C680 464 683 480 684 487C684 497 684 510 683 519C682 527 679 543 677 550C675 558 669 573 666 580C662 587 654 601 649 607C644 614 633 627 628 631Z'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='19' stroke-linejoin='round'%3E%3Cpath d='M753 909L249 909'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M627 827L375 826'/%3E%3Cpath d='M565 803L438 803'/%3E%3Cpath d='M533 773L470 773'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='11'%3E%3Cpath d='M426 829L577 829L577 913L426 913L426 829Z'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M501 616L501 905'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='19' stroke-linejoin='round'%3E%3Cpath d='M250 92L754 92'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M375 173L628 174'/%3E%3Cpath d='M437 197L564 197'/%3E%3Cpath d='M469 228L532 228'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='11'%3E%3Cpath d='M577 171L426 171L426 88L577 88L577 171Z'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M501 384L501 95'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='19' stroke-linejoin='round'%3E%3Cpath d='M910 249L910 753'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M828 374L827 627'/%3E%3Cpath d='M804 436L804 563'/%3E%3Cpath d='M774 468L774 531'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='11'%3E%3Cpath d='M830 576L830 425L914 425L914 576L830 576Z'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M618 500L906 500'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='19' stroke-linejoin='round'%3E%3Cpath d='M93 752L93 248'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M174 626L175 374'/%3E%3Cpath d='M198 564L198 437'/%3E%3Cpath d='M229 532L229 469'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='11'%3E%3Cpath d='M172 425L172 576L89 576L89 425L172 425Z'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M385 500L96 500'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='16'%3E%3Cpath d='M453 496L551 496L551 505L453 505L453 496Z'/%3E%3Cpath d='M497 549L497 451L507 451L507 549L497 549Z'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='29' stroke-linejoin='round'%3E%3Cpath d='M621 626C617 630 604 640 598 645C591 649 578 656 571 660C564 663 550 667 543 669C535 671 520 673 512 674C504 675 491 675 482 674C475 673 460 670 452 668C445 666 431 660 424 657C418 654 405 646 398 641C392 637 380 626 375 622C371 617 361 604 357 598C352 592 345 578 342 572C339 565 334 550 332 543C330 536 328 520 327 513C326 504 327 492 328 483C329 475 332 460 334 453C336 446 341 432 344 425C348 418 355 405 360 399C364 393 375 380 380 376C384 372 397 361 403 357C410 353 423 345 430 342C437 339 451 334 458 333C466 331 481 328 488 328C497 327 510 327 518 328C526 329 541 332 548 334C556 336 570 341 576 345C583 348 596 356 602 361C609 365 621 376 625 380C630 385 640 397 644 404C648 410 656 423 659 430C662 437 667 451 669 459C671 466 673 481 674 489C674 498 674 510 673 519C672 526 669 541 667 549C665 556 660 570 657 577C653 584 645 597 641 603C636 609 626 622 621 626Z'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='18' stroke-linejoin='round'%3E%3Cpath d='M739 890L260 890'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M620 812L380 811'/%3E%3Cpath d='M561 789L440 789'/%3E%3Cpath d='M531 760L471 760'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='10'%3E%3Cpath d='M428 814L572 814L572 894L428 894L428 814Z'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M500 612L500 886'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='18' stroke-linejoin='round'%3E%3Cpath d='M261 112L740 112'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M380 190L621 190'/%3E%3Cpath d='M439 213L560 213'/%3E%3Cpath d='M470 241L530 242'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='10'%3E%3Cpath d='M572 188L428 188L428 108L572 108L572 188Z'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M500 390L500 115'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='18' stroke-linejoin='round'%3E%3Cpath d='M889 262L889 741'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M811 381L811 621'/%3E%3Cpath d='M788 440L788 561'/%3E%3Cpath d='M760 470L760 530'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='10'%3E%3Cpath d='M813 573L813 429L893 429L893 573L813 573Z'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M611 501L886 501'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='18' stroke-linejoin='round'%3E%3Cpath d='M111 740L111 261'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M189 621L190 380'/%3E%3Cpath d='M212 562L212 441'/%3E%3Cpath d='M241 531L241 471'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='10'%3E%3Cpath d='M187 429L187 573L107 573L107 429L187 429Z'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='11' stroke-linejoin='round'%3E%3Cpath d='M389 501L115 501'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='15'%3E%3Cpath d='M455 497L548 497L548 506L455 506L455 497Z'/%3E%3Cpath d='M497 548L497 455L506 455L506 548L497 548Z'/%3E%3C/g%3E%3C/svg%3E");
 }
 .ic{display:inline-block;width:1.25em;height:1.25em;flex:0 0 auto;vertical-align:-.28em;background:var(--ic) center/contain no-repeat;pointer-events:none}
+}@layer telas{
 .ic+.lg,.ic+span:not(:empty){margin-left:.3em}
+}@layer base{
 .ic.so{width:1.45em;height:1.45em}
 .ic-alfinete{--ic:var(--ic-alfinete)} .ic-anterior{--ic:var(--ic-anterior)} .ic-arrastar{--ic:var(--ic-arrastar)} .ic-busca{--ic:var(--ic-busca)} .ic-calendario{--ic:var(--ic-calendario)} .ic-concluido{--ic:var(--ic-concluido)} .ic-desfazer{--ic:var(--ic-desfazer)} .ic-estrela{--ic:var(--ic-estrela)} .ic-fechar{--ic:var(--ic-remover)} .ic-sair{--ic:var(--ic-sair)} .ic-imagem{--ic:var(--ic-imagem)} .ic-limpar-formato{--ic:var(--ic-limpar-formato)} .ic-lista{--ic:var(--ic-lista)} .ic-livro{--ic:var(--ic-livro)} .ic-lixeira{--ic:var(--ic-lixeira)} .ic-mais{--ic:var(--ic-mais)} .ic-menos{--ic:var(--ic-menos)} .ic-menu{--ic:var(--ic-menu)} .ic-proximo{--ic:var(--ic-proximo)} .ic-remover{--ic:var(--ic-remover)} .ic-seta-baixo{--ic:var(--ic-seta-baixo)} .ic-sino{--ic:var(--ic-sino)} .ic-tela-cheia{--ic:var(--ic-tela-cheia)} .ic-voltar{--ic:var(--ic-voltar)} .ic-zoom{--ic:var(--ic-zoom)} .ic-reacao-caveira{--ic:var(--ic-reacao-caveira)} .ic-reacao-choque{--ic:var(--ic-reacao-choque)} .ic-reacao-curtir{--ic:var(--ic-reacao-curtir)} .ic-reacao-fogo{--ic:var(--ic-reacao-fogo)} .ic-reacao-risada{--ic:var(--ic-reacao-risada)}
 .btool .ic{width:18px;height:18px;vertical-align:-4px}
 .btool .ic-lista{width:22px;height:22px;margin:-2px -2px}
 .hamb .ic,#lvb-app .ic,#lvb-menu .ic,.cm-app .ic{width:30px;height:30px;vertical-align:middle}
 body.land .hamb .ic,body.land #lvb-app .ic{width:24px;height:24px}
+}@layer telas{
 /* em fundo escuro o corpo preto do desenho some: inverte (corpo branco, contorno preto) */
 .toolbar .ic,.m-head .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,.jn-hd .ic,html.cpr-escuro .ic{filter:invert(1)}
+}@layer base{
 .cm-fb-x .ic{width:18px;height:18px}.cm-ml-recolher .ic{width:22px;height:22px}#cm-aba-lado .ic{width:20px;height:20px}
 /* "fechar" usa o X limpo (remover); o X na porta (sair.svg) o artista fez pra "Sair" da conta */
-/* ================= MENU PRINCIPAL no visual da ficha =================
+
+}@layer ajustes{/* ================= MENU PRINCIPAL no visual da ficha =================
    folha branca, cabeçalhos pretos com canto cortado, itens em linhas finas vermelhas */
 #menu{background:var(--paper);color:var(--ink);border-right:2px solid var(--red)}
 #menu .m-head{background:#0d0d0d;color:#fff;border-bottom:2px solid var(--red);padding:12px 14px;font-size:18px;letter-spacing:1.5px}
+}@layer nucleo{
 #menu .m-head button{border:2px solid var(--red);color:#fff;width:36px;height:36px}
+}@layer ajustes{
 #menu .m-head button:hover{background:var(--red)}
 #menu .m-body{padding:4px 14px 14px;background:var(--paper)}
 
@@ -1390,8 +1432,10 @@ body.land .hamb .ic,body.land #lvb-app .ic{width:24px;height:24px}
   clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 #menu .fold-body::after{content:'';position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;pointer-events:none;
   background:linear-gradient(to bottom right,transparent calc(50% - 1px),var(--red) calc(50% - 1px),var(--red) calc(50% + 1px),transparent calc(50% + 1px))}
+}@layer nucleo{
 #menu .m-item{width:100%;margin:0;padding:10px 12px;border:0;background:#fff;color:var(--ink);font-size:15px;letter-spacing:.4px;
   display:flex;align-items:center;gap:8px;transition:background .12s}
+}@layer ajustes{
 #menu .fold-body>.m-item+.m-item{border-top:1px solid var(--red)}
 #menu .m-item:hover{background:var(--tint);border-color:var(--red)}
 #menu .m-item.active{background:var(--red);color:#fff}
@@ -1421,7 +1465,8 @@ body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}
 
 /* páginas 1–3: o branco da folha acompanha a moldura (degraus e cantos), fora dela aparece o fundo */
 .sheet.pdfpage{clip-path:polygon(1905px 533px,1905px 20px,1895px 10px,960px 10px,953px 15px,20px 15px,10px 25px,10px 540px,15px 547px,15px 1060px,25px 1070px,960px 1070px,967px 1065px,1900px 1065px,1910px 1055px,1910px 540px)}
-/* ================= menu ☰ com cara de scouter (visor de HUD) =================
+
+}@layer ajustes{/* ================= menu ☰ com cara de scouter (visor de HUD) =================
    Pontas afiadas e lascas faltando nas bordas (clip-path), luzinha na cor do site em cada faixa, mira no
    título e réguas finas. As lascas só mordem a margem (4px): nada passa por cima do texto. */
 
@@ -1499,6 +1544,7 @@ body.land #menu .m-head>span::after{width:10px;height:10px;margin-left:8px}
 #menu#menu .m-item.active{background:color-mix(in srgb,var(--red) 72%,transparent)}
 #menu#menu .m-item.danger{color:color-mix(in srgb,var(--red) 45%,#fff)}
 #menu#menu .m-rpg small{color:var(--acc2)}
+}@layer celular{
 
 
 /* ----- canto de baixo à direita cortado (afiado, com uma lasquinha) e o vidro trincado de leve -----
@@ -1506,6 +1552,7 @@ body.land #menu .m-head>span::after{width:10px;height:10px;margin-left:8px}
    ocupa o que sobra; sem sobra, não aparecem), nunca atrás do texto; uma trinca desce pela beirada direita,
    fora do texto do rodapé, até o canto cortado. No celular deitado o menu ocupa a tela toda: sem nada disso. */
 #menu:not(.x) .m-body{display:flex;flex-direction:column}
+}@layer ajustes{
 #menu .m-body>*{flex-shrink:0}
 #menu .m-body::after{content:'';flex:1 0 0;min-height:0;margin:8px -14px -14px;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='260' viewBox='0 0 320 260'%3E %3Cg fill='none' stroke='%23fff' stroke-linejoin='round' stroke-linecap='round'%3E %3Cpath stroke-opacity='.34' stroke-width='1.1' d='M0 40 L22 47 L41 41 L63 52 L88 49 L104 38 L131 44 L152 58 L176 52 L198 61 L221 54 L246 40 L268 46 L292 37 L320 42'/%3E %3Cpath stroke-opacity='.3' stroke-width='1' d='M221 54 L232 72 L248 79 L266 76 L279 95 L294 118 L305 140 L311 160 L315 176 L318 186'/%3E %3Cpath stroke-opacity='.24' stroke-width='.9' d='M152 58 L160 79 L156 101 L168 118 L171 132'/%3E %3Cpath stroke-opacity='.2' stroke-width='.8' d='M63 52 L70 70 L66 86 M104 38 L111 24 L108 10 M246 40 L252 22 L262 12 M292 37 L300 20 M266 76 L272 64 M311 160 L298 166 L290 162 M315 176 L305 181 M176 52 L183 38'/%3E %3C/g%3E%3C/svg%3E") 100% 0/320px 260px no-repeat}
@@ -1522,7 +1569,8 @@ body.land #menu::after{display:none}
 /* ----- abrindo, o caco do canto quebrado cai (scripts/nucleo/menu-quebra.js): o caco vai num canvas por cima ----- */
 .mq-caco{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
 @media print{.mq-caco{display:none}}
-/* glitch ao passar o mouse (scripts/nucleo/glitch.js): o nome e o ícone "fatiados" no meio, as metades
+
+}@layer ajustes{/* glitch ao passar o mouse (scripts/nucleo/glitch.js): o nome e o ícone "fatiados" no meio, as metades
    deslocadas, e a linha do corte na cor do site com dentes e números onde sobra espaço */
 #menu .m-item{position:relative;overflow:hidden}
 #menu .m-item .cm-n,#menu .m-rpg small{position:relative;z-index:1}
@@ -1557,7 +1605,8 @@ body.land #menu::after{display:none}
   .gl-on .gl-txt::before,.gl-on .gl-txt::after,.gl-on>.ic::before,.gl-on>.ic::after,.gl-fx i,.gl-nums i{animation:none}
   .gl-fx path,.gl-fx path.gl-entra{animation:none;stroke-dashoffset:0}
 }
-/* abrir e fechar as seções do menu ☰ (scripts/nucleo/dobra.js): glitch só durante a troca.
+
+}@layer ajustes{/* abrir e fechar as seções do menu ☰ (scripts/nucleo/dobra.js): glitch só durante a troca.
    O corpo cresce/desaba aos trancos (degraus de altura + tremido), com a linha de varredura na borda de baixo;
    os itens entram/saem tremendo com a cor dividida; o cabeçalho dá duas piscadas na cor do site. */
 #menu .fold-body.fx-abre,#menu .fold-body.fx-fecha{overflow:hidden}
@@ -1610,9 +1659,11 @@ html.cpr-escuro #menu .fold-body.fx-abre::before,html.cpr-escuro #menu .fold-bod
   48%,100%{box-shadow:none;transform:none}
 }
 @media (prefers-reduced-motion:reduce){#menu .fx-abre,#menu .fx-fecha,#menu .fx-abre>.m-item,#menu .fx-fecha>.m-item,#menu .fx-cab{animation:none}}
-/* letras da ficha como texto de verdade (nítidas em qualquer tamanho) */
+
+}@layer telas{/* letras da ficha como texto de verdade (nítidas em qualquer tamanho) */
 :where(.pdfpage) .pdfart text{font-family:var(--font);letter-spacing:0;font-kerning:none;-webkit-user-select:none;user-select:none}
-/* ===== tamanho dos botões (pedido de dez/2026: 25% maiores) =====
+
+}@layer ajustes{/* ===== tamanho dos botões (pedido de dez/2026: 25% maiores) =====
    Um zoom em cada <button>: letra, ícone, borda e espaço crescem juntos, sem mexer no CSS de cada botão. A escala é
    a variável --zb (100%, 125% ou 150%), escolhida no menu da conta → Aparência (scripts/cabeca/botoes.js).
    Fora do zoom individual:
@@ -1623,12 +1674,17 @@ html.cpr-escuro #menu .fold-body.fx-abre::before,html.cpr-escuro #menu .fold-bod
      ficam mais altas, senão o texto seria cortado.
    A ficha não usa <button> (os campos clicáveis são div role=button no desenho do PDF), então não muda. */
 :root{--zb:1.25}
+}@layer telas{
 button:not(.sk-escolha,.sk-rpg-cartao){zoom:var(--zb)}
+}@layer ajustes{
 .lvbar button{zoom:1;height:calc(40px * var(--zb));font-size:calc(17px * var(--zb))}
 body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .tm-fb{zoom:1;height:calc(36px * var(--zb))}
 .lvbar input.lvb-pg{height:calc(40px * var(--zb));font-size:calc(15px * var(--zb))}
 .lvbar .lvb-tot{font-size:calc(13px * var(--zb))}
-@media (min-width:700px){.lvbar button{min-width:calc(44px * var(--zb));padding:0 calc(10px * var(--zb))}#lvb-app .ic,#lvb-menu .ic{width:calc(30px * var(--zb));height:calc(30px * var(--zb))}}
+@media (min-width:700px){.lvbar button{min-width:calc(44px * var(--zb));padding:0 calc(10px * var(--zb))}}
+}@layer base{
+@media (min-width:700px){#lvb-app .ic,#lvb-menu .ic{width:calc(30px * var(--zb));height:calc(30px * var(--zb))}}
+}@layer ajustes{
 /* a barra tem 6px de distância do topo + 5px de folga em cima e embaixo + 2px de borda em cima e embaixo */
 .lvdrawer{top:calc(22px + 40px * var(--zb))}
 .lv-view.reading .lv-stack{padding-top:calc(22px + 40px * var(--zb))}
@@ -1637,14 +1693,20 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .lvbar .cm-conta .cm-conta-txt,.lvbar .cm-conta .cm-conta-seta{display:none}
 .lvbar .cm-conta .cm-av{width:calc(30px * var(--zb));height:calc(30px * var(--zb));font-size:calc(13px * var(--zb))}
 @media (min-width:700px){.lvbar .cm-conta{min-width:calc(44px * var(--zb))}}
+}@layer telas{
 /* no celular os botões da barra da leitura ficam estreitos (repartem a largura): o ícone fica no meio do botão, todos
    do mesmo tamanho, e nunca mais largo que o botão (antes cada um tinha tamanho fixo e vazava pra fora) */
 @media (max-width:699px){
-  #lvbar button{display:flex;align-items:center;justify-content:center;overflow:hidden}
+  #lvbar button{display:flex;align-items:center;justify-content:center;overflow:hidden}}
+}@layer ajustes{
+/* no celular os botões da barra da leitura ficam estreitos (repartem a largura): o ícone fica no meio do botão, todos
+   do mesmo tamanho, e nunca mais largo que o botão (antes cada um tinha tamanho fixo e vazava pra fora) */
+@media (max-width:699px){
   #lvbar button>.ic,body.land #lvbar button>.ic{width:calc(100% - 6px);max-width:calc(24px * var(--zb));height:calc(24px * var(--zb));max-height:calc(100% - 8px);margin:0;vertical-align:middle}
   #lvbar .cm-conta .cm-av{width:min(calc(30px * var(--zb)),calc(100% - 2px));height:auto;aspect-ratio:1}
 }
-/* ---------- Criação rápida (scripts/criacao/): tela de HUD ----------
+
+}@layer telas{/* ---------- Criação rápida (scripts/criacao/): tela de HUD ----------
    O guia é uma tela de HUD: a moldura em SVG (hud.js) com chanfros, aba listrada, barra embaixo, moldura fina de
    dentro e detalhes de visor nas margens; o conteúdo fica dentro dela. O fundo é escuro com grade e linhas de monitor;
    uma luz acompanha o mouse no fundo e, mais forte, dentro da tela, acendendo a grade. Passos em setas, botões e opções
@@ -1841,11 +1903,13 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .sk-cria-volta{position:fixed;left:12px;bottom:12px;z-index:240;min-height:44px;padding:6px 20px;font-size:14px}
 .sk-cria-volta .ic{width:18px;height:18px}
 
-  -webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
-  background:color-mix(in srgb,var(--red) 18%,transparent);box-shadow:0 0 10px var(--hud-brilho)}
-
-/* cartão de uma tabela: nome, Girar, as linhas pra marcar (com o número da linha) e "Outra coisa" com o campo dela */
-.sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)}
+/* Dois pedaços de regra sem seletor estavam soltos aqui (sobra de uma edição antiga). O navegador juntava
+   esses pedaços com a regra seguinte (.sk-cria-rcard), que por isso nunca valeu, e no modo escuro a chave
+   solta fechava o @media screen antes da hora. Tirei os pedaços sem mudar o resultado: a regra continua
+   desligada aqui embaixo, e o build (tools/escuro.mjs, marca "escuro-fora-da-tela") mantém o resto do
+   escuro gerado daqui pra frente fora do @media screen, como já era. Ligar a regra muda a tela (decidir à parte):
+   .sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)} */
+/* escuro-fora-da-tela */
 .sk-cria-rcard::after{content:'';position:absolute;right:-1px;top:-1px;width:12px;height:12px;background:var(--hud);clip-path:polygon(0 0,100% 0,100% 100%)}
 .sk-cria-rcard.vazio{border-left-color:var(--hud-dim)}
 .sk-cria-rcard.vazio::after{background:var(--hud-dim)}
@@ -2002,9 +2066,11 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .sk-cria-ganhos[open]>summary h4::after{content:'−'}
 .sk-cria-ganhos>summary:focus-visible{outline:2px solid var(--hud);outline-offset:2px}
 .sk-cria-bl-cond{margin-top:8px;padding-top:6px;border-top:1px dashed var(--hud-fio)}
-/* ---------- Criação rápida: o ícone de sorteio (scripts/criacao/sorteio.js) ---------- */
+
+}@layer telas{/* ---------- Criação rápida: o ícone de sorteio (scripts/criacao/sorteio.js) ---------- */
 .sk-sorte-ic{display:inline-block;font-size:17px;line-height:1;font-style:normal;letter-spacing:0}
-/* =================================================================
+
+}@layer telas{/* =================================================================
    TELAS DA COMUNIDADE: entrada, escolha de ficha do mestre e sala
    As três falam a mesma língua da sala (estilo do livro): título largo com a
    régua que dá um degrau, etiquetas vermelhas de margem com a régua fina até a
@@ -2021,8 +2087,10 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 /* fora do tamanho dos botões (botoes.css): as linhas e a seta de voltar têm medida própria */
 button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-esc-lista{display:flex;flex-direction:column}
+}@layer nucleo{
 .cm-esc-op{zoom:1;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:0 14px;width:100%;min-height:76px;
   padding:14px 6px 14px 2px;margin:0;border:0;border-radius:0;clip-path:none;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--font);position:relative}
+}@layer telas{
 /* fio de baixo: linha fina de ponta a ponta com um traço vermelho no começo */
 .cm-esc-op::before{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;pointer-events:none;--cm-fio:color-mix(in srgb,var(--red) 30%,transparent);
   background:linear-gradient(var(--red),var(--red)) left bottom/28px 3px no-repeat,linear-gradient(var(--cm-fio),var(--cm-fio)) left bottom/100% 1px no-repeat}
@@ -2193,3 +2261,5 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-ss-tag{font-size:17px!important;letter-spacing:.08em;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--red)}
 .cm-lado-sessoes .cm-esc-op{grid-template-columns:52px minmax(0,1fr) auto}
 .cm-lado-sessoes .cm-esc-op .sk-esc-tit{text-transform:none;letter-spacing:.03em;font-size:22px}
+
+}

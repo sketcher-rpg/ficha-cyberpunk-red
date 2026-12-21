@@ -63,7 +63,8 @@
 .toolbar .brand,
 .zoompop .zfit,
 #comu h1,
-#comu h2,
 #comu h3,
 .m-head,
 .btool{font-family:var(--font-titulo)}
+/* o #comu h2 fica numa regra própria porque vai pra camada das telas (ver tools/camadas.mjs) */
+#comu h2{font-family:var(--font-titulo)}

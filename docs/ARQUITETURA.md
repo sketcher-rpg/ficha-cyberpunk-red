@@ -23,7 +23,7 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/fontes/`, `src/imagens/` | Embutidos no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
 | `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho; o JS da tela (`nucleo/escolha-rpg.js`) inclui pelo build. |
-| `tools/` | `build.mjs` (monta o site) e `escuro.mjs` (gera o modo escuro). Só Node, sem dependências. |
+| `tools/` | `build.mjs` (monta o site), `escuro.mjs` (gera o modo escuro), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
 | `tests/` | Testes de ponta a ponta (Playwright) e comparação visual. |
 | `firebase/firestore.rules` | Regras do banco. São publicadas à mão no console do Firebase. |
 | `servidor/` | Servidor da sala ao vivo (Cloudflare Worker + Durable Object, plano grátis): hoje o chat da mesa, sem gastar leitura do Firestore. A Cloudflare publica sozinha a partir do GitHub. Ver `servidor/LEIA-ME.md`. |
@@ -36,6 +36,19 @@ Cada regra do CSS de uma tela fica presa a ela: pela raiz da tela (`.p6 …`, ou
 da regra) ou por um nome com o prefixo dela (`.cm-…`, `.lv-…`, `.sk-cria-…`). Assim uma regra de uma tela não pega
 elemento de outra. O `npm run conferir` falha se aparecer regra sem barreira nas pastas de tela (`tools/barreiras.mjs`,
 com as raízes e prefixos de cada área). Peça usada por várias telas vai em `estilos/nucleo/pecas.css`, dizendo quem usa.
+
+## CSS: camadas e @scope
+
+O build põe cada arquivo de CSS numa camada (`@layer base, nucleo, telas, celular, escuro, ajustes`, nessa ordem): uma
+regra de camada de cima ganha de qualquer uma de baixo, sem depender de peso, então não precisa de `!important` pra uma
+tela passar por cima do núcleo. A lista de cada arquivo, e as poucas regras que ficam numa camada diferente da do arquivo
+(pra nada mudar na tela), estão em `tools/camadas.mjs`; arquivo de CSS novo tem que entrar lá, senão o build para.
+O modo escuro gerado copia cada regra pra mesma camada da original.
+Nas telas, a regra que passa pela raiz (`.p6 …`, `:where(#comu) …`) vai pra dentro de `@scope (raízes da tela)`: o
+navegador prende a regra na tela. Como navegador sem `@scope` jogaria fora o bloco inteiro, o build gera duas versões do
+CSS (com e sem `@scope`) e um script no `<head>` carrega a certa (`window.CSSScopeRule`; nos testes, `localStorage`
+`sk-sem-scope=1` força a versão sem). O sino, a conta e os avisos da Comunidade ficam presos onde aparecem:
+`:where(.toolbar,#lvbar,#comu)` nos botões, `:where(.cm-pop)` nos painéis, `:where(.cm-toasts)` nos avisos.
 
 ## Build
 
