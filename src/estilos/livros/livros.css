@@ -1,5 +1,18 @@
 /* ============ PÁGINA 6 — LIVROS ============ */
 .p6{padding:14px;display:flex;flex-direction:column;gap:8px}
+/* botões de ferramenta (.btool) e a dica da barra: só existem nesta página (e no leitor, que também é .p6).
+   Presos com :where(.p6), que não muda o peso da regra: o resultado na tela é o mesmo de antes. */
+:where(.p6) .btool:disabled{opacity:.35;cursor:default}
+:where(.p6) .btool:disabled:hover{background:#fff;color:var(--ink)}
+:where(.p6) .btool.fmt{min-width:46px;font-size:18px}
+:where(.p6) .btool{background:#fff;border:3px solid var(--red);color:var(--ink);padding:6px 16px;font-size:16px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.5px;transition:background .15s,color .15s}
+@media (hover:hover){:where(.p6) .btool:hover{background:color-mix(in srgb,var(--red) 14%,#fff)}}
+:where(.p6) .btool.active{background:var(--red);color:#fff}
+:where(.p6) .btool.swatch{display:flex;align-items:center;gap:8px;padding:6px 12px}
+:where(.p6) .btool.swatch i{display:inline-block;width:20px;height:20px;border:2px solid #000}
+:where(.p6) .btool.danger{border-color:#000;color:#000}
+:where(.p6) .board-hint{font-size:15px;color:#666;font-weight:700;margin-left:auto}
 .p6 .phead{background:#000;color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
   padding:8px 22px 8px 12px;align-self:flex-start;min-width:260px;
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}

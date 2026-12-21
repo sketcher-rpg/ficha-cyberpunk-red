@@ -17,9 +17,6 @@
 /* barra de páginas (usada pelo quadro da Comunidade e pelos testes antigos) */
 .pgbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pglabel{font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;min-width:150px;text-align:center}
-.btool:disabled{opacity:.35;cursor:default}
-.btool:disabled:hover{background:#fff;color:var(--ink)}
-.btool.fmt{min-width:46px;font-size:18px}
 #print-root{display:none}
 
 /* ---------- o terminal ---------- */
