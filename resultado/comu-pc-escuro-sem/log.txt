@@ -1,0 +1,17 @@
+comu-1-entrada-primeira-vez-pc-escuro: 1332 elementos, 6 diferenças, ruído 0
+comu-1b-nova-sessao-pc-escuro: 1327 elementos, 6 diferenças, ruído 0
+comu-1c-sessao-criada-pc-escuro: 1341 elementos, 6 diferenças, ruído 0
+comu-2-player-codigo-pc-escuro: 1296 elementos, 6 diferenças, ruído 0
+comu-6-sala-player-pc-escuro: 1333 elementos, 6 diferenças, ruído 0
+comu-4-sala-mestre-pc-escuro: 1455 elementos, 6 diferenças, ruído 0
+comu-5-sala-historia-pc-escuro: 1546 elementos, 6 diferenças, ruído 0
+comu-5-sala-npcs-pc-escuro: 1425 elementos, 6 diferenças, ruído 0
+comu-5-sala-chat-pc-escuro: 1427 elementos, 6 diferenças, ruído 0
+comu-5-sala-missoes-pc-escuro: 1442 elementos, 6 diferenças, ruído 0
+comu-5-sala-perfil-pc-escuro: 1455 elementos, 6 diferenças, ruído 0
+comu-7-conta-aberto-comu-pc-escuro: 1572 elementos, 21 diferenças, ruído 227
+comu-7-sino-aberto-comu-pc-escuro: 1546 elementos, 6 diferenças, ruído 0
+comu-3-escolha-ficha-pc-escuro: 1548 elementos, 6 diferenças, ruído 0
+comu-7-conta-aberto-toolbar-pc-escuro: 1577 elementos, 22 diferenças, ruído 225
+comu-7-sino-aberto-toolbar-pc-escuro: 1547 elementos, 6 diferenças, ruído 0
+comu-0-entrada-continuar-pc-escuro: 1349 elementos, 6 diferenças, ruído 0
