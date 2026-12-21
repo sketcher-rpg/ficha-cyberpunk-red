@@ -22,6 +22,10 @@ def checar(ok, msg):
 OPC = "[...document.querySelectorAll('#lv-book option')].map(o => o.textContent)"
 
 
+# a conta da Comunidade que está na tela: no PC a entrada não tem a barra de cima e a conta fica no alto da direita
+CONTA = '#comu .cm-conta:visible'
+
+
 async def main():
     arq = os.path.join(SAIDA, 'Livro A.pdf')
     with open(arq, 'wb') as f:
@@ -45,7 +49,7 @@ async def main():
         checar('Livro A' in o and any('adicionar PDF' in x for x in o), f'recarregou (ainda sem escolher): vale o mestre da última vez: {o}')
 
         await pg.evaluate("__comuAbrir()"); await pg.wait_for_timeout(400)
-        await pg.click('#comu .cm-bar .cm-conta'); await pg.wait_for_timeout(500)
+        await pg.click(CONTA); await pg.wait_for_timeout(500)
         await pg.click('#cm-conta-painel .cm-seg-b:has-text("Player")'); await pg.wait_for_timeout(800)
         o = await pg.evaluate(OPC)
         checar(o == ['Livro A'], f'como Player: o PDF do aparelho continua, sem os "adicionar PDF": {o}')
@@ -65,7 +69,7 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
         await pg.evaluate("showPage(0)"); await pg.evaluate("__comuAbrir()"); await pg.wait_for_timeout(400)
 
-        await pg.click('#comu .cm-bar .cm-conta'); await pg.wait_for_timeout(500)
+        await pg.click(CONTA); await pg.wait_for_timeout(500)
         await pg.click('#cm-conta-painel .cm-seg-b:has-text("Mestre")'); await pg.wait_for_timeout(800)
         o = await pg.evaluate(OPC)
         checar('Livro A' in o, f'de volta a Mestre: {o}')
