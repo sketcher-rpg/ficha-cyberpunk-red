@@ -1,0 +1,26 @@
+# TEMPORÁRIO: print do botão de voltar com o mouse em cima.
+name: Prints hover
+on:
+  push:
+    branches: [revisao-hover-antes]
+permissions:
+  contents: write
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/hover_prints.py tests/saida/hover
+      - name: Guardar
+        if: always()
+        run: |
+          cd tests/saida/hover
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "hover"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-hover-antes
