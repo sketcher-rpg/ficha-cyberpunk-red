@@ -16,7 +16,7 @@
 .cm-tab.on{color:#fff;border-bottom-color:var(--red)}
 /* interruptor Mestre: no fim da barra, troca as abas da mesa pelas ferramentas do mestre */
 .cm-tabs-fim{flex:1 0 10px}
-.cm-tabs{scroll-padding-inline-end:170px;padding-right:0!important}
+.cm-tabs{scroll-padding-inline-end:170px;padding-right:0}
 .cm-interruptor{flex:0 0 auto;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px 14px;cursor:pointer;position:sticky;right:0;background:#24262a;box-shadow:-12px 0 10px -4px #24262a}
 .cm-interruptor:hover,.cm-interruptor.on{color:#fff}
 .cm-interruptor[hidden]{display:none}
@@ -30,5 +30,5 @@
 .cm-tab-como{color:#8f8f8f;font-style:normal}
 .cm-n{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 11px var(--font);letter-spacing:0;vertical-align:middle}
 .cm-n:empty{display:none}
-.cm-lento{flex:0 0 auto;background:var(--red)!important;color:#fff;border:0!important;text-align:center;font-weight:700;padding:6px 12px!important}
+.cm-lento{flex:0 0 auto;background:var(--red);color:#fff;border:0;text-align:center;font-weight:700;padding:6px 12px}
 

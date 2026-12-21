@@ -2,9 +2,9 @@
    SINO EM TODA TELA + MENU DA CONTA
    ================================================================= */
 .cm-pop{--ln:2px;--corte:12px;position:fixed;right:auto;top:60px;z-index:460;font-family:var(--font)}
-.cm-pop[hidden]{display:none!important}
+.cm-pop[hidden]{display:none}
 .cm-tb{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;--ln:2px}
-.cm-tb[hidden]{display:none!important}
+.cm-tb[hidden]{display:none}
 .toolbar .cm-sino{height:40px}
 .toolbar .cm-sino .cm-n{border-color:#0d0d0d}
 .cm-sino .cm-n:empty{display:none}

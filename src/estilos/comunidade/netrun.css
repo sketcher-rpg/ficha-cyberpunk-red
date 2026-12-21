@@ -55,7 +55,7 @@ div.cm-net-andar{cursor:default}
 .cm-net-linhas path{fill:none;stroke:var(--red);stroke-width:3;stroke-linejoin:miter}
 .cm-net-linhas path.ponte{stroke-width:4}
 .cm-net-linhas path.q{stroke:#9a9a9a;stroke-width:2;stroke-dasharray:5 5}
-.cm-net-q{border:2px dashed #9a9a9a!important;background:#fafafa!important;align-items:center;justify-content:center;min-height:52px}
+.cm-net-q{border:2px dashed #9a9a9a;background:#fafafa;align-items:center;justify-content:center;min-height:52px}
 .cm-net-q b{font:800 20px "Sketcher Titulo",var(--font);color:#8a8a8a}
 .cm-net-andar.alvo{border-style:dashed;background:var(--tint,#fcefee)}
 .cm-net-andar.sel{background:#000;color:#fff}

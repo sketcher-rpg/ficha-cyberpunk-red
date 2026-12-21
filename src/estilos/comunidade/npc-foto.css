@@ -5,5 +5,5 @@
 .cm-foto:hover .cm-foto-txt{background:var(--red)}
 .cm-foto:disabled{opacity:.6;cursor:default}
 
-@media print{#comu,.cm-toasts{display:none!important}}
+@media print{#comu,.cm-toasts{display:none}}
 

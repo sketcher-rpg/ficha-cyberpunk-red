@@ -18,7 +18,7 @@
 .calc{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink);pointer-events:none;line-height:1}
 .pdfpage .portrait{position:absolute;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
 @media print{
-  .sheet.pdfpage{display:block!important;position:relative!important;width:1920px;height:1080px;border:0}
+  .sheet.pdfpage{display:block;position:relative;width:1920px;height:1080px;border:0}
   .fx>input:focus,.fx>textarea:focus{background:transparent}
 }
 

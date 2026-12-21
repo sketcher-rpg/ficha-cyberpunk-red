@@ -1,14 +1,14 @@
 /* leitor = a aba Livros inteira: menu principal à esquerda, sem botão de sair */
-#lvb-sair{display:none!important}
+#lvb-sair{display:none}
 body.reading #menu{z-index:270}
 body.reading #backdrop{z-index:265}
-.lvbar{left:6px!important}
+.lvbar{left:6px}
 @media (min-width:700px){#lvb-app{margin-right:auto}}
 #lvb-app{background:#1c1c1c}
 /* no PC a página não estica até a tela toda: fica numa largura de leitura, e o A+ aumenta a partir dela */
-.lv-view.reading .lv-stack img{width:calc(var(--lvz,1) * min(100%, 980px))!important}
+.lv-view.reading .lv-stack img{width:calc(var(--lvz,1) * min(100%, 980px))}
 /* selo de livro nos campos: no celular em pé fica menor, no canto, e o valor do campo dá espaço pra ele */
-body.mob .bkbadge{top:-8px!important;right:-8px!important;width:21px;height:21px;border-width:2px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+body.mob .bkbadge{top:-8px;right:-8px;width:21px;height:21px;border-width:2px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 body.mob .bkbadge svg{width:11px;height:11px}
-@media print{.lvbar,.lvdrawer{display:none!important}}
+@media print{.lvbar,.lvdrawer{display:none}}
 

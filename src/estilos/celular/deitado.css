@@ -6,12 +6,12 @@ body.land .hamb{width:36px;height:34px;font-size:19px}
 body.land .savestatus{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;max-width:none;max-height:calc(100vh - 60px);color:#888}
 body.land .stage{padding:5px 5px 5px 51px}
 body.land.qe-open .stage{padding-top:80px}
-body.land .rotatehint{display:none!important}
+body.land .rotatehint{display:none}
 body.land .linkbar{font-size:13px;padding:6px 8px 6px 12px}
-body.land .scaler.fl .sheet{position:relative;transform:none!important;width:100%;height:calc(100vh - 10px);min-height:300px;border-width:3px;padding:6px;
+body.land .scaler.fl .sheet{position:relative;transform:none;width:100%;height:calc(100vh - 10px);min-height:300px;border-width:3px;padding:6px;
   clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 body.land .scaler.fl .phead{font-size:18px;min-width:0;padding:4px 20px 4px 10px}
-body.land .notes-tools{flex-wrap:wrap!important}
+body.land .notes-tools{flex-wrap:wrap}
 body.land .board-hint{display:none}
 body.land .btool{padding:4px 10px;font-size:14px}
 body.land .npedit{font-size:18px;padding:10px 14px}
@@ -30,7 +30,7 @@ body.land .p6 .lvpage{width:70px}
   font-family:var(--font)}
 .qe-ok{background:var(--red);font-size:15px;padding:0 14px;text-transform:uppercase}
 .fx.qe-on{outline:4px solid var(--red);outline-offset:2px;background:var(--tint);z-index:2}
-@media print{.qedit{display:none!important}}
+@media print{.qedit{display:none}}
 
 /* menu do celular deitado: painel largo em 2 colunas, tudo cabe na altura
    coluna 1: Páginas e RPG · coluna 2: Ficha e Comunidade */
@@ -47,14 +47,14 @@ body.land #fold-rpg{grid-column:1;grid-row:4}
 body.land #menu [data-fold="fold-ficha"]{grid-column:2;grid-row:1}
 body.land #fold-ficha{grid-column:2;grid-row:2}
 body.land #menu [data-fold="fold-comu"]{grid-column:2;grid-row:3}
-body.land #fold-comu{grid-column:2;grid-row:4;display:grid!important;grid-template-columns:1fr 1fr;gap:5px}
+body.land #fold-comu{grid-column:2;grid-row:4;display:grid;grid-template-columns:1fr 1fr;gap:5px}
 body.land #menu .m-sec.fold{pointer-events:none}
 body.land #menu .m-sec .chev{display:none}
 body.land #menu .m-sec.fold{padding:8px 2px 5px;font-size:11px}
 body.land #menu .fold-body{display:flex;flex-direction:column;gap:5px;align-content:start}
-body.land #fold-paginas{display:grid!important;grid-template-columns:1fr 1fr;gap:5px}
-body.land #menu .fold-body.closed{display:flex!important}
-body.land #menu #fold-paginas.closed{display:grid!important}
+body.land #fold-paginas{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+body.land #menu .fold-body.closed{display:flex}
+body.land #menu #fold-paginas.closed{display:grid}
 body.land #menu .m-item{width:auto;margin:0;padding:7px 8px;font-size:12px;letter-spacing:.3px;line-height:1.15;border-width:2px}
 body.land #menu .m-status{display:none}
 body.land .zoomfab{width:46px;height:46px;right:10px;bottom:10px;border-width:2px}

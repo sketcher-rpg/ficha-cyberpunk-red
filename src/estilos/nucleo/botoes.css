@@ -16,7 +16,7 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .lvbar .lvb-tot{font-size:calc(13px * var(--zb))}
 @media (min-width:700px){.lvbar button{min-width:calc(44px * var(--zb));padding:0 calc(10px * var(--zb))}#lvb-app .ic,#lvb-menu .ic{width:calc(30px * var(--zb));height:calc(30px * var(--zb))}}
 /* a barra tem 6px de distância do topo + 5px de folga em cima e embaixo + 2px de borda em cima e embaixo */
-.lvdrawer{top:calc(22px + 40px * var(--zb))!important}
+.lvdrawer{top:calc(22px + 40px * var(--zb))}
 .lv-view.reading .lv-stack{padding-top:calc(22px + 40px * var(--zb))}
 /* conta (perfil) na barra da leitura (comunidade/painel.js): só a foto, do tamanho dos outros botões da barra */
 .lvbar .cm-conta{zoom:1;height:calc(40px * var(--zb));padding:0 calc(4px * var(--zb));gap:0;justify-content:center;max-width:none}

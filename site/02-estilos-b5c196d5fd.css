@@ -76,7 +76,7 @@ body:not(.mob) .sheet.brilha .pdfbg > .pdfart{
   background:linear-gradient(115deg,transparent 0 42%,color-mix(in srgb,var(--red) 20%,#fff) 50%,transparent 58% 100%) 100% 0/300% 100% no-repeat;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
   animation:cprBorda .9s linear var(--d,0s) both}
-@media print{.brilha .pdfart,.brilha *,.brilha,.corrida{animation:none!important}.corrida{display:none!important}}
+@media print{.brilha .pdfart,.brilha *,.brilha,.corrida{animation:none}.corrida{display:none}}
 
 /* ---- texto selecionável nas páginas dos livros (camada invisível do pdf.js por cima da imagem) ---- */
 .lv-stack{position:relative}
@@ -100,7 +100,7 @@ body:not(.mob) .sheet.brilha .pdfbg > .pdfart{
    mesmo visual da ficha: barra escura em cima, folha branca com borda vermelha,
    faixas pretas de título, campos com borda na cor do tema */
 #comu{--ln:2px;--corte:12px;position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-family:var(--font)}
-#comu[hidden],#comu [hidden]{display:none!important}
+#comu[hidden],#comu [hidden]{display:none}
 body.comu-on{overflow:hidden}
 body.comu-on #menu{z-index:280}
 body.comu-on #backdrop{z-index:275}
@@ -123,7 +123,7 @@ body.comu-on #backdrop{z-index:275}
 .cm-tab.on{color:#fff;border-bottom-color:var(--red)}
 /* interruptor Mestre: no fim da barra, troca as abas da mesa pelas ferramentas do mestre */
 .cm-tabs-fim{flex:1 0 10px}
-.cm-tabs{scroll-padding-inline-end:170px;padding-right:0!important}
+.cm-tabs{scroll-padding-inline-end:170px;padding-right:0}
 .cm-interruptor{flex:0 0 auto;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px 14px;cursor:pointer;position:sticky;right:0;background:#24262a;box-shadow:-12px 0 10px -4px #24262a}
 .cm-interruptor:hover,.cm-interruptor.on{color:#fff}
 .cm-interruptor[hidden]{display:none}
@@ -137,7 +137,7 @@ body.comu-on #backdrop{z-index:275}
 .cm-tab-como{color:#8f8f8f;font-style:normal}
 .cm-n{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 11px var(--font);letter-spacing:0;vertical-align:middle}
 .cm-n:empty{display:none}
-.cm-lento{flex:0 0 auto;background:var(--red)!important;color:#fff;border:0!important;text-align:center;font-weight:700;padding:6px 12px!important}
+.cm-lento{flex:0 0 auto;background:var(--red);color:#fff;border:0;text-align:center;font-weight:700;padding:6px 12px}
 
 /* ---------- a folha ---------- */
 .cm-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 10px 30px}
@@ -344,7 +344,7 @@ body.comu-on #backdrop{z-index:275}
 .cm-entra .cm-sessao-nome{font-size:22px}
 
 /* portão: nada da ficha aparece antes da escolha (o menu da conta e o sino, sim) */
-html.cm-gate body > :not(#comu):not(#sk-rpg):not(#sk-conta-email):not(#sk-termos):not(.cm-pop):not(.cm-toasts):not(.jn-bg):not(.cfm-bg):not(#cpr-nova):not(.cm-modal-fundo){visibility:hidden!important}
+html.cm-gate body > :not(#comu):not(#sk-rpg):not(#sk-conta-email):not(#sk-termos):not(.cm-pop):not(.cm-toasts):not(.jn-bg):not(.cfm-bg):not(#cpr-nova):not(.cm-modal-fundo){visibility:hidden}
 html.cm-gate body{background:var(--bg)}
 html.cm-gate .cm-tabs{display:none}
 .cm-tag-sis{margin-right:6px;border-color:var(--red);color:var(--red-dark)}
@@ -422,10 +422,10 @@ html.cm-gate .cm-tabs{display:none}
 .cm-foto:hover .cm-foto-txt{background:var(--red)}
 .cm-foto:disabled{opacity:.6;cursor:default}
 
-@media print{#comu,.cm-toasts{display:none!important}}
+@media print{#comu,.cm-toasts{display:none}}
 
 /* ---------- mestre: acesso de mestre, ficha dos players ---------- */
-#menu .cm-go[hidden]{display:none!important}
+#menu .cm-go[hidden]{display:none}
 /* o mestre não tem ficha própria: a folha fica coberta e, por cima da página, ele escolhe a ficha de um jogador
    ou de um NPC/monstro (marca-canto.js) */
 .sheet.sk-ficha .cm-semficha-box{display:none}
@@ -434,7 +434,7 @@ body.cm-semficha .zoomfab,body.cm-semficha .zoompop{display:none}
 .cm-escolha-ficha{position:fixed;left:0;right:0;bottom:0;top:0;z-index:45;overflow-y:auto;background:var(--bg);padding:18px 12px 30px;font-family:var(--font);--ln:2px}
 .cm-escolha-ficha[hidden]{display:none}
 /* o conteúdo da escolha (lista de fichas) fica em telas.css, junto da entrada e da sala */
-body.cm-remota #btn-clear{display:none!important}
+body.cm-remota #btn-clear{display:none}
 
 .cm-acesso-cod{font-size:15px}.cm-acesso-cod span{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
 body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
@@ -470,8 +470,8 @@ body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
 /* ---------- painel da direita do mestre (com uma ficha aberta) ---------- */
 #cm-remota{--ln:2px;--corte:10px;position:fixed;right:0;top:0;bottom:0;width:290px;z-index:94;display:flex;flex-direction:column;background:#0d0d0d;color:#fff;
   border-left:var(--ln) solid var(--red);font-family:var(--font);box-shadow:-8px 0 24px rgba(0,0,0,.35)}
-#cm-remota[hidden],#cm-aba-lado[hidden]{display:none!important}
-body.comu-on #cm-remota,body.comu-on #cm-aba-lado{display:none!important}
+#cm-remota[hidden],#cm-aba-lado[hidden]{display:none}
+body.comu-on #cm-remota,body.comu-on #cm-aba-lado{display:none}
 body.cm-lado-on .stage{padding-right:290px}
 @media (max-width:999px){body.cm-lado-on .stage{padding-right:8px}#cm-remota{width:min(300px,88vw)}}
 .cm-ml-topo{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:var(--ln) solid var(--red)}
@@ -482,7 +482,7 @@ body.cm-lado-on .stage{padding-right:290px}
 .cm-ml-recolher:hover{background:var(--red)}
 .cm-ml-corpo{flex:1;overflow-y:auto;padding:10px 12px 90px;display:flex;flex-direction:column;gap:8px}
 .cm-ml-acoes{display:flex;flex-wrap:wrap;gap:6px}
-.cm-ml-dica{color:#bbb!important}
+.cm-ml-dica{color:#bbb}
 #cm-remota .cm-btn{background:transparent;color:#fff;border-color:var(--red)}
 #cm-remota .cm-btn.cm-pri{background:var(--red)}
 #cm-remota .cm-btn:hover{background:var(--red-dark,#a11)}
@@ -557,7 +557,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-como{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#0d0d0d;color:#fff;border-left:6px solid var(--red);font:700 14px var(--font)}
 .cm-como span{flex:1 1 200px}
 /* ---------- combate: aliados e inimigos em blocos ---------- */
-.cm-faixa.cm-faixa-inimigo{background:var(--red)!important;color:#fff!important}
+.cm-faixa.cm-faixa-inimigo{background:var(--red);color:#fff}
 .cm-cb-vezbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#0d0d0d;color:#fff;padding:10px 12px;border-left:6px solid var(--red)}
 .cm-cb-vezbar .cm-ml-vez-tit small{color:#aaa}
 .cm-cb-vezbar .cm-ml-vez-tit b{font-size:18px}
@@ -650,7 +650,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-dano-alvo span{display:flex;flex-direction:column}
 .cm-dano-alvo small{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#aaa}
 .cm-dano-alvo b{font-size:17px}
-.cm-dano-in{font:700 34px var(--font)!important;height:60px;text-align:center;max-width:180px}
+.cm-dano-in{font:700 34px var(--font);height:60px;text-align:center;max-width:180px}
 .cm-dano-ign{display:flex;align-items:center;gap:8px;font:700 14px var(--font);color:var(--ink);cursor:pointer}
 .cm-dano-ign input{width:20px;height:20px;accent-color:var(--red)}
 .cm-dano-arms{display:flex;flex-direction:column;gap:8px}
@@ -778,7 +778,7 @@ div.cm-net-andar{cursor:default}
 .cm-net-linhas path{fill:none;stroke:var(--red);stroke-width:3;stroke-linejoin:miter}
 .cm-net-linhas path.ponte{stroke-width:4}
 .cm-net-linhas path.q{stroke:#9a9a9a;stroke-width:2;stroke-dasharray:5 5}
-.cm-net-q{border:2px dashed #9a9a9a!important;background:#fafafa!important;align-items:center;justify-content:center;min-height:52px}
+.cm-net-q{border:2px dashed #9a9a9a;background:#fafafa;align-items:center;justify-content:center;min-height:52px}
 .cm-net-q b{font:800 20px "Sketcher Titulo",var(--font);color:#8a8a8a}
 .cm-net-andar.alvo{border-style:dashed;background:var(--tint,#fcefee)}
 .cm-net-andar.sel{background:#000;color:#fff}
@@ -884,9 +884,9 @@ div.cm-net-andar{cursor:default}
    SINO EM TODA TELA + MENU DA CONTA
    ================================================================= */
 .cm-pop{--ln:2px;--corte:12px;position:fixed;right:auto;top:60px;z-index:460;font-family:var(--font)}
-.cm-pop[hidden]{display:none!important}
+.cm-pop[hidden]{display:none}
 .cm-tb{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;--ln:2px}
-.cm-tb[hidden]{display:none!important}
+.cm-tb[hidden]{display:none}
 .toolbar .cm-sino{height:40px}
 .toolbar .cm-sino .cm-n{border-color:#0d0d0d}
 .cm-sino .cm-n:empty{display:none}
@@ -1110,7 +1110,7 @@ html.cpr-escuro #cm-conta-painel.cv-abre::before{background:var(--acc2);box-shad
 .cm-marca{position:fixed;left:12px;bottom:12px;z-index:190;display:flex;align-items:center;gap:10px;max-width:min(380px,calc(100vw - 90px));
   background:#0d0d0d;color:#fff;border:2px solid var(--red);border-left-width:6px;padding:7px 14px 7px 10px;font-family:var(--font);box-shadow:0 6px 18px rgba(0,0,0,.45);
   clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);animation:cmEntra .2s ease-out}
-.cm-marca[hidden]{display:none!important}
+.cm-marca[hidden]{display:none}
 .cm-marca-mestre{cursor:pointer}
 .cm-marca-mestre:hover{background:#1c1c1c}
 .cm-marca-txt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
@@ -1126,21 +1126,21 @@ html.cpr-escuro #cm-conta-painel.cv-abre::before{background:var(--acc2);box-shad
 body.land .cm-marca{left:58px;bottom:8px}
 body.cm-vez-ficha .cm-marca-mestre{box-shadow:0 0 0 2px var(--red),0 0 18px var(--red)}
 @media (max-width:640px){.cm-marca{left:8px;bottom:8px;padding:6px 10px 6px 8px}.cm-marca-txt b{font-size:13px}}
-@media print{.cm-marca{display:none!important}}
+@media print{.cm-marca{display:none}}
 /* barra de cima com a ficha aberta pelo mestre */
 body.cm-tb-remota .toolbar .brand{display:none}
 .cm-tb-ficha{display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 auto;background:transparent;border:0;border-left:4px solid var(--red);padding:2px 10px;color:#fff;cursor:pointer;text-align:left;font-family:var(--font)}
-.cm-tb-ficha[hidden]{display:none!important}
+.cm-tb-ficha[hidden]{display:none}
 .cm-tb-ficha:hover{background:#1c1c1c}
 .cm-tb-ficha-txt{display:flex;flex-direction:column;min-width:0;line-height:1.1}
 .cm-tb-ficha-txt small{font:700 11px var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--red);white-space:nowrap}
 .cm-tb-ficha-txt b{font:800 19px var(--font);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--red)}
 @media (max-width:640px){.cm-tb-ficha{padding:2px 6px;gap:6px}.cm-tb-ficha-txt b{font-size:15px}.cm-tb-ficha .cm-marca-tag{display:none}}
-body.land .cm-tb-ficha{display:none!important}
+body.land .cm-tb-ficha{display:none}
 /* ===== ficha nítida no celular: ampliar / página inteira ===== */
 .zmc{position:fixed;right:10px;bottom:12px;z-index:185;display:flex;align-items:center;gap:6px;background:#0d0d0d;border:2px solid var(--red);padding:5px;font-family:var(--font);box-shadow:0 6px 18px rgba(0,0,0,.45)}
-.zmc[hidden],.zmc [hidden]{display:none!important}
+.zmc[hidden],.zmc [hidden]{display:none}
 .zmc-b{min-width:38px;height:38px;background:transparent;border:2px solid var(--red);color:#fff;font:800 20px var(--font);cursor:pointer;padding:0 8px}
 .zmc-b:active,.zmc-b:hover{background:var(--red)}
 .zmc-largo{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase}
@@ -1153,8 +1153,8 @@ body.zm-toca .sheet.pdfpage .pdflayer{pointer-events:none}
 body.zm-toca .sheet.pdfpage{cursor:zoom-in}
 body.land .zmc{bottom:8px;right:8px;padding:3px}
 body.land .zmc-b{height:32px;min-width:32px;font-size:17px}
-body.land .zmc-dica{display:none!important}
-@media print{.zmc{display:none!important}}
+body.land .zmc-dica{display:none}
+@media print{.zmc{display:none}}
 body.zm-ctl .cm-marca{bottom:70px}
 .zm-selo{position:fixed;z-index:470;pointer-events:none;background:#0d0d0d;color:#fff;border:2px solid var(--red);padding:3px 8px;font:800 13px var(--font);letter-spacing:.06em}
 .zm-selo[hidden]{display:none}
@@ -1198,7 +1198,7 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qtexto{white-space:pre-wrap;word-break:break-word;line-height:1.2;font-family:var(--font);font-weight:700;text-shadow:0 2px 10px color-mix(in srgb,var(--q-fundo) 80%,transparent)}
 .cm-qautor{display:block;font:700 16px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--red);opacity:.85;margin-top:4px}
 .cm-qtabua[data-ferr="mover"] .cm-qit.cm-qmeu:hover{outline:3px dashed color-mix(in srgb,var(--red) 70%,transparent);outline-offset:6px}
-.cm-qit.cm-qsel{outline:4px solid var(--red)!important;outline-offset:6px}
+.cm-qit.cm-qsel{outline:4px solid var(--red);outline-offset:6px}
 .cm-q-imagem.cm-qsel{z-index:2}
 /* marca: o alvo que o player põe (x, y é o meio) */
 .cm-q-marca{z-index:5;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;touch-action:none}
@@ -1214,7 +1214,7 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qlaser path.cm-qlz-some{opacity:0}
 @media (prefers-reduced-motion:reduce){.cm-qmarca-alvo::after{animation:none}}
 .cm-qalca{position:absolute;right:-20px;bottom:-20px;width:30px;height:30px;background:var(--red);border:4px solid #fff;cursor:nwse-resize;touch-action:none}
-.cm-qeditor{position:absolute;z-index:6;min-height:90px;background:rgba(255,255,255,.95);color:#111!important;border:4px solid var(--red);font-family:var(--font);font-weight:700;line-height:1.2;padding:8px 12px;resize:both;outline:none}
+.cm-qeditor{position:absolute;z-index:6;min-height:90px;background:rgba(255,255,255,.95);color:#111;border:4px solid var(--red);font-family:var(--font);font-weight:700;line-height:1.2;padding:8px 12px;resize:both;outline:none}
 .cm-qvazio{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;pointer-events:none;
   padding:40px 70px;border:4px solid var(--q-grade);background:color-mix(in srgb,var(--q-fundo) 82%,transparent)}
 .cm-qvazio b{font:800 78px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
@@ -1276,13 +1276,13 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-foco-leg[hidden]{display:none}
 .cm-ml-ajuda{margin:2px 0 4px;font-size:13px;color:#fff}
 .cm-ml-ajuda span{text-align:left}
-@media print{.cm-foco-moldura,.cm-foco-leg{display:none!important}}
+@media print{.cm-foco-moldura,.cm-foco-leg{display:none}}
 
 /* ===== cor de destaque (secundária) — como o amarelo do Cyberpunk: rara, só onde o olho precisa ir ===== */
 :root{--acc2:#fcee0a;--acc2-ink:#0d0d0d}
 /* modo ajuda */
 .cm-foco-luz{border-color:var(--acc2);box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 26px 5px color-mix(in srgb,var(--acc2) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--acc2) 40%,transparent)}
-.cm-foco-leg{background:var(--acc2)!important;color:var(--acc2-ink)!important;border-color:var(--acc2)!important}
+.cm-foco-leg{background:var(--acc2);color:var(--acc2-ink);border-color:var(--acc2)}
 .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,.pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--acc2) 14%,#fff)}
 html.cpr-escuro .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,html.cpr-escuro .pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--acc2) 12%,#1c1d20)}
 /* sua vez no combate */
@@ -1311,7 +1311,7 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 .fx.qe-on{outline-color:var(--acc2)}
 /* escolha da cor de destaque no menu da conta */
 .cm-cores-tit small{display:block;font:500 11px var(--font);letter-spacing:0;text-transform:none;opacity:.7;margin-top:2px}
-.cm-dot{background:var(--acc2)!important;color:var(--acc2-ink)!important}
+.cm-dot{background:var(--acc2);color:var(--acc2-ink)}
 .cm-ml-vez-tit b::before,.cm-cb-vezbar .cm-ml-vez-tit b::before,.cm-ml-vez-tit b::after,.cm-cb-vezbar .cm-ml-vez-tit b::after{color:var(--acc2)}
 /* detalhes na cor secundária onde o fundo é escuro (amarelo em fundo branco não dá pra ler; no modo escuro, ver escuro-ajustes.css) */
 #menu .m-sec .chev,.cm-conta .cm-conta-seta{background:var(--acc2)}
@@ -1319,12 +1319,12 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 .cm-conta:not(:hover):not(.on) .cm-conta-papel{color:var(--acc2)}
 /* ===== seta pra baixo: o emblema do artista (divisa dupla) no lugar do ▾ ===== */
 :root{--seta-cpr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23000' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23000' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")}
-.chev,.cm-conta-seta{display:inline-block;width:11px;height:13px;font-size:0!important;line-height:0;vertical-align:middle;background:currentColor;
+.chev,.cm-conta-seta{display:inline-block;width:11px;height:13px;font-size:0;line-height:0;vertical-align:middle;background:currentColor;
   -webkit-mask:var(--seta-cpr) center/contain no-repeat;mask:var(--seta-cpr) center/contain no-repeat;flex:0 0 auto}
 #menu .m-sec .chev{width:11px;height:13px;margin-left:auto}
 .cm-conta-seta{width:10px;height:12px;opacity:.85;margin-left:4px}
-.cm-sel,.pgsel,#lv-book,#bk-book{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%230d0d0d' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:11px 13px!important;padding-right:30px!important}
-html.cpr-escuro .cm-sel,html.cpr-escuro .pgsel,html.cpr-escuro #lv-book,html.cpr-escuro #bk-book{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23ece8e2' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")!important}
+.cm-sel,.pgsel,#lv-book,#bk-book{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%230d0d0d' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:11px 13px;padding-right:30px}
+html.cpr-escuro .cm-sel,html.cpr-escuro .pgsel,html.cpr-escuro #lv-book,html.cpr-escuro #bk-book{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23ece8e2' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")}
 
 /* ===== ícones do artista (src/icones/*.svg, embutidos pelo build) =====
    Uso: <i class="ic ic-fechar" aria-hidden="true"></i> — no JS, icone('fechar'). (fechar = o X limpo; sair = o X na porta)
@@ -1416,7 +1416,7 @@ body.land #menu .m-item{padding:7px 9px;font-size:12px;border-width:0}
 body.land #fold-paginas>.m-item{border-top:1px solid var(--red)}
 body.land #fold-paginas>.m-item:nth-child(-n+2){border-top:0}
 body.land #fold-paginas>.m-item:nth-child(odd){border-right:1px solid var(--red)}
-body.land #fold-comu{gap:0!important}
+body.land #fold-comu{gap:0}
 body.land #fold-comu>.m-item{border-top:1px solid var(--red)}
 body.land #fold-comu>.m-item:nth-child(-n+2){border-top:0}
 body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}
@@ -1632,7 +1632,7 @@ body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .
 .lvbar .lvb-tot{font-size:calc(13px * var(--zb))}
 @media (min-width:700px){.lvbar button{min-width:calc(44px * var(--zb));padding:0 calc(10px * var(--zb))}#lvb-app .ic,#lvb-menu .ic{width:calc(30px * var(--zb));height:calc(30px * var(--zb))}}
 /* a barra tem 6px de distância do topo + 5px de folga em cima e embaixo + 2px de borda em cima e embaixo */
-.lvdrawer{top:calc(22px + 40px * var(--zb))!important}
+.lvdrawer{top:calc(22px + 40px * var(--zb))}
 .lv-view.reading .lv-stack{padding-top:calc(22px + 40px * var(--zb))}
 /* conta (perfil) na barra da leitura (comunidade/painel.js): só a foto, do tamanho dos outros botões da barra */
 .lvbar .cm-conta{zoom:1;height:calc(40px * var(--zb));padding:0 calc(4px * var(--zb));gap:0;justify-content:center;max-width:none}
@@ -2192,6 +2192,6 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 }
 /* painel da direita: as sessões em que a pessoa está, pra entrar direto */
 .cm-lado-sessoes{display:flex;flex-direction:column}
-.cm-ss-tag{font-size:17px!important;letter-spacing:.08em;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--red)}
+.cm-ss-tag{font-size:17px;letter-spacing:.08em;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--red)}
 .cm-lado-sessoes .cm-esc-op{grid-template-columns:52px minmax(0,1fr) auto}
 .cm-lado-sessoes .cm-esc-op .sk-esc-tit{text-transform:none;letter-spacing:.03em;font-size:22px}

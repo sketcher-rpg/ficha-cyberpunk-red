@@ -40,5 +40,5 @@ body:not(.mob) .sheet.brilha .pdfbg > .pdfart{
   background:linear-gradient(115deg,transparent 0 42%,color-mix(in srgb,var(--red) 20%,#fff) 50%,transparent 58% 100%) 100% 0/300% 100% no-repeat;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
   animation:cprBorda .9s linear var(--d,0s) both}
-@media print{.brilha .pdfart,.brilha *,.brilha,.corrida{animation:none!important}.corrida{display:none!important}}
+@media print{.brilha .pdfart,.brilha *,.brilha,.corrida{animation:none}.corrida{display:none}}
 

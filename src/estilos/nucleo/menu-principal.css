@@ -42,7 +42,7 @@ body.land #menu .m-item{padding:7px 9px;font-size:12px;border-width:0}
 body.land #fold-paginas>.m-item{border-top:1px solid var(--red)}
 body.land #fold-paginas>.m-item:nth-child(-n+2){border-top:0}
 body.land #fold-paginas>.m-item:nth-child(odd){border-right:1px solid var(--red)}
-body.land #fold-comu{gap:0!important}
+body.land #fold-comu{gap:0}
 body.land #fold-comu>.m-item{border-top:1px solid var(--red)}
 body.land #fold-comu>.m-item:nth-child(-n+2){border-top:0}
 body.land #fold-comu>.m-item:nth-child(odd){border-right:1px solid var(--red)}

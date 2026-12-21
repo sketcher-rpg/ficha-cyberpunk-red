@@ -103,13 +103,13 @@
   background:var(--red);color:#fff;cursor:grab;z-index:3}
 .btxt:hover .bgrip,.btxt.moving .bgrip,.btxt:focus-within .bgrip{display:flex}
 .qd .btxt.nota::before{content:none}
-.qd .btxt.nota .bedit,.pm .btxt.nota .bedit{color:var(--qd-tx,#e8f6ff)!important;background:rgba(4,14,22,.82);box-shadow:0 0 22px rgba(77,225,255,.22),inset 0 0 0 1px rgba(77,225,255,.55);
+.qd .btxt.nota .bedit,.pm .btxt.nota .bedit{color:var(--qd-tx,#e8f6ff);background:rgba(4,14,22,.82);box-shadow:0 0 22px rgba(77,225,255,.22),inset 0 0 0 1px rgba(77,225,255,.55);
   border-left:4px solid var(--qd-ciano,#4de1ff);font:700 22px var(--font);padding:14px 16px 14px 18px;min-height:80px;
   clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
 .qd .btxt.nota .bedit::first-line,.pm .btxt.nota .bedit::first-line{color:var(--qd-ciano,#4de1ff);letter-spacing:2px}
 
 /* ping: alvo pulsando */
-.bping{width:40px;height:40px;border:0!important;cursor:move}
+.bping{width:40px;height:40px;border:0;cursor:move}
 .bping .qd-ping-alvo{position:absolute;inset:8px;border-radius:50%;background:var(--hud,#ff3b4e);box-shadow:0 0 12px var(--hud,#ff3b4e)}
 .bping .qd-ping-alvo::before,.bping .qd-ping-alvo::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--hud,#ff3b4e);animation:qd-ping 1.6s ease-out infinite}
 .bping .qd-ping-alvo::after{animation-delay:.8s}
@@ -151,8 +151,8 @@ body:not(.mob):not(.land) #qd-cores{order:10}
 
 /* tela cheia: só o quadro */
 body.qd-cheio{overflow:hidden}
-body.qd-cheio .p5.qd{position:fixed!important;inset:0!important;z-index:2000;width:auto!important;height:auto!important;
-  zoom:1!important;transform:none!important;margin:0!important;background:var(--qd-fundo)}
+body.qd-cheio .p5.qd{position:fixed;inset:0;z-index:2000;width:auto;height:auto;
+  zoom:1;transform:none;margin:0;background:var(--qd-fundo)}
 body.qd-cheio .p5.qd .phead,body.qd-cheio .p5.qd .qd-campo{display:none}
 
 /* celular: a folha vira fluida; 5 ferramentas + Mais embaixo */

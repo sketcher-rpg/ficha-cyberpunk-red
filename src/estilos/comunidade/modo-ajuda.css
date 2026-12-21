@@ -12,5 +12,5 @@
 .cm-foco-leg[hidden]{display:none}
 .cm-ml-ajuda{margin:2px 0 4px;font-size:13px;color:#fff}
 .cm-ml-ajuda span{text-align:left}
-@media print{.cm-foco-moldura,.cm-foco-leg{display:none!important}}
+@media print{.cm-foco-moldura,.cm-foco-leg{display:none}}
 
