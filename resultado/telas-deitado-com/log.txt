@@ -24,3 +24,4 @@ deitado-ficha-2-escuro: 1332 elementos, 10 diferenças, ruído 0
 deitado-ficha-3-escuro: 1332 elementos, 10 diferenças, ruído 0
 deitado-criacao-escuro: 1464 elementos, 10 diferenças, ruído 0
 deitado-trocar-rpg-escuro: 1387 elementos, 10 diferenças, ruído 0
+deitado-inicial-escuro: 1387 elementos, 10 diferenças, ruído 0
