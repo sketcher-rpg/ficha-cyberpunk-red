@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [pc, em-pe, deitado]
+        parte: [em-pe-imprimir-historia]
         variante: [com, sem]
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
         run: |
           cd ferramenta
           git config user.name github-actions && git config user.email actions@github.com
-          D=resultado/telas-${{ matrix.parte }}-${{ matrix.variante }}
+          D=resultado/repeticao-${{ matrix.parte }}-${{ matrix.variante }}
           for i in 1 2 3 4 5 6 7 8 9 10; do
             git pull -q --rebase origin prints-important || true
             mkdir -p $D
@@ -53,8 +53,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [pc, celular, pc-escuro, celular-escuro]
-        variante: [com, sem]
+        include:
+          - { parte: pc, variante: com }
+          - { parte: celular, variante: com }
+          - { parte: celular-escuro, variante: sem }
     steps:
       - uses: actions/checkout@v4
         with: { path: ferramenta }
