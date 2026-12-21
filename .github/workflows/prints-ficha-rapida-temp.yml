@@ -28,4 +28,4 @@ jobs:
           cd tests/saida/prints
           git init -q -b p && git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
-          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-ficha-rapida-${{ github.run_number }}
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-ficha-rapida-${{ github.run_number }}

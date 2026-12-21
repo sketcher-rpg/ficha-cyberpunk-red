@@ -6,10 +6,11 @@ import asyncio
 import os
 import sys
 
+DEST = sys.argv[1]
+sys.argv = ['x', 'ok']  # apoio.py lê o 1º argumento como a config do Firebase
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import handler, lancar, async_playwright  # noqa: E402
 
-DEST = sys.argv[1]
 os.makedirs(DEST, exist_ok=True)
 UA_CEL = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'
 TELAS = [('pc', {'width': 1400, 'height': 900}, False), ('celular', {'width': 393, 'height': 852}, True)]
