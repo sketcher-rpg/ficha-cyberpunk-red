@@ -131,7 +131,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 #menu .m-sec.fold{width:100%;display:flex;align-items:center;justify-content:space-between;cursor:pointer;
   background:none;border:none;font-family:inherit;text-align:left;padding:14px 16px 10px}
 #menu .m-sec.fold:hover{color:#fff}
-#menu .m-sec .chev{transition:transform .18s;font-size:14px}
+#menu .m-sec .chev{transition:transform .18s}
 #menu .m-sec.closed .chev{transform:rotate(-90deg)}
 :where(#menu) .fold-body.closed{display:none}
 #menu .m-item{display:block;width:calc(100% - 24px);margin:4px 12px;padding:12px 14px;text-align:left;

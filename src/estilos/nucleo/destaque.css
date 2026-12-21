@@ -2,7 +2,7 @@
 :root{--acc2:#fcee0a;--acc2-ink:#0d0d0d}
 /* modo ajuda */
 .cm-foco-luz{border-color:var(--acc2);box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 26px 5px color-mix(in srgb,var(--acc2) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--acc2) 40%,transparent)}
-.cm-foco-leg{background:var(--acc2)!important;color:var(--acc2-ink)!important;border-color:var(--acc2)!important}
+.cm-foco-leg{background:var(--acc2);color:var(--acc2-ink);border-color:var(--acc2)}
 .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,.pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--acc2) 14%,#fff)}
 html.cpr-escuro .pdflayer.cm-foco-on .fx.cm-foco-alvo>input,html.cpr-escuro .pdflayer.cm-foco-on .fx.cm-foco-alvo>textarea{background:color-mix(in srgb,var(--acc2) 12%,#1c1d20)}
 /* sua vez no combate */
@@ -31,7 +31,7 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 .fx.qe-on{outline-color:var(--acc2)}
 /* escolha da cor de destaque no menu da conta */
 .cm-cores-tit small{display:block;font:500 11px var(--font);letter-spacing:0;text-transform:none;opacity:.7;margin-top:2px}
-.cm-dot{background:var(--acc2)!important;color:var(--acc2-ink)!important}
+.cm-dot{background:var(--acc2);color:var(--acc2-ink)}
 .cm-ml-vez-tit b::before,.cm-cb-vezbar .cm-ml-vez-tit b::before,.cm-ml-vez-tit b::after,.cm-cb-vezbar .cm-ml-vez-tit b::after{color:var(--acc2)}
 /* detalhes na cor secundária onde o fundo é escuro (amarelo em fundo branco não dá pra ler; no modo escuro, ver escuro-ajustes.css) */
 #menu .m-sec .chev,.cm-conta .cm-conta-seta{background:var(--acc2)}

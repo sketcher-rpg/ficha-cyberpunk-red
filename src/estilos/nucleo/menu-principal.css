@@ -10,7 +10,6 @@
 #menu .m-sec.fold{margin-top:14px;padding:5px 12px;background:#000;color:#fff;font-size:13px;letter-spacing:1.2px;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
 #menu .m-sec.fold:hover{color:#fff;background:#1d1d1d}
-#menu .m-sec .chev{font-size:12px}
 #menu .m-sec.fold.closed{clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
 
 /* corpo do grupo: tabela de linhas, canto de baixo cortado com a diagonal */
