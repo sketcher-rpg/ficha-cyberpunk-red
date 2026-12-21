@@ -192,6 +192,4 @@
   .cm-folha>.sk-moldura{display:none}
   .cm-body{background:var(--paper)}
   .cm-folha>.cm-wrap{padding:10px 14px 24px}
-  /* sem a moldura, o rodapé (número e nome da sessão) vem logo depois do conteúdo, não lá no fim da tela */
-  .cm-folha>.cm-wrap.cm-com-lado:not(:has(.cm-chat-mesa)){grid-template-rows:auto auto;align-content:start}
 }
