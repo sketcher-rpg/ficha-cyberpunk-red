@@ -34,6 +34,8 @@
     if (pl === 'mestre' || pl === 'player') trocarPapel(pl);
     const c = window.claude;
     if (!c || typeof c.use !== 'function') { S.erro = 'fora'; if (S.aberto) montar(); return; }
+    // sem conta neste aparelho: não baixa o Firebase agora; as telas mostram o Entrar (que carrega e recarrega)
+    if (window.__fbPrecisa && !(await window.__fbPrecisa)) { S.semConta = true; pintarConta(); if (S.aberto) montar(); return; }
     let db = null, user = null;
     try { [db, user] = await Promise.all([c.use('db'), c.use('user')]); } catch { /* sem db */ }
     if (!db) { S.erro = 'semdb'; if (S.aberto) montar(); return; }

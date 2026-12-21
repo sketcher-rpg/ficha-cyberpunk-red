@@ -35,9 +35,9 @@ const contaEmail = (() => {
     return 'Não deu certo agora. Tente de novo.';
   }
 
-  // espera o fb.js carregar (ele vem da internet); sem Firebase configurado, não tem conta
+  // carrega o fb.js (só vem quando precisa) e espera ele chegar; sem Firebase configurado, não tem conta
   async function api(nome) {
-    const a = await (window.__fbPronto || Promise.resolve(null));
+    const a = await (window.__fbCarregar ? window.__fbCarregar() : window.__fbPronto || Promise.resolve(null));
     if (!a || typeof window[nome] !== 'function') throw { code: 'sem-config' };
     return window[nome];
   }
