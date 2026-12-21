@@ -309,7 +309,7 @@
     pintarTopo();
     if (!S.sess && !S.lob.papel) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha não depende da conexão
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
-    if (!S.db) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
+    if (!S.db && !S.semConta) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
     pintarTopo();
     if (noLobby()) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; }
     // sala: conteúdo da seção + coluna de resumo ao lado (no PC)
@@ -648,7 +648,7 @@
     }
     if (!S.me) {
       const voltar = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
-      if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { voltar(); window.__cmLogin(); }, 'cm-pri cm-largo'),
+      if (window.__cmLogin && (S.db || S.erro || S.semConta)) out.push(sec(null, btn('Entrar com Google', () => { voltar(); window.__cmLogin(); }, 'cm-pri cm-largo'),
         btn('Entrar com e-mail', () => { fecharPops(); contaEmail.abrir('entrar', { antes: voltar }); }, 'cm-largo')));
     } else {
       const pa = papelAtual();
@@ -2537,7 +2537,7 @@
     if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
     if (!S.lob.papel) { rc(L, telaEscolha()); return; }
     if (!S.me) {
-      if (window.__cmLogin && (S.db || S.erro)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre na sua conta pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), h('div', { class: 'cm-row cm-login-bts' }, btn('Entrar com Google', () => { voltarAqui(); window.__cmLogin(); }, 'cm-pri'), btn('Entrar com e-mail', () => contaEmail.abrir('entrar', { antes: voltarAqui }))))); return; }
+      if (window.__cmLogin && (S.db || S.erro || S.semConta)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre na sua conta pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), h('div', { class: 'cm-row cm-login-bts' }, btn('Entrar com Google', () => { voltarAqui(); window.__cmLogin(); }, 'cm-pri'), btn('Entrar com e-mail', () => contaEmail.abrir('entrar', { antes: voltarAqui }))))); return; }
       rc(L, h('div', { class: 'cm-vazio', text: S.db ? 'Entre na sua conta pra usar a Comunidade.' : 'Conectando…' })); return;
     }
     rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
@@ -2812,6 +2812,8 @@
     if (pl === 'mestre' || pl === 'player') trocarPapel(pl);
     const c = window.claude;
     if (!c || typeof c.use !== 'function') { S.erro = 'fora'; if (S.aberto) montar(); return; }
+    // sem conta neste aparelho: não baixa o Firebase agora; as telas mostram o Entrar (que carrega e recarrega)
+    if (window.__fbPrecisa && !(await window.__fbPrecisa)) { S.semConta = true; pintarConta(); if (S.aberto) montar(); return; }
     let db = null, user = null;
     try { [db, user] = await Promise.all([c.use('db'), c.use('user')]); } catch { /* sem db */ }
     if (!db) { S.erro = 'semdb'; if (S.aberto) montar(); return; }

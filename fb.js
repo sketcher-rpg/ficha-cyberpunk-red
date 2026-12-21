@@ -3,8 +3,11 @@
 const V = '10.12.2';
 const pronto = window.__fbResolver;
 const cfg = window.FIREBASE_CONFIG;
+// sem Firebase, sem os botões de entrar (o __cmLogin provisório de scripts/cabeca/firebase.js sai)
+const semLogin = () => { if (window.__cmLogin && window.__cmLogin.provisorio) { try { delete window.__cmLogin; } catch { window.__cmLogin = undefined; } } };
 if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
   window.__cmSemConfig = true;
+  semLogin();
   pronto(null);
 } else {
   try {
@@ -221,6 +224,7 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     pronto(window.__cmFbApi);
   } catch (e) {
     console.error('Firebase não carregou', e);
+    semLogin();
     pronto(null);
   }
 }

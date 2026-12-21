@@ -98,6 +98,15 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `__fichaRemota`, `__fichaVoltarLocal`; anotações e quadro expõem `__notes*`/`__board*`; o leitor expõe
   `__livro*`; o modo escuro, `__cprEscuro`; o Firebase, `__cmLogin`, `__cmLogout`, `__cmConta` (com `provedor`:
   `google` ou `senha`) e, pra conta de e-mail e senha, `__cmEntrarEmail`, `__cmCriarConta` e `__cmEsqueciSenha`.
+- **Firebase sob demanda** (`scripts/cabeca/firebase.js`, curto, no `<head>`; o resto em `nucleo/firebase.js`): o `fb.js` (e os ~180 KB do Firebase que ele
+  busca no Google) só é baixado quando precisa. Vem na abertura se a pessoa tem conta neste aparelho
+  (`sk-conta-vista`, login guardado pelo próprio Firebase no IndexedDB, a aba já usou o Firebase — `sk-fb` no
+  sessionStorage — ou voltando do login por redirecionamento) ou se o site está sem `firebase-config.js`. Sem conta,
+  vem só quando a pessoa pede pra entrar: `__cmLogin` já existe antes (carrega e chama o de verdade; se a carga passou
+  de 1 s, pede um toque de novo pra a janela do Google não ser bloqueada), `contaEmail` chama `__fbCarregar()` e
+  `window.claude.use()` também carrega. Passar o mouse ou tocar num botão de entrar já começa a baixar.
+  `__fbPrecisa` diz à Comunidade se conecta na abertura; sem conta, ela fica em `S.semConta` e mostra o Entrar.
+  O App Check continua dentro do `fb.js`, antes do Firestore.
 - **Conta por e-mail e senha**: as janelas de Entrar, Criar conta e Esqueci a senha ficam em `nucleo/conta-email.js`
   (`contaEmail.abrir(modo, { antes })`, no visual da tela inicial), usadas pela tela inicial e pela Comunidade (lobby e
   menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra ela). Depois de entrar, o fb.js recarrega,
