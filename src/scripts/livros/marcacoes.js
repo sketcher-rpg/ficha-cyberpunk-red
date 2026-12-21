@@ -83,18 +83,21 @@ function setupLivros() {
     // A página que fica longe da tela solta a imagem e o texto (o celular não aguenta o livro inteiro na memória) e
     // volta a ser pedida quando chega perto. Se o desenho falhar (memória cheia, página que travou), pede de novo.
     const longe = (im, c) => { const r = im.getBoundingClientRect(), d = r.top + r.height / 2 - c; return d < 0 ? -2 * d : d; };
-    const perto = new Set(), falhas = new WeakMap();
-    let tentarDepois = 0;
+    const perto = new Set(), falhas = new WeakMap(), liberada = new WeakMap(); // liberada: quando pode tentar de novo
     function soltar(im) {
       if (im.dataset.want && !im.getAttribute('src') && window.__livroCancelar) window.__livroCancelar(im.dataset.book, +im.dataset.pg);
       delete im.dataset.want;
       if (im.getAttribute('src')) { im.removeAttribute('src'); im.classList.remove('ok'); }
       if (im._txt) { roTexto.unobserve(im); im._txt.remove(); im._txt = null; }
     }
+    // falhou: tenta de novo daqui a pouco, esperando mais a cada falha seguida (até 8 s), sem desistir enquanto estiver
+    // perto da tela. Livro que não está no aparelho ou página fora do livro não adiantam tentar.
     function falhou(im, final) {
       delete im.dataset.want;
-      falhas.set(im, final ? 9 : (falhas.get(im) || 0) + 1);
-      clearTimeout(tentarDepois); tentarDepois = setTimeout(pedir, 800);
+      const n = (falhas.get(im) || 0) + 1, espera = Math.min(8000, 800 * 2 ** (n - 1));
+      falhas.set(im, n);
+      liberada.set(im, final ? Infinity : Date.now() + espera);
+      if (!final) setTimeout(pedir, espera + 20);
     }
     function carregar(im) {
       const b = im.dataset.book, p = +im.dataset.pg, key = `${b}:${p}`;
@@ -111,14 +114,15 @@ function setupLivros() {
     function pedir() {
       if (!stack.isConnected) return;
       const r = view.getBoundingClientRect(), c = r.top + r.height / 2;
-      [...perto].filter((im) => !im.getAttribute('src') && !im.dataset.want && (falhas.get(im) || 0) < 3)
+      const agora = Date.now();
+      [...perto].filter((im) => !im.getAttribute('src') && !im.dataset.want && (liberada.get(im) || 0) <= agora)
         .sort((a, b) => longe(b, c) - longe(a, c))
         .forEach(carregar);
     }
     const obs = new IntersectionObserver((es) => {
       es.forEach((e) => {
         const im = e.target;
-        if (e.isIntersecting) perto.add(im);
+        if (e.isIntersecting) { perto.add(im); if (liberada.get(im) !== Infinity) liberada.delete(im); }
         else if (perto.delete(im) || im.dataset.want || im.getAttribute('src')) soltar(im);
       });
       pedir();
@@ -131,7 +135,7 @@ function setupLivros() {
       im.dataset.pg = i;
       im.style.aspectRatio = `${w} / ${h}`;
       // até carregar, a página aparece como um quadro "carregando"
-      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); im.classList.add('ok'); poeTexto(im); });
+      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); liberada.delete(im); im.classList.add('ok'); poeTexto(im); });
       im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); falhou(im); });
       frag.append(im);
     }

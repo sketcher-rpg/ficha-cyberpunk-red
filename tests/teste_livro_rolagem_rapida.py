@@ -134,21 +134,27 @@ async def main():
             checar(ok, f'rolagem rápida {i + 1} até a página {ate}: a tela carregou {t}')
             if not ok:
                 await pg.screenshot(path=os.path.join(SAIDA, f'rolagem_rapida_{i + 1}.png'))
-        # o dedo jogando a tela pra baixo (rolagem com embalo, do jeito do celular)
-        for i, dy in enumerate([-40000, 25000, -60000]):
-            try:
-                await cdp.send('Input.synthesizeScrollGesture', {'x': 180, 'y': 450, 'yDistance': dy, 'speed': 12000, 'gestureSourceType': 'touch', 'repeatCount': 1})
-            except Exception as e:  # noqa: BLE001
-                print('   (sem gesto de toque neste navegador:', e, ')'); break
+        # a rodinha / o dedo jogando a tela com força, várias vezes seguidas
+        await pg.mouse.move(180, 450)
+        for i, dy in enumerate([9000, -6000, 12000]):
+            for _ in range(8):
+                await pg.mouse.wheel(0, dy / 8); await pg.wait_for_timeout(25)
             t, ok = await esperar_tela(pg)
-            checar(ok, f'dedo jogando a tela {i + 1}: a tela carregou {t}')
-        # sem memória pra gerar a imagem de algumas páginas: elas tentam de novo e aparecem
-        await pg.evaluate("window.__falharDesenho = 6")
-        await rolar_rapido(pg, 60, 12)
+            checar(ok, f'jogando a tela {i + 1}: a tela carregou {t}')
+        # o navegador fica sem memória pra gerar as imagens por uns segundos bem quando a pessoa para numa página nova:
+        # depois que a memória volta, a página da tela aparece (antes ela ficava "carregando" pra sempre)
+        await pg.evaluate("window.__falharDesenho = 1000")
+        await pg.evaluate("(() => { const v = document.querySelector('#lv-view'); v.scrollTop = v.querySelector('.lv-stack img[data-pg=\"60\"]').offsetTop; })()")
+        await pg.wait_for_timeout(5000)
+        await pg.evaluate("window.__falharDesenho = 0")
         t, ok = await esperar_tela(pg)
-        checar(ok, f'memória cheia em 6 desenhos: a tela carregou mesmo assim {t}')
+        checar(ok, f'memória cheia por uns segundos: depois a tela carregou {t}')
         if not ok:
             await pg.screenshot(path=os.path.join(SAIDA, 'rolagem_rapida_memoria.png'))
+        # lendo o livro de verdade (descendo página por página): a memória não cresce com o livro
+        for pgn in range(62, 182, 6):
+            await pg.evaluate(f"(() => {{ const v = document.querySelector('#lv-view'); v.scrollTop = v.querySelector('.lv-stack img[data-pg=\"{pgn}\"]').offsetTop; }})()")
+            await esperar_tela(pg, 15000)
         # a memória não fica presa: só as páginas perto da tela guardam imagem
         n, bl = await pg.evaluate(COM_IMAGEM), await pg.evaluate('window.__blobsVivos')
         print(f'   no fim: {n} páginas com imagem na tela, {bl} imagens guardadas na memória')
