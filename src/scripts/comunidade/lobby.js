@@ -104,7 +104,7 @@
             h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar'))),
           h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome }))),
         h('div', { class: 'cm-esc-regua', 'aria-hidden': 'true' })),
-      h('div', { class: 'cm-esc-conta' }, contaBtnE),
+      h('div', { class: 'cm-esc-conta' }, h('div', { class: 'cm-esc-conta-bt' }, contaBtnE), h('div', { class: 'cm-esc-regua cm-esc-regua-dir', 'aria-hidden': 'true' })),
       h('div', { class: 'cm-esc-col' },
         h('div', { class: 'cm-faixa', text: 'Entrar como' }),
         h('div', { class: 'sk-esc-grid cm-esc-lista' },

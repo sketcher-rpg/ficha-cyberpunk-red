@@ -2170,7 +2170,10 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   .cm-entrada{display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);grid-template-areas:"cab conta" "col lado";column-gap:clamp(56px,7vw,120px);align-items:start}
   .cm-esc-cab{grid-area:cab}
   .cm-esc-col{grid-area:col}
-  .cm-esc-conta{grid-area:conta;display:flex;justify-content:flex-end;align-self:center;width:100%;max-width:560px;justify-self:end}
+  /* conta no alto da direita, com uma régua igual à do nome embaixo (o degrau espelhado, do lado de fora) */
+  .cm-esc-conta{grid-area:conta;display:flex;flex-direction:column;align-self:stretch;width:100%;max-width:560px;justify-self:end}
+  .cm-esc-conta-bt{flex:1;display:flex;align-items:center;justify-content:flex-end}
+  .cm-esc-regua-dir::before{left:auto;right:64px}
   .cm-esc-lado{grid-area:lado}
   /* sem a barra de cima na entrada: a conta já está na coluna da direita */
   #comu:has(.cm-entrada) .cm-top{display:none}
