@@ -2033,13 +2033,21 @@
       try { await fetch(url, { method: 'POST', headers: await comAppCheck({ Authorization: 'Bearer ' + tk }) }); } catch { /* segue */ }
     }
 
+    // o mestre tirou alguém da mesa (já gravado no Firestore): o servidor fecha as conexões dessa pessoa na hora.
+    // Usa a conexão da sessão (abre uma se o mestre não está na sala) e não trava a tela se falhar
+    async function expulsar(sid, uid) {
+      if (!ativo() || !sid || !uid) return false;
+      const cx = conexao(sid); cx.usar();
+      try { await cx.enviar({ t: 'expulsar', uid }); return true; } catch { return false; } finally { cx.soltar(); }
+    }
+
     // a aba volta do segundo plano (celular dormiu) ou a internet volta: reconecta na hora
     const reconectar = () => { for (const cx of conexoes.values()) if (!cx.parado && !cx.ws) { clearTimeout(cx.tRe); cx.conectar(); } };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reconectar(); });
     addEventListener('online', reconectar);
 
     return {
-      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
+      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat, expulsar,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
       importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },
@@ -2675,7 +2683,12 @@
     const dentro = ps.filter((x) => x.estado === 'ok');
     const fora = ps.filter((x) => x.estado === 'removido' || x.estado === 'recusado');
     const linha = (x, ...acoes) => h('div', { class: 'cm-jog' }, avatarDe(x.uid), h('div', { style: 'flex:1;min-width:0;display:flex;flex-direction:column' }, spanNome(x.uid), h('span', { class: 'cm-sub', text: (S.d.perfis[x.uid] && S.d.perfis[x.uid].personagem) || (x.it ? `pediu ${quando(x.it.ts)}` : '') })), ...acoes);
-    const marca = (x, estado) => salvar(() => membroRef(S.me, s.id, x.uid).set({ estado, ts: agora() }));
+    // removido ou recusado: depois de gravar, o servidor da sala fecha as conexões dessa pessoa na hora
+    const marca = async (x, estado) => {
+      const ok = await salvar(() => membroRef(S.me, s.id, x.uid).set({ estado, ts: agora() }));
+      if (ok && (estado === 'removido' || estado === 'recusado')) salaAoVivo.expulsar(s.id, x.uid);
+      return ok;
+    };
     if (pend.length) out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: `Pedidos de entrada (${pend.length})` }),
       lotada ? h('div', { class: 'cm-err', text: `Lotada (${ocup}/${s.limite}). Aumente o limite ou remova alguém.` }) : null,
       pend.map((x) => linha(x, btn('Aprovar', () => marca(x, 'aprovado'), 'cm-mini cm-pri', lotada), btn('Recusar', () => marca(x, 'recusado'), 'cm-mini cm-perigo')))));

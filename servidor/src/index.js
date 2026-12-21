@@ -28,6 +28,9 @@ const ACESSO_VALE = 15 * 60e3; // a conferência de acesso vale isso (depois con
 const ACESSO_NEGADO_VALE = 60e3; // recusa guardada por pouco tempo: o mestre pode aprovar já já
 const ACESSO_RESERVA = 7 * 24 * 3600e3; // se o Firestore falhar, vale a última conferência boa até isso
 const RENOVAR = 55 * 60e3; // o token do Firebase dura 1 hora: o site manda outro antes disso
+// conexão que passou disso sem renovar (o site renova a cada 40 min) para de receber a sala e é fechada: quem foi
+// tirado da mesa e não renova (o site mexido, a aba largada) não fica ouvindo pra sempre. Ao voltar, confere de novo
+const CONEXAO_VELHA = 65 * 60e3;
 const RAJADA_N = 80, RAJADA_MS = 10e3; // até 80 mensagens a cada 10 segundos por conexão (limpar ataques resolvidos manda vários)
 const LASER_N = 70; // o laser tem conta própria (até 70 a cada 10 segundos; passou disso, o traço é jogado fora sem aviso)
 const MAX_BYTES = 2000000; // a ficha com retrato passa de 600 mil; um traço comprido do quadro tem uns 20 mil
@@ -203,6 +206,7 @@ export class Sala extends DurableObject {
     this.criarTabelas();
     this.logica = new SalaLogica({ banco: bancoSql(this.sql) });
     this.rajadas = new Map(); this.rajadasLaser = new Map();
+    this.expulsos = new Map(); // uid → quando o mestre tirou da mesa (uma conferência que já estava em andamento não vale)
     // o "ping" de manter a conexão viva é respondido sem acordar a sala
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
@@ -230,14 +234,35 @@ export class Sala extends DurableObject {
 
   mandar(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch { /* já fechou */ } }
   fechar(ws, codigo, motivo) { try { ws.close(codigo, motivo); } catch { /* já fechou */ } }
-  // pra todo mundo que já entrou; com pode(quem), só pra quem pode ler (a ficha do player, os ataques dele…)
+  // pra todo mundo que já entrou; com pode(quem), só pra quem pode ler (a ficha do player, os ataques dele…).
+  // Conexão sem renovar há mais de CONEXAO_VELHA não recebe: fecha (o site reconecta e o acesso é conferido de novo)
   espalhar(obj, pode) {
-    const txt = JSON.stringify(obj);
+    const txt = JSON.stringify(obj), agora = Date.now();
     for (const ws of this.ctx.getWebSockets()) {
       const at = ws.deserializeAttachment();
-      if (!at || !at.uid || (pode && !pode({ uid: at.uid, mestre: !!at.mestre }))) continue;
+      if (!at || !at.uid) continue;
+      if (agora - (at.conf || 0) > CONEXAO_VELHA) { this.mandar(ws, { t: 'erro', codigo: 'renovar' }); this.fechar(ws, 4001, 'renovar'); continue; }
+      if (pode && !pode({ uid: at.uid, mestre: !!at.mestre })) continue;
       try { ws.send(txt); } catch { /* já fechou */ }
     }
+  }
+
+  // o mestre tirou alguém da mesa (removido ou recusado, já gravado no Firestore): a conferência guardada sai e as
+  // conexões dessa pessoa fecham na hora. Se ela voltar, o acesso é conferido de novo no Firestore (e recusado)
+  expulsar(ws, at, d) {
+    const ref = typeof d.ref === 'string' ? d.ref.slice(0, 40) : undefined;
+    if (!at.mestre) return this.mandar(ws, { t: 'erro', codigo: 'sem-permissao', ref });
+    if (!sidOk(d.uid)) return this.mandar(ws, { t: 'erro', codigo: 'formato', ref });
+    if (d.uid === at.uid || d.uid === this.logica.banco.metaPegar('gm')) return this.mandar(ws, { t: 'erro', codigo: 'sem-permissao', ref });
+    this.sql.exec('DELETE FROM acesso WHERE uid = ?', d.uid);
+    this.expulsos.set(d.uid, Date.now());
+    let n = 0;
+    for (const o of this.ctx.getWebSockets()) {
+      const a = o.deserializeAttachment();
+      if (!a || a.uid !== d.uid) continue;
+      this.mandar(o, { t: 'erro', codigo: 'sem-acesso' }); this.fechar(o, 4003, 'removido'); n++;
+    }
+    this.mandar(ws, { t: 'feito', ref, fechadas: n });
   }
   excedeu(ws, mapa = this.rajadas, max = RAJADA_N) {
     const agora = Date.now(), l = (mapa.get(ws) || []).filter((t) => agora - t < RAJADA_MS);
@@ -291,7 +316,10 @@ export class Sala extends DurableObject {
     }
     if (at.uid && at.uid !== uid) return this.fechar(ws, 4001, 'outra-conta');
     const cred = credencial(d.token, d.ac);
+    const inicio = Date.now();
     const a = await this.acesso(at.sid, uid, cred);
+    // o mestre tirou a pessoa enquanto o Firestore era lido: vale a remoção
+    if (a.ok && (this.expulsos.get(uid) || -1) >= inicio) { this.sql.exec('DELETE FROM acesso WHERE uid = ?', uid); a.ok = false; }
     if (!a.ok) {
       // falha do Firestore: o site tenta de novo depois; sem acesso: o site para de tentar
       this.mandar(ws, { t: 'erro', codigo: a.falhou ? 'tente-depois' : 'sem-acesso' });
@@ -314,6 +342,7 @@ export class Sala extends DurableObject {
     if (d.t === 'oi') return this.oi(ws, at, d);
     if (!at.uid) return this.fechar(ws, 4001, 'sem-oi');
     if (Date.now() - at.conf > RENOVAR) return this.mandar(ws, { t: 'erro', codigo: 'renovar', ref: d.ref });
+    if (d.t === 'expulsar') return this.expulsar(ws, at, d);
     const r = this.logica.mensagem({ uid: at.uid, mestre: at.mestre }, d);
     for (const x of r.este) this.mandar(ws, x);
     for (const x of r.todos) this.espalhar(x);
