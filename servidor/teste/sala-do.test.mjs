@@ -114,6 +114,68 @@ test('Firestore fora do ar: quem já foi conferido continua entrando; quem não 
   assert.equal(p2.fechou.codigo, 4503);
 });
 
+test('o mestre tira um player da mesa: as conexões dele fecham na hora e ele não volta', async () => {
+  const fsDocs = { ...docs };
+  const { sala, conectar, falar } = await montar({ docs: fsDocs });
+  const gm = await conectar('gm'), p1 = await conectar('p1'), p1b = await conectar('p1'), p2 = await conectar('p2');
+  // só o mestre tira; ninguém tira o mestre nem a si mesmo
+  await falar(p2, { t: 'expulsar', uid: 'p1', ref: 'x1' });
+  assert.deepEqual(p2.ultima(), { t: 'erro', codigo: 'sem-permissao', ref: 'x1' });
+  assert.equal(p1.fechou, null);
+  await falar(gm, { t: 'expulsar', uid: 'gm', ref: 'x2' });
+  assert.deepEqual(gm.ultima(), { t: 'erro', codigo: 'sem-permissao', ref: 'x2' });
+  await falar(gm, { t: 'expulsar', uid: '../p1', ref: 'x3' });
+  assert.deepEqual(gm.ultima(), { t: 'erro', codigo: 'formato', ref: 'x3' });
+  // o mestre removeu no Firestore e avisa a sala
+  fsDocs['mestres/gm/sessoes/s1/membros/p1'] = { estado: 'removido' };
+  await falar(gm, { t: 'expulsar', uid: 'p1', ref: 'x4' });
+  assert.deepEqual(gm.ultima(), { t: 'feito', ref: 'x4', fechadas: 2 });
+  for (const w of [p1, p1b]) {
+    assert.deepEqual(w.ultima(), { t: 'erro', codigo: 'sem-acesso' });
+    assert.equal(w.fechou.codigo, 4003);
+  }
+  assert.equal(p2.fechou, null);
+  assert.equal(sala.sql.exec("SELECT uid FROM acesso WHERE uid = 'p1'").toArray().length, 0); // a conferência guardada saiu
+  // o que a mesa fala depois não chega nele
+  const antes = p1.recebidas.length;
+  await falar(gm, { t: 'chat', texto: 'depois da remoção' });
+  assert.equal(p1.recebidas.length, antes);
+  assert.equal(p2.ultima().msg.texto, 'depois da remoção');
+  // tentando voltar, o Firestore diz que não
+  const volta = await conectar('p1');
+  assert.equal(volta.fechou.codigo, 4003);
+});
+
+test('removido com o Firestore fora do ar: a reserva de 7 dias não vale pra ele', async () => {
+  const { conectar, falar } = await montar();
+  const gm = await conectar('gm');
+  await conectar('p1');
+  await falar(gm, { t: 'expulsar', uid: 'p1' });
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], falhar: true });
+  const volta = await conectar('p1');
+  assert.deepEqual(volta.recebidas, [{ t: 'erro', codigo: 'tente-depois' }]);
+  assert.equal(volta.fechou.codigo, 4503);
+});
+
+test('conexão que não renova o login para de receber a sala e é fechada', async () => {
+  const { conectar, falar } = await montar();
+  const gm = await conectar('gm'), p1 = await conectar('p1'), p2 = await conectar('p2');
+  // p1 não manda token novo há 66 minutos (o site renova a cada 40)
+  const at = JSON.parse(p1.att); at.conf = Date.now() - 66 * 60e3; p1.att = JSON.stringify(at);
+  const antes = p1.recebidas.length;
+  await falar(gm, { t: 'chat', texto: 'só pra quem renovou' });
+  assert.deepEqual(p1.recebidas.slice(antes), [{ t: 'erro', codigo: 'renovar' }]);
+  assert.equal(p1.fechou.codigo, 4001);
+  assert.equal(p2.ultima().msg.texto, 'só pra quem renovou');
+  // com o token renovado a tempo, segue recebendo
+  const at2 = JSON.parse(p2.att); at2.conf = Date.now() - 50 * 60e3; p2.att = JSON.stringify(at2);
+  await falar(p2, { t: 'oi', token: await token(k, { sub: 'p2' }) });
+  assert.equal(p2.ultima().t, 'renovado');
+  await falar(gm, { t: 'chat', texto: 'de novo' });
+  assert.equal(p2.ultima().msg.texto, 'de novo');
+  assert.equal(p2.fechou, null);
+});
+
 test('rajada de mensagens é freada', async () => {
   const { conectar, falar } = await montar();
   const p1 = await conectar('p1');

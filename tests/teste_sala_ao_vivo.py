@@ -234,6 +234,25 @@ async def main():
         checar(posts and posts[-1][0] == 'POST' and posts[-1][1] == f'https://sala.test/sala/{sid}/apagar-meus' and posts[-1][2] == 'Bearer fake:p1',
                f'excluir conta chama o servidor com o token: {posts}')
 
+        # ---------- o mestre tira o player da mesa: o servidor fecha a conexão dele na hora ----------
+        await p1.evaluate("(sid) => __cmSala.entrar(sid)", sid); await p1.wait_for_timeout(1200)
+        checar(len(ponte.de('p1')) >= 1, f'o player voltou pra sala: {ponte.de("p1")}')
+        # um site mexido que ignora a remoção: mesmo assim o servidor fecha
+        r = await gm.evaluate("(sid) => __cmSala.expulsar(sid, 'p1')", sid); await gm.wait_for_timeout(800)
+        sem = [t for t in ponte.recebido_por('p1') if '"sem-acesso"' in t]
+        checar(r is True and sem and not ponte.de('p1'), f'o servidor fecha a conexão do player tirado da mesa: {r} {sem} {ponte.de("p1")}')
+        # um player não tira ninguém
+        r = await p1.evaluate("(sid) => { __cmSala.sair(); __cmSala.entrar(sid); return __cmSala.enviar({t:'expulsar', uid:'gm'}).then(()=>'tirou', e=>e.code) }", sid)
+        checar(r == 'invalid_argument', f'o servidor recusa o player tirando alguém: {r}')
+        await p1.wait_for_timeout(500)
+        # o botão Remover do mestre avisa o servidor
+        await gm.locator('#comu button').filter(has_text='Gerenciar').first.click(); await gm.wait_for_timeout(600)
+        n = len([t for t in ponte.recebido_por('gm') if '"fechadas"' in t])
+        await gm.locator('#comu button').filter(has_text='Remover').first.click(); await gm.click('.cfm .ok'); await gm.wait_for_timeout(2500)
+        avisou = [t for t in ponte.recebido_por('gm') if '"fechadas"' in t]
+        checar(len(avisou) > n, f'o botão Remover avisa o servidor da sala: {avisou}')
+        checar(not ponte.de('p1'), f'e o player removido fica sem conexão: {ponte.de("p1")}')
+
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()
     ponte.proc.stdin.close()

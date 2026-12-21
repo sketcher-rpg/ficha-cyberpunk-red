@@ -298,13 +298,21 @@
       try { await fetch(url, { method: 'POST', headers: await comAppCheck({ Authorization: 'Bearer ' + tk }) }); } catch { /* segue */ }
     }
 
+    // o mestre tirou alguém da mesa (já gravado no Firestore): o servidor fecha as conexões dessa pessoa na hora.
+    // Usa a conexão da sessão (abre uma se o mestre não está na sala) e não trava a tela se falhar
+    async function expulsar(sid, uid) {
+      if (!ativo() || !sid || !uid) return false;
+      const cx = conexao(sid); cx.usar();
+      try { await cx.enviar({ t: 'expulsar', uid }); return true; } catch { return false; } finally { cx.soltar(); }
+    }
+
     // a aba volta do segundo plano (celular dormiu) ou a internet volta: reconecta na hora
     const reconectar = () => { for (const cx of conexoes.values()) if (!cx.parado && !cx.ws) { clearTimeout(cx.tRe); cx.conectar(); } };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reconectar(); });
     addEventListener('online', reconectar);
 
     return {
-      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
+      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat, expulsar,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
       importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },

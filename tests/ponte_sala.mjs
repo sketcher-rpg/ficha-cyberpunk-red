@@ -44,6 +44,17 @@ createInterface({ input: process.stdin }).on('line', (linha) => {
       return;
     }
     if (!cx.uid) return sai({ c: e.c, fecha: 4001, motivo: 'sem-oi' });
+    // o mestre tirou alguém da mesa: as conexões dessa pessoa fecham (igual ao Durable Object, servidor/src/index.js)
+    if (d.t === 'expulsar') {
+      const ref = typeof d.ref === 'string' ? d.ref.slice(0, 40) : undefined;
+      if (!cx.mestre || typeof d.uid !== 'string' || d.uid === cx.uid) return envia(e.c, { t: 'erro', codigo: 'sem-permissao', ref });
+      let n = 0;
+      for (const [c, o] of [...conexoes]) {
+        if (o.sid !== cx.sid || o.uid !== d.uid) continue;
+        envia(c, { t: 'erro', codigo: 'sem-acesso' }); sai({ c, fecha: 4003, motivo: 'removido' }); conexoes.delete(c); n++;
+      }
+      return envia(e.c, { t: 'feito', ref, fechadas: n });
+    }
     const r = s.mensagem(cx, d);
     r.este.forEach((x) => envia(e.c, x));
     for (const [c, o] of conexoes) {

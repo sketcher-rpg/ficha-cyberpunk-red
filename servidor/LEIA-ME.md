@@ -45,6 +45,7 @@ Mensagens trocadas (JSON):
 | site | `{t:'quadro-conf', conf:{fundo, grade}, ref}` | `{t:'quadro-conf', conf}` pra todos (só o mestre) |
 | site | `{t:'laser', k, pts:[x, y, …], fim}` | `{t:'laser', uid, k, pts, fim}` pra todos, sem guardar nada (até 120 pontos por mensagem; conta própria de 70 a cada 10 s, o que passa é jogado fora) |
 | site | `{t:'doc', op, c, id, d, novo, ref}` (op: `set`, `merge`, `update`, `delete`) | `{t:'feito', ref}` e `{t:'doc', c, id, d}` (`d: null` = apagado) só pra quem pode ler |
+| site (mestre) | `{t:'expulsar', uid, ref}` | depois de gravar `removido` ou `recusado` no Firestore: a conferência guardada da pessoa sai, as conexões dela recebem `{t:'erro', codigo:'sem-acesso'}` e fecham com `4003`, e o mestre recebe `{t:'feito', ref, fechadas}` |
 | site | `{"t":"ping"}` | `{"t":"pong"}` (respondido sem acordar a sala) |
 | servidor | `{t:'erro', codigo, ref}` | `sem-permissao`, `sem-acesso`, `devagar`, `renovar`, `tente-depois`, `cheio` (quadro com 1000 coisas), `formato`… |
 
@@ -54,7 +55,11 @@ sessões dele: a ficha vai pra todas e alertas e ataques chegam de todas) e imit
 documentos (`doc().onSnapshot/set/update/delete`, `where/orderBy/limit/add`). `dados.js` escolhe: com o servidor
 ligado, `col('fichas')`, `dok('ataques', id)`… vão pra ele.
 
-Fechamentos: `4001` token ruim ou sem `oi` · `4003` sem acesso à mesa · `4004` sala apagada · `4503` Firestore
+Conexão que fica mais de 65 minutos sem mandar token novo (o site renova a cada 40) para de receber a sala: ganha
+`{t:'erro', codigo:'renovar'}` e fecha com `4001`; o site reconecta e o acesso é conferido de novo. Assim quem saiu
+da mesa sem o servidor saber (removido pelo console, site mexido) não fica ouvindo pra sempre.
+
+Fechamentos: `4001` token ruim, sem `oi` ou sem renovar · `4003` sem acesso à mesa · `4004` sala apagada · `4503` Firestore
 fora do ar (o site tenta de novo).
 
 ## Arquivos (livros da mesa e imagens)
