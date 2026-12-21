@@ -9,7 +9,7 @@
     const ligado = () => salaAoVivo.ativo();
     const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
     const sha256 = async (d) => hex(await crypto.subtle.digest('SHA-256', d));
-    const erroDe = (status) => ({ code: status === 403 || status === 401 || status === 400 || status === 413 ? 'invalid_argument' : status === 404 ? 'not-found' : 'unavailable', status });
+    const erroDe = (status) => ({ code: status === 429 ? 'cota_imagens' : status === 415 ? 'tipo_imagem' : status === 403 || status === 401 || status === 400 || status === 413 ? 'invalid_argument' : status === 404 ? 'not-found' : 'unavailable', status });
     async function pedir(caminho, op = {}) {
       let tk = null; try { tk = await S.user.token(); } catch { /* sem login */ }
       if (!tk) throw erroDe(401);
@@ -21,12 +21,13 @@
 
     // envia (ou descobre que já está lá) e devolve o id; prog(0..1)
     // livro da mesa: sid e livro (o id na lista da sessão); imagem: sem os dois
+    // imagem: com sid e sem livro (dentro da sala, só quem é da mesa envia; fora, a foto do perfil, só pequena)
     async function enviar(bytes, tipo, sid, prog, livro) {
       const u8 = new Uint8Array(bytes), n = Math.max(1, Math.ceil(u8.length / PEDACO));
       const pedacos = Array.from({ length: n }, (_, i) => u8.subarray(i * PEDACO, (i + 1) * PEDACO));
       const hashes = await Promise.all(pedacos.map((p) => sha256(p)));
       const id = await sha256(new TextEncoder().encode(hashes.join('')));
-      const r = await pedir(`/arquivo/${id}/inicio${sid ? `?sala=${encodeURIComponent(sid)}&livro=${encodeURIComponent(livro)}` : ''}`, {
+      const r = await pedir(`/arquivo/${id}/inicio${sid ? `?sala=${encodeURIComponent(sid)}${livro ? `&livro=${encodeURIComponent(livro)}` : ''}` : ''}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, tamanho: u8.length, tipo }),
       });
       const { falta } = await r.json();
@@ -66,7 +67,7 @@
 
     async function enviarImagem(blob) {
       const tipo = /^image\/(jpeg|png|webp|gif|avif)$/.test(blob.type) ? blob.type : 'image/jpeg';
-      return 'i_' + await enviar(await blob.arrayBuffer(), tipo, null);
+      return 'i_' + await enviar(await blob.arrayBuffer(), tipo, (S.sess && S.sess.id) || null);
     }
     // a imagem (nova ou antiga) como endereço pra <img>
     async function imagem(id) {

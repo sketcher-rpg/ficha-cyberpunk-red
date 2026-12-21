@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ArquivosLogica, bancoNaMemoria, PEDACO, BLOCO, sha256, idDeHashes, parteDe } from '../src/arquivos.js';
+import { ArquivosLogica, bancoNaMemoria, PEDACO, BLOCO, sha256, idDeHashes, parteDe, assinaturaOk, COTA_DIA, FORA_DA_MESA } from '../src/arquivos.js';
 
 // um "arquivo" de n pedaços com bytes conhecidos, e o que o site manda pra começar o envio
-async function arquivo(tamanho, semente = 1) {
+// cabeca: os primeiros bytes (o começo de um PNG, de um JPEG…)
+async function arquivo(tamanho, semente = 1, cabeca = []) {
   const bytes = new Uint8Array(tamanho);
   for (let i = 0; i < tamanho; i++) bytes[i] = (i * 31 + semente) & 255;
+  bytes.set(cabeca.slice(0, tamanho));
   const pedacos = [];
   for (let i = 0; i < tamanho; i += PEDACO) pedacos.push(bytes.subarray(i, i + PEDACO));
   const hashes = await Promise.all(pedacos.map((p) => sha256(p)));
   return { bytes, pedacos, hashes, id: await idDeHashes(hashes) };
 }
+const PNG = [0x89, ...Buffer.from('PNG\r\n\x1a\n')], JPEG = [0xff, 0xd8, 0xff, 0xe0];
 const nova = (agora = () => 1000) => new ArquivosLogica({ banco: bancoNaMemoria(), agora });
 
 test('livro: começa, recebe os pedaços conferidos e lê em blocos de 8 MB', async () => {
@@ -61,7 +64,7 @@ test('formato: tipo, tamanho e limites', async () => {
 });
 
 test('imagem antiga do Firestore e excluir conta', async () => {
-  const s = nova(), img = await arquivo(2000, 3), livro = await arquivo(PEDACO + 9, 4);
+  const s = nova(), img = await arquivo(2000, 3, PNG), livro = await arquivo(PEDACO + 9, 4);
   await s.inicio({ id: img.id, hashes: img.hashes, tamanho: 2000, tipo: 'image/png', dono: 'p1' });
   await s.pedaco(img.id, 0, img.pedacos[0]);
   await s.inicio({ id: livro.id, hashes: livro.hashes, tamanho: livro.bytes.length, tipo: 'application/pdf', dono: 'p1:s1:red' });
@@ -78,7 +81,7 @@ test('imagem antiga do Firestore e excluir conta', async () => {
 
 test('envio que parou no meio sai depois de um dia; parte de cada id', async () => {
   let t = 1000;
-  const s = nova(() => t), a = await arquivo(PEDACO * 2, 5), b = await arquivo(10, 6);
+  const s = nova(() => t), a = await arquivo(PEDACO * 2, 5), b = await arquivo(10, 6, [...Buffer.from('GIF89a')]);
   await s.inicio({ id: a.id, hashes: a.hashes, tamanho: a.bytes.length, tipo: 'application/pdf', dono: 'gm' });
   await s.pedaco(a.id, 0, a.pedacos[0]);
   t += 25 * 3600e3;
@@ -87,4 +90,61 @@ test('envio que parou no meio sai depois de um dia; parte de cada id', async () 
   assert.deepEqual(s.banco.pedacosTem(a.id), []);
   assert.equal(parteDe(a.id), a.id[0]);
   assert.match(parteDe('legado-AbC123'), /^[0-9a-f]$/);
+});
+
+test('imagem: o começo tem que ser de imagem do tipo dito; senão o envio todo sai', async () => {
+  const b = (x) => new Uint8Array(typeof x === 'string' ? Buffer.from(x, 'latin1') : x);
+  assert.ok(assinaturaOk('image/jpeg', b(JPEG)));
+  assert.ok(assinaturaOk('image/png', b(PNG)));
+  assert.ok(assinaturaOk('image/gif', b('GIF87a..')) && assinaturaOk('image/gif', b('GIF89a..')));
+  assert.ok(assinaturaOk('image/webp', b('RIFF\x10\0\0\0WEBPVP8 ')));
+  assert.ok(assinaturaOk('image/avif', b('\0\0\0\x1cftypavif\0\0\0\0avifmif1')));
+  assert.ok(assinaturaOk('image/avif', b('\0\0\0\x20ftypmif1\0\0\0\0mif1miafavif')), 'avif entre as marcas compatíveis');
+  assert.ok(!assinaturaOk('image/avif', b('\0\0\0\x18ftypheic\0\0\0\0mif1heic')), 'HEIC não é AVIF');
+  assert.ok(!assinaturaOk('image/jpeg', b(PNG)), 'PNG dizendo ser JPEG');
+  assert.ok(!assinaturaOk('image/png', b('<svg xmlns="http://www.w3.org/2000/svg">')));
+  assert.ok(!assinaturaOk('image/webp', b('RIFF\x10\0\0\0WAVEfmt ')));
+  assert.ok(!assinaturaOk('text/html', b('<html>')));
+  assert.ok(assinaturaOk('application/pdf', b('qualquer coisa')), 'o livro não é conferido');
+  const s = nova(), html = await arquivo(500, 2, [...Buffer.from('<html><script>')]), ok = await arquivo(PEDACO + 50, 2, JPEG);
+  await s.inicio({ id: html.id, hashes: html.hashes, tamanho: 500, tipo: 'image/jpeg', dono: 'u' });
+  assert.deepEqual(await s.pedaco(html.id, 0, html.pedacos[0]), { erro: 'tipo' });
+  assert.equal(s.banco.arqPegar(html.id), null, 'o envio sai na hora');
+  await s.inicio({ id: ok.id, hashes: ok.hashes, tamanho: ok.bytes.length, tipo: 'image/jpeg', dono: 'u' });
+  assert.deepEqual(await s.pedaco(ok.id, 1, ok.pedacos[1]), { completo: false }, 'só o primeiro pedaço é conferido');
+  assert.deepEqual(await s.pedaco(ok.id, 0, ok.pedacos[0]), { completo: true });
+});
+
+test('cota do dia por conta: quantas imagens e quantos bytes; vira no dia seguinte', () => {
+  let t = 5 * 864e5 + 1000;
+  const s = nova(() => t);
+  for (let i = 0; i < COTA_DIA.n; i++) assert.ok(s.gastar('u', 10));
+  assert.equal(s.gastar('u', 10), false, `passou de ${COTA_DIA.n} imagens`);
+  assert.ok(s.gastar('outra', 10), 'a cota é de cada conta');
+  t += 864e5;
+  assert.ok(s.gastar('u', COTA_DIA.bytes), 'outro dia, cota nova');
+  assert.equal(s.gastar('u', 1), false, 'passou dos bytes do dia');
+  assert.equal(s.gastar('nova', 0), false, 'tamanho tem que ser de verdade');
+});
+
+test('gasta cota só imagem nova: a que já existe ou o envio retomado não contam', async () => {
+  const s = nova(), a = await arquivo(100, 1, JPEG);
+  assert.ok(s.gastaCota(a.id, 'u'));
+  await s.inicio({ id: a.id, hashes: a.hashes, tamanho: 100, tipo: 'image/jpeg', dono: 'u' });
+  assert.equal(s.gastaCota(a.id, 'u'), false, 'retomando o próprio envio');
+  assert.ok(s.gastaCota(a.id, 'v'), 'outra pessoa, envio ainda no meio');
+  await s.pedaco(a.id, 0, a.pedacos[0]);
+  assert.equal(s.gastaCota(a.id, 'v'), false, 'completo: não ocupa mais espaço');
+});
+
+test('fotos de fora da mesa: ficam as últimas; excluir conta tira a linha', () => {
+  const s = nova();
+  assert.deepEqual(s.foraDaMesa('u', 'a'), []);
+  assert.deepEqual(s.foraDaMesa('u', 'b'), []);
+  assert.deepEqual(s.foraDaMesa('u', 'c'), []);
+  assert.deepEqual(s.foraDaMesa('u', 'a'), [], 'a mesma de novo só vai pro fim');
+  assert.deepEqual(s.foraDaMesa('u', 'd'), ['b'], `ficam as últimas ${FORA_DA_MESA.guarda}`);
+  assert.ok(s.gastar('u', 10));
+  assert.deepEqual(s.apagarConta('u'), ['c', 'a', 'd']);
+  assert.equal(s.banco.contaPegar('u'), null);
 });

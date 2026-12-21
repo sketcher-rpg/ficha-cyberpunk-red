@@ -13,6 +13,8 @@
       : c === 'invalid_argument' ? 'O servidor recusou: você não tem permissão pra isso.'
       : c === 'resource_exhausted' ? 'Muitas ações seguidas. Espere uns segundos e tente de novo.'
       : c === 'not-found' ? 'Isso já foi apagado.'
+      : c === 'cota_imagens' ? 'Você chegou ao limite de imagens de hoje. Amanhã libera de novo.'
+      : c === 'tipo_imagem' ? 'Esse arquivo não é uma imagem que o site aceita (JPG, PNG, WebP, GIF ou AVIF).'
       : 'Não deu pra salvar agora. Confira a conexão e tente de novo.';
     toast('Erro', msg);
   }
