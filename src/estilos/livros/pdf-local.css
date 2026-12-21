@@ -23,4 +23,4 @@ body.reading .lvdrawer .lv-addrow #lv-rem{flex:1 1 auto}
 #lv-msg{position:sticky;top:0;z-index:6;background:#111;color:#fff;padding:8px 12px;font-size:14px;text-align:center;border-bottom:2px solid var(--tint,#e0004d)}
 #lv-mesa{width:100%;margin-top:6px}#lv-mesa[hidden]{display:none!important}
 .lv-falta-bts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.lv-falta-bts [hidden]{display:none!important}
-.lv-semlivro .lv-stack,.lv-semlivro #lv-frame{display:none!important}
+.lv-semlivro .lv-stack,.lv-semlivro #lv-frame{display:none}

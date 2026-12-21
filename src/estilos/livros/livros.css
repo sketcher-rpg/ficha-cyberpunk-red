@@ -144,10 +144,10 @@
 .lv-cor-marca{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px #000}
 .lv-criar-bts{display:flex;gap:12px;font-size:13px}
 .lv-criar-bts button,.lv-gmenu button{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;cursor:pointer;color:inherit;text-align:left}
-.lv-criar-ok{color:var(--red)!important}
+.lv-criar-bts .lv-criar-ok{color:var(--red)}
 .lv-criar-nao{opacity:.6}
 .lv-gmenu-cor{display:flex;flex-direction:column}
-.lv-gmenu-apagar{color:#e2483d!important}
+.lv-gmenu .lv-gmenu-apagar{color:#e2483d}
 .bmark.arrastando{opacity:.55}
 
 .bkmodal .bkbtns button[hidden]{display:none}
