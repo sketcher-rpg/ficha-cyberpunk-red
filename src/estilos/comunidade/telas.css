@@ -160,12 +160,12 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   .cm-folha>.cm-wrap:has(.cm-entrada){padding:40px clamp(32px,4vw,72px) 24px}
   /* duas colunas: nome e régua | conta (no lugar da barra de cima); Entrar como | Suas sessões, na mesma altura */
   .cm-entrada{display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);grid-template-areas:"cab conta" "col lado";column-gap:clamp(56px,7vw,120px);align-items:start}
-  .cm-esc-cab{grid-area:cab}
+  .cm-esc-cab{grid-area:cab;align-self:stretch;justify-content:space-between} /* régua no pé da linha, na mesma altura da régua da conta */
   .cm-esc-col{grid-area:col}
   /* conta no alto da direita, com uma régua igual à do nome embaixo (o degrau espelhado, do lado de fora) */
   .cm-esc-conta{grid-area:conta;display:flex;flex-direction:column;align-self:stretch;width:100%;max-width:560px;justify-self:end}
   .cm-esc-conta-bt{flex:1;display:flex;align-items:center;justify-content:flex-end}
-  .cm-esc-regua-dir::before{left:auto;right:64px}
+  .cm-esc-regua.cm-esc-regua-dir::before{left:auto;right:64px}
   .cm-esc-lado{grid-area:lado}
   /* sem a barra de cima na entrada: a conta já está na coluna da direita */
   #comu:has(.cm-entrada) .cm-top{display:none}
