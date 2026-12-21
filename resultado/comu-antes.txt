@@ -1,0 +1,4 @@
+celular erros: []
+celular-escuro erros: []
+pc erros: []
+pc-escuro erros: []
