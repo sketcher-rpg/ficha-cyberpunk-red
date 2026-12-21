@@ -76,6 +76,21 @@ for tela_n, tela in (('pc', PC), ('em-pe', EM_PE), ('deitado', DEITADO)):
 CENAS += [('deitado-menu-fechado', DEITADO, False, ['showPage(0)', "document.querySelectorAll('#menu .fold-body').forEach(f=>f.classList.add('closed'))", 'openMenu(true)'], False),
           ('em-pe-menu-fechado', EM_PE, False, ['showPage(0)', "document.querySelectorAll('#menu .fold-body').forEach(f=>f.classList.add('closed'))", 'openMenu(true)'], False),
           ('pc-menu-fechado', PC, False, ['showPage(0)', "document.querySelectorAll('#menu .fold-body').forEach(f=>f.classList.add('closed'))", 'openMenu(true)'], False)]
+CRIAR = ['showPage(0)', 'openMenu(true)', "document.getElementById('btn-criar').click()"]
+for tela_n, tela in (('pc', PC), ('em-pe', EM_PE), ('deitado', DEITADO)):
+    for esc in (False, True):
+        s = '-escuro' if esc else ''
+        CENAS += [
+            (f'{tela_n}-ficha-2{s}', tela, esc, ['showPage(1)'], False),
+            (f'{tela_n}-ficha-3{s}', tela, esc, ['showPage(2)'], False),
+            (f'{tela_n}-criacao{s}', tela, esc, CRIAR, False),
+            (f'{tela_n}-trocar-rpg{s}', tela, esc, ['abrirEscolhaRpg()'], False),
+            (f'{tela_n}-inicial{s}', tela, esc, ['__INICIAL__'], False),
+            (f'{tela_n}-termos{s}', tela, esc, ['__TERMOS__'], False),
+        ]
+    CENAS += [(f'{tela_n}-imprimir-ficha-escuro', tela, True, ['showPage(0)'], True),
+              (f'{tela_n}-imprimir-historia', tela, False, ['showPage(4)'], True)]
+SEM_SCOPE = os.environ.get('SEM_SCOPE') == '1'
 SO = os.environ.get('CENAS')
 if SO: CENAS = [c for c in CENAS if re.search(SO, c[0])]
 
@@ -101,16 +116,26 @@ def handler_para(root):
 
 async def carregar(b, root, cena, foto):
     nome, tela, escuro, passos, imprimir = cena
+    modo = 'inicial' if '__INICIAL__' in passos else 'termos' if '__TERMOS__' in passos else 'normal'
+    passos = [p for p in passos if not p.startswith('__INICIAL') and not p.startswith('__TERMOS')]
     cel = tela is not PC
     ctx = await b.new_context(viewport=tela, is_mobile=cel, has_touch=cel, user_agent=UA_CEL if cel else None, service_workers='block')
-    await ctx.add_init_script("try{localStorage.setItem('sk-termos',JSON.stringify({v:%r,ts:1}));localStorage.setItem('sk-sistema','cpr');sessionStorage.setItem('sk-pular-rpg','1');localStorage.setItem('cpr-escuro','%s')}catch(e){}" % (TERMOS, '1' if escuro else '0'))
+    ini = "try{localStorage.setItem('cpr-escuro','%s');" % ('1' if escuro else '0')
+    if modo != 'termos': ini += "localStorage.setItem('sk-termos',JSON.stringify({v:%r,ts:1}));" % TERMOS
+    if modo != 'inicial': ini += "localStorage.setItem('sk-sistema','cpr');sessionStorage.setItem('sk-pular-rpg','1');"
+    if SEM_SCOPE and root == DEPOIS: ini += "localStorage.setItem('sk-sem-scope','1');"
+    await ctx.add_init_script(ini + "}catch(e){}")
     await ctx.route('**/*', handler_para(root))
     pg = await ctx.new_page()
     erros = []
     pg.on('pageerror', lambda e: erros.append(str(e)))
-    await pg.goto('https://ficha.test/index.html#solo=1')
+    await pg.goto('https://ficha.test/index.html' + ('#u=p1&login=1' if modo == 'termos' else '#solo=1'))
     await pg.wait_for_timeout(1500)
-    await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(400)
+    if modo == 'normal':
+        await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(400)
+    if SEM_SCOPE and root == DEPOIS:
+        usa = await pg.evaluate("[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.getAttribute('href')).join(' ')")
+        if 'sem-scope' not in usa: erros.append('não carregou a versão sem @scope: ' + usa)
     for passo in passos:
         if passo == '__UPLOAD__':
             await pg.set_input_files('input[type=file][accept*="pdf"]', ARQ); await pg.wait_for_timeout(2500)
@@ -151,9 +176,10 @@ async def main():
         b = await p.chromium.launch()
         for cena in CENAS:
             nome = cena[0]
-            a1, e1 = await carregar(b, ANTES, cena, os.path.join(SAIDA, f'{nome}-antes.png'))
+            FOTOS = os.environ.get('SEM_FOTOS') != '1'
+            a1, e1 = await carregar(b, ANTES, cena, os.path.join(SAIDA, f'{nome}-antes.png') if FOTOS else None)
             a2, _ = await carregar(b, ANTES, cena, None)
-            d, e2 = await carregar(b, DEPOIS, cena, os.path.join(SAIDA, f'{nome}-depois.png'))
+            d, e2 = await carregar(b, DEPOIS, cena, os.path.join(SAIDA, f'{nome}-depois.png') if FOTOS else None)
             ruido = {(k, pr) for k, _, pr, _ in diferencas(a1, a2)}
             dif = [x for x in diferencas(a1, d) if (x[0], x[2]) not in ruido]
             rel[nome] = {'elementos': len(a1), 'ruido': len(ruido), 'diferencas': dif, 'erros_antes': e1, 'erros_depois': e2}
@@ -172,4 +198,5 @@ async def main():
         f.write(f'\nTOTAL {tot} diferenças em {len(rel)} telas\n')
     print('pronto')
 
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())

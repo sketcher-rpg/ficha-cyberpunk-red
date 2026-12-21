@@ -6,9 +6,14 @@ permissions:
   contents: write
 concurrency: { group: comparar, cancel-in-progress: true }
 jobs:
-  comparar:
+  telas:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [pc, em-pe, deitado]
+        variante: [com, sem]
     steps:
       - uses: actions/checkout@v4
         with: { path: ferramenta }
@@ -21,47 +26,61 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install playwright pillow && python -m playwright install --with-deps chromium
-      - run: python ferramenta/estilos_iguais.py antes depois saida
-        env: { CENAS: '${{ steps.alvo.outputs.CENAS }}' }
-      - name: Guardar o resultado no ramo
+      - run: cd ferramenta && python estilos_iguais.py ../antes ../depois ../saida 2>&1 | tee ../log.txt
+        env:
+          CENAS: '^${{ matrix.parte }}-'
+          SEM_SCOPE: "${{ matrix.variante == 'sem' && '1' || '' }}"
+      - name: Guardar
         if: always()
         run: |
           cd ferramenta
-          mkdir -p resultado && cp -r ../saida/. resultado/ || true
-          rm -f resultado/*.pdf
-          echo "antes=$(git -C ../antes rev-parse --short HEAD) depois=$(git -C ../depois rev-parse --short HEAD) run=${{ github.run_id }}" > resultado/LEIA.txt
           git config user.name github-actions && git config user.email actions@github.com
-          git add -A && git commit -qm "resultado ${{ github.run_id }} [skip ci]"
-          for i in 1 2 3 4 5; do git pull -q --rebase origin prints-important && git push origin HEAD:prints-important && break; sleep 7; done
-
-  testes:
+          D=resultado/telas-${{ matrix.parte }}-${{ matrix.variante }}
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            git pull -q --rebase origin prints-important || true
+            mkdir -p $D
+            if [ "${{ matrix.variante }}" = com ]; then cp ../saida/*.png $D/ 2>/dev/null || true; fi
+            cp ../saida/relatorio.* $D/ 2>/dev/null || true; cp ../log.txt $D/ || true
+            echo "antes=$(git -C ../antes rev-parse --short HEAD) depois=$(git -C ../depois rev-parse --short HEAD)" > $D/LEIA.txt
+            git add -A && git commit -qm "telas ${{ matrix.parte }} ${{ matrix.variante }} [skip ci]" || true
+            git push origin HEAD:prints-important && break
+            sleep $((5 + RANDOM % 10))
+          done
+  comunidade:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        lado: [antes, depois]
+        parte: [pc, celular, pc-escuro, celular-escuro]
+        variante: [com, sem]
     steps:
       - uses: actions/checkout@v4
         with: { path: ferramenta }
       - id: alvo
         run: cat ferramenta/alvo.txt >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        with: { ref: "${{ matrix.lado == 'antes' && steps.alvo.outputs.BASE || steps.alvo.outputs.ALVO }}", path: site }
+        with: { ref: '${{ steps.alvo.outputs.BASE }}', path: antes }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.alvo.outputs.ALVO }}', path: depois }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install playwright pillow && python -m playwright install --with-deps chromium
-      - run: cd site && python tests/rodar.py > ../testes-${{ matrix.lado }}.txt 2>&1; echo "saida $?" >> ../testes-${{ matrix.lado }}.txt
-        env: { TESTES_JUNTOS: '2', MOSTRAR: '1' }
+      - run: cd ferramenta && python comu_iguais.py ../antes ../depois ../saida ${{ matrix.parte }} 2>&1 | tee ../log.txt
+        env:
+          SEM_SCOPE: "${{ matrix.variante == 'sem' && '1' || '' }}"
       - name: Guardar
         if: always()
         run: |
           cd ferramenta
           git config user.name github-actions && git config user.email actions@github.com
-          for i in 1 2 3 4 5; do
+          D=resultado/comu-${{ matrix.parte }}-${{ matrix.variante }}
+          for i in 1 2 3 4 5 6 7 8 9 10; do
             git pull -q --rebase origin prints-important || true
-            mkdir -p resultado && cp ../testes-${{ matrix.lado }}.txt resultado/ && echo "$(git -C ../site rev-parse --short HEAD)" >> resultado/testes-${{ matrix.lado }}.txt
-            git add -A && git commit -qm "testes ${{ matrix.lado }} [skip ci]" || true
+            mkdir -p $D
+            if [ "${{ matrix.variante }}" = com ]; then cp ../saida/*.png $D/ 2>/dev/null || true; fi
+            cp ../saida/*.json $D/ 2>/dev/null || true; cp ../log.txt $D/ || true
+            git add -A && git commit -qm "comunidade ${{ matrix.parte }} ${{ matrix.variante }} [skip ci]" || true
             git push origin HEAD:prints-important && break
-            sleep 7
+            sleep $((5 + RANDOM % 10))
           done
