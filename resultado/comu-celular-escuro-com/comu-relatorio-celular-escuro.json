@@ -1,0 +1,1346 @@
+{
+ "1-entrada-primeira-vez": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:2/div:0/div:0/div:0/div:0/div:1/div:0/button:0/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "1b-nova-sessao": {
+  "elementos": 1327,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "1c-sessao-criada": {
+  "elementos": 1341,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "2-player-codigo": {
+  "elementos": 1296,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "6-sala-player": {
+  "elementos": 1333,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "4-sala-mestre": {
+  "elementos": 1455,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "5-sala-historia": {
+  "elementos": 1546,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "5-sala-npcs": {
+  "elementos": 1452,
+  "ruido": 206,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/div:16/i:10",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:10",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:15",
+    "",
+    "visibility",
+    "hidden -> visible"
+   ],
+   [
+    "html:0/body:0/div:16/i:16",
+    "",
+    "top",
+    "170.4px -> 181.1px"
+   ],
+   [
+    "html:0/body:0/div:16/i:16",
+    "",
+    "bottom",
+    "-178.391px -> -189.094px"
+   ],
+   [
+    "html:0/body:0/div:16/i:17",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:17",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:2",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:2",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:21",
+    "",
+    "visibility",
+    "hidden -> visible"
+   ],
+   [
+    "html:0/body:0/div:16/i:3",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:3",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:4",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:4",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:5",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:5",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:5",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:7",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:7",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:8",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:8",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "5-sala-chat": {
+  "elementos": 1427,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "5-sala-missoes": {
+  "elementos": 1442,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "5-sala-perfil": {
+  "elementos": 1455,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "7-conta-aberto-comu": {
+  "elementos": 1572,
+  "ruido": 216,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/div:16/i:1",
+    "",
+    "width",
+    "4px -> 12px"
+   ],
+   [
+    "html:0/body:0/div:16/i:1",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:16",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:18",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:18",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:19",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:2",
+    "",
+    "opacity",
+    "0.72 -> 0.55"
+   ],
+   [
+    "html:0/body:0/div:16/i:21",
+    "",
+    "width",
+    "12px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:21",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:24",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:24",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:25",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:25",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:3",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:3",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:3",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:6",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "7-sino-aberto-comu": {
+  "elementos": 1546,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "3-escolha-ficha": {
+  "elementos": 1548,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "7-conta-aberto-toolbar": {
+  "elementos": 1577,
+  "ruido": 231,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/div:16/i:1",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:1",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:11",
+    "",
+    "width",
+    "8px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:11",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:11",
+    "",
+    "visibility",
+    "hidden -> visible"
+   ],
+   [
+    "html:0/body:0/div:16/i:13",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:17",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:2",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:21",
+    "",
+    "width",
+    "12px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:21",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:21",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:22",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:5",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:9",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "7-sino-aberto-toolbar": {
+  "elementos": 1547,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ },
+ "0-entrada-continuar": {
+  "elementos": 1349,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/header:0/span:3/button:1/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-top-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-right-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-bottom-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "border-left-color",
+    "rgb(231, 228, 223) -> rgb(252, 238, 10)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:1",
+    "cm-aviso cm-lento",
+    "outline-color",
+    "rgb(231, 228, 223) -> rgb(255, 255, 255)"
+   ],
+   [
+    "html:0/body:0/section#comu:0/div:2/div:0/div:0/div:0/div:0/div:1/div:0/button:0/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ],
+   [
+    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
+    "cm-conta-seta",
+    "font-size",
+    "0px -> 11px"
+   ]
+  ]
+ }
+}
