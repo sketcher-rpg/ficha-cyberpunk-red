@@ -2544,17 +2544,53 @@
         u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : '', u.ts ? ' · ' + quando(u.ts) : ''],
       () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null))
       : null;
-    return h('div', { class: 'cm-entrada' },
-      h('div', { class: 'cm-esc-topo' },
-        h('button', { type: 'button', class: 'cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
-          h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar'))),
-        h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome }))),
-      h('div', { class: 'cm-esc-regua', 'aria-hidden': 'true' }),
-      h('div', { class: 'cm-faixa', text: 'Entrar como' }),
-      h('div', { class: 'sk-esc-grid cm-esc-lista' },
-        cartao('mestre', 'Mestre', 'Cria a sessão e cuida da mesa', 'mestre'),
-        cartao('player', 'Player', 'Entra com o código do mestre', 'player')),
-      cont ? [h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)] : null);
+    // no PC a entrada fica encostada à esquerda e a direita mostra um painel (opções em teste: sessao, emblema, sessoes)
+    let lado = 'sessao'; try { lado = localStorage.getItem('sk-entrada-lado') || lado; } catch { /* ok */ }
+    if (lado === 'sessao' && !cont) lado = 'emblema';
+    const painelLado = lado === 'sessao' ? ladoSessao(u) : lado === 'sessoes' ? ladoSessoes() : ladoEmblema();
+    return h('div', { class: 'cm-entrada', 'data-lado': lado },
+      h('div', { class: 'cm-esc-col' },
+        h('div', { class: 'cm-esc-topo' },
+          h('button', { type: 'button', class: 'cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
+            h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar'))),
+          h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome }))),
+        h('div', { class: 'cm-esc-regua', 'aria-hidden': 'true' }),
+        h('div', { class: 'cm-faixa', text: 'Entrar como' }),
+        h('div', { class: 'sk-esc-grid cm-esc-lista' },
+          cartao('mestre', 'Mestre', 'Cria a sessão e cuida da mesa', 'mestre'),
+          cartao('player', 'Player', 'Entra com o código do mestre', 'player')),
+        cont ? h('div', { class: 'cm-esc-cont' }, h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)) : null),
+      h('aside', { class: 'cm-esc-lado', 'aria-label': 'Painel' }, painelLado));
+  }
+  // painel da direita (PC): a última sessão em destaque
+  function ladoSessao(u) {
+    return h('div', { class: 'cm-lado-sessao' },
+      h('div', { class: 'cm-faixa', text: 'Última sessão' }),
+      h('div', { class: 'cm-ls-corpo' },
+        h('small', { class: 'cm-ls-kicker', text: (u.papel === 'mestre' ? 'Mestre' : 'Player') + (u.ts ? ' · ' + quando(u.ts) : '') }),
+        h('b', { class: 'cm-ls-nome', text: u.nome || 'Última sessão' }),
+        h('span', { class: 'cm-ls-sub', text: (u.sistema && SISTEMAS[u.sistema] ? SISTEMAS[u.sistema].nome : SISTEMA.nome) }),
+        btn('Continuar ›', () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null), 'cm-pri cm-ls-ir')));
+  }
+  // painel da direita (PC): o emblema do RPG num quadro de visor
+  function ladoEmblema() {
+    const card = typeof CARDS_INICIO !== 'undefined' ? CARDS_INICIO.find((c) => c.id === SISTEMA.id) : null;
+    const arte = h('div', { class: 'cm-le-arte', 'aria-hidden': 'true' }); if (card) arte.innerHTML = card.icone;
+    return h('div', { class: 'cm-lado-emblema' }, h('div', { class: 'cm-le-quadro' }, h('i', { class: 'cm-le-mira' }), arte),
+      h('small', { class: 'cm-ls-kicker', text: 'Sistema' }), h('b', { class: 'cm-ls-nome', text: SISTEMA.nome }),
+      card && card.sub ? h('span', { class: 'cm-ls-sub', text: card.sub }) : null,
+      btn('Trocar de RPG', () => abrirEscolhaRpg(), 'cm-mini'));
+  }
+  // painel da direita (PC): as sessões em que a pessoa está, pra entrar direto
+  function ladoSessoes() {
+    const lista = S.me ? minhasSessoes() : [];
+    const carregando = !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus');
+    return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa' }, 'Suas sessões', h('span', { class: 'cm-sf-conta', text: String(lista.length).padStart(2, '0') })),
+      h('div', { class: 'cm-esc-lista' }, lista.length ? lista.slice(0, 6).map((x) => h('button', { type: 'button', class: 'cm-esc-op cm-ss-op', onclick: () => entrarComo(x.p, x.gm, x.sid, x.dados) },
+        h('b', { class: 'cm-esc-n cm-ss-tag', 'aria-hidden': 'true', text: x.p === 'mestre' ? 'GM' : 'PJ' }),
+        h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: x.nome }), h('span', { class: 'cm-esc-sub', text: x.p === 'mestre' ? 'como Mestre' : 'como Player' })),
+        h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo'))))
+        : h('div', { class: 'cm-sf-vazio', text: carregando ? 'Carregando…' : 'Nenhuma sessão ainda. Entre como Mestre pra criar uma ou como Player com o código do mestre.' })));
   }
 
   // ----- MESTRE -----

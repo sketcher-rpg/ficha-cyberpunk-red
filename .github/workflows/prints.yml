@@ -1,0 +1,37 @@
+# TEMPORÁRIO: prints da Comunidade pra revisão. Sai antes de juntar na main.
+name: Prints da Comunidade
+on:
+  push:
+    branches: [entrada-opcoes]
+permissions:
+  contents: write
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/prints_comunidade.py tests/saida/prints
+      - name: Guardar os prints
+        if: always()
+        run: |
+          cd tests/saida/prints
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-entrada-${{ github.run_number }}
+      - name: Testes de ponta a ponta
+        run: python tests/rodar.py 2>&1 | tee testes.txt
+        env:
+          TESTES_JUNTOS: '2'
+      - name: Guardar o resultado dos testes
+        if: always()
+        run: |
+          mkdir -p /tmp/t && cp testes.txt /tmp/t/ 2>/dev/null; cd /tmp/t
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "testes ${{ github.run_number }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/testes-entrada-${{ github.run_number }}
