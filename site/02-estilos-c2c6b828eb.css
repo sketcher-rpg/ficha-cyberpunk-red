@@ -338,7 +338,7 @@ body.comu-on #backdrop{z-index:275}
   .cm-folha>.cm-wrap.cm-com-lado{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
   /* Sketcher Cyberpunk Red numa linha só */
-  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(4.6vw,32px);gap:.4em}
+  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(5.4vw,32px);gap:.4em}
 }
 /* ---------- sessões ---------- */
 .cm-sessao{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 12px;background:#fff}
