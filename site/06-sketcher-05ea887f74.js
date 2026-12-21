@@ -5034,6 +5034,34 @@ function setupLivros() {
     if (lendo) irPara(p);
   };
   const fecharDrawer = (animar = true) => { if (drawer.classList.contains('aberta')) setDrawer(false, animar); };
+  // a gaveta estica: puxa a borda da esquerda (fica guardado no aparelho; dois toques volta ao normal)
+  {
+    const GW_KEY = 'cpr-lv-gaveta';
+    const limite = (w) => Math.round(Math.max(180, Math.min(w, innerWidth * 0.9)));
+    const aplicarGw = (w) => { if (w) document.documentElement.style.setProperty('--gw', `${limite(w)}px`); else document.documentElement.style.removeProperty('--gw'); };
+    try { aplicarGw(+localStorage.getItem(GW_KEY) || 0); } catch { /* ok */ }
+    const pega = el('div', 'lv-gw-pega');
+    pega.setAttribute('role', 'separator'); pega.setAttribute('aria-orientation', 'vertical'); pega.setAttribute('aria-label', 'Largura do painel'); pega.tabIndex = 0;
+    let p0 = null;
+    pega.addEventListener('pointerdown', (e) => { pega.setPointerCapture(e.pointerId); p0 = curPage; e.preventDefault(); });
+    pega.addEventListener('pointermove', (e) => { if (pega.hasPointerCapture(e.pointerId)) aplicarGw(innerWidth - e.clientX); });
+    const fim = (e) => {
+      if (!pega.hasPointerCapture(e.pointerId)) return;
+      pega.releasePointerCapture(e.pointerId);
+      try { localStorage.setItem(GW_KEY, String(limite(drawer.getBoundingClientRect().width))); } catch { /* ok */ }
+      if (lendo && p0) irPara(p0);
+    };
+    pega.addEventListener('pointerup', fim);
+    pega.addEventListener('pointercancel', fim);
+    pega.addEventListener('dblclick', () => { aplicarGw(0); try { localStorage.removeItem(GW_KEY); } catch { /* ok */ } if (lendo) irPara(curPage); });
+    pega.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); e.stopPropagation();
+      const w = limite(drawer.getBoundingClientRect().width + (e.key === 'ArrowLeft' ? 20 : -20));
+      aplicarGw(w); try { localStorage.setItem(GW_KEY, String(w)); } catch { /* ok */ }
+    });
+    drawer.append(pega);
+  }
   function aplicarZoom() {
     view.style.setProperty('--lvz', lvz);
     try { localStorage.setItem('cpr-lv-zoom', String(lvz)); } catch { /* ok */ }
@@ -5233,7 +5261,7 @@ function setupLivros() {
   // Cada página pode estar num grupo (m.grupo = nome). Os grupos (nome e cor) ficam numa lista própria, junto das
   // páginas salvas, só no aparelho. Na lista: uma linha fininha por grupo (nome na cor dele, quantas) que abre e
   // fecha; o + quase transparente cria um grupo ali mesmo; segurar (ou botão direito) no nome renomeia, troca a cor
-  // ou apaga; a página muda de grupo arrastando pelos pontinhos ⋮⋮. A cor sai de uma barra (matiz).
+  // ou apaga; a página muda de grupo arrastando o card (no toque, segurando um instante). A cor sai de uma barra (matiz).
   const GRUPOS_KEY = LIVROS_KEY + '-grupos';
   let grupos = [];
   try { grupos = JSON.parse(localStorage.getItem(GRUPOS_KEY) || '[]'); if (!Array.isArray(grupos)) grupos = []; } catch { grupos = []; }
@@ -5283,7 +5311,7 @@ function setupLivros() {
     setTimeout(() => nome.focus(), 30);
     return box;
   }
-  // menu de um grupo: renomear, cor, apagar (apagar não apaga as páginas: voltam pra "Sem grupo")
+  // menu de um grupo: renomear, cor, apagar (apagar não apaga as páginas: vão pra "Outros")
   function menuGrupo(g) {
     const box = el('div', 'lv-gmenu');
     const ren = el('button', ''); ren.type = 'button'; ren.textContent = 'Renomear';
@@ -5299,38 +5327,50 @@ function setupLivros() {
     cor.append(rc, barraCor(g.h, (h) => { g.h = Math.round(h); guardarGrupos(); const n = document.querySelector(`.lv-grupo[data-g="${CSS.escape(g.nome)}"] .lv-grupo-nome`); if (n) n.style.color = corDe(h); for (const c of document.querySelectorAll(`.bmark[data-g="${CSS.escape(g.nome)}"]`)) c.style.borderLeftColor = corDe(h); }));
     const apa = el('button', 'lv-gmenu-apagar'); apa.type = 'button'; apa.textContent = 'Apagar grupo';
     apa.addEventListener('click', async () => {
-      if (!(await confirmar(`Apagar o grupo “${g.nome}”? As páginas dele voltam pra “Sem grupo”.`))) return;
+      if (!(await confirmar(`Apagar o grupo “${g.nome}”? As páginas dele vão pra “Outros”.`))) return;
       for (const m of marks) if (m.grupo === g.nome) delete m.grupo;
       grupos = grupos.filter((x) => x !== g); menuDe = null; guardarGrupos(); persist(); renderMarks();
     });
     box.append(ren, cor, apa);
     return box;
   }
-  // arrastar a página pelos pontinhos e soltar no nome do grupo
-  function puxador(m, card) {
-    const pega = el('button', 'bm-puxa'); pega.type = 'button';
-    pega.setAttribute('aria-label', 'Arrastar pra outro grupo'); pega.title = 'Arrastar pra outro grupo';
-    let alvo = null;
-    const sob = (e) => { const x = document.elementFromPoint(e.clientX, e.clientY); return x && x.closest('.lv-grupo'); };
-    pega.addEventListener('pointerdown', (e) => { pega.setPointerCapture(e.pointerId); card.classList.add('arrastando'); e.preventDefault(); });
-    pega.addEventListener('pointermove', (e) => {
-      if (!pega.hasPointerCapture(e.pointerId)) return;
-      const g = sob(e);
+  // arrastar a página (de qualquer ponto do card, menos os botões) e soltar no nome do grupo. Mouse: arrasta ao
+  // mexer; toque: segura um instante e arrasta (passar o dedo direto continua rolando a lista)
+  function arrastavel(m, card) {
+    let ini = null, arrastando = false, alvo = null, segurar = null;
+    const sob = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest('.lv-grupo'); };
+    const comecar = () => { arrastando = true; card.classList.add('arrastando'); if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* ok */ } };
+    const parar = () => {
+      clearTimeout(segurar); segurar = null;
+      if (arrastando && alvo) {
+        const n = alvo.dataset.g || '';
+        if ((m.grupo || '') !== n) { if (n) m.grupo = n; else delete m.grupo; persist(); status.textContent = n ? `Página movida pra “${n}”.` : 'Página movida pra “Outros”.'; }
+      }
+      if (alvo) alvo.classList.remove('alvo');
+      const mudou = arrastando;
+      arrastando = false; alvo = null; ini = null; card.classList.remove('arrastando');
+      if (mudou) renderMarks();
+    };
+    card.addEventListener('pointerdown', (e) => {
+      if (!grupos.length || e.button > 0 || e.target.closest('button,a,input,select,textarea')) return;
+      ini = { x: e.clientX, y: e.clientY, id: e.pointerId, toque: e.pointerType !== 'mouse' };
+      if (ini.toque) segurar = setTimeout(() => { if (ini) { comecar(); try { card.setPointerCapture(ini.id); } catch { /* ok */ } } }, 380);
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!ini || e.pointerId !== ini.id) return;
+      const longe = Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 6;
+      if (!arrastando) {
+        if (ini.toque) { if (longe) { clearTimeout(segurar); ini = null; } return; } // mexeu antes de segurar: é rolagem
+        if (!longe) return;
+        comecar(); try { card.setPointerCapture(e.pointerId); } catch { /* ok */ }
+      }
+      const g = sob(e.clientX, e.clientY);
       if (g !== alvo) { if (alvo) alvo.classList.remove('alvo'); alvo = g; if (alvo) alvo.classList.add('alvo'); }
     });
-    const fim = (e) => {
-      card.classList.remove('arrastando');
-      if (alvo) {
-        alvo.classList.remove('alvo');
-        const n = alvo.dataset.g || '';
-        if ((m.grupo || '') !== n) { if (n) m.grupo = n; else delete m.grupo; persist(); renderMarks(); status.textContent = n ? `Página movida pra “${n}”.` : 'Página sem grupo.'; }
-      }
-      alvo = null;
-      if (e && pega.hasPointerCapture(e.pointerId)) pega.releasePointerCapture(e.pointerId);
-    };
-    pega.addEventListener('pointerup', fim);
-    pega.addEventListener('pointercancel', fim);
-    return pega;
+    card.addEventListener('pointerup', parar);
+    card.addEventListener('pointercancel', () => { clearTimeout(segurar); if (!arrastando) ini = null; else parar(); });
+    card.addEventListener('touchmove', (e) => { if (arrastando) e.preventDefault(); }, { passive: false });
+    card.addEventListener('contextmenu', (e) => { if (arrastando || segurar) e.preventDefault(); });
   }
   function cardMarca(m) {
       const item = el('div', 'bmark');
@@ -5358,7 +5398,7 @@ function setupLivros() {
       });
       btns.append(abrir, editar);
       item.append(del, vinc);
-      if (grupos.length) item.append(puxador(m, item));
+      arrastavel(m, item);
       item.append(btns);
       return item;
   }
@@ -5368,7 +5408,7 @@ function setupLivros() {
     const cab = el('button', 'lv-grupo'); cab.type = 'button';
     cab.dataset.g = nome;
     cab.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-    const nm = el('span', 'lv-grupo-nome'); nm.textContent = nome || 'Sem grupo';
+    const nm = el('span', 'lv-grupo-nome'); nm.textContent = nome || 'Outros';
     if (g) nm.style.color = corDe(g.h);
     const ct = el('span', 'lv-grupo-n'); ct.textContent = String(n);
     cab.append(el('span', 'lv-grupo-seta', aberto ? '▾' : '▸'), nm, ct);
@@ -5490,14 +5530,19 @@ function setupLivros() {
     if (LIVROS[book]) setLivroSrc(img, book, p);
   }
   { const img = $('#bk-img'); img.addEventListener('load', () => img.classList.add('ok')); img.addEventListener('error', () => img.classList.remove('ok')); }
-  $('#bk-book').addEventListener('change', pintarFoto);
-  $('#bk-page').addEventListener('input', pintarFoto);
+  // o título que ainda é o de fábrica ("Livro — pág. N") acompanha o livro e a página; escreveu outro, fica o seu
+  let tituloAuto = false;
+  const tituloPadrao = () => { const bk = $('#bk-book').value; return `${LIVROS[bk] ? LIVROS[bk].nome : bk} — pág. ${Math.max(1, parseInt($('#bk-page').value, 10) || 1)}`; };
+  const mudouPagina = () => { if (tituloAuto) $('#bk-title').value = tituloPadrao(); pintarFoto(); };
+  $('#bk-book').addEventListener('change', mudouPagina);
+  $('#bk-page').addEventListener('input', mudouPagina);
+  $('#bk-title').addEventListener('input', () => { tituloAuto = false; });
   function pintarGrupos() {
     const box = $('#bk-grupos'); box.replaceChildren();
     const q = $('#bk-busca-txt').hidden ? '' : $('#bk-busca-txt').value.trim().toLowerCase();
     const opc = (nome, cor) => {
       const b = el('button', 'bk-g'); b.type = 'button';
-      b.textContent = nome || 'Sem grupo';
+      b.textContent = nome || 'Outros';
       if (cor) b.style.color = cor;
       b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', grupoEscolhido === nome ? 'true' : 'false');
       b.addEventListener('click', () => { grupoEscolhido = nome; pintarGrupos(); });
@@ -5544,6 +5589,7 @@ function setupLivros() {
     $('#bk-book').value = m.book;
     $('#bk-page').value = m.page;
     $('#bk-note').value = m.note || '';
+    tituloAuto = !m.title || /^.+ — pág\. \d+$/.test(m.title) && m.title === tituloPadrao();
     grupoEscolhido = m.grupo && grupo(m.grupo) ? m.grupo : '';
     $('#bk-busca-txt').hidden = true; $('#bk-busca').setAttribute('aria-expanded', 'false');
     for (const c of document.querySelectorAll('#bkmodal .lv-criar')) c.remove();

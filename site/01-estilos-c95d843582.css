@@ -891,8 +891,6 @@ body.land .qd-topo{flex-wrap:nowrap}
 .lv-criar-nao{opacity:.6}
 .lv-gmenu-cor{display:flex;flex-direction:column}
 .lv-gmenu-apagar{color:#e2483d!important}
-.p6 .lv-marks .bmark button.bm-puxa{position:absolute;top:4px;left:50%;transform:translateX(-50%);width:36px;height:24px;min-width:0;padding:0;border:0;background:none;cursor:grab;touch-action:none;color:#999;font-size:0}
-.p6 .lv-marks .bmark button.bm-puxa::before{content:'⋮⋮';font-size:16px;letter-spacing:-3px;line-height:24px}
 .bmark.arrastando{opacity:.55}
 
 .bkmodal .bkbtns button[hidden]{display:none}
@@ -1101,6 +1099,13 @@ body.reading.gaveta .lv-puxa{display:none}
 .p6.lvreader .lvdrawer .lv-marks .lv-grupo{height:auto;padding:3px 2px;line-height:1.25;border-width:0 0 2px;background:none}
 .p6.lvreader .lvdrawer .lv-marks .lv-grupo-mais{height:auto;padding:0 6px;font-size:20px;border:0;background:none}
 .p6.lvreader .lvdrawer .lv-marks .lv-criar button,.p6.lvreader .lvdrawer .lv-marks .lv-gmenu button{height:auto;padding:4px 0;border:0;background:none}
+
+/* borda da gaveta que estica (marcacoes.js): puxa pra esquerda/direita */
+.lvdrawer .lv-gw-pega{position:absolute;left:-9px;top:0;bottom:0;width:16px;cursor:ew-resize;touch-action:none;z-index:2}
+.lvdrawer .lv-gw-pega::after{content:'';position:absolute;left:4px;top:50%;width:5px;height:44px;margin-top:-22px;background:var(--red);opacity:.55}
+.lvdrawer .lv-gw-pega:hover::after,.lvdrawer .lv-gw-pega:focus-visible::after{opacity:1}
+.lvdrawer .lv-gw-pega:focus-visible{outline:none}
+.p6 .lv-marks .bmark.arrastando{opacity:.55;-webkit-user-select:none;user-select:none}
 /* leitor = a aba Livros inteira: menu principal à esquerda, sem botão de sair */
 #lvb-sair{display:none!important}
 body.reading #menu{z-index:270}
