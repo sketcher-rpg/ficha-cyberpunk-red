@@ -13,7 +13,7 @@ DEST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SAIDA, 'prints')
 sys.argv = ['x', 'ok']
 os.makedirs(DEST, exist_ok=True)
 UA_CEL = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'
-TELAS = [('celular', {'width': 393, 'height': 852}, True), ('pc', {'width': 1300, 'height': 850}, False)]
+TELAS = [('celular', {'width': 393, 'height': 852}, True), ('pc', {'width': 1875, 'height': 936}, False)]
 
 
 async def rodada(b, nome, tela, cel, escuro):
