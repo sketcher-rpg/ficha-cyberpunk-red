@@ -37,13 +37,16 @@ async def rodada(b, nome, tela, cel, escuro):
     await foto('1-aba-fichas')
     for i, quem in enumerate(['cm-fb-npc:has-text("Okada")', 'cm-fb-monstro:has-text("Navalha")']):
         c = gm.locator('.' + quem).first
-        await c.scroll_into_view_if_needed(); await gm.wait_for_timeout(300)
+        await c.scroll_into_view_if_needed(timeout=8000); await gm.wait_for_timeout(300)
         if cel: await c.tap()
         else: await c.click()
         await foto(f'{i + 2}-um-clique-' + ('npc' if i == 0 else 'monstro'))
-        # volta pra aba Fichas
-        await gm.keyboard.press('Escape'); await gm.wait_for_timeout(400)
-        await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(900)
+        print(suf, 'foto', i + 2, 'ok')
+        # volta pra aba Fichas: fecha a rápida (depois) ou sai da completa (antes)
+        if await gm.evaluate("!!document.querySelector('.cm-fr')"):
+            await gm.keyboard.press('Escape'); await gm.wait_for_timeout(500)
+        if await gm.evaluate("document.body.classList.contains('cm-remota')"):
+            await gm.click('#cm-remota button:has-text("Fichas")'); await gm.wait_for_timeout(1000)
     print(suf, 'erros:', erros)
     await ctx.close()
 
@@ -57,6 +60,7 @@ async def main():
                     await rodada(b, nome, tela, cel, escuro)
                 except Exception as e:  # noqa: BLE001
                     print('falhou', nome, escuro, e)
+                    import traceback; traceback.print_exc()
         await b.close()
 
 asyncio.run(main())

@@ -22,8 +22,10 @@ jobs:
           SKETCHER_SITE=base-main python tests/prints_ficha_rapida.py tests/saida/prints/antes
       - name: Prints depois (este ramo)
         run: python tests/prints_ficha_rapida.py tests/saida/prints/depois
-      - uses: actions/upload-artifact@v4
+      - name: Guardar os prints num ramo
         if: always()
-        with:
-          name: prints-ficha-rapida
-          path: tests/saida/prints/
+        run: |
+          cd tests/saida/prints
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-ficha-rapida-${{ github.run_number }}
