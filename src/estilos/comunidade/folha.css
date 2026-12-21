@@ -199,8 +199,8 @@
   .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
   /* entrada em lista numerada (00 Continuar, 01 Mestre, 02 Player); Trocar de RPG vira só o ícone, do lado do nome */
   .cm-body:has(.sk-esc-grid){justify-content:flex-start} /* a entrada começa em cima, sem centralizar na tela */
-  [data-vivo]>.cm-esc-topo{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px} /* seta de voltar e o nome na mesma linha */
-  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(calc((100vw - 92px) / 14.1),34px);font-weight:700;letter-spacing:.04em;gap:0;padding-bottom:.4em;margin:0;min-width:0} /* cresce com a tela e sempre cabe do lado da seta */
+  [data-vivo]>.cm-esc-topo{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;padding-bottom:calc(min(calc((100vw - 92px) / 14.1),34px) * .4)} /* a seta centraliza com o SKETCHER; o espaço do Cyberpunk Red caído fica embaixo */ /* seta de voltar e o nome na mesma linha */
+  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(calc((100vw - 92px) / 14.1),34px);font-weight:700;letter-spacing:.04em;gap:0;padding-bottom:0;margin:0;min-width:0;line-height:1.1} /* cresce com a tela e sempre cabe do lado da seta */
   .cm-esc-topo .sk-esc-logo>*{font:inherit;letter-spacing:inherit} /* Sketcher e Cyberpunk Red do mesmo tamanho */
   .cm-esc-topo::after{content:none}
   .cm-esc-trocar{order:-1;width:44px;height:44px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:none;margin:0 0 0 -10px}
