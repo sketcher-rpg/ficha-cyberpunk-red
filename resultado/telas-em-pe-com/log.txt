@@ -25,3 +25,4 @@ em-pe-ficha-3-escuro: 1332 elementos, 10 diferenças, ruído 0
 em-pe-criacao-escuro: 1464 elementos, 10 diferenças, ruído 0
 em-pe-trocar-rpg-escuro: 1387 elementos, 10 diferenças, ruído 0
 em-pe-inicial-escuro: 1387 elementos, 10 diferenças, ruído 0
+em-pe-termos-escuro: 1348 elementos, 10 diferenças, ruído 0
