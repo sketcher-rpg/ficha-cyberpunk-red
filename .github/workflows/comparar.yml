@@ -1,0 +1,34 @@
+name: Comparar estilos (temporário)
+on:
+  push:
+    branches: [prints-important]
+permissions:
+  contents: write
+concurrency: { group: comparar, cancel-in-progress: true }
+jobs:
+  comparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ferramenta }
+      - id: alvo
+        run: cat ferramenta/alvo.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.alvo.outputs.BASE }}', path: antes }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.alvo.outputs.ALVO }}', path: depois }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: python ferramenta/estilos_iguais.py antes depois saida
+        env: { CENAS: '${{ steps.alvo.outputs.CENAS }}' }
+      - name: Guardar o resultado no ramo
+        if: always()
+        run: |
+          cd ferramenta
+          rm -rf resultado && mkdir resultado && cp -r ../saida/. resultado/ || true
+          rm -f resultado/*.pdf
+          echo "antes=$(git -C ../antes rev-parse --short HEAD) depois=$(git -C ../depois rev-parse --short HEAD) run=${{ github.run_id }}" > resultado/LEIA.txt
+          git config user.name github-actions && git config user.email actions@github.com
+          git add -A && git commit -qm "resultado ${{ github.run_id }} [skip ci]" && git push origin HEAD:prints-important
