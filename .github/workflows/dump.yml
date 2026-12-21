@@ -1,0 +1,48 @@
+name: Dump das regras (temporário)
+on:
+  push:
+    branches: [camadas-dump]
+permissions:
+  contents: write
+concurrency: { group: camadas-dump, cancel-in-progress: true }
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [cenas, comunidade]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ferramenta }
+      - id: alvo
+        run: cat ferramenta/alvo.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.alvo.outputs.SITE }}', path: site }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: node ferramenta/marcar.mjs "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/marcado.json" "$GITHUB_WORKSPACE/arquivos.json"
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: python ferramenta/dump_${{ matrix.parte }}.py 2>&1 | tee log-${{ matrix.parte }}.txt
+        env:
+          SKETCHER_SITE: '${{ github.workspace }}/site'
+          MARCADO: '${{ github.workspace }}/marcado.json'
+          SAIDA_DUMP: '${{ github.workspace }}/saida'
+          CENAS: '${{ steps.alvo.outputs.CENAS }}'
+      - name: Guardar
+        if: always()
+        run: |
+          cd ferramenta
+          git config user.name github-actions && git config user.email actions@github.com
+          for i in 1 2 3 4 5 6; do
+            git pull -q --rebase origin camadas-dump || true
+            mkdir -p resultado/${{ matrix.parte }}
+            cp ../saida/*.json.gz resultado/${{ matrix.parte }}/ 2>/dev/null || true
+            cp ../log-${{ matrix.parte }}.txt ../arquivos.json resultado/ || true
+            git add -A && git commit -qm "dump ${{ matrix.parte }} [skip ci]" || true
+            git push origin HEAD:camadas-dump && break
+            sleep 9
+          done
