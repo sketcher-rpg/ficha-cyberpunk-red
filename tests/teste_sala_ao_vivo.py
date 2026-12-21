@@ -246,7 +246,10 @@ async def main():
         checar(r == 'invalid_argument', f'o servidor recusa o player tirando alguém: {r}')
         await p1.wait_for_timeout(500)
         # o botão Remover do mestre avisa o servidor
-        await gm.locator('#comu button').filter(has_text='Gerenciar').first.click(); await gm.wait_for_timeout(600)
+        await gm.bring_to_front(); await gm.wait_for_timeout(300)
+        # saindo da sala, o mestre volta pro painel da sessão (já tem o Remover); senão, abre pelo Gerenciar
+        if not await gm.locator('#comu button').filter(has_text='Remover').count():
+            await gm.locator('#comu button').filter(has_text='Gerenciar').first.click(); await gm.wait_for_timeout(600)
         n = len([t for t in ponte.recebido_por('gm') if '"fechadas"' in t])
         await gm.locator('#comu button').filter(has_text='Remover').first.click(); await gm.click('.cfm .ok'); await gm.wait_for_timeout(2500)
         avisou = [t for t in ponte.recebido_por('gm') if '"fechadas"' in t]
