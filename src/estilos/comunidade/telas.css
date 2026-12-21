@@ -81,6 +81,7 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-sf-conta{opacity:.75}
 .cm-sf-lista{display:flex;flex-direction:column}
 .cm-sf-op .cm-av.cm-esc-n{width:44px;height:44px;flex:none;font:800 16px var(--font-titulo,var(--font));letter-spacing:.04em;color:var(--red);border:2px solid var(--red);background:var(--tint)}
+.cm-sf-op .sk-esc-tit{text-transform:none;letter-spacing:.03em} /* nome da ficha como a pessoa escreveu */
 .cm-sf-op.cm-sf-monstro .cm-av{border-color:var(--ink);color:var(--ink)}
 .cm-sf-op:disabled{cursor:default;opacity:.55}
 .cm-sf-op.cm-sf-morta .sk-esc-tit{text-decoration:line-through}
@@ -106,6 +107,10 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-lado .cm-vazio{border:0;text-align:left;padding:10px 2px;font-size:13px;color:color-mix(in srgb,var(--ink) 55%,transparent)}
 .cm-lado .cm-mini-npc{background:transparent}
 
+/* chat da mesa: a conversa fica na folha, com um fio fino em volta (sem o bloco rosado) */
+.cm-chat.cm-chat-mesa{background:transparent;border:1px solid color-mix(in srgb,var(--red) 35%,transparent)}
+.cm-chat-mesa>.cm-vazio{border:0;color:color-mix(in srgb,var(--ink) 55%,transparent)}
+
 /* ---------- celular ---------- */
 @media (max-width:640px){
   .cm-folha>.cm-wrap:has(.cm-entrada){padding:8px 16px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -128,7 +133,9 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   .cm-esc-op.cm-continuar{padding-left:14px}
   .cm-entrada>.cm-faixa{margin-top:36px}
 
-  .cm-escolha-ficha{padding:34px 32px 48px}
+  .cm-escolha-ficha{padding:40px 40px 56px}
+  .cm-escolha-ficha .cm-sub{font-size:16px}
+  .cm-sf-kicker{font-size:13px}
   .cm-sf-partes{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:40px}
   .cm-sf-op{grid-template-columns:52px minmax(0,1fr) auto;min-height:80px}
   .cm-sf-op .cm-av.cm-esc-n{width:52px;height:52px;font-size:18px}

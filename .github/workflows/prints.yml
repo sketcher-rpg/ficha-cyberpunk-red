@@ -17,6 +17,13 @@ jobs:
       - run: pip install playwright pillow
       - run: python -m playwright install --with-deps chromium
       - run: python tests/prints_comunidade.py tests/saida/prints
+      - name: Guardar os prints
+        if: always()
+        run: |
+          cd tests/saida/prints
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-revisao-${{ github.run_number }}
       - name: Testes de ponta a ponta
         run: python tests/rodar.py 2>&1 | tee tests/saida/prints/testes.txt
         env:
@@ -31,10 +38,10 @@ jobs:
         with:
           name: prints
           path: tests/saida/prints/
-      - name: Guardar os prints num ramo à parte (só pra revisão)
+      - name: Guardar o resultado dos testes
         if: always()
         run: |
           cd tests/saida/prints
-          git init -q -b p && git add -A
+          rm -rf .git && git init -q -b p && git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
-          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-revisao-${{ github.run_number }}
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/testes-revisao-${{ github.run_number }}
