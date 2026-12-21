@@ -5334,46 +5334,71 @@ function setupLivros() {
     box.append(ren, cor, apa);
     return box;
   }
-  // arrastar a página (de qualquer ponto do card, menos os botões) e soltar no nome do grupo. Mouse: arrasta ao
-  // mexer; toque: segura um instante e arrasta (passar o dedo direto continua rolando a lista)
-  function arrastavel(m, card) {
-    let ini = null, arrastando = false, alvo = null, segurar = null;
-    const sob = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest('.lv-grupo'); };
-    const comecar = () => { arrastando = true; card.classList.add('arrastando'); if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* ok */ } };
-    const parar = () => {
-      clearTimeout(segurar); segurar = null;
-      if (arrastando && alvo) {
-        const n = alvo.dataset.g || '';
-        if ((m.grupo || '') !== n) { if (n) m.grupo = n; else delete m.grupo; persist(); status.textContent = n ? `Página movida pra “${n}”.` : 'Página movida pra “Outros”.'; }
-      }
-      if (alvo) alvo.classList.remove('alvo');
-      const mudou = arrastando;
-      arrastando = false; alvo = null; ini = null; card.classList.remove('arrastando');
-      if (mudou) renderMarks();
+  // arrastar pra reorganizar. Página: de qualquer ponto do card (menos os botões), solta em cima de outra página
+  // (fica antes ou depois dela, no grupo dela) ou no nome de um grupo (vai pro fim dele). Grupo: arrasta a linha do
+  // nome e solta antes ou depois de outro. Mouse: arrasta ao mexer; toque: segura um instante e arrasta (passar o
+  // dedo direto continua rolando a lista). No grupo, segurar sem mexer abre o menu dele.
+  function arrastar(alca, { pode = () => true, alvoDe, soltar, segurou }) {
+    let ini = null, ativo = false, alvo = null, lado = '', timer = null, guardou = false;
+    const limpar = () => { if (alvo) alvo.classList.remove('alvo', 'antes', 'depois'); alvo = null; lado = ''; };
+    const comecar = () => { ativo = true; alca.classList.add('arrastando'); if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* ok */ } };
+    const fim = (soltou) => {
+      clearTimeout(timer); timer = null;
+      const a = alvo, l = lado, foi = ativo;
+      limpar(); alca.classList.remove('arrastando'); ativo = false;
+      if (foi && soltou && a) soltar(a, l);
+      else if (!foi && soltou && guardou && segurou) segurou();
+      ini = null; guardou = false;
+      if (foi) alca.dataset.arrastou = '1';
     };
-    card.addEventListener('pointerdown', (e) => {
-      if (!grupos.length || e.button > 0 || e.target.closest('button,a,input,select,textarea')) return;
+    alca.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || !pode() || e.target.closest('button:not(.lv-grupo),a,input,select,textarea')) return;
       ini = { x: e.clientX, y: e.clientY, id: e.pointerId, toque: e.pointerType !== 'mouse' };
-      if (ini.toque) segurar = setTimeout(() => { if (ini) { comecar(); try { card.setPointerCapture(ini.id); } catch { /* ok */ } } }, 380);
+      delete alca.dataset.arrastou;
+      if (ini.toque) timer = setTimeout(() => { if (ini) { guardou = true; try { alca.setPointerCapture(ini.id); } catch { /* ok */ } if (navigator.vibrate) try { navigator.vibrate(10); } catch { /* ok */ } } }, 380);
     });
-    card.addEventListener('pointermove', (e) => {
+    alca.addEventListener('pointermove', (e) => {
       if (!ini || e.pointerId !== ini.id) return;
       const longe = Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 6;
-      if (!arrastando) {
-        if (ini.toque) { if (longe) { clearTimeout(segurar); ini = null; } return; } // mexeu antes de segurar: é rolagem
+      if (!ativo) {
+        if (ini.toque && !guardou) { if (longe) { clearTimeout(timer); ini = null; } return; } // mexeu antes de segurar: é rolagem
         if (!longe) return;
-        comecar(); try { card.setPointerCapture(e.pointerId); } catch { /* ok */ }
+        comecar(); try { alca.setPointerCapture(e.pointerId); } catch { /* ok */ }
       }
-      const g = sob(e.clientX, e.clientY);
-      if (g !== alvo) { if (alvo) alvo.classList.remove('alvo'); alvo = g; if (alvo) alvo.classList.add('alvo'); }
+      const sob = document.elementFromPoint(e.clientX, e.clientY);
+      const novo = sob && alvoDe(sob);
+      let nl = '';
+      if (novo) { const r = novo.getBoundingClientRect(); nl = e.clientY < r.top + r.height / 2 ? 'antes' : 'depois'; }
+      if (novo !== alvo || nl !== lado) { limpar(); alvo = novo; lado = nl; if (alvo) alvo.classList.add('alvo', lado); }
     });
-    card.addEventListener('pointerup', parar);
-    card.addEventListener('pointercancel', () => { clearTimeout(segurar); if (!arrastando) ini = null; else parar(); });
-    card.addEventListener('touchmove', (e) => { if (arrastando) e.preventDefault(); }, { passive: false });
-    card.addEventListener('contextmenu', (e) => { if (arrastando || segurar) e.preventDefault(); });
+    alca.addEventListener('pointerup', () => fim(true));
+    alca.addEventListener('pointercancel', () => fim(false));
+    alca.addEventListener('touchmove', (e) => { if (ativo || guardou) e.preventDefault(); }, { passive: false });
+    alca.addEventListener('contextmenu', (e) => { if (ini && ini.toque) e.preventDefault(); });
+  }
+  function arrastavel(m, card) {
+    arrastar(card, {
+      alvoDe: (x) => { const c = x.closest('#lv-marks .bmark'); if (c && c !== card) return c; return x.closest('#lv-marks .lv-grupo'); },
+      soltar: (a, lado) => {
+        marks = marks.filter((x) => x !== m);
+        if (a.classList.contains('bmark')) {
+          const t = marks.find((x) => x.id === a.dataset.id);
+          const n = t && t.grupo && grupo(t.grupo) ? t.grupo : '';
+          if (n) m.grupo = n; else delete m.grupo;
+          const k = t ? marks.indexOf(t) + (lado === 'depois' ? 1 : 0) : marks.length;
+          marks.splice(k, 0, m);
+        } else {
+          const n = a.dataset.g || '';
+          if (n) { m.grupo = n; abertos.add(n); } else delete m.grupo;
+          marks.push(m);
+        }
+        persist(); renderMarks();
+      },
+    });
   }
   function cardMarca(m) {
       const item = el('div', 'bmark');
+      item.dataset.id = m.id;
       const g = m.grupo && grupo(m.grupo);
       if (g) { item.dataset.g = g.nome; item.style.borderLeftWidth = '6px'; item.style.borderLeftColor = corDe(g.h); }
       const bt = el('div', 'bt'); bt.textContent = m.title || '(sem título)'; item.append(bt);
@@ -5412,13 +5437,20 @@ function setupLivros() {
     if (g) nm.style.color = corDe(g.h);
     const ct = el('span', 'lv-grupo-n'); ct.textContent = String(n);
     cab.append(el('span', 'lv-grupo-seta', aberto ? '▾' : '▸'), nm, ct);
-    cab.addEventListener('click', () => { if (cab.dataset.segurou) { delete cab.dataset.segurou; return; } if (abertos.has(nome)) abertos.delete(nome); else abertos.add(nome); renderMarks(); });
+    cab.addEventListener('click', () => { if (cab.dataset.arrastou || cab.dataset.segurou) { delete cab.dataset.arrastou; delete cab.dataset.segurou; return; } if (abertos.has(nome)) abertos.delete(nome); else abertos.add(nome); renderMarks(); });
     if (g) {
-      const abrirMenu = () => { menuDe = menuDe === g.nome ? null : g.nome; renderMarks(); };
-      cab.addEventListener('contextmenu', (e) => { e.preventDefault(); abrirMenu(); });
-      let t = null;
-      cab.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; t = setTimeout(() => { cab.dataset.segurou = '1'; abrirMenu(); }, 550); });
-      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) cab.addEventListener(ev, () => clearTimeout(t));
+      const abrirMenu = () => { cab.dataset.segurou = '1'; menuDe = menuDe === g.nome ? null : g.nome; renderMarks(); };
+      cab.addEventListener('contextmenu', (e) => { e.preventDefault(); if (e.pointerType !== 'touch' && e.pointerType !== 'pen') abrirMenu(); }); // no toque, o menu é segurar sem mexer
+      arrastar(cab, {
+        alvoDe: (x) => { const l = x.closest('#lv-marks .lv-grupo'); return l && l !== cab && l.dataset.g ? l : null; },
+        soltar: (a, lado) => {
+          const t = grupo(a.dataset.g); if (!t) return;
+          grupos = grupos.filter((x) => x !== g);
+          grupos.splice(grupos.indexOf(t) + (lado === 'depois' ? 1 : 0), 0, g);
+          guardarGrupos(); renderMarks();
+        },
+        segurou: abrirMenu,
+      });
     }
     return cab;
   }

@@ -109,3 +109,8 @@ body.reading.gaveta .lv-puxa{display:none}
 .lvdrawer .lv-gw-pega:hover::after,.lvdrawer .lv-gw-pega:focus-visible::after{opacity:1}
 .lvdrawer .lv-gw-pega:focus-visible{outline:none}
 .p6 .lv-marks .bmark.arrastando{opacity:.55;-webkit-user-select:none;user-select:none}
+.p6 .lv-marks .bmark.antes{box-shadow:0 -4px 0 var(--red)}
+.p6 .lv-marks .bmark.depois{box-shadow:0 4px 0 var(--red)}
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo.antes{box-shadow:0 -2px 0 var(--red)}
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo.depois,.p6.lvreader .lvdrawer .lv-marks .lv-grupo.alvo:not(.antes){border-bottom-color:currentColor}
+.p6 .lv-marks .lv-grupo.arrastando{opacity:.5}
