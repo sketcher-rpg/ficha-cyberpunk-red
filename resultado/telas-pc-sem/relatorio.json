@@ -1,0 +1,212 @@
+{
+ "pc-ficha-1": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-anotacoes": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-historia": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-livros": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-leitor": {
+  "elementos": 1359,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-menu": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-1-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-anotacoes-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-historia-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-livros-escuro": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-leitor-escuro": {
+  "elementos": 1359,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-menu-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-ficha": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-anotacoes": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-leitor": {
+  "elementos": 1370,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-menu-fechado": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-2": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-3": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-criacao": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-trocar-rpg": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-inicial": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-termos": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-2-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-3-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-criacao-escuro": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-trocar-rpg-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-inicial-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-termos-escuro": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-ficha-escuro": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-historia": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ }
+}
