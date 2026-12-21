@@ -2,7 +2,7 @@
 name: Prints hover
 on:
   push:
-    branches: [revisao-hover-novo4]
+    branches: [revisao-tela-depois]
 permissions:
   contents: write
 jobs:
@@ -23,4 +23,4 @@ jobs:
           cd tests/saida/hover
           git init -q -b p && git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "hover"
-          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-hover-novo4
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-tela-depois
