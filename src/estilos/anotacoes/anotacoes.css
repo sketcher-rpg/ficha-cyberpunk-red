@@ -79,7 +79,7 @@
 .tm-st-dica{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
 
 /* camadas de efeito por cima da tela */
-.tm-fx{position:absolute!important;inset:0;z-index:3!important;pointer-events:none;overflow:hidden}
+.tm-fx{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .tm-fx>div{position:absolute;pointer-events:none}
 .tm-luz{inset:0;background:radial-gradient(circle 260px at var(--mx,-400px) var(--my,-400px),color-mix(in srgb,var(--hud) 13%,transparent),transparent 70%)}
 .tm-crt{inset:0;background:repeating-linear-gradient(0deg,var(--tm-claro) 0 1px,transparent 1px 4px)}
@@ -87,7 +87,7 @@
 .tm-linha{left:0;top:0;height:3px;width:100%;background:var(--hud);transform:scaleX(0);transform-origin:left}
 
 /* formatação flutuante */
-.tm-fmt{position:absolute;z-index:6!important;display:flex;gap:2px;padding:4px;background:var(--tm-fundo);border:1px solid var(--hud);box-shadow:0 6px 18px var(--tm-sombra)}
+.tm-fmt{position:absolute;z-index:6;display:flex;gap:2px;padding:4px;background:var(--tm-fundo);border:1px solid var(--hud);box-shadow:0 6px 18px var(--tm-sombra)}
 .tm-fmt[hidden]{display:none}
 .tm-fb{min-width:40px;height:38px;padding:0 8px;font:600 18px var(--tm-mono);color:var(--tm-tx);background:transparent;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 @media (hover:hover){.tm-fb:hover{background:color-mix(in srgb,var(--hud) 25%,transparent)}}
@@ -95,7 +95,7 @@
 .tm-cor i{display:block;width:18px;height:18px;background:var(--c);border:1px solid var(--tm-tx)}
 
 /* animações (terminal.js) */
-.tm-fantasma{position:absolute!important;left:0;top:0;width:100%;pointer-events:none;z-index:1}
+.tm-fantasma{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1}
 .notepad.tm-cobre>.npedit:not(.tm-fantasma){opacity:0}
 .tm-gl .notepad,.tm-gl .tm-cab{animation:tm-gl .36s steps(2)}
 @keyframes tm-gl{0%{clip-path:inset(10% 0 60% 0);transform:translateX(-14px)}25%{clip-path:inset(55% 0 15% 0);transform:translateX(10px)}50%{clip-path:inset(0 0 78% 0);transform:translateX(-6px)}75%{clip-path:inset(72% 0 0 0);transform:translateX(5px)}100%{clip-path:inset(0);transform:none}}

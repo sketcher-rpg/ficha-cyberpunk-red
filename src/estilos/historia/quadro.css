@@ -92,7 +92,7 @@
 .qd .btxt.nota .bedit::first-line,.pm .btxt.nota .bedit::first-line{color:var(--qd-ciano,#4de1ff);letter-spacing:2px}
 
 /* ping: alvo pulsando */
-.bping{width:40px;height:40px;border:0!important;cursor:move}
+.bping{width:40px;height:40px;border:0;cursor:move}
 .bping .qd-ping-alvo{position:absolute;inset:8px;border-radius:50%;background:var(--hud,#ff3b4e);box-shadow:0 0 12px var(--hud,#ff3b4e)}
 .bping .qd-ping-alvo::before,.bping .qd-ping-alvo::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--hud,#ff3b4e);animation:qd-ping 1.6s ease-out infinite}
 .bping .qd-ping-alvo::after{animation-delay:.8s}

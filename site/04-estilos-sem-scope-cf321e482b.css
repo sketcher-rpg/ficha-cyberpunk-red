@@ -446,7 +446,7 @@ body.cm-semficha .zoomfab,body.cm-semficha .zoompop{display:none}
 .cm-escolha-ficha{position:fixed;left:0;right:0;bottom:0;top:0;z-index:45;overflow-y:auto;background:var(--bg);padding:18px 12px 30px;font-family:var(--font);--ln:2px}
 .cm-escolha-ficha[hidden]{display:none}
 /* o conteúdo da escolha (lista de fichas) fica em telas.css, junto da entrada e da sala */
-body.cm-remota #btn-clear{display:none!important}
+body.cm-remota #btn-clear{display:none}
 
 .cm-acesso-cod{font-size:15px}.cm-acesso-cod span{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
 body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
@@ -496,7 +496,7 @@ body.cm-lado-on .stage{padding-right:290px}
 .cm-ml-recolher:hover{background:var(--red)}
 .cm-ml-corpo{flex:1;overflow-y:auto;padding:10px 12px 90px;display:flex;flex-direction:column;gap:8px}
 .cm-ml-acoes{display:flex;flex-wrap:wrap;gap:6px}
-.cm-ml-dica{color:#bbb!important}
+.cm-ml-dica{color:#bbb}
 #cm-remota .cm-btn{background:transparent;color:#fff;border-color:var(--red)}
 #cm-remota .cm-btn.cm-pri{background:var(--red)}
 #cm-remota .cm-btn:hover{background:var(--red-dark,#a11)}
@@ -572,7 +572,8 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-como span{flex:1 1 200px}
 
 }@layer telas{/* ---------- combate: aliados e inimigos em blocos ---------- */
-.cm-faixa.cm-faixa-inimigo{background:var(--red)!important;color:#fff!important}
+/* com o #cm-remota pra ganhar do #cm-remota .cm-faixa (faixa branca do painel do mestre) */
+.cm-faixa.cm-faixa-inimigo,#cm-remota .cm-faixa.cm-faixa-inimigo{background:var(--red);color:#fff}
 .cm-cb-vezbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#0d0d0d;color:#fff;padding:10px 12px;border-left:6px solid var(--red)}
 .cm-cb-vezbar .cm-ml-vez-tit small{color:#aaa}
 .cm-cb-vezbar .cm-ml-vez-tit b{font-size:18px}
@@ -665,7 +666,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-dano-alvo span{display:flex;flex-direction:column}
 .cm-dano-alvo small{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#aaa}
 .cm-dano-alvo b{font-size:17px}
-.cm-dano-in{font:700 34px var(--font)!important;height:60px;text-align:center;max-width:180px}
+.cm-dano-in{font:700 34px var(--font);height:60px;text-align:center;max-width:180px}
 .cm-dano-ign{display:flex;align-items:center;gap:8px;font:700 14px var(--font);color:var(--ink);cursor:pointer}
 .cm-dano-ign input{width:20px;height:20px;accent-color:var(--red)}
 .cm-dano-arms{display:flex;flex-direction:column;gap:8px}
@@ -795,7 +796,7 @@ div.cm-net-andar{cursor:default}
 .cm-net-linhas path{fill:none;stroke:var(--red);stroke-width:3;stroke-linejoin:miter}
 .cm-net-linhas path.ponte{stroke-width:4}
 .cm-net-linhas path.q{stroke:#9a9a9a;stroke-width:2;stroke-dasharray:5 5}
-.cm-net-q{border:2px dashed #9a9a9a!important;background:#fafafa!important;align-items:center;justify-content:center;min-height:52px}
+.cm-ger-andar.cm-net-andar.cm-net-q{border:2px dashed #9a9a9a;background:#fafafa;align-items:center;justify-content:center;min-height:52px}
 .cm-net-q b{font:800 20px "Sketcher Titulo",var(--font);color:#8a8a8a}
 .cm-net-andar.alvo{border-style:dashed;background:var(--tint,#fcefee)}
 .cm-net-andar.sel{background:#000;color:#fff}
@@ -1241,7 +1242,7 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qlaser path.cm-qlz-some{opacity:0}
 @media (prefers-reduced-motion:reduce){.cm-qmarca-alvo::after{animation:none}}
 .cm-qalca{position:absolute;right:-20px;bottom:-20px;width:30px;height:30px;background:var(--red);border:4px solid #fff;cursor:nwse-resize;touch-action:none}
-.cm-qeditor{position:absolute;z-index:6;min-height:90px;background:rgba(255,255,255,.95);color:#111!important;border:4px solid var(--red);font-family:var(--font);font-weight:700;line-height:1.2;padding:8px 12px;resize:both;outline:none}
+.cm-qeditor{position:absolute;z-index:6;min-height:90px;background:rgba(255,255,255,.95);color:#111;border:4px solid var(--red);font-family:var(--font);font-weight:700;line-height:1.2;padding:8px 12px;resize:both;outline:none}
 .cm-qvazio{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;pointer-events:none;
   padding:40px 70px;border:4px solid var(--q-grade);background:color-mix(in srgb,var(--q-fundo) 82%,transparent)}
 .cm-qvazio b{font:800 78px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
@@ -1358,7 +1359,7 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 #menu .m-sec .chev{width:11px;height:13px;margin-left:auto}
 .cm-conta-seta{width:10px;height:12px;opacity:.85;margin-left:4px}
 .cm-sel,.pgsel,#lv-book,#bk-book{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%230d0d0d' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%230d0d0d' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:11px 13px;padding-right:30px}
-html.cpr-escuro .cm-sel,html.cpr-escuro .pgsel,html.cpr-escuro #lv-book,html.cpr-escuro #bk-book{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23ece8e2' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")!important}
+html.cpr-escuro .cm-sel,html.cpr-escuro .pgsel,html.cpr-escuro #lv-book,html.cpr-escuro #bk-book{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='128 58 806 922'%3E%3Cpath d='M900.62,281.25 L900.75,564.50 L516.15,944.59 L161.32,593.41 L161.51,433.30 L516.30,784.84 L796.49,509.40 L796.47,413.05 L749.34,413.19 L512.40,650.73 L161.16,299.21 L161.36,91.32 L264.77,167.67 L264.40,232.72 L274.59,251.45 L516.62,490.75 L720.83,281.25 L900.62,281.25 Z' fill='none' stroke='%23ece8e2' stroke-width='17.50' stroke-linejoin='miter'/%3E%3Cpath d='M828.50,320.50 L868.50,320.50 L868.50,533.50 L828.50,533.50 L828.50,320.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M739.50,317.50 L794.50,317.50 L794.50,390.50 L739.50,390.50 L739.50,317.50 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M193.95,156.58 L227.50,182.50 L227.50,277.50 L199.50,277.50 L193.95,156.58 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M512.47,897.23 L198.80,589.59 L195.98,515.50 L550.56,855.86 L512.47,897.23 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M563.01,782.10 L799.57,552.47 L853.21,576.53 L604.63,821.18 L563.01,782.10 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M474.00,573.85 L712.78,342.18 L731.52,396.07 L517.53,611.62 L474.00,573.85 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3Cpath d='M235.88,243.45 L487.93,492.01 L448.27,532.22 L196.23,283.66 L235.88,243.45 Z' fill='none' stroke='%23ece8e2' stroke-width='62.90' stroke-linejoin='miter'/%3E%3C/svg%3E")}
 
 
 }@layer base{/* ===== ícones do artista (src/icones/*.svg, embutidos pelo build) =====
