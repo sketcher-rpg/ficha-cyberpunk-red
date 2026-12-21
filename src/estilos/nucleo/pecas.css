@@ -1,0 +1,18 @@
+/* ===== peças usadas por mais de uma tela, num lugar só =====
+   Cada peça diz quem usa. Regra que é de uma tela só fica no arquivo da tela, presa à raiz dela. */
+/* imagem solta arrastável (.bimg): quadro da História, imagens das Anotações e a impressão (#print-root) */
+.bimg{position:absolute;border:2px dashed transparent;touch-action:none}
+.bimg:hover,.bimg.moving{border-color:var(--red)}
+.bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.bimg .bdel{position:absolute;top:-16px;right:-16px;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;
+  border:2px solid #fff;font-size:18px;font-weight:700;line-height:1;display:none;align-items:center;justify-content:center;z-index:3}
+.bimg:hover .bdel,.bimg.moving .bdel{display:flex}
+.bimg .brsz{position:absolute;right:-10px;bottom:-10px;width:26px;height:26px;background:#fff;border:3px solid var(--red);
+  cursor:nwse-resize;display:none;z-index:3}
+.bimg:hover .brsz,.bimg.moving .brsz{display:block}
+/* links fixos pros Termos e a Privacidade (menu ☰ e menu da conta) */
+.sk-legal{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.sk-legal a{color:inherit;opacity:.8}
+.sk-legal a:hover{opacity:1}
+/* janelas por cima (Anotações e confirmação): o celular não aumenta a letra sozinho */
+.jn-bg,.jn-bg *,.cfm-bg,.cfm-bg *{-webkit-text-size-adjust:100%;text-size-adjust:100%}

@@ -11,4 +11,5 @@ body.reading #backdrop{z-index:265}
 body.mob .bkbadge{top:-8px;right:-8px;width:21px;height:21px;border-width:2px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 body.mob .bkbadge svg{width:11px;height:11px}
 @media print{.lvbar,.lvdrawer{display:none!important}}
-
+/* o selo de aviso da Comunidade (.cm-n) fica por cima do botão */
+#lvb-app{position:relative}

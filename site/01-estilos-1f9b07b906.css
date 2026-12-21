@@ -105,7 +105,10 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .toolbar .brand em{color:var(--red);font-style:normal}
 .toolbar .spacer{flex:1}
 .savestatus{color:#bbb;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
-
+/* o selo de aviso da Comunidade (.cm-n) fica por cima do botão */
+#btn-menu{position:relative}
+/* celular estreito: a conta da Comunidade ocupa o lugar do aviso de salvamento */
+@media (max-width:640px){.toolbar .savestatus{display:none}}
 /* ============ menu sanfona ============ */
 #backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}
 #backdrop.open{opacity:1;pointer-events:auto}
@@ -123,7 +126,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 #menu .m-sec.fold:hover{color:#fff}
 #menu .m-sec .chev{transition:transform .18s;font-size:14px}
 #menu .m-sec.closed .chev{transform:rotate(-90deg)}
-.fold-body.closed{display:none}
+:where(#menu) .fold-body.closed{display:none}
 #menu .m-item{display:block;width:calc(100% - 24px);margin:4px 12px;padding:12px 14px;text-align:left;
   background:transparent;border:2px solid #444;color:#fff;font-size:16px;font-weight:700;
   text-transform:uppercase;letter-spacing:.5px;transition:border-color .15s,background .15s}
@@ -399,32 +402,28 @@ html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
 .sk-termos-ir{display:block;width:100%;padding:12px;border:0;background:var(--red);color:#fff;font-family:var(--font-titulo,var(--font));font-weight:800;font-size:16px;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
 .sk-termos-ir:hover:not(:disabled){background:var(--red-dark)}
 .sk-termos-ir:disabled{opacity:.45;cursor:not-allowed}
-/* links fixos pros Termos e a Privacidade (menu ☰ e menu da conta) */
-.sk-legal{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
-.sk-legal a{color:inherit;opacity:.8}
-.sk-legal a:hover{opacity:1}
 /* ============ PÁGINAS 1–3: desenho do PDF oficial + campos nas posições exatas do PDF ============
    o fundo é o próprio PDF (vetor); o vermelho vem do tema (--red) */
 .sheet.pdfpage{border:0;clip-path:none;background:#fff}
 .sheet.pdfpage.active{display:block}
 .pdfbg{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 .pdfbg svg{display:block;width:1920px;height:1080px}
-.pdfart{color:var(--red)}
-.pdflayer{position:absolute;left:0;top:0;width:1920px;height:1080px}
-.fx{position:absolute;display:flex}
-.fx>input,.fx>textarea{width:100%;height:100%;min-height:0;border:0;border-radius:0;background:transparent;font-family:var(--font);
+:where(.pdfpage) .pdfart{color:var(--red)}
+:where(.pdfpage) .pdflayer{position:absolute;left:0;top:0;width:1920px;height:1080px}
+:where(.pdfpage) .fx{position:absolute;display:flex}
+:where(.pdfpage) .fx>input,:where(.pdfpage) .fx>textarea{width:100%;height:100%;min-height:0;border:0;border-radius:0;background:transparent;font-family:var(--font);
   font-weight:700;color:var(--ink);padding:0 6px;outline:none;resize:none;line-height:1.15}
-.fx>textarea{padding:3px 6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--red) transparent}
-.fx>input:focus,.fx>textarea:focus{background:var(--tint)}
-.fx.c>input{text-align:center;padding:0 2px}
-.fx.chk>input{-webkit-appearance:none;appearance:none;margin:0;cursor:pointer;padding:0}
-.fx.chk>input:checked{box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 40px var(--red)}
-.fx.chk>input:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
-.calc{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink);pointer-events:none;line-height:1}
+:where(.pdfpage) .fx>textarea{padding:3px 6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--red) transparent}
+:where(.pdfpage) .fx>input:focus,:where(.pdfpage) .fx>textarea:focus{background:var(--tint)}
+:where(.pdfpage) .fx.c>input{text-align:center;padding:0 2px}
+:where(.pdfpage) .fx.chk>input{-webkit-appearance:none;appearance:none;margin:0;cursor:pointer;padding:0}
+:where(.pdfpage) .fx.chk>input:checked{box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 40px var(--red)}
+:where(.pdfpage) .fx.chk>input:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+:where(.pdfpage) .calc{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink);pointer-events:none;line-height:1}
 .pdfpage .portrait{position:absolute;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
 @media print{
   .sheet.pdfpage{display:block!important;position:relative!important;width:1920px;height:1080px;border:0}
-  .fx>input:focus,.fx>textarea:focus{background:transparent}
+  :where(.pdfpage) .fx>input:focus,:where(.pdfpage) .fx>textarea:focus{background:transparent}
 }
 
 /* ---------- retrato do personagem (nucleo/retrato.js): a caixa fica onde a ficha de cada sistema quiser ---------- */
@@ -565,6 +564,24 @@ body.mob .tm-status,body.land .tm-status{font-size:11px;gap:12px;padding:5px 18p
 body.mob .tm-st-dica,body.land .tm-st-dica{display:none}
 body.mob .tm-fmt,body.land .tm-fmt{left:8px!important;right:8px;top:auto!important;bottom:34px;justify-content:space-between;flex-wrap:wrap}
 body.mob .tm-fb,body.land .tm-fb{min-width:0;flex:1 1 0;height:36px;font-size:15px;padding:0}
+/* ===== peças usadas por mais de uma tela, num lugar só =====
+   Cada peça diz quem usa. Regra que é de uma tela só fica no arquivo da tela, presa à raiz dela. */
+/* imagem solta arrastável (.bimg): quadro da História, imagens das Anotações e a impressão (#print-root) */
+.bimg{position:absolute;border:2px dashed transparent;touch-action:none}
+.bimg:hover,.bimg.moving{border-color:var(--red)}
+.bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.bimg .bdel{position:absolute;top:-16px;right:-16px;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;
+  border:2px solid #fff;font-size:18px;font-weight:700;line-height:1;display:none;align-items:center;justify-content:center;z-index:3}
+.bimg:hover .bdel,.bimg.moving .bdel{display:flex}
+.bimg .brsz{position:absolute;right:-10px;bottom:-10px;width:26px;height:26px;background:#fff;border:3px solid var(--red);
+  cursor:nwse-resize;display:none;z-index:3}
+.bimg:hover .brsz,.bimg.moving .brsz{display:block}
+/* links fixos pros Termos e a Privacidade (menu ☰ e menu da conta) */
+.sk-legal{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.sk-legal a{color:inherit;opacity:.8}
+.sk-legal a:hover{opacity:1}
+/* janelas por cima (Anotações e confirmação): o celular não aumenta a letra sozinho */
+.jn-bg,.jn-bg *,.cfm-bg,.cfm-bg *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* ============ PÁGINA 5 — HISTÓRIA (QUADRO): a mesa tática (scripts/historia/quadro.js) ============
    O quadro cresce em pedaços de 1024 × 1024 (canvas .qd-tile dentro de #qd-mundo) e aparece com zoom dentro da tela de
    HUD (moldura de scripts/criacao/hud.js). O tamanho do #board vem do script (os pedaços gerados).
@@ -578,15 +595,6 @@ body.mob .tm-fb,body.land .tm-fb{min-width:0;flex:1 1 0;height:36px;font-size:15
 .p5 .board{--qd-papel:#fff;flex:1 1 auto;position:relative;border:3px solid var(--red);background-color:var(--qd-papel);overflow:hidden;min-height:0}
 .qd-mundo{position:absolute;left:0;top:0;width:0;height:0}
 .qd-tile{position:absolute;width:1024px;height:1024px;pointer-events:none}
-.bimg{position:absolute;border:2px dashed transparent;touch-action:none}
-.bimg:hover,.bimg.moving{border-color:var(--red)}
-.bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
-.bimg .bdel{position:absolute;top:-16px;right:-16px;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;
-  border:2px solid #fff;font-size:18px;font-weight:700;line-height:1;display:none;align-items:center;justify-content:center;z-index:3}
-.bimg:hover .bdel,.bimg.moving .bdel{display:flex}
-.bimg .brsz{position:absolute;right:-10px;bottom:-10px;width:26px;height:26px;background:#fff;border:3px solid var(--red);
-  cursor:nwse-resize;display:none;z-index:3}
-.bimg:hover .brsz,.bimg.moving .brsz{display:block}
 
 /* ---------- fundos de página (também na impressão) ----------
    Linhas grossas: o quadro aparece reduzido (no celular, pela metade) e linha de 1 ponto some. As cores ficam em
@@ -782,23 +790,23 @@ body.land .qd-topo{flex-wrap:nowrap}
 .p6 .lv-allbooks{display:flex;align-items:center;gap:6px;padding:2px 10px 6px;font-size:12px;font-weight:700;color:#555;flex:0 0 auto}
 .p6 .lv-allbooks input{width:15px;height:15px;accent-color:var(--red)}
 .p6 .lv-results{flex:1 1 auto;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
-.bres{border:2px solid var(--red);padding:6px 10px;background:#fff;cursor:pointer;text-align:left;font-family:inherit}
-.bres:hover{background:var(--tint)}
-.bres .bp{font-weight:700;font-size:13px;color:var(--red);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
-.bres .bs{font-size:13px;color:#333;line-height:1.35}
-.bres .bs b{background:#ffe08a;padding:0 1px}
+:where(.p6,#lvdrawer) .bres{border:2px solid var(--red);padding:6px 10px;background:#fff;cursor:pointer;text-align:left;font-family:inherit}
+:where(.p6,#lvdrawer) .bres:hover{background:var(--tint)}
+:where(.p6,#lvdrawer) .bres .bp{font-weight:700;font-size:13px;color:var(--red);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+:where(.p6,#lvdrawer) .bres .bs{font-size:13px;color:#333;line-height:1.35}
+:where(.p6,#lvdrawer) .bres .bs b{background:#ffe08a;padding:0 1px}
 .p6 .lv-marks{flex:1 1 auto;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
 .p6 .lv-empty{padding:18px 14px;color:#777;font-size:15px;font-weight:700;text-align:center}
-.bmark{border:2px solid var(--red);padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:#fff}
-.bmark .bt{font-weight:700;font-size:16px;line-height:1.2}
-.bmark .bi{font-size:13px;color:#666;font-weight:700}
-.bmark .bn{font-size:14px;color:#333;line-height:1.3;white-space:pre-wrap}
-.bmark .bbtns{display:flex;gap:6px;flex-wrap:wrap}
-.bmark .bbtns button{border:2px solid var(--red);background:#fff;color:var(--ink);font-size:12px;font-weight:700;
+:where(.p6,#lvdrawer) .bmark{border:2px solid var(--red);padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:#fff}
+:where(.p6,#lvdrawer) .bmark .bt{font-weight:700;font-size:16px;line-height:1.2}
+:where(.p6,#lvdrawer) .bmark .bi{font-size:13px;color:#666;font-weight:700}
+:where(.p6,#lvdrawer) .bmark .bn{font-size:14px;color:#333;line-height:1.3;white-space:pre-wrap}
+:where(.p6,#lvdrawer) .bmark .bbtns{display:flex;gap:6px;flex-wrap:wrap}
+:where(.p6,#lvdrawer) .bmark .bbtns button{border:2px solid var(--red);background:#fff;color:var(--ink);font-size:12px;font-weight:700;
   padding:4px 10px;text-transform:uppercase;letter-spacing:.4px;cursor:pointer}
-.bmark .bbtns button:hover{background:var(--red);color:#fff}
-.bmark .bbtns button.danger{border-color:#000}
-.bmark .bbtns button.danger:hover{background:#000}
+:where(.p6,#lvdrawer) .bmark .bbtns button:hover{background:var(--red);color:#fff}
+:where(.p6,#lvdrawer) .bmark .bbtns button.danger{border-color:#000}
+:where(.p6,#lvdrawer) .bmark .bbtns button.danger:hover{background:#000}
 
 /* selo de vínculo na ficha */
 .bkbadge{position:absolute;top:-9px;right:-9px;width:28px;height:28px;border-radius:50%;background:var(--red);
@@ -901,7 +909,7 @@ body.land .qd-topo{flex-wrap:nowrap}
 .lv-criar-nao{opacity:.6}
 .lv-gmenu-cor{display:flex;flex-direction:column}
 .lv-gmenu .lv-gmenu-apagar{color:#e2483d}
-.bmark.arrastando{opacity:.55}
+:where(.p6,#lvdrawer) .bmark.arrastando{opacity:.55}
 
 .bkmodal .bkbtns button[hidden]{display:none}
 .p6 .lv-marks{gap:6px}
@@ -1057,7 +1065,7 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 
 /* ---- busca do painel ---- */
 /* o Chrome do celular aumenta sozinho o texto de colunas estreitas ("font boosting"); aqui não */
-.lvreader,.lvreader *,.bkmodal,.bkmodal *,.jn-bg,.jn-bg *,.cfm-bg,.cfm-bg *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.lvreader,.lvreader *,.bkmodal,.bkmodal *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .p6.lvreader .lvdrawer .lv-searchbar{flex-direction:row;gap:4px;padding:6px 6px 2px}
 .p6.lvreader .lvdrawer .lv-searchbar>*{width:auto;min-width:0}
 .p6.lvreader .lvdrawer #lv-q{flex:1 1 auto;font-size:14px;height:36px;border-width:2px;padding:0 8px}
@@ -1079,7 +1087,7 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 @media (max-width:520px){ .bkmodal .bk-foto{height:150px} }
 
 /* ---- cartão de página salva: × pequeno em cima à esquerda, seta (vincular) em cima à direita ---- */
-.bmark{position:relative;padding-top:34px}
+:where(.p6,#lvdrawer) .bmark{position:relative;padding-top:34px}
 .p6 .lv-marks .bmark button.bm-del{position:absolute;top:5px;left:5px;width:22px;height:22px;min-width:0;padding:0;font-size:14px;line-height:1;border:2px solid #000;background:#fff;color:#000;display:flex;align-items:center;justify-content:center}
 .p6 .lv-marks .bmark button.bm-del:hover{background:#000;color:#fff}
 .p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--red);background:#fff;font-size:0}
@@ -1135,7 +1143,8 @@ body.reading #backdrop{z-index:265}
 body.mob .bkbadge{top:-8px;right:-8px;width:21px;height:21px;border-width:2px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 body.mob .bkbadge svg{width:11px;height:11px}
 @media print{.lvbar,.lvdrawer{display:none!important}}
-
+/* o selo de aviso da Comunidade (.cm-n) fica por cima do botão */
+#lvb-app{position:relative}
 /* barra e painel do leitor sumindo/montando em cubos (scripts/livros/cubos.js): durante o efeito o elemento
    fica visível e só recortado (clip-path), sem transição; os cubos vão num canvas por cima */
 body.reading .lvbar.lvb-cubos{opacity:1;transition:none}

@@ -9,4 +9,7 @@
 .toolbar .brand em{color:var(--red);font-style:normal}
 .toolbar .spacer{flex:1}
 .savestatus{color:#bbb;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
-
+/* o selo de aviso da Comunidade (.cm-n) fica por cima do botão */
+#btn-menu{position:relative}
+/* celular estreito: a conta da Comunidade ocupa o lugar do aviso de salvamento */
+@media (max-width:640px){.toolbar .savestatus{display:none}}

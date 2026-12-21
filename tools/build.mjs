@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { blocoEscuro } from './escuro.mjs';
 import { svgEnxuto, urlSvg } from './svg.mjs';
+import { conferirBarreiras } from './barreiras.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(RAIZ, 'src');
@@ -106,6 +107,11 @@ cpSync(PUBLICO, saida, { recursive: true });
 writeFileSync(join(saida, '.nojekyll'), '');
 
 if (conferir) {
+  const vazam = conferirBarreiras(join(RAIZ, 'src'));
+  if (vazam.length) {
+    console.error('Regra de CSS sem barreira (não está presa à tela dela; ver tools/barreiras.mjs):\n  ' + vazam.join('\n  '));
+    process.exit(1);
+  }
   const diferentes = [];
   (function comparar(dir) {
     for (const n of readdirSync(dir)) {

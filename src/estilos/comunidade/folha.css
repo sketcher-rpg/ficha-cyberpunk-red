@@ -170,8 +170,7 @@
 
 /* menu principal */
 #menu .m-item .cm-n{margin-left:8px}
-.m-sec .cm-n{margin-left:6px}
-#btn-menu,#lvb-app{position:relative}
+:where(#menu) .m-sec .cm-n{margin-left:6px}
 
 .cm-btn .ic+span,.cm-btn span+.ic{margin-left:.35em}
 .cm-btn.cm-so-ic{padding-left:8px;padding-right:8px}

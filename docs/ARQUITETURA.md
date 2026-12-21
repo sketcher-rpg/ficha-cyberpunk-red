@@ -30,6 +30,13 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `app/` | App do Windows (Electron). Abre o site online; o GitHub monta o instalador. |
 | `docs/` | Esta documentação, o plano de refatoração e a configuração do Firebase. Os kits `dominio-sketcher-rpg/` (repositório `sketcher-rpg.github.io`, prova do app Android) e `endereco-antigo/` (repositório `matheusbarraso.github.io`, devolve as fichas de quem usava o endereço antigo) vão em repositórios à parte. |
 
+## CSS: barreiras por tela
+
+Cada regra do CSS de uma tela fica presa a ela: pela raiz da tela (`.p6 …`, ou `:where(.p6) …`, que não muda o peso
+da regra) ou por um nome com o prefixo dela (`.cm-…`, `.lv-…`, `.sk-cria-…`). Assim uma regra de uma tela não pega
+elemento de outra. O `npm run conferir` falha se aparecer regra sem barreira nas pastas de tela (`tools/barreiras.mjs`,
+com as raízes e prefixos de cada área). Peça usada por várias telas vai em `estilos/nucleo/pecas.css`, dizendo quem usa.
+
 ## Build
 
 ```
