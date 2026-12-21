@@ -15,6 +15,7 @@ São uns 15 minutos, uma vez só. Siga na ordem.
 | `index.html` | o site |
 | `firebase-config.js` | **você cola aqui** a configuração do seu Firebase (passo 4) |
 | `firestore.rules` | regras de segurança: **você cola no Firebase** (passo 3) |
+| `teste/`, `firebase.json`, `package.json` | testes das regras no emulador do Firestore (não vão pro Firebase) |
 | `fb.js` | liga a Comunidade ao Firebase (não precisa mexer) |
 | `livros_local.js` | leitor de livros: o mestre carrega os PDFs e compartilha com a mesa (não precisa mexer) |
 | `lib/` | leitor de PDF (pdf.js) |
@@ -165,7 +166,9 @@ Pra levar pra outro aparelho use o backup (exportar/importar) do menu.
 ## Atualizar o site depois
 
 No repositório do GitHub: **Add file → Upload files** → arraste os arquivos novos → **Commit changes**.
-Se mudar o `firestore.rules`, cole de novo no Firebase (passo 3, aba Regras → Publicar).
+Se mudar o `firestore.rules`, rode antes os testes das regras no emulador (`cd firebase && npm install && npm run teste`,
+precisa de Java 11 ou mais novo; todos têm que passar) e depois cole de novo no Firebase (passo 3, aba Regras → Publicar).
+Confira que o console ficou com o mesmo número de linhas do arquivo.
 **Cuidado** pra não subir de novo um `firebase-config.js` com `COLE_AQUI`.
 
 ## Se algo der errado

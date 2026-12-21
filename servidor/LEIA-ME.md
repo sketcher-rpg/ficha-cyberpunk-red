@@ -95,6 +95,9 @@ Durable Object). Baixar um livro de 27 MB são 4 pedidos (blocos de 8 MB) mais a
 
 ## Testar
 
-`node --test servidor/teste/` (ou `python3 tests/teste_servidor.py`, que também roda no `tests/rodar.py`): lógica
+`node --test servidor/teste/*.test.mjs` (na raiz do repositório; ou `python3 tests/teste_servidor.py`, que também
+roda no `tests/rodar.py`): lógica
 da sala, token (chaves RSA geradas na hora), conferência de acesso (Firestore falso) e o Durable Object com
 SQLite de verdade (`node:sqlite`). O site com o servidor: `python3 tests/teste_sala_ao_vivo.py`.
+As regras do Firestore (que o servidor usa pra conferir quem é da mesa) têm testes próprios no emulador: ver
+`firebase/teste/`.

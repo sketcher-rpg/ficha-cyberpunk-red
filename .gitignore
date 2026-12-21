@@ -2,6 +2,10 @@
 tests/saida/
 tests/visual-base/
 __pycache__/
+# testes das regras do Firestore (emulador)
+firebase/node_modules
+firebase/package-lock.json
+firebase/*-debug.log
 # app do Windows
 app/node_modules/
 app/dist/
