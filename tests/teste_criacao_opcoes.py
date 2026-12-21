@@ -50,14 +50,18 @@ async def main():
         checar(len(mais) == 1 and 'Vai pra ficha' in mais[0] and 'Impacto Carismático' in mais[0], f'marcar abre o que a opção põe na ficha: {mais}')
         await clica(pg, '.sk-cria-opc[aria-label="Rockerboy"]')
         checar(await pg.evaluate("!document.querySelector('.sk-cria-mais')"), 'desmarcar fecha')
-        # o resumo de cada opção fica à vista embaixo do nome, sem marcar; marcada, o painel mostra só o que vai pra ficha
-        vista = await pg.evaluate("""[...document.querySelectorAll('.sk-cria-opc')].filter(b=>['Ratos de Rua','Netrunner'].includes(b.getAttribute('aria-label')))
-          .map(b=>[b.querySelector('.sk-cria-opc-nome')?.textContent,b.querySelector('.sk-cria-opc-sobre')?.textContent.slice(0,30)])""")
-        checar(vista == [['Ratos de Rua', 'Utilize personagens pré-montad'], ['Netrunner', 'Especialistas em tecnologia ca']], f'o resumo aparece embaixo do nome, sem marcar: {vista}')
+        # o resumo de cada opção só aparece embaixo do nome depois de marcar; marcada, o painel mostra só o que vai pra ficha
+        RESUMO = """(n)=>{const b=document.querySelector(`.sk-cria-opc[aria-label="${n}"]`);return b?[b.querySelector('.sk-cria-opc-nome')?.textContent||null,b.querySelector('.sk-cria-opc-sobre')?.textContent.slice(0,30)||null]:null}"""
+        vista = [await pg.evaluate(RESUMO, n) for n in ['Ratos de Rua', 'Netrunner']]
+        checar(vista == [[None, None], [None, None]], f'sem marcar, a opção mostra só o nome (o resumo fica escondido): {vista}')
         checar(await pg.evaluate("[...document.querySelectorAll('.sk-cria-opcs.com-resumo')].length") == 2, 'as listas com resumo ficam com placas mais largas')
         await clica(pg, '.sk-cria-opc[aria-label="Ratos de Rua"]')
         checar(await pg.evaluate("!document.querySelector('.sk-cria-mais')"), 'marcar um jeito (só resumo, nada pra ficha) não abre painel')
+        r = await pg.evaluate(RESUMO, 'Ratos de Rua')
+        checar(r == ['Ratos de Rua', 'Utilize personagens pré-montad'], f'marcado, o resumo aparece embaixo do nome: {r}')
         await clica(pg, '.sk-cria-opc[aria-label="Netrunner"]')
+        r = await pg.evaluate(RESUMO, 'Netrunner')
+        checar(r == ['Netrunner', 'Especialistas em tecnologia ca'], f'marcado, o resumo do Papel aparece embaixo do nome: {r}')
         nr = await pg.evaluate("[...document.querySelectorAll('.sk-cria-mais')].map(m=>m.textContent).join(' | ')")
         checar('Interface' in nr and 'invadir sistemas' not in nr, f'marcado, o painel mostra só o que vai pra ficha (o resumo já está na opção): {nr}')
         await clica(pg, '.sk-cria-opc[aria-label="Netrunner"]')
