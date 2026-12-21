@@ -75,7 +75,7 @@
     limparSala();
     S.sess = { ...(dados || {}), id: sid, gm };
     S.mestre = gm === S.me; S.comoPlayer = false;
-    try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id })); } catch { /* ok */ }
+    try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id, ts: Date.now() })); } catch { /* ok */ }
     if (!S.assets) claude.use('assets').then((a) => { S.assets = a; }).catch(() => {});
     assinarSala();
     // o player entra e cai na ficha (a sala fica a um toque, pela Comunidade); o mestre, que não tem ficha

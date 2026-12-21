@@ -83,24 +83,30 @@
   }
   function trocarPapel(p) { sairRemota(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
   function telaEscolha() {
-    // no celular vira uma lista numerada (01 Mestre, 02 Player, 03 Continuar por último): número, frase curta e seta só aparecem lá
-    const cartao = (cls, tit, txt, p, n, curto) => h('button', { type: 'button', class: `sk-escolha ${cls}`, onclick: () => trocarPapel(p) },
+    // entrada da Comunidade no estilo do livro (igual à sala): nome grande, régua com degrau, etiquetas de margem
+    // e uma lista numerada (01 Mestre, 02 Player e, por último, 03 Continuar a última sessão)
+    const linha = (cls, n, tit, sub, onclick) => h('button', { type: 'button', class: `cm-esc-op ${cls}`, onclick },
       h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: n }),
-      h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'sk-esc-txt', text: txt }), h('span', { class: 'cm-esc-curto', text: curto }),
-      h('span', { class: 'sk-esc-ir', text: S.lob.ultimo === p ? 'Entrar · última vez' : 'Entrar' }), h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
+      h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'cm-esc-sub' }, sub)),
+      h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
+    const cartao = (cls, tit, sub, p) => linha(`sk-escolha ${cls}`, p === 'mestre' ? '01' : '02', tit, S.lob.ultimo === p ? [sub, h('em', { text: ' · última vez' })] : sub, () => trocarPapel(p));
     let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
-      ? h('button', { type: 'button', class: 'cm-continuar', onclick: () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null) },
-        h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: '03' }), h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
-          u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : ''), h('span', { class: 'sk-esc-ir' }, 'Entrar ', icone('proximo')))
+      ? linha('cm-continuar', '03', 'Continuar', [h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
+        u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : '', u.ts ? ' · ' + quando(u.ts) : ''],
+      () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null))
       : null;
-    return [h('div', { class: 'cm-esc-topo' }, h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome })),
-      h('button', { type: 'button', class: 'cm-btn cm-mini cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
-        h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar')))),
-      h('div', { class: 'cm-esc-linha', 'aria-hidden': 'true' }), cont,
-      h('div', { class: 'sk-esc-grid' },
-        cartao('mestre', 'Mestre', 'Cria a sessão, convida a mesa e cuida da cidade. Precisa de acesso de mestre.', 'mestre', '01', 'Cria e cuida das sessões'),
-        cartao('player vermelha', 'Player', 'Entra na sessão com o código do mestre.', 'player', '02', 'Entra com o código do mestre'))];
+    return h('div', { class: 'cm-entrada' },
+      h('div', { class: 'cm-esc-topo' },
+        h('button', { type: 'button', class: 'cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
+          h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar'))),
+        h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome }))),
+      h('div', { class: 'cm-esc-regua', 'aria-hidden': 'true' }),
+      h('div', { class: 'cm-faixa', text: 'Entrar como' }),
+      h('div', { class: 'sk-esc-grid cm-esc-lista' },
+        cartao('mestre', 'Mestre', 'Cria a sessão e cuida da mesa', 'mestre'),
+        cartao('player', 'Player', 'Entra com o código do mestre', 'player')),
+      cont ? [h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)] : null);
   }
 
   // ----- MESTRE -----
