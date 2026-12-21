@@ -2,6 +2,7 @@ name: Comparar estilos (temporário)
 on:
   push:
     branches: [prints-important]
+    paths: ['alvo.txt', '*.py', '.github/workflows/comparar.yml']
 permissions:
   contents: write
 concurrency: { group: comparar, cancel-in-progress: true }

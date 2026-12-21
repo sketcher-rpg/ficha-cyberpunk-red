@@ -1,0 +1,40 @@
+name: Testes antes e depois (temporário)
+on:
+  push:
+    branches: [prints-important]
+    paths: ['alvo-testes.txt']
+permissions:
+  contents: write
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lado: [antes, depois]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ferramenta }
+      - id: alvo
+        run: cat ferramenta/alvo-testes.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.lado == 'antes' && steps.alvo.outputs.BASE || steps.alvo.outputs.ALVO }}", path: site }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: cd site && python tests/rodar.py > ../testes-${{ matrix.lado }}.txt 2>&1; echo "saida $?" >> ../testes-${{ matrix.lado }}.txt
+        env: { TESTES_JUNTOS: '2', MOSTRAR: '1' }
+      - name: Guardar
+        if: always()
+        run: |
+          cd ferramenta
+          git config user.name github-actions && git config user.email actions@github.com
+          for i in 1 2 3 4 5 6; do
+            git pull -q --rebase origin prints-important || true
+            mkdir -p testes && cp ../testes-${{ matrix.lado }}.txt testes/ && echo "$(git -C ../site rev-parse --short HEAD)" >> testes/testes-${{ matrix.lado }}.txt
+            mkdir -p testes/saida-${{ matrix.lado }} && cp ../site/tests/saida/*.png testes/saida-${{ matrix.lado }}/ 2>/dev/null || true
+            git add -A && git commit -qm "testes ${{ matrix.lado }} [skip ci]" || true
+            git push origin HEAD:prints-important && break
+            sleep 7
+          done
