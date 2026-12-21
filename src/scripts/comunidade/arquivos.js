@@ -13,8 +13,10 @@
     async function pedir(caminho, op = {}) {
       let tk = null; try { tk = await S.user.token(); } catch { /* sem login */ }
       if (!tk) throw erroDe(401);
+      // sinal do App Check: o servidor repassa ao Firestore quando lê algo antigo em nome da pessoa
+      let ac = null; try { ac = S.user.appCheck ? await S.user.appCheck() : null; } catch { /* desligado */ }
       let r;
-      try { r = await fetch(base() + caminho, { ...op, headers: { ...(op.headers || {}), Authorization: 'Bearer ' + tk } }); } catch { throw erroDe(0); }
+      try { r = await fetch(base() + caminho, { ...op, headers: { ...(op.headers || {}), Authorization: 'Bearer ' + tk, ...(ac ? { 'X-Firebase-AppCheck': ac } : {}) } }); } catch { throw erroDe(0); }
       if (!r.ok) throw erroDe(r.status);
       return r;
     }
