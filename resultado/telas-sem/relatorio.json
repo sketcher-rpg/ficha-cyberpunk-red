@@ -1,0 +1,681 @@
+{
+ "pc-ficha-1": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-anotacoes": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-historia": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-livros": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-leitor": {
+  "elementos": 1359,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-menu": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-1-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-anotacoes-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-historia-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-livros-escuro": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-leitor-escuro": {
+  "elementos": 1359,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-menu-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-ficha": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-anotacoes": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-leitor": {
+  "elementos": 1370,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-ficha-1": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-anotacoes": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-historia": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-livros": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-leitor": {
+  "elementos": 1368,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-menu": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-ficha-1-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-anotacoes-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-historia-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-livros-escuro": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-leitor-escuro": {
+  "elementos": 1368,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-menu-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-ficha": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-anotacoes": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-leitor": {
+  "elementos": 1373,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-ficha-1": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-anotacoes": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-historia": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-livros": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-leitor": {
+  "elementos": 1359,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-menu": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-ficha-1-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-anotacoes-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-historia-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-livros-escuro": {
+  "elementos": 1404,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-leitor-escuro": {
+  "elementos": 1359,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-menu-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-imprimir-ficha": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-imprimir-anotacoes": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-imprimir-leitor": {
+  "elementos": 1370,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-menu-fechado": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-menu-fechado": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-menu-fechado": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-2": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-3": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-criacao": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-trocar-rpg": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-inicial": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-termos": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-2-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-ficha-3-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-criacao-escuro": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-trocar-rpg-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-inicial-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-termos-escuro": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-ficha-escuro": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "pc-imprimir-historia": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-ficha-2": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-ficha-3": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-criacao": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-trocar-rpg": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-inicial": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-termos": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-ficha-2-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-ficha-3-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-criacao-escuro": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-trocar-rpg-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-inicial-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-termos-escuro": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-ficha-escuro": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "em-pe-imprimir-historia": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0",
+    "qd-area",
+    "width",
+    "3941px -> 1689px"
+   ],
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0/div#board:0",
+    "board",
+    "width",
+    "7168px -> 3072px"
+   ],
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0/div#board:0",
+    "board",
+    "background-position",
+    "3072px 1024px -> 1024px 1024px"
+   ],
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0/div#board:0/div#qd-mundo:0",
+    "qd-mundo",
+    "left",
+    "3072px -> 1024px"
+   ],
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0/div#board:0/div#qd-mundo:0",
+    "qd-mundo",
+    "inset",
+    "1024px auto auto 3072px -> 1024px auto auto 1024px"
+   ],
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0/div#board:0/div#qd-mundo:0/svg#qd-links:0",
+    "",
+    "left",
+    "-3072px -> -1024px"
+   ],
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0/div#board:0/div#qd-mundo:0/svg#qd-links:0",
+    "",
+    "width",
+    "7168px -> 3072px"
+   ],
+   [
+    "html:0/body:0/main#stage:0/div:4/section:0/div#qd-tela:1/div#qd-palco:0/div#qd-area:0/div#board:0/div#qd-mundo:0/svg#qd-links:0",
+    "",
+    "inset",
+    "-1024px auto auto -3072px -> -1024px auto auto -1024px"
+   ]
+  ],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-ficha-2": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-ficha-3": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-criacao": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-trocar-rpg": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-inicial": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-termos": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-ficha-2-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-ficha-3-escuro": {
+  "elementos": 1332,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-criacao-escuro": {
+  "elementos": 1464,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-trocar-rpg-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-inicial-escuro": {
+  "elementos": 1387,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-termos-escuro": {
+  "elementos": 1348,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-imprimir-ficha-escuro": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ },
+ "deitado-imprimir-historia": {
+  "elementos": 1343,
+  "ruido": 0,
+  "diferencas": [],
+  "erros_antes": [],
+  "erros_depois": []
+ }
+}
