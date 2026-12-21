@@ -5441,8 +5441,7 @@ function setupLivros() {
       renderBadges();
       return;
     }
-    const nomes = [...grupos.map((g) => g.nome)];
-    if (marks.some((m) => !m.grupo || !grupo(m.grupo))) nomes.push('');
+    const nomes = [...grupos.map((g) => g.nome), '']; // "Outros" fica sempre, mesmo vazio (dá pra soltar página nele)
     for (const nome of nomes) {
       const doGrupo = marks.filter((m) => (m.grupo && grupo(m.grupo) ? m.grupo : '') === nome);
       list.append(linhaGrupo(nome, doGrupo.length));
