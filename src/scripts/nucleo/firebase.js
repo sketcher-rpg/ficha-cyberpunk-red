@@ -14,9 +14,10 @@
   };
   provisorio.provisorio = true; // o fb.js tira ele se o Firebase não vier (sem botões de entrar)
 
-  // quem chega perto de um botão de entrar já começa a baixar (ganha tempo até o clique)
-  const ENTRAR = '.ini-google, .ini-conta, .cm-login, .cm-login-bts, #cm-conta-painel, #sk-conta-email';
-  ['pointerover', 'pointerdown', 'focusin'].forEach((ev) => addEventListener(ev, (e) => {
+  // quem aperta (ou chega pelo teclado) num botão de entrar já começa a baixar, antes do clique terminar. Passar o
+  // mouse não conta: a caixa de entrar aparece debaixo do mouse ao escolher Mestre/Player e baixaria pra todo mundo.
+  const ENTRAR = '.ini-google, .ini-conta button, .cm-login-bts button, #cm-conta-painel button, #sk-conta-email';
+  ['pointerdown', 'focusin'].forEach((ev) => addEventListener(ev, (e) => {
     if (!window.__fbPedido() && e.target && e.target.closest && e.target.closest(ENTRAR)) window.__fbCarregar();
   }, true));
 

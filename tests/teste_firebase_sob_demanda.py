@@ -36,9 +36,10 @@ async def main():
         checar(not pedidos, f'abriu sem baixar o Firebase: {pedidos}')
         checar(await pg.evaluate("!window.__FAKE && !window.__cmFbApi"), 'o Firebase não rodou')
         await pg.wait_for_selector('.sk-escolha'); await pg.click('.sk-escolha.mestre'); await pg.wait_for_timeout(500)
-        txt_comu = await pg.evaluate("document.querySelector('#comu').innerText")
-        checar('Entrar com Google' in txt_comu and 'Conectando' not in txt_comu, f'Mestre sem conta mostra o Entrar: {txt_comu[:160]!r}')
-        checar(not pedidos, 'escolher Mestre não baixou o Firebase')
+        await pg.mouse.move(700, 450); await pg.wait_for_timeout(300)  # o mouse por cima da caixa de entrar não baixa
+        txt_comu = (await pg.evaluate("document.querySelector('#comu').innerText")).lower()
+        checar('entrar com google' in txt_comu and 'conectando' not in txt_comu, f'Mestre sem conta mostra o Entrar: {txt_comu[:160]!r}')
+        checar(not pedidos, f'escolher Mestre não baixou o Firebase: {pedidos}')
         # a ficha funciona sem ele
         checar(await pg.evaluate("!document.documentElement.classList.contains('cm-gate')"), 'a ficha ficou liberada')
 

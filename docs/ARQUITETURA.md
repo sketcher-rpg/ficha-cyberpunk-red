@@ -104,7 +104,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   sessionStorage — ou voltando do login por redirecionamento) ou se o site está sem `firebase-config.js`. Sem conta,
   vem só quando a pessoa pede pra entrar: `__cmLogin` já existe antes (carrega e chama o de verdade; se a carga passou
   de 1 s, pede um toque de novo pra a janela do Google não ser bloqueada), `contaEmail` chama `__fbCarregar()` e
-  `window.claude.use()` também carrega. Passar o mouse ou tocar num botão de entrar já começa a baixar.
+  `window.claude.use()` também carrega. Apertar um botão de entrar (ou chegar nele pelo teclado) já começa a baixar; passar o mouse não, porque a caixa de entrar aparece debaixo do mouse ao escolher Mestre/Player.
   `__fbPrecisa` diz à Comunidade se conecta na abertura; sem conta, ela fica em `S.semConta` e mostra o Entrar.
   O App Check continua dentro do `fb.js`, antes do Firestore.
 - **Conta por e-mail e senha**: as janelas de Entrar, Criar conta e Esqueci a senha ficam em `nucleo/conta-email.js`
