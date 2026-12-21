@@ -178,10 +178,8 @@ const escolhaRpg = (() => {
       el('button', { type: 'button', class: 'ini-bt roxo', text: 'Criar conta', onclick: () => contaEmail.abrir('criar') }),
       el('p', { class: 'ini-ja' }, 'Já tem uma conta?', el('button', { type: 'button', class: 'ini-link', text: 'Entrar', onclick: () => contaEmail.abrir('entrar') })));
   }
-  async function entrarGoogle() {
-    const a = await (window.__fbPronto || Promise.resolve(null));
-    if (a && window.__cmLogin) window.__cmLogin();
-  }
+  // o __cmLogin já existe antes do Firebase chegar (scripts/cabeca/firebase.js): ele carrega e entra
+  function entrarGoogle() { if (window.__cmLogin) window.__cmLogin(); }
   async function sair() {
     if (!(await confirmar('Sair da conta neste aparelho? A ficha continua aqui.', 'Sair'))) return;
     if (window.__cmLogout) window.__cmLogout();

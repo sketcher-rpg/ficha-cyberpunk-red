@@ -55,7 +55,7 @@
     }
     if (!S.me) {
       const voltar = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
-      if (window.__cmLogin && (S.db || S.erro)) out.push(sec(null, btn('Entrar com Google', () => { voltar(); window.__cmLogin(); }, 'cm-pri cm-largo'),
+      if (window.__cmLogin && (S.db || S.erro || S.semConta)) out.push(sec(null, btn('Entrar com Google', () => { voltar(); window.__cmLogin(); }, 'cm-pri cm-largo'),
         btn('Entrar com e-mail', () => { fecharPops(); contaEmail.abrir('entrar', { antes: voltar }); }, 'cm-largo')));
     } else {
       const pa = papelAtual();
