@@ -187,3 +187,9 @@
 [data-vivo]>.sk-esc-grid .sk-esc-txt{font-size:clamp(17px,1.4vw,21px);padding:0 22px;max-width:30em}
 [data-vivo]>.sk-esc-grid .sk-esc-ir{margin:auto 22px 0;font-size:16px;padding:8px 20px}
 [data-vivo]>.cm-continuar{max-width:none}
+/* celular: a entrada (Mestre/Player) sem a moldura em volta dos cartões */
+@media (max-width:640px){
+  .cm-folha:has(.sk-esc-grid)>.sk-moldura{display:none}
+  .cm-body:has(.sk-esc-grid){background:var(--paper)}
+  .cm-folha:has(.sk-esc-grid)>.cm-wrap{padding:8px 4px 20px}
+}

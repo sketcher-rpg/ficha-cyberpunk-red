@@ -328,6 +328,12 @@ body.comu-on #backdrop{z-index:275}
 [data-vivo]>.sk-esc-grid .sk-esc-txt{font-size:clamp(17px,1.4vw,21px);padding:0 22px;max-width:30em}
 [data-vivo]>.sk-esc-grid .sk-esc-ir{margin:auto 22px 0;font-size:16px;padding:8px 20px}
 [data-vivo]>.cm-continuar{max-width:none}
+/* celular: a entrada (Mestre/Player) sem a moldura em volta dos cartões */
+@media (max-width:640px){
+  .cm-folha:has(.sk-esc-grid)>.sk-moldura{display:none}
+  .cm-body:has(.sk-esc-grid){background:var(--paper)}
+  .cm-folha:has(.sk-esc-grid)>.cm-wrap{padding:8px 4px 20px}
+}
 /* ---------- sessões ---------- */
 .cm-sessao{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 12px;background:#fff}
 .cm-sessao-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -459,6 +465,13 @@ body.cm-semficha .zoomfab,body.cm-semficha .zoompop{display:none}
 body.cm-remota #btn-clear{display:none!important}
 
 .cm-acesso-cod{font-size:15px}.cm-acesso-cod span{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+/* celular: sem caixa em volta das fichas (era bloco dentro de bloco) e sem o "Ampliar" por cima da escolha */
+@media (max-width:640px){
+  .cm-escolha-ficha{background:var(--paper)}
+  .cm-sf-caixa{border:0;clip-path:none;padding:6px 4px 20px}
+  .cm-sf-caixa::after{display:none}
+}
+body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
 /* ---------- ferramentas: fichas em blocos ---------- */
 .cm-fb-area{display:flex;flex-direction:column;gap:18px}
 .cm-fb-grupo{display:flex;flex-direction:column;gap:8px}

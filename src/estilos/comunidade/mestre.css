@@ -31,3 +31,10 @@ body.cm-semficha .zoomfab,body.cm-semficha .zoompop{display:none}
 body.cm-remota #btn-clear{display:none!important}
 
 .cm-acesso-cod{font-size:15px}.cm-acesso-cod span{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+/* celular: sem caixa em volta das fichas (era bloco dentro de bloco) e sem o "Ampliar" por cima da escolha */
+@media (max-width:640px){
+  .cm-escolha-ficha{background:var(--paper)}
+  .cm-sf-caixa{border:0;clip-path:none;padding:6px 4px 20px}
+  .cm-sf-caixa::after{display:none}
+}
+body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
