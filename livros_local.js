@@ -2,8 +2,13 @@
 // player vê e baixa os da mesa.
 // As páginas são desenhadas na hora (letra nítida em qualquer zoom), com texto selecionável e busca.
 try {
-  const pdfjsLib = await import('./lib/pdf.js');
-  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.js', location.href).href;
+  // o leitor de PDF (pdf.js, ~150 KB) só baixa quando precisa: abrir um livro, adicionar um PDF ou buscar. Quem não
+  // usa livros não baixa. Quem tem livro guardado no aparelho baixa num momento livre (e fica guardado pro uso sem internet)
+  let pdfjsP = null;
+  const pdfjs = () => pdfjsP || (pdfjsP = import('./lib/pdf.js').then((m) => {
+    m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.js', location.href).href;
+    return m;
+  }).catch((e) => { pdfjsP = null; throw e; }));
   // livros que o sistema já conhece (pelo número de páginas): as marcações salvas continuam valendo
   const FIXOS = SISTEMA.livros || {};
   const CONHECIDOS = Object.fromEntries(Object.entries(FIXOS).map(([id, l]) => [l.paginas, id]));
@@ -57,7 +62,7 @@ try {
   const temLocal = (b) => !!(LIVROS[b] && LIVROS[b].local);
   const getDoc = (b) => docs[b] || (docs[b] = op('pdfs', 'readonly', (s) => s.get(b)).then((r) => {
     if (!r) throw new Error('sem-pdf');
-    return pdfjsLib.getDocument({ data: new Uint8Array(r.bytes), isEvalSupported: false }).promise;
+    return pdfjs().then((L) => L.getDocument({ data: new Uint8Array(r.bytes), isEvalSupported: false }).promise);
   }).catch((e) => { delete docs[b]; throw e; }));
 
   async function desenhar(b, p) {
@@ -86,7 +91,7 @@ try {
     const page = await doc.getPage(p);
     const viewport = page.getViewport({ scale: 1 });
     const textContentSource = await page.getTextContent();
-    const tl = new pdfjsLib.TextLayer({ textContentSource, container: div, viewport });
+    const tl = new (await pdfjs()).TextLayer({ textContentSource, container: div, viewport });
     await tl.render();
     const fim = document.createElement('div'); fim.className = 'endOfContent'; div.append(fim);
     return viewport.width;
@@ -180,13 +185,17 @@ try {
   const registrar = (m) => { LIVROS[m.id] = { nome: m.nome, paginas: m.paginas, dim: m.dim, local: true, origem: m.origem }; };
   const metas = await op('meta', 'readonly', (s) => s.getAll()).catch(() => []);
   (metas || []).filter(doSistema).forEach(registrar);
+  if ((metas || []).length) {
+    const livre = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 5000 }) : setTimeout(f, 3000));
+    livre(() => pdfjs().catch(() => {}));
+  }
 
   // ---------- adicionar / tirar PDFs ----------
   const arquivo = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true });
   document.body.append(arquivo);
   const hash = (t) => { let x = 0; for (const c of t) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x.toString(36); };
   async function guardar(bytes, nomeArq, forca) {
-    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise;
+    const doc = await (await pdfjs()).getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise;
     const n = doc.numPages;
     const v = (await doc.getPage(1)).getViewport({ scale: 1 });
     // seNaoConhecer: o livro escolhido no aviso só vale se o número de páginas não for de outro livro conhecido

@@ -23,8 +23,11 @@ jobs:
         run: python tests/teste_livro_rolagem_rapida.py
         env:
           SKETCHER_SITE: ${{ github.workspace }}/antes
+          PRINT_TAG: antes
       - name: Depois (este ramo)
         run: python tests/teste_livro_rolagem_rapida.py
+        env:
+          PRINT_TAG: depois
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -2,6 +2,7 @@
 Depois de parar, a página da tela e as vizinhas aparecem; voltando rápido pra cima e descendo de novo também,
 com o dedo jogando a tela e quando o navegador fica sem memória pra desenhar algumas páginas (elas tentam de novo).
 A memória não cresce com o livro: só as páginas perto da tela guardam imagem.
+Sem livro no aparelho, o leitor de PDF nem baixa.
 Simula um celular (tela 360x780, densidade 3, toque e processador 4x mais lento)."""
 import asyncio
 import io
@@ -116,15 +117,20 @@ async def main():
         await c.add_init_script(ESPIAO)
         pg = await c.new_page()
         pg.on('pageerror', lambda e: erros.append(str(e)))
+        pedidos = []
+        pg.on('request', lambda r: pedidos.append(r.url))
         cdp = await c.new_cdp_session(pg)
         await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
         await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1500)
         await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(400)
         await pg.evaluate("showPage(5)"); await pg.wait_for_timeout(600)
+        # sem nenhum livro no aparelho, o leitor de PDF (lib/pdf.js) não é baixado: só quando a pessoa adiciona um
+        checar(not any('/lib/pdf' in u for u in pedidos), f'sem livro, o leitor de PDF não baixa: {[u for u in pedidos if "/lib/pdf" in u]}')
         await pg.set_input_files('input[type=file][accept*="pdf"]', arq); await pg.wait_for_timeout(6000)
         await pg.evaluate("window.__livroAbrir(Object.keys(LIVROS).find(id=>LIVROS[id].local), 1)")
         t, ok = await esperar_tela(pg)
         checar(ok, f'abre na página 1 com a página na tela: {t}')
+        checar(any('/lib/pdf.js' in u for u in pedidos), 'com o livro adicionado, o leitor de PDF baixou')
 
         for i, (ate, passos) in enumerate([(300, 25), (120, 10), (440, 15), (200, 8), (PAGINAS - 2, 20)]):
             await rolar_rapido(pg, ate, passos)
@@ -149,8 +155,7 @@ async def main():
         await pg.evaluate("window.__falharDesenho = 0")
         t, ok = await esperar_tela(pg)
         checar(ok, f'memória cheia por uns segundos: depois a tela carregou {t}')
-        if not ok:
-            await pg.screenshot(path=os.path.join(SAIDA, 'rolagem_rapida_memoria.png'))
+        await pg.screenshot(path=os.path.join(SAIDA, f"rolagem_rapida_memoria_{os.environ.get('PRINT_TAG', 'teste')}.png"))
         # lendo o livro de verdade (descendo página por página): a memória não cresce com o livro
         for pgn in range(62, 182, 6):
             await pg.evaluate(f"(() => {{ const v = document.querySelector('#lv-view'); v.scrollTop = v.querySelector('.lv-stack img[data-pg=\"{pgn}\"]').offsetTop; }})()")
