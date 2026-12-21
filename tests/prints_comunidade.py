@@ -72,13 +72,6 @@ async def rodada(b, nome, tela, cel, escuro):
     await gm.evaluate("localStorage.removeItem('cpr-com-papel');localStorage.removeItem('cpr-com-sala')")
     g2 = await nova('gm')
     await foto(g2, '0-entrada-continuar')
-    # opções do painel da direita da entrada (PC)
-    if not cel:
-        for lado in ('sessao', 'emblema', 'sessoes'):
-            await g2.evaluate(f"localStorage.setItem('sk-entrada-lado','{lado}')")
-            await g2.reload(); await g2.wait_for_timeout(2500)
-            await foto(g2, f'0-entrada-{lado}')
-        await g2.evaluate("localStorage.removeItem('sk-entrada-lado')")
     print(sufixo, 'erros:', erros)
     await ctx.close()
 
