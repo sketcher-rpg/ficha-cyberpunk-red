@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [em-pe-imprimir-historia]
+        parte: [em-pe-imprimir]
         variante: [com, sem]
     steps:
       - uses: actions/checkout@v4
