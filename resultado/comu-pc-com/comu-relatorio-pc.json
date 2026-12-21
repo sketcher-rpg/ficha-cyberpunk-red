@@ -2,690 +2,79 @@
  "1-entrada-primeira-vez": {
   "elementos": 1332,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:2/div:0/div:0/div:0/div:0/div:1/div:0/button:0/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "1b-nova-sessao": {
   "elementos": 1327,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "1c-sessao-criada": {
   "elementos": 1341,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "2-player-codigo": {
   "elementos": 1296,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "6-sala-player": {
   "elementos": 1333,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "4-sala-mestre": {
   "elementos": 1455,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "5-sala-historia": {
   "elementos": 1546,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "5-sala-npcs": {
   "elementos": 1425,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "5-sala-chat": {
   "elementos": 1427,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "5-sala-missoes": {
   "elementos": 1442,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "5-sala-perfil": {
   "elementos": 1455,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "7-conta-aberto-comu": {
   "elementos": 1572,
-  "ruido": 227,
+  "ruido": 228,
   "diferencas": [
    [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/div:16/i:10",
+    "html:0/body:0/div:16/i:0",
     "",
     "width",
-    "12px -> 4px"
+    "4px -> 8px"
    ],
    [
-    "html:0/body:0/div:16/i:10",
+    "html:0/body:0/div:16/i:0",
     "",
     "transform",
-    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:11",
+    "",
+    "visibility",
+    "visible -> hidden"
    ],
    [
     "html:0/body:0/div:16/i:12",
@@ -700,28 +89,98 @@
     "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
    ],
    [
-    "html:0/body:0/div:16/i:12",
+    "html:0/body:0/div:16/i:3",
     "",
     "visibility",
-    "hidden -> visible"
+    "visible -> hidden"
+   ]
+  ]
+ },
+ "7-sino-aberto-comu": {
+  "elementos": 1546,
+  "ruido": 0,
+  "diferencas": []
+ },
+ "3-escolha-ficha": {
+  "elementos": 1548,
+  "ruido": 0,
+  "diferencas": []
+ },
+ "7-conta-aberto-toolbar": {
+  "elementos": 1577,
+  "ruido": 214,
+  "diferencas": [
+   [
+    "html:0/body:0/div:16/i:10",
+    "",
+    "visibility",
+    "visible -> hidden"
    ],
    [
-    "html:0/body:0/div:16/i:14",
+    "html:0/body:0/div:16/i:12",
+    "",
+    "width",
+    "12px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:12",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:12",
+    "",
+    "opacity",
+    "0.9 -> 0.78"
+   ],
+   [
+    "html:0/body:0/div:16/i:13",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:15",
+    "",
+    "visibility",
+    "visible -> hidden"
+   ],
+   [
+    "html:0/body:0/div:16/i:16",
+    "",
+    "width",
+    "12px -> 4px"
+   ],
+   [
+    "html:0/body:0/div:16/i:16",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -6, -4) -> matrix(1, 0, 0, 1, -2, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:17",
+    "",
+    "width",
+    "4px -> 8px"
+   ],
+   [
+    "html:0/body:0/div:16/i:17",
+    "",
+    "transform",
+    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
+   ],
+   [
+    "html:0/body:0/div:16/i:18",
     "",
     "width",
     "4px -> 12px"
    ],
    [
-    "html:0/body:0/div:16/i:14",
+    "html:0/body:0/div:16/i:18",
     "",
     "transform",
     "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:18",
-    "",
-    "visibility",
-    "hidden -> visible"
    ],
    [
     "html:0/body:0/div:16/i:19",
@@ -732,513 +191,61 @@
    [
     "html:0/body:0/div:16/i:2",
     "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:2",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:2",
-    "",
-    "visibility",
-    "visible -> hidden"
+    "opacity",
+    "0.9 -> 0.46"
    ],
    [
     "html:0/body:0/div:16/i:20",
     "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:20",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:23",
-    "",
     "visibility",
     "visible -> hidden"
    ],
    [
-    "html:0/body:0/div:16/i:25",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:4",
+    "html:0/body:0/div:16/i:6",
     "",
     "width",
     "4px -> 8px"
    ],
    [
-    "html:0/body:0/div:16/i:4",
+    "html:0/body:0/div:16/i:6",
     "",
     "transform",
     "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
    ],
    [
-    "html:0/body:0/div:16/i:8",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
- },
- "7-sino-aberto-comu": {
-  "elementos": 1546,
-  "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
- },
- "3-escolha-ficha": {
-  "elementos": 1548,
-  "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
- },
- "7-conta-aberto-toolbar": {
-  "elementos": 1577,
-  "ruido": 223,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/div:16/i:14",
-    "",
-    "top",
-    "186.6px -> 196.9px"
-   ],
-   [
-    "html:0/body:0/div:16/i:14",
-    "",
-    "bottom",
-    "-194.594px -> -204.891px"
-   ],
-   [
-    "html:0/body:0/div:16/i:14",
-    "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:14",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:15",
+    "html:0/body:0/div:16/i:7",
     "",
     "width",
     "4px -> 12px"
    ],
    [
-    "html:0/body:0/div:16/i:15",
+    "html:0/body:0/div:16/i:7",
     "",
     "transform",
     "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -6, -4)"
    ],
    [
-    "html:0/body:0/div:16/i:2",
+    "html:0/body:0/div:16/i:9",
     "",
-    "width",
-    "8px -> 4px"
+    "top",
+    "182.6px -> 201.7px"
    ],
    [
-    "html:0/body:0/div:16/i:2",
+    "html:0/body:0/div:16/i:9",
     "",
-    "transform",
-    "matrix(1, 0, 0, 1, -4, -4) -> matrix(1, 0, 0, 1, -2, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:20",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:21",
-    "",
-    "visibility",
-    "visible -> hidden"
-   ],
-   [
-    "html:0/body:0/div:16/i:22",
-    "",
-    "width",
-    "4px -> 8px"
-   ],
-   [
-    "html:0/body:0/div:16/i:22",
-    "",
-    "transform",
-    "matrix(1, 0, 0, 1, -2, -4) -> matrix(1, 0, 0, 1, -4, -4)"
-   ],
-   [
-    "html:0/body:0/div:16/i:24",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:6",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:7",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/div:16/i:8",
-    "",
-    "visibility",
-    "hidden -> visible"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
+    "bottom",
+    "-190.594px -> -209.688px"
    ]
   ]
  },
  "7-sino-aberto-toolbar": {
   "elementos": 1547,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  },
  "0-entrada-continuar": {
   "elementos": 1349,
   "ruido": 0,
-  "diferencas": [
-   [
-    "html:0/body:0/div#lvreader:3/div#lvbar:0/button:7/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/header:0/span:3/button:1/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-top-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-right-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-bottom-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "border-left-color",
-    "rgb(13, 13, 13) -> rgb(252, 238, 10)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:1",
-    "cm-aviso cm-lento",
-    "outline-color",
-    "rgb(13, 13, 13) -> rgb(255, 255, 255)"
-   ],
-   [
-    "html:0/body:0/section#comu:0/div:2/div:0/div:0/div:0/div:0/div:1/div:0/button:0/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ],
-   [
-    "html:0/body:0/section#comu:0/header:0/div:0/button:2/i:0",
-    "cm-conta-seta",
-    "font-size",
-    "0px -> 11px"
-   ]
-  ]
+  "diferencas": []
  }
 }
