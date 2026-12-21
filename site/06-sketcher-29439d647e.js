@@ -1,3 +1,52 @@
+// Firebase sob demanda, a parte que não precisa estar no <head> (a outra é scripts/cabeca/firebase.js).
+(function () {
+  // Entrar com Google antes de o Firebase chegar: carrega e entra. A janela do Google precisa nascer perto do
+  // toque (senão o navegador bloqueia); se a carga demorou, pede um toque de novo. Já tinha login salvo: só recarrega.
+  const provisorio = window.__cmLogin = function () {
+    const t0 = Date.now();
+    return window.__fbCarregar().then((a) => {
+      if (!a) return;
+      if (window.__cmConta) { location.reload(); return; }
+      if (window.__cmLogin === provisorio) return;
+      if (Date.now() - t0 < 1000) return window.__cmLogin();
+      return window.confirmar('Tudo pronto pra entrar com o Google.', 'Entrar').then((ok) => { if (ok) return window.__cmLogin(); });
+    });
+  };
+  provisorio.provisorio = true; // o fb.js tira ele se o Firebase não vier (sem botões de entrar)
+
+  // quem aperta (ou chega pelo teclado) num botão de entrar já começa a baixar, antes do clique terminar. Passar o
+  // mouse não conta: a caixa de entrar aparece debaixo do mouse ao escolher Mestre/Player e baixaria pra todo mundo.
+  const ENTRAR = '.ini-google, .ini-conta button, .cm-login-bts button, #cm-conta-painel button, #sk-conta-email';
+  ['pointerdown', 'focusin'].forEach((ev) => addEventListener(ev, (e) => {
+    if (!window.__fbPedido() && e.target && e.target.closest && e.target.closest(ENTRAR)) window.__fbCarregar();
+  }, true));
+
+  // login guardado pelo próprio Firebase neste navegador (IndexedDB dele): quem entrou antes de existir o
+  // sk-conta-vista. Só abre o banco se ele já existe (abrir um que não existe criaria um vazio e atrapalharia o Firebase).
+  async function loginGuardado() {
+    try {
+      if (!window.indexedDB || !indexedDB.databases) return false;
+      const l = await indexedDB.databases();
+      if (!l.some((d) => d.name === 'firebaseLocalStorageDb')) return false;
+      return await new Promise((ok) => {
+        const r = indexedDB.open('firebaseLocalStorageDb');
+        r.onupgradeneeded = () => { try { r.transaction.abort(); } catch { /* ok */ } ok(false); };
+        r.onerror = r.onblocked = () => ok(false);
+        r.onsuccess = () => {
+          const db = r.result;
+          try {
+            if (!db.objectStoreNames.contains('firebaseLocalStorage')) { db.close(); ok(false); return; }
+            const q = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').getAllKeys();
+            q.onsuccess = () => { db.close(); ok(q.result.some((k) => String(k).startsWith('firebase:authUser:'))); };
+            q.onerror = () => { db.close(); ok(false); };
+          } catch { try { db.close(); } catch { /* ok */ } ok(false); }
+        };
+      });
+    } catch { return false; }
+  }
+  // a cabeça não decidiu (sem conta lembrada): confere o login guardado; achou, carrega
+  if (!window.__fbPedido()) loginGuardado().then((tem) => { if (tem) window.__fbCarregar(); window.__fbDecidir(tem); });
+})();
 // ---------- atalhos de DOM usados por todo o script principal ----------
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, html) => {
@@ -832,9 +881,9 @@ const contaEmail = (() => {
     return 'Não deu certo agora. Tente de novo.';
   }
 
-  // espera o fb.js carregar (ele vem da internet); sem Firebase configurado, não tem conta
+  // carrega o fb.js (só vem quando precisa) e espera ele chegar; sem Firebase configurado, não tem conta
   async function api(nome) {
-    const a = await (window.__fbPronto || Promise.resolve(null));
+    const a = await (window.__fbCarregar ? window.__fbCarregar() : window.__fbPronto || Promise.resolve(null));
     if (!a || typeof window[nome] !== 'function') throw { code: 'sem-config' };
     return window[nome];
   }
@@ -2558,10 +2607,8 @@ const escolhaRpg = (() => {
       el('button', { type: 'button', class: 'ini-bt roxo', text: 'Criar conta', onclick: () => contaEmail.abrir('criar') }),
       el('p', { class: 'ini-ja' }, 'Já tem uma conta?', el('button', { type: 'button', class: 'ini-link', text: 'Entrar', onclick: () => contaEmail.abrir('entrar') })));
   }
-  async function entrarGoogle() {
-    const a = await (window.__fbPronto || Promise.resolve(null));
-    if (a && window.__cmLogin) window.__cmLogin();
-  }
+  // o __cmLogin já existe antes do Firebase chegar (scripts/cabeca/firebase.js): ele carrega e entra
+  function entrarGoogle() { if (window.__cmLogin) window.__cmLogin(); }
   async function sair() {
     if (!(await confirmar('Sair da conta neste aparelho? A ficha continua aqui.', 'Sair'))) return;
     if (window.__cmLogout) window.__cmLogout();
@@ -4882,8 +4929,9 @@ function setupLivros() {
     im._txt = d;
     im.after(d);
     window.__livroTexto(im.dataset.book, +im.dataset.pg, d).then((pw) => {
+      if (im._txt !== d) return; // a página ficou longe e soltou o texto
       d._pw = pw; posTexto(im); roTexto.observe(im);
-    }).catch(() => { d.remove(); im._txt = null; });
+    }).catch(() => { d.remove(); if (im._txt === d) im._txt = null; });
   }
   // marca "selecionando" enquanto arrasta (evita a seleção pular pro fim da página)
   view.addEventListener('pointerdown', (e) => { const d = e.target.closest('.textLayer'); if (d) d.classList.add('selecting'); });
@@ -4899,28 +4947,63 @@ function setupLivros() {
     // as páginas perto da tela são pedidas da mais longe pra mais perto: a fila desenha primeiro a última pedida,
     // então a página do meio da tela aparece antes, depois as seguintes e só então as anteriores (a de cima conta
     // como o dobro da distância). A que se afasta antes de ser desenhada sai da fila.
-    const meio = (r) => r.top + r.height / 2;
-    const longe = (e, c) => { const d = meio(e.boundingClientRect) - c; return d < 0 ? -2 * d : d; };
+    // A página que fica longe da tela solta a imagem e o texto (o celular não aguenta o livro inteiro na memória) e
+    // volta a ser pedida quando chega perto. Se o desenho falhar (memória cheia, página que travou), pede de novo.
+    const longe = (im, c) => { const r = im.getBoundingClientRect(), d = r.top + r.height / 2 - c; return d < 0 ? -2 * d : d; };
+    const perto = new Set(), falhas = new WeakMap(), liberada = new WeakMap(); // liberada: quando pode tentar de novo
+    function soltar(im) {
+      if (im.dataset.want && !im.getAttribute('src') && window.__livroCancelar) window.__livroCancelar(im.dataset.book, +im.dataset.pg);
+      delete im.dataset.want;
+      if (im.getAttribute('src')) { im.removeAttribute('src'); im.classList.remove('ok'); }
+      if (im._txt) { roTexto.unobserve(im); im._txt.remove(); im._txt = null; }
+    }
+    // falhou: tenta de novo daqui a pouco, esperando mais a cada falha seguida (até 8 s), sem desistir enquanto estiver
+    // perto da tela. Livro que não está no aparelho ou página fora do livro não adiantam tentar.
+    function falhou(im, final) {
+      delete im.dataset.want;
+      const n = (falhas.get(im) || 0) + 1, espera = Math.min(8000, 800 * 2 ** (n - 1));
+      falhas.set(im, n);
+      liberada.set(im, final ? Infinity : Date.now() + espera);
+      if (!final) setTimeout(pedir, espera + 20);
+    }
+    function carregar(im) {
+      const b = im.dataset.book, p = +im.dataset.pg, key = `${b}:${p}`;
+      im.dataset.want = key;
+      const u = livroPageUrl(b, p);
+      if (u) { im.src = u; return; }
+      window.__livroLoad(b, p).then((url) => { if (im.dataset.want === key) im.src = url; }, (e) => {
+        if (im.dataset.want !== key) return; // já saiu de perto da tela
+        const m = e && e.message;
+        if (m === 'cancelado') { delete im.dataset.want; return; }
+        falhou(im, m === 'sem-pdf' || m === 'página fora do livro');
+      });
+    }
+    function pedir() {
+      if (!stack.isConnected) return;
+      const r = view.getBoundingClientRect(), c = r.top + r.height / 2;
+      const agora = Date.now();
+      [...perto].filter((im) => !im.getAttribute('src') && !im.dataset.want && (liberada.get(im) || 0) <= agora)
+        .sort((a, b) => longe(b, c) - longe(a, c))
+        .forEach(carregar);
+    }
     const obs = new IntersectionObserver((es) => {
-      const c = es[0] && es[0].rootBounds ? meio(es[0].rootBounds) : innerHeight / 2;
       es.forEach((e) => {
         const im = e.target;
-        if (!e.isIntersecting && im.dataset.want && !im.getAttribute('src') && window.__livroCancelar
-          && window.__livroCancelar(im.dataset.book, +im.dataset.pg)) delete im.dataset.want;
+        if (e.isIntersecting) { perto.add(im); if (liberada.get(im) !== Infinity) liberada.delete(im); }
+        else if (perto.delete(im) || im.dataset.want || im.getAttribute('src')) soltar(im);
       });
-      es.filter((e) => e.isIntersecting && !e.target.getAttribute('src'))
-        .sort((a, b) => longe(b, c) - longe(a, c))
-        .forEach((e) => setLivroSrc(e.target, e.target.dataset.book, +e.target.dataset.pg));
+      pedir();
     }, { root: view, rootMargin: '1500px 0px' });
     for (let i = 1; i <= LIVROS[curBook].paginas; i++) {
       const im = el('img');
       im.dataset.book = curBook;
       obs.observe(im);
-      im.loading = 'lazy'; // navegador só baixa as páginas perto da tela
       im.alt = `${LIVROS[curBook].nome} — página ${i}`;
       im.dataset.pg = i;
       im.style.aspectRatio = `${w} / ${h}`;
-      im.addEventListener('load', () => { obs.unobserve(im); im.classList.add('ok'); poeTexto(im); }); // até carregar, a página aparece como um quadro "carregando"
+      // até carregar, a página aparece como um quadro "carregando"
+      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); liberada.delete(im); im.classList.add('ok'); poeTexto(im); });
+      im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); falhou(im); });
       frag.append(im);
     }
     stack.append(frag);

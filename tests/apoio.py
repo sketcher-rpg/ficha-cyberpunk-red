@@ -58,6 +58,9 @@ async def lancar(p, **kw):
         ctx = await original(**opcoes)
         if termos:
             await ctx.add_init_script("try{if(!localStorage.getItem('sk-termos'))localStorage.setItem('sk-termos',JSON.stringify({v:%r,ts:1}))}catch(e){}" % TERMOS_VERSAO)
+        # quem entra já logado (#login=1, ou o login falso desta aba) é como quem tem conta no aparelho: o Firebase
+        # vem na abertura. Sem isso, o site só baixa o Firebase quando a pessoa pede pra entrar (cabeca/firebase.js).
+        await ctx.add_init_script("try{if(/login=1/.test(location.hash)||sessionStorage.getItem('fake-login')==='1'||sessionStorage.getItem('fake-email'))sessionStorage.setItem('sk-fb','1')}catch(e){}")
         if not primeira_visita:
             # RPG já escolhido e sem a tela de escolha que abre toda vez (sk-pular-rpg vale uma carga; o script roda em todas)
             await ctx.add_init_script("try{if(!localStorage.getItem('sk-sistema'))localStorage.setItem('sk-sistema','cpr');sessionStorage.setItem('sk-pular-rpg','1')}catch(e){}")
