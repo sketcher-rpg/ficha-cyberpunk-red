@@ -1,7 +1,7 @@
 /* ================= zoom da ficha =================
    A ficha (desenho de 1920×1080) fica encaixada na tela ('fit') ou num zoom escolhido ('manual').
    No PC o encaixe leva em conta o zoom do navegador (Ctrl + / Ctrl −): com 125% a ficha fica 25% maior e rola.
-   As interações (Ctrl + rodinha no ponto do mouse, botões e toque no celular) ficam em nucleo/nitidez.js. */
+   As interações (Ctrl + rodinha no ponto do mouse, arrastar com o botão direito, botões e toque no celular) ficam em nucleo/nitidez.js. */
 let zoomMode = 'fit';   // 'fit' | 'manual'
 let zoomVal = 1;        // escala manual
 const ZMIN = 0.2, ZMAX = 2.5;
