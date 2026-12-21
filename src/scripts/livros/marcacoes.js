@@ -62,8 +62,9 @@ function setupLivros() {
     im._txt = d;
     im.after(d);
     window.__livroTexto(im.dataset.book, +im.dataset.pg, d).then((pw) => {
+      if (im._txt !== d) return; // a página ficou longe e soltou o texto
       d._pw = pw; posTexto(im); roTexto.observe(im);
-    }).catch(() => { d.remove(); im._txt = null; });
+    }).catch(() => { d.remove(); if (im._txt === d) im._txt = null; });
   }
   // marca "selecionando" enquanto arrasta (evita a seleção pular pro fim da página)
   view.addEventListener('pointerdown', (e) => { const d = e.target.closest('.textLayer'); if (d) d.classList.add('selecting'); });
@@ -79,28 +80,59 @@ function setupLivros() {
     // as páginas perto da tela são pedidas da mais longe pra mais perto: a fila desenha primeiro a última pedida,
     // então a página do meio da tela aparece antes, depois as seguintes e só então as anteriores (a de cima conta
     // como o dobro da distância). A que se afasta antes de ser desenhada sai da fila.
-    const meio = (r) => r.top + r.height / 2;
-    const longe = (e, c) => { const d = meio(e.boundingClientRect) - c; return d < 0 ? -2 * d : d; };
+    // A página que fica longe da tela solta a imagem e o texto (o celular não aguenta o livro inteiro na memória) e
+    // volta a ser pedida quando chega perto. Se o desenho falhar (memória cheia, página que travou), pede de novo.
+    const longe = (im, c) => { const r = im.getBoundingClientRect(), d = r.top + r.height / 2 - c; return d < 0 ? -2 * d : d; };
+    const perto = new Set(), falhas = new WeakMap();
+    let tentarDepois = 0;
+    function soltar(im) {
+      if (im.dataset.want && !im.getAttribute('src') && window.__livroCancelar) window.__livroCancelar(im.dataset.book, +im.dataset.pg);
+      delete im.dataset.want;
+      if (im.getAttribute('src')) { im.removeAttribute('src'); im.classList.remove('ok'); }
+      if (im._txt) { roTexto.unobserve(im); im._txt.remove(); im._txt = null; }
+    }
+    function falhou(im, final) {
+      delete im.dataset.want;
+      falhas.set(im, final ? 9 : (falhas.get(im) || 0) + 1);
+      clearTimeout(tentarDepois); tentarDepois = setTimeout(pedir, 800);
+    }
+    function carregar(im) {
+      const b = im.dataset.book, p = +im.dataset.pg, key = `${b}:${p}`;
+      im.dataset.want = key;
+      const u = livroPageUrl(b, p);
+      if (u) { im.src = u; return; }
+      window.__livroLoad(b, p).then((url) => { if (im.dataset.want === key) im.src = url; }, (e) => {
+        if (im.dataset.want !== key) return; // já saiu de perto da tela
+        const m = e && e.message;
+        if (m === 'cancelado') { delete im.dataset.want; return; }
+        falhou(im, m === 'sem-pdf' || m === 'página fora do livro');
+      });
+    }
+    function pedir() {
+      if (!stack.isConnected) return;
+      const r = view.getBoundingClientRect(), c = r.top + r.height / 2;
+      [...perto].filter((im) => !im.getAttribute('src') && !im.dataset.want && (falhas.get(im) || 0) < 3)
+        .sort((a, b) => longe(b, c) - longe(a, c))
+        .forEach(carregar);
+    }
     const obs = new IntersectionObserver((es) => {
-      const c = es[0] && es[0].rootBounds ? meio(es[0].rootBounds) : innerHeight / 2;
       es.forEach((e) => {
         const im = e.target;
-        if (!e.isIntersecting && im.dataset.want && !im.getAttribute('src') && window.__livroCancelar
-          && window.__livroCancelar(im.dataset.book, +im.dataset.pg)) delete im.dataset.want;
+        if (e.isIntersecting) perto.add(im);
+        else if (perto.delete(im) || im.dataset.want || im.getAttribute('src')) soltar(im);
       });
-      es.filter((e) => e.isIntersecting && !e.target.getAttribute('src'))
-        .sort((a, b) => longe(b, c) - longe(a, c))
-        .forEach((e) => setLivroSrc(e.target, e.target.dataset.book, +e.target.dataset.pg));
+      pedir();
     }, { root: view, rootMargin: '1500px 0px' });
     for (let i = 1; i <= LIVROS[curBook].paginas; i++) {
       const im = el('img');
       im.dataset.book = curBook;
       obs.observe(im);
-      im.loading = 'lazy'; // navegador só baixa as páginas perto da tela
       im.alt = `${LIVROS[curBook].nome} — página ${i}`;
       im.dataset.pg = i;
       im.style.aspectRatio = `${w} / ${h}`;
-      im.addEventListener('load', () => { obs.unobserve(im); im.classList.add('ok'); poeTexto(im); }); // até carregar, a página aparece como um quadro "carregando"
+      // até carregar, a página aparece como um quadro "carregando"
+      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); im.classList.add('ok'); poeTexto(im); });
+      im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); falhou(im); });
       frag.append(im);
     }
     stack.append(frag);

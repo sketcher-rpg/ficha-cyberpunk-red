@@ -1,4 +1,4 @@
-# TEMPORÁRIO: roda só o teste da rolagem rápida no celular (tirar antes de juntar na main)
+# TEMPORÁRIO: roda só o teste da rolagem rápida no celular, antes (main) e depois (este ramo). Tirar antes de juntar.
 name: Rolagem rapida (temp)
 on:
   push:
@@ -6,15 +6,25 @@ on:
 jobs:
   rolagem:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: antes
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install playwright pillow
       - run: python -m playwright install --with-deps chromium
-      - run: python tests/teste_livro_rolagem_rapida.py
+      - name: Antes (site da main)
+        continue-on-error: true
+        run: python tests/teste_livro_rolagem_rapida.py
+        env:
+          SKETCHER_SITE: ${{ github.workspace }}/antes
+      - name: Depois (este ramo)
+        run: python tests/teste_livro_rolagem_rapida.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

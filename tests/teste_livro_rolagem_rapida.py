@@ -1,5 +1,7 @@
 """Livro grande no celular (tela de Galaxy S23): rolar muito rápido pra longe não deixa as páginas sem carregar.
-Depois de parar, a página da tela e as vizinhas aparecem; voltando rápido pra cima e descendo de novo também.
+Depois de parar, a página da tela e as vizinhas aparecem; voltando rápido pra cima e descendo de novo também,
+com o dedo jogando a tela e quando o navegador fica sem memória pra desenhar algumas páginas (elas tentam de novo).
+A memória não cresce com o livro: só as páginas perto da tela guardam imagem.
 Simula um celular (tela 360x780, densidade 3, toque e processador 4x mais lento)."""
 import asyncio
 import io
@@ -72,6 +74,15 @@ NA_TELA = """() => { const v = document.querySelector('#lv-view'), r = v.getBoun
 # quantas páginas do livro inteiro estão com imagem agora (memória presa)
 COM_IMAGEM = "document.querySelectorAll('#lv-view .lv-stack img[src]').length"
 TEXTOS = "document.querySelectorAll('#lv-view .textLayer').length"
+# conta as imagens de página guardadas (blob) e deixa o teste fazer o navegador falhar ao gerar a imagem (memória cheia)
+ESPIAO = """(() => { let vivos = 0; const c = URL.createObjectURL.bind(URL), r = URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL = (o) => { const u = c(o); vivos++; return u; };
+  URL.revokeObjectURL = (u) => { vivos--; r(u); };
+  Object.defineProperty(window, '__blobsVivos', { get: () => vivos });
+  window.__falharDesenho = 0; const tb = HTMLCanvasElement.prototype.toBlob;
+  HTMLCanvasElement.prototype.toBlob = function (cb, ...a) {
+    if (window.__falharDesenho > 0) { window.__falharDesenho--; setTimeout(() => cb(null)); return; }
+    return tb.call(this, cb, ...a); }; })()"""
 
 
 async def rolar_rapido(pg, ate, passos=25, intervalo=30):
@@ -102,6 +113,7 @@ async def main():
         b = await lancar(p)
         c = await b.new_context(viewport={'width': 360, 'height': 780}, is_mobile=True, has_touch=True, device_scale_factor=3)
         await c.route('**/*', handler)
+        await c.add_init_script(ESPIAO)
         pg = await c.new_page()
         pg.on('pageerror', lambda e: erros.append(str(e)))
         cdp = await c.new_cdp_session(pg)
@@ -122,9 +134,26 @@ async def main():
             checar(ok, f'rolagem rápida {i + 1} até a página {ate}: a tela carregou {t}')
             if not ok:
                 await pg.screenshot(path=os.path.join(SAIDA, f'rolagem_rapida_{i + 1}.png'))
+        # o dedo jogando a tela pra baixo (rolagem com embalo, do jeito do celular)
+        for i, dy in enumerate([-40000, 25000, -60000]):
+            try:
+                await cdp.send('Input.synthesizeScrollGesture', {'x': 180, 'y': 450, 'yDistance': dy, 'speed': 12000, 'gestureSourceType': 'touch', 'repeatCount': 1})
+            except Exception as e:  # noqa: BLE001
+                print('   (sem gesto de toque neste navegador:', e, ')'); break
+            t, ok = await esperar_tela(pg)
+            checar(ok, f'dedo jogando a tela {i + 1}: a tela carregou {t}')
+        # sem memória pra gerar a imagem de algumas páginas: elas tentam de novo e aparecem
+        await pg.evaluate("window.__falharDesenho = 6")
+        await rolar_rapido(pg, 60, 12)
+        t, ok = await esperar_tela(pg)
+        checar(ok, f'memória cheia em 6 desenhos: a tela carregou mesmo assim {t}')
+        if not ok:
+            await pg.screenshot(path=os.path.join(SAIDA, 'rolagem_rapida_memoria.png'))
         # a memória não fica presa: só as páginas perto da tela guardam imagem
-        n = await pg.evaluate(COM_IMAGEM)
-        checar(n <= 40, f'no fim, só as páginas perto da tela guardam imagem: {n}')
+        n, bl = await pg.evaluate(COM_IMAGEM), await pg.evaluate('window.__blobsVivos')
+        print(f'   no fim: {n} páginas com imagem na tela, {bl} imagens guardadas na memória')
+        checar(n <= 40, f'no fim, só as páginas perto da tela mostram imagem: {n}')
+        checar(bl <= 60, f'no fim, a memória guarda poucas páginas desenhadas: {bl}')
         checar(not erros, f'sem erros na página: {erros[:3]}')
         await b.close()
     if FALHAS:

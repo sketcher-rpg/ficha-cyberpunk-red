@@ -33,7 +33,16 @@ try {
     });
   }
 
-  const docs = {}, prontas = {}, andamento = {};
+  const docs = {}, andamento = {};
+  // páginas já desenhadas (blob JPEG), da mais antiga pra mais nova em uso. Só as últimas ficam guardadas: no celular
+  // o livro inteiro guardado enche a memória do navegador e as páginas novas param de aparecer
+  const prontas = new Map(), GUARDAR = 40;
+  function guardarPronta(k, u) {
+    prontas.delete(k); prontas.set(k, u);
+    while (prontas.size > GUARDAR) { const [k0, u0] = prontas.entries().next().value; prontas.delete(k0); URL.revokeObjectURL(u0); }
+  }
+  function usarPronta(k) { const u = prontas.get(k); if (u) { prontas.delete(k); prontas.set(k, u); } return u || null; }
+  function esquecerProntas(id) { for (const [k, u] of [...prontas]) if (k.startsWith(id + ':')) { prontas.delete(k); URL.revokeObjectURL(u); } }
   // desenha uma página por vez (poupa memória no celular). A pedida por último vai primeiro (é a que está na tela),
   // e a que saiu de perto da tela antes de começar sai da fila (__livroCancelar)
   const espera = [];
@@ -42,7 +51,7 @@ try {
     if (desenhando || !espera.length) return;
     const t = espera.pop();
     desenhando = true;
-    desenhar(t.b, t.p).then((u) => { prontas[t.k] = u; t.res(u); }, t.rej)
+    desenhar(t.b, t.p).then((u) => { guardarPronta(t.k, u); t.res(u); }, t.rej)
       .finally(() => { desenhando = false; delete andamento[t.k]; proxima(); });
   }
   const temLocal = (b) => !!(LIVROS[b] && LIVROS[b].local);
@@ -58,13 +67,18 @@ try {
     const viewport = page.getViewport({ scale: LARGURA / base.width });
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-    page.cleanup();
-    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
-    canvas.width = canvas.height = 0;
-    return URL.createObjectURL(blob);
+    try {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('sem-memoria');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // uma página que trava (celular sem fôlego) não prende a fila: desiste e a página pede de novo depois
+      const tarefa = page.render({ canvas, canvasContext: ctx, viewport });
+      const trava = setTimeout(() => tarefa.cancel(), 30000);
+      try { await tarefa.promise; } finally { clearTimeout(trava); page.cleanup(); }
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
+      if (!blob) throw new Error('sem-memoria'); // o navegador não conseguiu gerar a imagem (memória cheia)
+      return URL.createObjectURL(blob);
+    } finally { canvas.width = canvas.height = 0; }
   }
   window.__livroTexto = async (b, p, div) => {
     if (!temLocal(b)) throw new Error('sem-pdf');
@@ -113,10 +127,11 @@ try {
     return p;
   };
   window.__livroReady({
-    cached: (b, p) => prontas[b + ':' + p] || null,
+    cached: (b, p) => usarPronta(b + ':' + p),
     load(b, p) {
       const k = b + ':' + p;
-      if (prontas[k]) return Promise.resolve(prontas[k]);
+      const pronta = usarPronta(k);
+      if (pronta) return Promise.resolve(pronta);
       if (andamento[k]) { // pedida de novo: volta pro começo da fila
         const i = espera.findIndex((t) => t.k === k);
         if (i >= 0) espera.push(espera.splice(i, 1)[0]);
@@ -183,7 +198,7 @@ try {
     await op('pdfs', 'readwrite', (s) => s.put({ id, bytes }));
     await op('meta', 'readwrite', (s) => s.put(meta));
     await op('idx', 'readwrite', (s) => s.delete(id)).catch(() => {});
-    for (const k in prontas) if (k.startsWith(id + ':')) delete prontas[k];
+    esquecerProntas(id);
     docs[id] = Promise.resolve(doc);
     const mesa = LIVROS[id] && LIVROS[id].mesa;
     registrar(meta);
@@ -217,7 +232,7 @@ try {
     await op('meta', 'readwrite', (s) => s.delete(id));
     await op('idx', 'readwrite', (s) => s.delete(id)).catch(() => {});
     delete docs[id];
-    for (const k in prontas) if (k.startsWith(id + ':')) delete prontas[k];
+    esquecerProntas(id);
     if (fixo(id) || LIVROS[id].mesa) LIVROS[id].local = false; else delete LIVROS[id];
     opcoes();
     dispatchEvent(new CustomEvent('livros-mudaram', { detail: { ids: [id] } }));
