@@ -67,9 +67,14 @@ export const EXCECOES = {
   'estilos/celular/deitado.css': { 'body.land .btool': T, 'body.land .npedit': T, 'body.land #menu .m-head': A, 'body.land .zoomfab': N },
   'estilos/celular/zoom.css': { '.zmc': T },
   'estilos/livros/leitura.css': { '.p6.lvreader .lvdrawer .lv-side': C },
-  'estilos/comunidade/conta-visor.css': { '#cm-conta-painel': 'escuro' },
+  'estilos/comunidade/conta-visor.css': { '#cm-conta-painel': 'escuro', '#cm-conta-painel .cm-btn.cm-perigo:hover': 'escuro' },
   'estilos/comunidade/telas.css': { '.cm-esc-op': N },
-  'estilos/escuro-ajustes.css': { 'html.cpr-escuro .sheet input,html.cpr-escuro .sheet textarea': T },
+  'estilos/escuro-ajustes.css': {
+    'html.cpr-escuro .sheet input,html.cpr-escuro .sheet textarea': T,
+    // os botões dos painéis da conta e do sino: o visor da conta (#cm-conta-painel …) ganhava destes pelo #id
+    'html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri)': T, 'html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri):hover': T,
+    'html.cpr-escuro .cm-conta-atual small,html.cpr-escuro #menu .m-status': T,
+  },
 };
 
 // raízes de cada área de tela pro @scope (as mesmas de tools/barreiras.mjs, sem as classes que ficam no <body>)
@@ -87,6 +92,9 @@ export const FORA_DO_SCOPE = {
   'estilos/anotacoes/anotacoes.css': ['#print-root'],
   'estilos/historia/quadro.css': ['.p5 .phead'],
   'estilos/livros/livros.css': ['.p6 .lv-view img', '.p6 .lv-stack', '.p6 .lv-stack img'],
+  // botão da conta: disputam com a seta (nucleo/seta.css) e com o botão da entrada (comunidade/telas.css), escritos depois
+  'estilos/comunidade/conta-sino.css': [':where(.toolbar,#lvbar,#comu) .cm-conta:hover,:where(.toolbar,#lvbar,#comu) .cm-conta.on',
+    ':where(.toolbar,#lvbar,#comu) .cm-conta-txt', ':where(.toolbar,#lvbar,#comu) .cm-conta-txt,:where(.toolbar,#lvbar,#comu) .cm-conta-seta'],
 };
 const raizesDe = (arq) => { const a = Object.keys(ESCOPO).find((k) => arq.startsWith(k)); return a ? ESCOPO[a] : null; };
 
