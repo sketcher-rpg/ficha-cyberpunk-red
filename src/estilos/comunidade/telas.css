@@ -38,7 +38,8 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 /* ---------- entrada da Comunidade ---------- */
 .cm-entrada{display:flex;flex-direction:column;overflow-x:clip}
 .cm-esc-col{display:flex;flex-direction:column;min-width:0;overflow-x:clip}
-.cm-esc-lado{display:none}
+.cm-esc-lado,.cm-esc-conta{display:none}
+.cm-esc-cab{display:flex;flex-direction:column;min-width:0}
 /* nome: Sketcher e o RPG do mesmo tamanho, um embaixo do outro, no meio; a seta de voltar fica na altura do Sketcher */
 .cm-esc-topo{position:relative;container-type:inline-size;padding:6px 0 0}
 .cm-esc-topo .sk-esc-logo{display:flex;flex-direction:column;align-items:center;gap:0;margin:0;padding:0;text-align:center;white-space:nowrap;
@@ -156,7 +157,16 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   /* a folha ocupa a tela toda: a entrada encosta na esquerda e Suas sessões na direita, sem margem dos dois lados */
   .cm-body:has(.cm-entrada)>.cm-folha{max-width:none;margin:0}
   .cm-folha>.cm-wrap:has(.cm-entrada){padding:40px clamp(32px,4vw,72px) 24px}
-  .cm-entrada{display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);column-gap:clamp(56px,7vw,120px);align-items:start}
+  /* duas colunas: nome e régua | conta (no lugar da barra de cima); Entrar como | Suas sessões, na mesma altura */
+  .cm-entrada{display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);grid-template-areas:"cab conta" "col lado";column-gap:clamp(56px,7vw,120px);align-items:start}
+  .cm-esc-cab{grid-area:cab}
+  .cm-esc-col{grid-area:col}
+  .cm-esc-conta{grid-area:conta;display:flex;justify-content:flex-end;align-self:center;width:100%;max-width:560px;justify-self:end}
+  .cm-esc-lado{grid-area:lado}
+  /* sem a barra de cima na entrada: a conta já está na coluna da direita */
+  #comu:has(.cm-entrada) .cm-top{display:none}
+  .cm-esc-lado>.cm-lado-sessoes>.cm-faixa{margin-top:36px}
+  .cm-conta.cm-conta-entrada{background:#24262a;height:48px;padding:0 12px 0 6px;max-width:none}
   /* nome alinhado à esquerda numa linha só, com o CYBERPUNK RED caído (a quebradinha); a seta de voltar no meio do SKETCHER */
   .cm-esc-topo{display:flex;align-items:center;gap:12px;padding-top:0}
   .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:.28em;text-align:left;letter-spacing:.04em;line-height:1.1;padding-bottom:.36em;
@@ -164,7 +174,7 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
   .cm-esc-topo .sk-esc-logo b{position:relative;top:.36em}
   .cm-esc-trocar{position:static;flex:none;margin:0 0 0 -12px;height:52px;align-self:flex-start;margin-top:calc(min(calc((100cqi - 64px) / 16.4),46px) * .48 - 26px)}
   .cm-esc-regua::before{left:64px;transform:none}
-  .cm-esc-lado{display:block;align-self:stretch;min-width:0;padding-top:4px;width:100%;max-width:560px;justify-self:end}
+  .cm-esc-lado{display:block;align-self:stretch;min-width:0;width:100%;max-width:560px;justify-self:end}
   .cm-esc-lado .cm-faixa{align-self:flex-start;display:inline-flex;gap:10px;margin:0 0 2px}
   .cm-esc-lado{overflow-x:clip}
 }

@@ -98,12 +98,14 @@
       : null;
     // no PC a entrada fica encostada à esquerda e a direita lista as sessões da pessoa (painel some no celular)
     return h('div', { class: 'cm-entrada' },
-      h('div', { class: 'cm-esc-col' },
+      h('div', { class: 'cm-esc-cab' },
         h('div', { class: 'cm-esc-topo' },
           h('button', { type: 'button', class: 'cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
             h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar'))),
           h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome }))),
-        h('div', { class: 'cm-esc-regua', 'aria-hidden': 'true' }),
+        h('div', { class: 'cm-esc-regua', 'aria-hidden': 'true' })),
+      h('div', { class: 'cm-esc-conta' }, contaBtnE),
+      h('div', { class: 'cm-esc-col' },
         h('div', { class: 'cm-faixa', text: 'Entrar como' }),
         h('div', { class: 'sk-esc-grid cm-esc-lista' },
           cartao('mestre', 'Mestre', 'Cria a sessão e cuida da mesa', 'mestre'),

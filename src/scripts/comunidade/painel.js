@@ -48,6 +48,8 @@
   const sinoBtnT = novoSino(), contaBtnT = novaConta();
   // na barra da leitura de livros (que cobre a barra da ficha) a conta também aparece, só com a foto
   const contaBtnL = novaConta(); contaBtnL.classList.add('cm-conta-leitura');
+  // na entrada da Comunidade (PC) a conta sai da barra de cima e fica no alto da coluna da direita
+  const contaBtnE = novaConta(); contaBtnE.classList.add('cm-conta-entrada');
   // na barra da ficha a conta aparece sempre (antes só depois de escolher Mestre/Player ou entrar numa sessão)
   sinoBtnT.hidden = true;
   const barraT = h('span', { class: 'cm-tb' }, sinoBtnT, contaBtnT);
