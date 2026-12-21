@@ -1,0 +1,252 @@
+[
+[
+"estilos/comunidade/conta-sino.css",
+".cm-tb",
+":where(.toolbar,#lvbar,#comu) .cm-tb"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-tb[hidden]",
+":where(.toolbar,#lvbar,#comu) .cm-tb[hidden]"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-sino .cm-n:empty",
+":where(.toolbar,#lvbar,#comu) .cm-sino .cm-n:empty"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta",
+":where(.toolbar,#lvbar,#comu) .cm-conta"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta:hover,.cm-conta.on",
+":where(.toolbar,#lvbar,#comu) .cm-conta:hover,:where(.toolbar,#lvbar,#comu) .cm-conta.on"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta.cm-conta-mestre .cm-av",
+":where(.toolbar,#lvbar,#comu) .cm-conta.cm-conta-mestre .cm-av"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-txt",
+":where(.toolbar,#lvbar,#comu) .cm-conta-txt"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-nome",
+":where(.toolbar,#lvbar,#comu) .cm-conta-nome"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-papel",
+":where(.toolbar,#lvbar,#comu) .cm-conta-papel"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta:hover .cm-conta-papel,.cm-conta.on .cm-conta-papel",
+":where(.toolbar,#lvbar,#comu) .cm-conta:hover .cm-conta-papel,:where(.toolbar,#lvbar,#comu) .cm-conta.on .cm-conta-papel"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-seta",
+":where(.toolbar,#lvbar,#comu) .cm-conta-seta"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta .cm-av",
+":where(.toolbar,#lvbar,#comu) .cm-conta .cm-av"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-hd",
+":where(.cm-pop) .cm-conta-hd"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-id",
+":where(.cm-pop) .cm-conta-id"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-id b",
+":where(.cm-pop) .cm-conta-id b"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-id small",
+":where(.cm-pop) .cm-conta-id small"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-sec",
+":where(.cm-pop) .cm-conta-sec"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-sec+.cm-conta-sec",
+":where(.cm-pop) .cm-conta-sec+.cm-conta-sec"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-rot",
+":where(.cm-pop) .cm-conta-rot"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-atual",
+":where(.cm-pop) .cm-conta-atual"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-atual b",
+":where(.cm-pop) .cm-conta-atual b"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-atual small",
+":where(.cm-pop) .cm-conta-atual small"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-lista",
+":where(.cm-pop) .cm-conta-lista"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-item",
+":where(.cm-pop) .cm-conta-item"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-item+.cm-conta-item",
+":where(.cm-pop) .cm-conta-item+.cm-conta-item"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-item:nth-child(even)",
+":where(.cm-pop) .cm-conta-item:nth-child(even)"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-item:hover",
+":where(.cm-pop) .cm-conta-item:hover"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-item b",
+":where(.cm-pop) .cm-conta-item b"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-item i",
+":where(.cm-pop) .cm-conta-item i"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta",
+":where(.toolbar,#lvbar,#comu) .cm-conta"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta-txt,.cm-conta-seta",
+":where(.toolbar,#lvbar,#comu) .cm-conta-txt,:where(.toolbar,#lvbar,#comu) .cm-conta-seta"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-conta .cm-av",
+":where(.toolbar,#lvbar,#comu) .cm-conta .cm-av"
+],
+[
+"estilos/comunidade/conta-sino.css",
+".cm-tb",
+":where(.toolbar,#lvbar,#comu) .cm-tb"
+],
+[
+"estilos/comunidade/conta-sino.css",
+"body.land .cm-tb",
+"body.land :where(.toolbar,#lvbar,#comu) .cm-tb"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino",
+":where(.toolbar,#lvbar,#comu) .cm-sino"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino .ic",
+":where(.toolbar,#lvbar,#comu) .cm-sino .ic"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino:hover,.cm-sino.on",
+":where(.toolbar,#lvbar,#comu) .cm-sino:hover,:where(.toolbar,#lvbar,#comu) .cm-sino.on"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino .cm-n",
+":where(.toolbar,#lvbar,#comu) .cm-sino .cm-n"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino-hd",
+":where(.cm-pop) .cm-sino-hd"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino-hd .cm-btn",
+":where(.cm-pop) .cm-sino-hd .cm-btn"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino-lista",
+":where(.cm-pop) .cm-sino-lista"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino-lista>.cm-linha+.cm-linha",
+":where(.cm-pop) .cm-sino-lista>.cm-linha+.cm-linha"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino-lista .cm-linha",
+":where(.cm-pop) .cm-sino-lista .cm-linha"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino-lista .cm-linha-txt",
+":where(.cm-pop) .cm-sino-lista .cm-linha-txt"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino-lista .cm-vazio",
+":where(.cm-pop) .cm-sino-lista .cm-vazio"
+],
+[
+"estilos/comunidade/sino.css",
+".cm-sino[hidden],.cm-conta[hidden]",
+":where(.toolbar,#lvbar,#comu) .cm-sino[hidden],:where(.toolbar,#lvbar,#comu) .cm-conta[hidden]"
+],
+[
+"estilos/comunidade/folha.css",
+".cm-toast",
+":where(.cm-toasts) .cm-toast"
+],
+[
+"estilos/comunidade/folha.css",
+".cm-toast>div",
+":where(.cm-toasts) .cm-toast>div"
+],
+[
+"estilos/comunidade/folha.css",
+".cm-toast b",
+":where(.cm-toasts) .cm-toast b"
+],
+[
+"estilos/comunidade/folha.css",
+".cm-toast>div>span",
+":where(.cm-toasts) .cm-toast>div>span"
+]
+]

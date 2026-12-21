@@ -48,8 +48,16 @@ async def rodada(b, nome, tela, cel, escuro):
         try:
             await gm.evaluate(f"__comuAbrir('{sec}')"); await gm.wait_for_timeout(700); await foto(gm, f'5-sala-{sec}')
         except Exception as e: print('aba', sec, e)
-    await gm.evaluate(IR_FICHA); await gm.wait_for_timeout(1200)
-    await foto(gm, '3-escolha-ficha')
+    ABRIR = "(sel)=>{const b=[...document.querySelectorAll(sel)].find(x=>x.offsetParent!==null);if(b)b.click();return !!b}"
+    for onde in ('#comu', '.toolbar'):
+        if onde == '.toolbar':
+            await gm.evaluate(IR_FICHA); await gm.wait_for_timeout(1200)
+            await foto(gm, '3-escolha-ficha')
+        for o in ('conta', 'sino'):
+            ok = await gm.evaluate(ABRIR, f'{onde} .cm-{o}')
+            await gm.wait_for_timeout(900)
+            if ok: await foto(gm, f'7-{o}-aberto-{onde.strip(".#")}')
+            await gm.keyboard.press('Escape'); await gm.evaluate("document.body.click()"); await gm.wait_for_timeout(400)
     await gm.evaluate("localStorage.removeItem('cpr-com-papel');localStorage.removeItem('cpr-com-sala')")
     g2 = await nova('gm'); await foto(g2, '0-entrada-continuar')
     await ctx.close()

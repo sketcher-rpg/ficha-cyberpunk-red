@@ -24,7 +24,8 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: mkdir -p fonte && cp -r site/src site/tools fonte/ && cp -r ferramenta/sobrepor/. fonte/
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.alvo.outputs.FONTE }}', path: fonte }
       - run: node ferramenta/marcar.mjs "$GITHUB_WORKSPACE/fonte" "$GITHUB_WORKSPACE/marcado.json" "$GITHUB_WORKSPACE/arquivos.json"
       - run: echo "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/marcado.json" "$GITHUB_WORKSPACE/arquivos.json"
       - run: pip install playwright pillow && python -m playwright install --with-deps chromium
@@ -32,6 +33,7 @@ jobs:
         env:
           SKETCHER_SITE: '${{ github.workspace }}/site'
           MARCADO: '${{ github.workspace }}/marcado.json'
+          PARES: '${{ github.workspace }}/ferramenta/pares.json'
           SAIDA_DUMP: '${{ github.workspace }}/saida'
           CENAS: '${{ steps.alvo.outputs.CENAS }}'
       - name: Guardar
