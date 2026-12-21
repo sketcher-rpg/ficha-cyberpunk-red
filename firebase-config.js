@@ -7,8 +7,8 @@ window.FIREBASE_CONFIG = {
   storageBucket: "ficha-cpr.firebasestorage.app",
   messagingSenderId: "885815130735",
   appId: "1:885815130735:web:cdd38909c111487df1eb9a",
-  // App Check (proteção contra bots): a "chave do site" do reCAPTCHA v3, ver docs/FIREBASE.md. Vazio = desligado.
-  appCheckSiteKey: "",
+  // App Check (proteção contra bots): a "chave do site" do reCAPTCHA (pública, não é segredo), ver docs/FIREBASE.md. Vazio = desligado.
+  appCheckSiteKey: "6LeYS00uAAAAAK-5Q1Ukk7N-url2WkXONbs8y5ep",
   // servidor da sala ao vivo (pasta servidor/, Cloudflare): chat da mesa sem gastar leitura do banco. Vazio = Firestore.
   salaUrl: "wss://sketcher-sala.matheus95533.workers.dev"
 };
