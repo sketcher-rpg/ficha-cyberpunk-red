@@ -65,3 +65,35 @@ jobs:
             git push origin HEAD:prints-barreiras && break
             sleep 7
           done
+
+  comunidade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lado: [antes, depois]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ferramenta }
+      - id: alvo
+        run: cat ferramenta/alvo.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.lado == 'antes' && steps.alvo.outputs.BASE || steps.alvo.outputs.ALVO }}", path: site }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: cd site && python tests/prints_comunidade.py "$GITHUB_WORKSPACE/comu-${{ matrix.lado }}" > "$GITHUB_WORKSPACE/comu-${{ matrix.lado }}.txt" 2>&1 || true
+      - name: Guardar
+        if: always()
+        run: |
+          cd ferramenta
+          git config user.name github-actions && git config user.email actions@github.com
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin prints-barreiras || true
+            mkdir -p resultado/comunidade-${{ matrix.lado }} && cp -r ../comu-${{ matrix.lado }}/. resultado/comunidade-${{ matrix.lado }}/ || true
+            cp ../comu-${{ matrix.lado }}.txt resultado/ || true
+            git add -A && git commit -qm "comunidade ${{ matrix.lado }} [skip ci]" || true
+            git push origin HEAD:prints-barreiras && break
+            sleep 7
+          done
