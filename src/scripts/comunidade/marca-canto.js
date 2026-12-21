@@ -134,24 +134,28 @@
     const chave = JSON.stringify([naSala, S.sess && S.sess.nome, [...players, ...outros].map(([t, i]) => [t, i, tituloFicha(t, i), !!registroDe(t, i), morta(t, i)])]);
     if (chave === chaveEscolha && escolhaF.childElementCount) return;
     chaveEscolha = chave;
+    // cada ficha é uma linha da lista, como na entrada: retrato (ou iniciais), nome, o que é e a seta
     const op = ([tipo, id]) => {
       const tem = !!registroDe(tipo, id), d = ((registroDe(tipo, id) || {}).dados) || {};
-      const sub = tipo === 'player' ? (d.NOME ? nome(id) : 'ficha do jogador') : TIPOS_FICHA[tipo] + (d.PAPEL ? ' · ' + d.PAPEL : '');
-      return h('button', { type: 'button', class: 'cm-sf-op cm-sf-' + tipo + (morta(tipo, id) ? ' cm-sf-morta' : ''), disabled: !tem,
+      const nomeF = tipo === 'player' ? (d.NOME || nome(id)) : (d.NOME || `${TIPOS_FICHA[tipo]} sem nome`);
+      const sub = !tem ? 'a ficha ainda não chegou' : tipo === 'player' ? (d.NOME ? nome(id) : 'ficha do jogador') + (d.PAPEL ? ' · ' + d.PAPEL : '') : TIPOS_FICHA[tipo] + (d.PAPEL ? ' · ' + d.PAPEL : '');
+      return h('button', { type: 'button', class: 'cm-esc-op cm-sf-op cm-sf-' + tipo + (morta(tipo, id) ? ' cm-sf-morta' : ''), disabled: !tem,
         title: tem ? 'Abrir esta ficha' : 'A ficha ainda não chegou: peça pro jogador abrir o site de novo', onclick: () => abrirFicha(tipo, id) },
-      h('b', { text: tipo === 'player' ? (d.NOME || nome(id)) : (d.NOME || `${TIPOS_FICHA[tipo]} sem nome`) }),
-      h('small', { text: tem ? sub : 'a ficha ainda não chegou' }));
+      avatar(nomeF, null, 'cm-av cm-esc-n'),
+      h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: nomeF }), h('span', { class: 'cm-esc-sub', text: sub })),
+      h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
     };
-    const parte = (tit, itens, vazio, extra) => h('div', { class: 'cm-sf-parte' }, h('div', { class: 'cm-faixa', text: tit }),
-      h('div', { class: 'cm-sf-lista' }, itens.length ? itens.map(op) : h('div', { class: 'cm-vazio', text: vazio }), extra || null));
+    const parte = (tit, itens, vazio, extra) => h('div', { class: 'cm-sf-parte' }, h('div', { class: 'cm-faixa' }, tit, h('span', { class: 'cm-sf-conta', text: String(itens.length).padStart(2, '0') })),
+      h('div', { class: 'cm-sf-lista cm-esc-lista' }, itens.length ? itens.map(op) : h('div', { class: 'cm-sf-vazio', text: vazio })), extra || null);
     rc(escolhaF, h('div', { class: 'cm-sf-caixa' },
-      h('div', { class: 'cm-sf-topo' }, h('span', { class: 'cm-sf-faixa', text: 'Mestre' }), h('h2', { text: 'Escolha uma ficha' })),
+      h('div', { class: 'cm-sf-topo' }, h('small', { class: 'cm-sf-kicker', text: naSala ? 'Mestre · ' + (S.sess.nome || 'Sessão') : 'Mestre' }),
+        h('div', { class: 'cm-h' }, h('h2', { text: 'Escolha uma ficha' }))),
       naSala
-        ? [h('p', { class: 'cm-sub', text: `Fichas da sessão ${S.sess.nome || ''}. O que você muda na de um jogador chega na ficha dele na hora; as de NPC e monstro só você vê.` }),
+        ? [h('p', { class: 'cm-sub', text: 'O que você muda na ficha de um jogador chega pra ele na hora. As de NPC e monstro só você vê.' }),
           h('div', { class: 'cm-sf-partes' },
-            parte(`Jogadores (${players.length})`, players, 'Ninguém na mesa ainda.'),
-            parte(`NPCs e monstros (${outros.length})`, outros, 'Nenhuma ficha de NPC ou monstro ainda.',
-              h('div', { class: 'cm-row cm-sf-novos' }, btn('＋ Ficha de NPC', () => novaFicha('npc'), 'cm-mini'), btn('＋ Ficha de monstro', () => novaFicha('monstro'), 'cm-mini'))))]
+            parte('Jogadores', players, 'Ninguém na mesa ainda.'),
+            parte('NPCs e monstros', outros, 'Nenhuma ficha de NPC ou monstro ainda.',
+              h('div', { class: 'cm-sf-novos' }, btn('＋ Ficha de NPC', () => novaFicha('npc'), 'cm-mini'), btn('＋ Ficha de monstro', () => novaFicha('monstro'), 'cm-mini'))))]
         : [h('p', { class: 'cm-sub', text: 'Abra a sala de uma sessão pra escolher a ficha de um jogador ou de um NPC.' }),
           h('div', { class: 'cm-row' }, btn('Sessões', () => abrir(), 'cm-pri'))]));
   }

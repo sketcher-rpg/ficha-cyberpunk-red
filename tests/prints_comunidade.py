@@ -53,13 +53,13 @@ async def rodada(b, nome, tela, cel, escuro):
     await p1.click('#comu button:has-text("Buscar sessão")'); await p1.wait_for_timeout(600)
     await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
     await p1.evaluate("__comuEstado.db.doc('perfis/p1').set({ apelido: 'Ana', ts: 1 })")
-    await p1.evaluate("try{__fichaAplicar&&__fichaAplicar({NOME:'Kira Volt',PAPEL:'Netrunner'})}catch(e){}")
-    await p1.wait_for_timeout(1200)
+    await p1.evaluate("""for (const [k,v] of [['NOME','Kira Volt'],['PAPEL','Netrunner']]) { const e=document.querySelector('[data-f="'+k+'"]'); if (e) { e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); } }""")
+    await p1.wait_for_timeout(3000)
     await foto(p1, '6-sala-player')
 
     await gm.bring_to_front(); await gm.wait_for_timeout(1500)
     await foto(gm, '4-sala-mestre')
-    for sec in ('chat', 'missoes', 'combate'):
+    for sec in ('historia', 'npcs', 'chat', 'missoes', 'perfil'):
         try:
             await gm.evaluate(f"__comuAbrir('{sec}')"); await gm.wait_for_timeout(700)
             await foto(gm, f'5-sala-{sec}')

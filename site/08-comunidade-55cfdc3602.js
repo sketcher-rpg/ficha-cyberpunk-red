@@ -302,7 +302,7 @@
     corpo.scrollTop = 0;
     S.ui = {};
     pintarTopo();
-    if (!S.sess && !S.lob.papel) { montarLobby(wrap); return; } // a escolha não depende da conexão
+    if (!S.sess && !S.lob.papel) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha não depende da conexão
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
     if (!S.db) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
     pintarTopo();
@@ -2351,7 +2351,7 @@
     limparSala();
     S.sess = { ...(dados || {}), id: sid, gm };
     S.mestre = gm === S.me; S.comoPlayer = false;
-    try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id })); } catch { /* ok */ }
+    try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id, ts: Date.now() })); } catch { /* ok */ }
     if (!S.assets) claude.use('assets').then((a) => { S.assets = a; }).catch(() => {});
     assinarSala();
     // o player entra e cai na ficha (a sala fica a um toque, pela Comunidade); o mestre, que não tem ficha
@@ -2531,24 +2531,30 @@
   }
   function trocarPapel(p) { sairRemota(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
   function telaEscolha() {
-    // no celular vira uma lista numerada (01 Mestre, 02 Player, 03 Continuar por último): número, frase curta e seta só aparecem lá
-    const cartao = (cls, tit, txt, p, n, curto) => h('button', { type: 'button', class: `sk-escolha ${cls}`, onclick: () => trocarPapel(p) },
+    // entrada da Comunidade no estilo do livro (igual à sala): nome grande, régua com degrau, etiquetas de margem
+    // e uma lista numerada (01 Mestre, 02 Player e, por último, 03 Continuar a última sessão)
+    const linha = (cls, n, tit, sub, onclick) => h('button', { type: 'button', class: `cm-esc-op ${cls}`, onclick },
       h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: n }),
-      h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'sk-esc-txt', text: txt }), h('span', { class: 'cm-esc-curto', text: curto }),
-      h('span', { class: 'sk-esc-ir', text: S.lob.ultimo === p ? 'Entrar · última vez' : 'Entrar' }), h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
+      h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'cm-esc-sub' }, sub)),
+      h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
+    const cartao = (cls, tit, sub, p) => linha(`sk-escolha ${cls}`, p === 'mestre' ? '01' : '02', tit, S.lob.ultimo === p ? [sub, h('em', { text: ' · última vez' })] : sub, () => trocarPapel(p));
     let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
-      ? h('button', { type: 'button', class: 'cm-continuar', onclick: () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null) },
-        h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: '03' }), h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
-          u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : ''), h('span', { class: 'sk-esc-ir' }, 'Entrar ', icone('proximo')))
+      ? linha('cm-continuar', '03', 'Continuar', [h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
+        u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : '', u.ts ? ' · ' + quando(u.ts) : ''],
+      () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null))
       : null;
-    return [h('div', { class: 'cm-esc-topo' }, h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome })),
-      h('button', { type: 'button', class: 'cm-btn cm-mini cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
-        h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar')))),
-      h('div', { class: 'cm-esc-linha', 'aria-hidden': 'true' }), cont,
-      h('div', { class: 'sk-esc-grid' },
-        cartao('mestre', 'Mestre', 'Cria a sessão, convida a mesa e cuida da cidade. Precisa de acesso de mestre.', 'mestre', '01', 'Cria e cuida das sessões'),
-        cartao('player vermelha', 'Player', 'Entra na sessão com o código do mestre.', 'player', '02', 'Entra com o código do mestre'))];
+    return h('div', { class: 'cm-entrada' },
+      h('div', { class: 'cm-esc-topo' },
+        h('button', { type: 'button', class: 'cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
+          h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), h('span', { class: 'cm-esc-trocar-ic', 'aria-hidden': 'true' }, icone('voltar'))),
+        h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome }))),
+      h('div', { class: 'cm-esc-regua', 'aria-hidden': 'true' }),
+      h('div', { class: 'cm-faixa', text: 'Entrar como' }),
+      h('div', { class: 'sk-esc-grid cm-esc-lista' },
+        cartao('mestre', 'Mestre', 'Cria a sessão e cuida da mesa', 'mestre'),
+        cartao('player', 'Player', 'Entra com o código do mestre', 'player')),
+      cont ? [h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)] : null);
   }
 
   // ----- MESTRE -----
@@ -3160,24 +3166,28 @@
     const chave = JSON.stringify([naSala, S.sess && S.sess.nome, [...players, ...outros].map(([t, i]) => [t, i, tituloFicha(t, i), !!registroDe(t, i), morta(t, i)])]);
     if (chave === chaveEscolha && escolhaF.childElementCount) return;
     chaveEscolha = chave;
+    // cada ficha é uma linha da lista, como na entrada: retrato (ou iniciais), nome, o que é e a seta
     const op = ([tipo, id]) => {
       const tem = !!registroDe(tipo, id), d = ((registroDe(tipo, id) || {}).dados) || {};
-      const sub = tipo === 'player' ? (d.NOME ? nome(id) : 'ficha do jogador') : TIPOS_FICHA[tipo] + (d.PAPEL ? ' · ' + d.PAPEL : '');
-      return h('button', { type: 'button', class: 'cm-sf-op cm-sf-' + tipo + (morta(tipo, id) ? ' cm-sf-morta' : ''), disabled: !tem,
+      const nomeF = tipo === 'player' ? (d.NOME || nome(id)) : (d.NOME || `${TIPOS_FICHA[tipo]} sem nome`);
+      const sub = !tem ? 'a ficha ainda não chegou' : tipo === 'player' ? (d.NOME ? nome(id) : 'ficha do jogador') + (d.PAPEL ? ' · ' + d.PAPEL : '') : TIPOS_FICHA[tipo] + (d.PAPEL ? ' · ' + d.PAPEL : '');
+      return h('button', { type: 'button', class: 'cm-esc-op cm-sf-op cm-sf-' + tipo + (morta(tipo, id) ? ' cm-sf-morta' : ''), disabled: !tem,
         title: tem ? 'Abrir esta ficha' : 'A ficha ainda não chegou: peça pro jogador abrir o site de novo', onclick: () => abrirFicha(tipo, id) },
-      h('b', { text: tipo === 'player' ? (d.NOME || nome(id)) : (d.NOME || `${TIPOS_FICHA[tipo]} sem nome`) }),
-      h('small', { text: tem ? sub : 'a ficha ainda não chegou' }));
+      avatar(nomeF, null, 'cm-av cm-esc-n'),
+      h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: nomeF }), h('span', { class: 'cm-esc-sub', text: sub })),
+      h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
     };
-    const parte = (tit, itens, vazio, extra) => h('div', { class: 'cm-sf-parte' }, h('div', { class: 'cm-faixa', text: tit }),
-      h('div', { class: 'cm-sf-lista' }, itens.length ? itens.map(op) : h('div', { class: 'cm-vazio', text: vazio }), extra || null));
+    const parte = (tit, itens, vazio, extra) => h('div', { class: 'cm-sf-parte' }, h('div', { class: 'cm-faixa' }, tit, h('span', { class: 'cm-sf-conta', text: String(itens.length).padStart(2, '0') })),
+      h('div', { class: 'cm-sf-lista cm-esc-lista' }, itens.length ? itens.map(op) : h('div', { class: 'cm-sf-vazio', text: vazio })), extra || null);
     rc(escolhaF, h('div', { class: 'cm-sf-caixa' },
-      h('div', { class: 'cm-sf-topo' }, h('span', { class: 'cm-sf-faixa', text: 'Mestre' }), h('h2', { text: 'Escolha uma ficha' })),
+      h('div', { class: 'cm-sf-topo' }, h('small', { class: 'cm-sf-kicker', text: naSala ? 'Mestre · ' + (S.sess.nome || 'Sessão') : 'Mestre' }),
+        h('div', { class: 'cm-h' }, h('h2', { text: 'Escolha uma ficha' }))),
       naSala
-        ? [h('p', { class: 'cm-sub', text: `Fichas da sessão ${S.sess.nome || ''}. O que você muda na de um jogador chega na ficha dele na hora; as de NPC e monstro só você vê.` }),
+        ? [h('p', { class: 'cm-sub', text: 'O que você muda na ficha de um jogador chega pra ele na hora. As de NPC e monstro só você vê.' }),
           h('div', { class: 'cm-sf-partes' },
-            parte(`Jogadores (${players.length})`, players, 'Ninguém na mesa ainda.'),
-            parte(`NPCs e monstros (${outros.length})`, outros, 'Nenhuma ficha de NPC ou monstro ainda.',
-              h('div', { class: 'cm-row cm-sf-novos' }, btn('＋ Ficha de NPC', () => novaFicha('npc'), 'cm-mini'), btn('＋ Ficha de monstro', () => novaFicha('monstro'), 'cm-mini'))))]
+            parte('Jogadores', players, 'Ninguém na mesa ainda.'),
+            parte('NPCs e monstros', outros, 'Nenhuma ficha de NPC ou monstro ainda.',
+              h('div', { class: 'cm-sf-novos' }, btn('＋ Ficha de NPC', () => novaFicha('npc'), 'cm-mini'), btn('＋ Ficha de monstro', () => novaFicha('monstro'), 'cm-mini'))))]
         : [h('p', { class: 'cm-sub', text: 'Abra a sala de uma sessão pra escolher a ficha de um jogador ou de um NPC.' }),
           h('div', { class: 'cm-row' }, btn('Sessões', () => abrir(), 'cm-pri'))]));
   }
