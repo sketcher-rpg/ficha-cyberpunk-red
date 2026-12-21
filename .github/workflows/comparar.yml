@@ -1,0 +1,67 @@
+name: Comparar estilos (temporário)
+on:
+  push:
+    branches: [prints-barreiras]
+permissions:
+  contents: write
+concurrency: { group: comparar-barreiras, cancel-in-progress: true }
+jobs:
+  comparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ferramenta }
+      - id: alvo
+        run: cat ferramenta/alvo.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.alvo.outputs.BASE }}', path: antes }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.alvo.outputs.ALVO }}', path: depois }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: python ferramenta/estilos_iguais.py antes depois saida
+        env: { CENAS: '${{ steps.alvo.outputs.CENAS }}' }
+      - name: Guardar o resultado no ramo
+        if: always()
+        run: |
+          cd ferramenta
+          mkdir -p resultado && cp -r ../saida/. resultado/ || true
+          rm -f resultado/*.pdf
+          echo "antes=$(git -C ../antes rev-parse --short HEAD) depois=$(git -C ../depois rev-parse --short HEAD) run=${{ github.run_id }}" > resultado/LEIA.txt
+          git config user.name github-actions && git config user.email actions@github.com
+          git add -A && git commit -qm "resultado ${{ github.run_id }} [skip ci]"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin prints-barreiras && git push origin HEAD:prints-barreiras && break; sleep 7; done
+
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lado: [antes, depois]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ferramenta }
+      - id: alvo
+        run: cat ferramenta/alvo.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.lado == 'antes' && steps.alvo.outputs.BASE || steps.alvo.outputs.ALVO }}", path: site }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: cd site && python tests/rodar.py > ../testes-${{ matrix.lado }}.txt 2>&1; echo "saida $?" >> ../testes-${{ matrix.lado }}.txt
+        env: { TESTES_JUNTOS: '2', MOSTRAR: '1' }
+      - name: Guardar
+        if: always()
+        run: |
+          cd ferramenta
+          git config user.name github-actions && git config user.email actions@github.com
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin prints-barreiras || true
+            mkdir -p resultado && cp ../testes-${{ matrix.lado }}.txt resultado/ && echo "$(git -C ../site rev-parse --short HEAD)" >> resultado/testes-${{ matrix.lado }}.txt
+            git add -A && git commit -qm "testes ${{ matrix.lado }} [skip ci]" || true
+            git push origin HEAD:prints-barreiras && break
+            sleep 7
+          done
