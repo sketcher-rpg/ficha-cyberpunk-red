@@ -24,3 +24,4 @@ pc-ficha-2-escuro: 1332 elementos, 6 diferenças, ruído 0
 pc-ficha-3-escuro: 1332 elementos, 6 diferenças, ruído 0
 pc-criacao-escuro: 1464 elementos, 6 diferenças, ruído 0
 pc-trocar-rpg-escuro: 1387 elementos, 6 diferenças, ruído 0
+pc-inicial-escuro: 1387 elementos, 6 diferenças, ruído 0
