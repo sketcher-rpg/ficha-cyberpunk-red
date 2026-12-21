@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="apple-touch.png">
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
 <script>(function(){var d=document.documentElement;function on(v){d.classList.toggle("cpr-escuro",!!v);try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=on;try{if(localStorage.getItem("cpr-escuro")==="1")d.classList.add("cpr-escuro")}catch(e){}try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
-<script src="site/04-sketcher-2274da00bc.js"></script>
+<script src="site/07-sketcher-2274da00bc.js"></script>
 <script>document.documentElement.classList.add("cm-gate")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,11 +42,11 @@
 </script>
 <script src="firebase-config.js"></script>
 <script>window.__fbPartida()</script>
-<meta name="cpr-build" content="a89f69dbf33b">
+<meta name="cpr-build" content="8c092d2e714a">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = 'a89f69dbf33b', avisou = false;
+  var atual = '8c092d2e714a', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -70,10 +70,11 @@
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
-<link rel="stylesheet" href="site/01-estilos-1f9b07b906.css">
-<link rel="stylesheet" href="site/02-estilos-0b1572627e.css">
-<script src="site/05-sketcher-6165ea7054.js"></script>
-<link rel="stylesheet" id="cpr-escuro-css" href="site/03-modo-escuro-b04f8afe7f.css"></head>
+<script>/* CSS com @scope ou sem (navegador antigo; "sk-sem-scope" força a versão sem, pros testes): tools/camadas.mjs */window.__skSemScope=!window.CSSScopeRule;try{if(localStorage.getItem("sk-sem-scope")==="1")window.__skSemScope=true}catch(e){}</script>
+<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/02-estilos-sem-scope-e033b6d7b6.css">':'<link rel="stylesheet" href="site/01-estilos-ca7e4ed074.css">')</script><noscript><link rel="stylesheet" href="site/01-estilos-ca7e4ed074.css"></noscript>
+<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/04-estilos-sem-scope-f947abddd4.css">':'<link rel="stylesheet" href="site/03-estilos-8b03e4d422.css">')</script><noscript><link rel="stylesheet" href="site/03-estilos-8b03e4d422.css"></noscript>
+<script src="site/08-sketcher-6165ea7054.js"></script>
+<script>document.write(window.__skSemScope?'<link rel="stylesheet" id="cpr-escuro-css" href="site/06-modo-escuro-sem-scope-0ecbcf5806.css">':'<link rel="stylesheet" id="cpr-escuro-css" href="site/05-modo-escuro-82aff83917.css">')</script><noscript><link rel="stylesheet" id="cpr-escuro-css" href="site/05-modo-escuro-82aff83917.css"></noscript></head>
 <body>
 
 <header class="toolbar">
@@ -388,8 +389,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/06-sketcher-29439d647e.js"></script>
-<script src="site/07-sketcher-d29e208a27.js"></script>
-<script src="site/08-comunidade-c23510b6b3.js"></script>
+<script src="site/09-sketcher-29439d647e.js"></script>
+<script src="site/10-sketcher-d29e208a27.js"></script>
+<script src="site/11-comunidade-c23510b6b3.js"></script>
 </body>
 </html>

@@ -195,11 +195,13 @@
 .sk-cria-volta{position:fixed;left:12px;bottom:12px;z-index:240;min-height:44px;padding:6px 20px;font-size:14px}
 .sk-cria-volta .ic{width:18px;height:18px}
 
-  -webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
-  background:color-mix(in srgb,var(--red) 18%,transparent);box-shadow:0 0 10px var(--hud-brilho)}
-
-/* cartão de uma tabela: nome, Girar, as linhas pra marcar (com o número da linha) e "Outra coisa" com o campo dela */
-.sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)}
+/* Dois pedaços de regra sem seletor estavam soltos aqui (sobra de uma edição antiga). O navegador juntava
+   esses pedaços com a regra seguinte (.sk-cria-rcard), que por isso nunca valeu, e no modo escuro a chave
+   solta fechava o @media screen antes da hora. Tirei os pedaços sem mudar o resultado: a regra continua
+   desligada aqui embaixo, e o build (tools/escuro.mjs, marca "escuro-fora-da-tela") mantém o resto do
+   escuro gerado daqui pra frente fora do @media screen, como já era. Ligar a regra muda a tela (decidir à parte):
+   .sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)} */
+/* escuro-fora-da-tela */
 .sk-cria-rcard::after{content:'';position:absolute;right:-1px;top:-1px;width:12px;height:12px;background:var(--hud);clip-path:polygon(0 0,100% 0,100% 100%)}
 .sk-cria-rcard.vazio{border-left-color:var(--hud-dim)}
 .sk-cria-rcard.vazio::after{background:var(--hud-dim)}
