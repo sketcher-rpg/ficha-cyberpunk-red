@@ -42,7 +42,7 @@ Decisões do Matheus (28/11/2026):
 - [x] Corrigir o `avatar` (NPCs mostrando a foto da conta) — com teste (`teste_avatar_npc.py`).
 - [x] Remover código morto: cartões do celular em pé (montados a cada carregamento e escondidos) e a
       tela do mapa antigo (com o botão "Mover no mapa", que não fazia mais nada). −29 KB.
-- [ ] Tirar a limpeza da v67 depois que todo mundo tiver entrado uma vez (fim de dezembro).
+- [x] Tirar a limpeza da v67 (`limpeza-v67.js`, que apagava as cópias `data/users/{id}/salvo-*` ao entrar): saiu em 21/12/2026.
 - [x] Troca de página por eventos (`sk:trocando-pagina` / `sk:pagina`) em vez de 4 embrulhos em `showPage` — com teste (`teste_troca_pagina.py`).
 - [x] Um zoom só: `nucleo/zoom.js` (encaixe, zoom do navegador, `applyScale`); `nitidez.js` ficou só com as interações. Limite mínimo unificado em 20% (os botões do menu paravam em 30%).
 - [x] Um controle de Esc (`nucleo/esc.js`): fecha só a camada de cima. Antes um Esc fechava, por exemplo, a janela de página salva e a gaveta do leitor juntas — com teste (`teste_tecla_esc.py`).
