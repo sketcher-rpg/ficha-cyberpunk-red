@@ -77,8 +77,10 @@ function setupLivros() {
     const stack = el('div', 'lv-stack');
     const frag = document.createDocumentFragment();
     // as páginas perto da tela são pedidas da mais longe pra mais perto: a fila desenha primeiro a última pedida,
-    // então a página do meio da tela aparece antes. A que se afasta antes de ser desenhada sai da fila.
+    // então a página do meio da tela aparece antes, depois as seguintes e só então as anteriores (a de cima conta
+    // como o dobro da distância). A que se afasta antes de ser desenhada sai da fila.
     const meio = (r) => r.top + r.height / 2;
+    const longe = (e, c) => { const d = meio(e.boundingClientRect) - c; return d < 0 ? -2 * d : d; };
     const obs = new IntersectionObserver((es) => {
       const c = es[0] && es[0].rootBounds ? meio(es[0].rootBounds) : innerHeight / 2;
       es.forEach((e) => {
@@ -87,7 +89,7 @@ function setupLivros() {
           && window.__livroCancelar(im.dataset.book, +im.dataset.pg)) delete im.dataset.want;
       });
       es.filter((e) => e.isIntersecting && !e.target.getAttribute('src'))
-        .sort((a, b) => Math.abs(meio(b.boundingClientRect) - c) - Math.abs(meio(a.boundingClientRect) - c))
+        .sort((a, b) => longe(b, c) - longe(a, c))
         .forEach((e) => setLivroSrc(e.target, e.target.dataset.book, +e.target.dataset.pg));
     }, { root: view, rootMargin: '1500px 0px' });
     for (let i = 1; i <= LIVROS[curBook].paginas; i++) {
