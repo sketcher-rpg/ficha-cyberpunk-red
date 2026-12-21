@@ -49,7 +49,7 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 
 /* ---- busca do painel ---- */
 /* o Chrome do celular aumenta sozinho o texto de colunas estreitas ("font boosting"); aqui não */
-.lvreader,.lvreader *,.bkmodal,.bkmodal *,.jn-bg,.jn-bg *,.cfm-bg,.cfm-bg *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.lvreader,.lvreader *,.bkmodal,.bkmodal *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .p6.lvreader .lvdrawer .lv-searchbar{flex-direction:row;gap:4px;padding:6px 6px 2px}
 .p6.lvreader .lvdrawer .lv-searchbar>*{width:auto;min-width:0}
 .p6.lvreader .lvdrawer #lv-q{flex:1 1 auto;font-size:14px;height:36px;border-width:2px;padding:0 8px}
@@ -71,7 +71,7 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 @media (max-width:520px){ .bkmodal .bk-foto{height:150px} }
 
 /* ---- cartão de página salva: × pequeno em cima à esquerda, seta (vincular) em cima à direita ---- */
-.bmark{position:relative;padding-top:34px}
+:where(.p6,#lvdrawer) .bmark{position:relative;padding-top:34px}
 .p6 .lv-marks .bmark button.bm-del{position:absolute;top:5px;left:5px;width:22px;height:22px;min-width:0;padding:0;font-size:14px;line-height:1;border:2px solid #000;background:#fff;color:#000;display:flex;align-items:center;justify-content:center}
 .p6 .lv-marks .bmark button.bm-del:hover{background:#000;color:#fff}
 .p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--red);background:#fff;font-size:0}

@@ -311,8 +311,7 @@ body.comu-on #backdrop{z-index:275}
 
 /* menu principal */
 #menu .m-item .cm-n{margin-left:8px}
-.m-sec .cm-n{margin-left:6px}
-#btn-menu,#lvb-app{position:relative}
+:where(#menu) .m-sec .cm-n{margin-left:6px}
 
 .cm-btn .ic+span,.cm-btn span+.ic{margin-left:.35em}
 .cm-btn.cm-so-ic{padding-left:8px;padding-right:8px}
@@ -945,7 +944,6 @@ div.cm-net-andar{cursor:default}
   .cm-conta-txt,.cm-conta-seta{display:none}
   .cm-conta .cm-av{width:30px;height:30px;font-size:14px}
   .toolbar .cm-sino{height:36px;width:38px}
-  .toolbar .savestatus{display:none}
   .cm-tb{gap:8px}
 }
 /* ficha deitada no celular: barra vira coluna na esquerda */
@@ -1613,7 +1611,7 @@ html.cpr-escuro #menu .fold-body.fx-abre::before,html.cpr-escuro #menu .fold-bod
 }
 @media (prefers-reduced-motion:reduce){#menu .fx-abre,#menu .fx-fecha,#menu .fx-abre>.m-item,#menu .fx-fecha>.m-item,#menu .fx-cab{animation:none}}
 /* letras da ficha como texto de verdade (nítidas em qualquer tamanho) */
-.pdfart text{font-family:var(--font);letter-spacing:0;font-kerning:none;-webkit-user-select:none;user-select:none}
+:where(.pdfpage) .pdfart text{font-family:var(--font);letter-spacing:0;font-kerning:none;-webkit-user-select:none;user-select:none}
 /* ===== tamanho dos botões (pedido de dez/2026: 25% maiores) =====
    Um zoom em cada <button>: letra, ícone, borda e espaço crescem juntos, sem mexer no CSS de cada botão. A escala é
    a variável --zb (100%, 125% ou 150%), escolhida no menu da conta → Aparência (scripts/cabeca/botoes.js).
