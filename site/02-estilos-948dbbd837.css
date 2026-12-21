@@ -332,7 +332,7 @@ body.comu-on #backdrop{z-index:275}
 @media (max-width:640px){
   .cm-folha>.sk-moldura{display:none}
   .cm-body{background:var(--paper)}
-  .cm-folha>.cm-wrap{padding:8px 4px 20px}
+  .cm-folha>.cm-wrap{padding:10px 14px 24px}
   /* sem a moldura, o rodapé (número e nome da sessão) vem logo depois do conteúdo, não lá no fim da tela */
   .cm-folha>.cm-wrap.cm-com-lado:not(:has(.cm-chat-mesa)){grid-template-rows:auto auto;align-content:start}
 }
@@ -470,7 +470,7 @@ body.cm-remota #btn-clear{display:none!important}
 /* celular: sem caixa em volta das fichas (era bloco dentro de bloco) e sem o "Ampliar" por cima da escolha */
 @media (max-width:640px){
   .cm-escolha-ficha{background:var(--paper)}
-  .cm-sf-caixa{border:0;clip-path:none;padding:6px 4px 20px}
+  .cm-sf-caixa{border:0;clip-path:none;padding:6px 8px 20px}
   .cm-sf-caixa::after{display:none}
 }
 body:has(#cm-escolha-ficha:not([hidden])) .zmc{display:none}
