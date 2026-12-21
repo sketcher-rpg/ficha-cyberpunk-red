@@ -73,6 +73,9 @@ for tela_n, tela in (('pc', PC), ('em-pe', EM_PE), ('deitado', DEITADO)):
         (f'{tela_n}-imprimir-anotacoes', tela, False, ['showPage(3)'], True),
         (f'{tela_n}-imprimir-leitor', tela, False, ['showPage(5)'] + LIVRO, True),
     ]
+CENAS += [('deitado-menu-fechado', DEITADO, False, ['showPage(0)', "document.querySelectorAll('#menu .fold-body').forEach(f=>f.classList.add('closed'))", 'openMenu(true)'], False),
+          ('em-pe-menu-fechado', EM_PE, False, ['showPage(0)', "document.querySelectorAll('#menu .fold-body').forEach(f=>f.classList.add('closed'))", 'openMenu(true)'], False),
+          ('pc-menu-fechado', PC, False, ['showPage(0)', "document.querySelectorAll('#menu .fold-body').forEach(f=>f.classList.add('closed'))", 'openMenu(true)'], False)]
 SO = os.environ.get('CENAS')
 if SO: CENAS = [c for c in CENAS if re.search(SO, c[0])]
 
