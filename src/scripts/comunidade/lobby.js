@@ -82,21 +82,29 @@
     resolverNomes();
   }
   function trocarPapel(p) { sairRemota(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
+  // ícone provisório de trocar (setas) até chegar o do artista
+  const ICONE_TROCAR = () => { const NS = 'http://www.w3.org/2000/svg', v = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('class', 'cm-esc-trocar-ic'); v.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', 'M4 8h13l-3-3M20 16H7l3 3'); v.append(p); return v; };
   function telaEscolha() {
-    const cartao = (cls, tit, txt, p) => h('button', { type: 'button', class: `sk-escolha ${cls}`, onclick: () => trocarPapel(p) },
-      h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'sk-esc-txt', text: txt }),
-      h('span', { class: 'sk-esc-ir', text: S.lob.ultimo === p ? 'Entrar · última vez' : 'Entrar' }));
+    // no celular vira uma lista numerada (00 Continuar, 01 Mestre, 02 Player): número, frase curta e seta só aparecem lá
+    const cartao = (cls, tit, txt, p, n, curto) => h('button', { type: 'button', class: `sk-escolha ${cls}`, onclick: () => trocarPapel(p) },
+      h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: n }),
+      h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'sk-esc-txt', text: txt }), h('span', { class: 'cm-esc-curto', text: curto }),
+      h('span', { class: 'sk-esc-ir', text: S.lob.ultimo === p ? 'Entrar · última vez' : 'Entrar' }), h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
     let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
       ? h('button', { type: 'button', class: 'cm-continuar', onclick: () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null) },
-        h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
+        h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: '00' }), h('span', { class: 'sk-esc-tit', text: 'Continuar' }), h('span', { class: 'sk-esc-txt' }, h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
           u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : ''), h('span', { class: 'sk-esc-ir' }, 'Entrar ', icone('proximo')))
       : null;
     return [h('div', { class: 'cm-esc-topo' }, h('div', { class: 'sk-esc-logo' }, h('span', { text: 'Sketcher' }), h('b', { text: SISTEMA.nome })),
-      btn('Trocar de RPG', () => abrirEscolhaRpg(), 'cm-mini')), cont,
+      h('button', { type: 'button', class: 'cm-btn cm-mini cm-esc-trocar', onclick: () => abrirEscolhaRpg(), title: 'Trocar de RPG', 'aria-label': 'Trocar de RPG' },
+        h('span', { class: 'cm-esc-trocar-txt', text: 'Trocar de RPG' }), ICONE_TROCAR())),
+      h('div', { class: 'cm-esc-linha', 'aria-hidden': 'true' }), cont,
       h('div', { class: 'sk-esc-grid' },
-        cartao('mestre', 'Mestre', 'Cria a sessão, convida a mesa e cuida da cidade. Precisa de acesso de mestre.', 'mestre'),
-        cartao('player vermelha', 'Player', 'Entra na sessão com o código do mestre.', 'player'))];
+        cartao('mestre', 'Mestre', 'Cria a sessão, convida a mesa e cuida da cidade. Precisa de acesso de mestre.', 'mestre', '01', 'Cria e cuida das sessões'),
+        cartao('player vermelha', 'Player', 'Entra na sessão com o código do mestre.', 'player', '02', 'Entra com o código do mestre'))];
   }
 
   // ----- MESTRE -----

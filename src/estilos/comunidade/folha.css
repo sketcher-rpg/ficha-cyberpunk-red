@@ -187,6 +187,7 @@
 [data-vivo]>.sk-esc-grid .sk-esc-txt{font-size:clamp(17px,1.4vw,21px);padding:0 22px;max-width:30em}
 [data-vivo]>.sk-esc-grid .sk-esc-ir{margin:auto 22px 0;font-size:16px;padding:8px 20px}
 [data-vivo]>.cm-continuar{max-width:none}
+.cm-esc-n,.cm-esc-curto,.cm-esc-seta,.cm-esc-linha,.cm-esc-trocar-ic{display:none}
 /* celular: sem a moldura grande em volta (as caixas de dentro ficavam bloco dentro de bloco); a folha vira o fundo */
 @media (max-width:640px){
   .cm-folha>.sk-moldura{display:none}
@@ -196,13 +197,30 @@
   .cm-body:has(>.cm-folha>.cm-com-lado){padding-bottom:0}
   .cm-folha>.cm-wrap.cm-com-lado{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
-  /* Sketcher Cyberpunk Red numa linha só */
-  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(5.4vw,32px);gap:0;padding-bottom:.35em}
-  /* entrada: cartões menores (o cartão inteiro é o botão), sem texto de explicação nem o "Entrar" de dentro */
-  [data-vivo]>.sk-esc-grid{gap:12px}
-  [data-vivo]>.sk-esc-grid .sk-escolha{gap:0;padding-bottom:0}
-  [data-vivo]>.sk-esc-grid .sk-esc-txt,[data-vivo]>.sk-esc-grid .sk-esc-ir,[data-vivo]>.cm-continuar .sk-esc-ir{display:none}
-  [data-vivo]>.sk-esc-grid .sk-esc-tit{font-size:30px;padding:10px 40px 10px 18px}
-  [data-vivo]>.cm-continuar{padding:12px 18px}
+  /* entrada em lista numerada (00 Continuar, 01 Mestre, 02 Player); Trocar de RPG vira só o ícone, do lado do nome */
+  .cm-esc-topo{flex-wrap:nowrap;align-items:center}
+  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(4.4vw,32px);gap:0;padding-bottom:.4em}
+  .cm-esc-trocar{width:44px;height:44px;flex:none;padding:0;display:flex;align-items:center;justify-content:center}
+  .cm-esc-trocar-txt{display:none}
+  .cm-esc-trocar-ic{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+  .cm-esc-linha{display:block;height:2px;background:var(--red);margin:10px 0 0}
+  [data-vivo]>.sk-esc-grid{display:flex;flex-direction:column;gap:0}
+  [data-vivo]>.cm-continuar,[data-vivo]>.sk-esc-grid .sk-escolha{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"n t s" "n c s";align-items:center;column-gap:14px;row-gap:2px;text-align:left}
+  [data-vivo]>.cm-continuar{padding:18px 16px;margin:0}
+  [data-vivo]>.sk-esc-grid .sk-escolha{background:none;border:0;border-bottom:2px solid color-mix(in srgb,var(--ink) 18%,transparent);clip-path:none;padding:22px 16px}
+  [data-vivo]>.sk-esc-grid .sk-escolha::after{display:none}
+  [data-vivo] .cm-esc-n{display:block;grid-area:n;font:800 30px var(--font-titulo,var(--font));color:var(--red);line-height:1}
+  [data-vivo]>.cm-continuar .cm-esc-n{color:#0d0d0d}
+  [data-vivo]>.cm-continuar .sk-esc-tit,[data-vivo]>.sk-esc-grid .sk-esc-tit{grid-area:t;background:none;clip-path:none;margin:0;padding:0;align-self:end}
+  [data-vivo]>.cm-continuar .sk-esc-tit{font-size:18px;letter-spacing:2px;opacity:1}
+  [data-vivo]>.sk-esc-grid .sk-esc-tit{font-size:24px;letter-spacing:3px;color:var(--ink)}
+  [data-vivo]>.cm-continuar .sk-esc-txt{grid-area:c;font-size:15px;align-self:start;padding:0;margin:0;max-width:none}
+  [data-vivo]>.cm-continuar>*,[data-vivo]>.sk-esc-grid .sk-escolha>*{justify-self:start;text-align:left;margin:0}
+  [data-vivo]>.cm-continuar .cm-esc-n{color:#0d0d0d!important}
+  [data-vivo]>.sk-esc-grid .sk-esc-txt,[data-vivo]>.sk-esc-grid .sk-esc-ir{display:none}
+  [data-vivo]>.sk-esc-grid .cm-esc-curto{display:block;grid-area:c;font-size:14px;color:color-mix(in srgb,var(--ink) 65%,transparent);align-self:start}
+  [data-vivo]>.cm-continuar .sk-esc-ir{grid-area:s;font-size:0;align-self:center;justify-self:end;padding:0;border:0}
+  [data-vivo]>.cm-continuar .sk-esc-ir .ic,[data-vivo]>.cm-continuar .sk-esc-ir svg,[data-vivo]>.cm-continuar .sk-esc-ir img{width:26px;height:26px}
+  [data-vivo]>.sk-esc-grid .cm-esc-seta{display:block;grid-area:s;justify-self:end;font-size:20px;line-height:1}
   .cm-esc-topo .sk-esc-logo b{position:relative;top:.35em} /* Cyberpunk Red meio caído em relação ao Sketcher */
 }
