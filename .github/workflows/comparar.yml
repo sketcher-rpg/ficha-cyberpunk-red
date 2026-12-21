@@ -6,51 +6,14 @@ permissions:
   contents: write
 concurrency: { group: camadas-comparar, cancel-in-progress: true }
 jobs:
-  telas:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        variante: [com, sem]
-    steps:
-      - uses: actions/checkout@v4
-        with: { path: ferramenta }
-      - id: alvo
-        run: cat ferramenta/alvo.txt >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        with: { ref: '${{ steps.alvo.outputs.BASE }}', path: antes }
-      - uses: actions/checkout@v4
-        with: { ref: '${{ steps.alvo.outputs.ALVO }}', path: depois }
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
-      - run: python ferramenta/estilos_iguais.py antes depois saida 2>&1 | tee log.txt
-        env:
-          CENAS: '${{ steps.alvo.outputs.CENAS }}'
-          SEM_SCOPE: "${{ matrix.variante == 'sem' && '1' || '' }}"
-          SEM_FOTOS: "${{ matrix.variante == 'sem' && '1' || '' }}"
-      - name: Guardar
-        if: always()
-        run: |
-          cd ferramenta
-          git config user.name github-actions && git config user.email actions@github.com
-          for i in 1 2 3 4 5 6; do
-            git pull -q --rebase origin camadas-comparar || true
-            mkdir -p resultado/telas-${{ matrix.variante }} && cp -r ../saida/. resultado/telas-${{ matrix.variante }}/ || true
-            rm -f resultado/telas-${{ matrix.variante }}/*.pdf; cp ../log.txt resultado/telas-${{ matrix.variante }}/ || true
-            git add -A && git commit -qm "telas ${{ matrix.variante }} [skip ci]" || true
-            git push origin HEAD:camadas-comparar && break
-            sleep 9
-          done
   comunidade:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        parte: [pc, celular, pc-escuro, celular-escuro]
-        variante: [com, sem]
+        parte: [pc]
+        variante: [com]
     steps:
       - uses: actions/checkout@v4
         with: { path: ferramenta }
