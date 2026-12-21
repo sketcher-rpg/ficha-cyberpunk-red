@@ -199,19 +199,21 @@
   .cm-body:has(.cm-chat-mesa)>.cm-folha{margin-bottom:0}
   /* entrada em lista numerada (00 Continuar, 01 Mestre, 02 Player); Trocar de RPG vira só o ícone, do lado do nome */
   .cm-body:has(.sk-esc-grid){justify-content:flex-start} /* a entrada começa em cima, sem centralizar na tela */
-  .cm-esc-topo{flex-wrap:nowrap;align-items:center}
-  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(4.4vw,32px);gap:0;padding-bottom:.4em}
-  .cm-esc-trocar{width:44px;height:44px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--red);margin:-6px -10px 0 0}
+  .cm-esc-topo{flex-wrap:nowrap;align-items:center;justify-content:space-between}
+  .cm-esc-topo .sk-esc-logo{flex-wrap:nowrap;white-space:nowrap;font-size:min(4.6vw,32px);font-weight:700;gap:0;padding-bottom:.4em;margin:0 auto}
+  .cm-esc-topo .sk-esc-logo>*{font:inherit;letter-spacing:inherit} /* Sketcher e Cyberpunk Red do mesmo tamanho */
+  .cm-esc-topo::after{content:'';width:44px;flex:none} /* contrapeso da seta, pro nome ficar no meio */
+  .cm-esc-trocar{order:-1;width:44px;height:44px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:none;margin:0 0 0 -10px}
   .cm-esc-trocar:hover,.cm-esc-trocar:focus-visible{background:var(--tint)}
   .cm-esc-trocar-txt{display:none}
-  .cm-esc-trocar-ic{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4}
-  .cm-esc-linha{display:block;height:5px;margin:10px -20px 0;background:linear-gradient(var(--red),var(--red)) left top/42% 100% no-repeat,linear-gradient(var(--red),var(--red)) left bottom/100% 2px no-repeat;clip-path:polygon(0 0,42% 0,calc(42% + 3px) 3px,100% 3px,100% 100%,0 100%)}
+  .cm-esc-trocar-ic{display:block;font-size:24px;line-height:1}
+  .cm-esc-linha{display:block;height:5px;margin:10px -20px 0;--cm-l:var(--red);background-image:linear-gradient(var(--cm-l),var(--cm-l)),linear-gradient(var(--cm-l),var(--cm-l));background-size:44% 100%,100% 2px;background-position:center top,left bottom;background-repeat:no-repeat;clip-path:polygon(0 3px,calc(28% - 3px) 3px,28% 0,72% 0,calc(72% + 3px) 3px,100% 3px,100% 100%,0 100%)}
   [data-vivo]>.sk-esc-grid{display:flex;flex-direction:column;gap:0}
   [data-vivo]>.cm-continuar,[data-vivo]>.sk-esc-grid .sk-escolha{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"n t s" "n c s";align-items:center;column-gap:14px;row-gap:2px;text-align:left}
   [data-vivo]>.cm-continuar{padding:18px 16px;margin:18px 0 0;order:1} /* Continuar por último */
-  [data-vivo]>.sk-esc-grid .sk-escolha{border:0;clip-path:none;padding:22px 20px;margin:0 -20px;background:linear-gradient(color-mix(in srgb,var(--ink) 35%,transparent),color-mix(in srgb,var(--ink) 35%,transparent)) left 20px bottom/2px 8px no-repeat,linear-gradient(color-mix(in srgb,var(--ink) 35%,transparent),color-mix(in srgb,var(--ink) 35%,transparent)) right 20px bottom/2px 8px no-repeat,linear-gradient(color-mix(in srgb,var(--ink) 14%,transparent),color-mix(in srgb,var(--ink) 14%,transparent)) left bottom/100% 1px no-repeat}
+  [data-vivo]>.sk-esc-grid .sk-escolha{--cm-g:color-mix(in srgb,var(--ink) 45%,transparent);--cm-f:color-mix(in srgb,var(--ink) 16%,transparent);border:0;clip-path:none;padding:22px 20px;margin:0 -20px;background-color:transparent;background-image:linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-f),var(--cm-f));background-size:22px 3px,6px 3px,6px 3px,12px 3px,calc(100% - 120px) 1px;background-position:left 20px bottom,right 46px bottom,right 36px bottom,right 20px bottom,left 48px bottom;background-repeat:no-repeat} /* divisória de terminal: traço, linha fina e blocos na ponta (cores em variável pro modo escuro gerado não mexer) */
   [data-vivo]>.sk-esc-grid .sk-escolha::after{display:none}
-  [data-vivo]>.sk-esc-grid .sk-escolha:is(:hover,:focus-visible){background-color:var(--tint);background-image:linear-gradient(color-mix(in srgb,var(--ink) 35%,transparent),color-mix(in srgb,var(--ink) 35%,transparent)),linear-gradient(color-mix(in srgb,var(--ink) 35%,transparent),color-mix(in srgb,var(--ink) 35%,transparent)),linear-gradient(color-mix(in srgb,var(--ink) 14%,transparent),color-mix(in srgb,var(--ink) 14%,transparent));background-size:2px 8px,2px 8px,100% 1px;background-position:left 20px bottom,right 20px bottom,left bottom;background-repeat:no-repeat}
+  [data-vivo]>.sk-esc-grid .sk-escolha:is(:hover,:focus-visible){background-color:var(--tint);background-image:linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-g),var(--cm-g)),linear-gradient(var(--cm-f),var(--cm-f));background-size:22px 3px,6px 3px,6px 3px,12px 3px,calc(100% - 120px) 1px;background-position:left 20px bottom,right 46px bottom,right 36px bottom,right 20px bottom,left 48px bottom;background-repeat:no-repeat}
   [data-vivo] .cm-esc-n{display:block;grid-area:n;font:800 30px var(--font-titulo,var(--font));color:var(--red);line-height:1}
   [data-vivo]>.cm-continuar .sk-esc-tit,[data-vivo]>.sk-esc-grid .sk-esc-tit{grid-area:t;background:none;clip-path:none;margin:0;padding:0;align-self:end}
   [data-vivo]>.cm-continuar .sk-esc-tit{font-size:18px;letter-spacing:2px;opacity:1}
@@ -225,5 +227,5 @@
   [data-vivo]>.cm-continuar .sk-esc-ir{grid-area:s;font-size:0;align-self:center;justify-self:end;padding:0;border:0}
   [data-vivo]>.cm-continuar .sk-esc-ir .ic,[data-vivo]>.cm-continuar .sk-esc-ir svg,[data-vivo]>.cm-continuar .sk-esc-ir img{width:26px;height:26px}
   [data-vivo]>.sk-esc-grid .cm-esc-seta{display:block;grid-area:s;justify-self:end;font-size:20px;line-height:1}
-  .cm-esc-topo .sk-esc-logo b{position:relative;top:.35em} /* Cyberpunk Red meio caído em relação ao Sketcher */
+  .cm-esc-topo .sk-esc-logo b{position:relative;top:.35em;color:var(--red)} /* Cyberpunk Red meio caído em relação ao Sketcher */
 }
