@@ -271,3 +271,14 @@
 .o2 .pop{left:20px;bottom:84px}.o4 .pop{right:162px;top:54px}.o6 .pop{right:162px;top:54px}
 .o2,.d2{position:relative}
 .cel .pop{left:16px!important;right:16px!important;width:auto!important}.cel.o2 .pop{bottom:86px}.cel.o4 .pop{top:178px}.cel.o6 .pop{top:112px}
+/* 3ª volta */
+.fo small{text-wrap:balance}
+.fo.o2:not(.cel){height:calc(100vh - 68px)}
+.fo .r3.solta{left:30%;top:196px}
+.fo .cr .cruz{--g:42px}
+.o1.st-vazia:not(.cel) .c1{grid-column:span 2!important}
+.o1.st-uma:not(.cel) .c1.tz{grid-column:span 2!important}
+.fo .pn.vz .tl{align-self:stretch}
+.o6:not(.cel) .t6:only-child{background:#0b0b0e!important}.o6:not(.cel) .t6:only-child .ft.cheia{left:auto;width:50%}
+.o6:not(.cel) .t6:only-child .ve{background:linear-gradient(90deg,#0b0b0e 50%,transparent 74%)}
+.o5:not(.cel) .cp .mn{left:475px;bottom:100px}
