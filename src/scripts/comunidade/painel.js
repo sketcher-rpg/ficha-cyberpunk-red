@@ -14,6 +14,17 @@
     FERR_ABAS.map(([k, n, cpr]) => h('button', { type: 'button', class: 'cm-tab cm-tab-mestre', role: 'tab', 'data-ferr': k, 'data-cpr': cpr ? '1' : null, hidden: true, onclick: () => { S.ferrVer = k; abrir('ferramentas'); } }, n)),
     h('button', { type: 'button', class: 'cm-tab cm-tab-mestre cm-tab-como', 'data-ferr': 'como', hidden: true, onclick: () => verComoPlayer(true) }, 'Ver como player'),
     h('span', { class: 'cm-tabs-fim' }), interruptor);
+  // quando as abas não cabem, a beirada com mais abas escondidas fica esmaecida (barra.css)
+  function beiradaAbas() {
+    const sobra = tabs.scrollWidth - tabs.clientWidth;
+    tabs.style.setProperty('--cm-int', interruptor.getBoundingClientRect().width + 'px');
+    tabs.classList.toggle('cm-mais-e', tabs.scrollLeft > 4);
+    tabs.classList.toggle('cm-mais-d', tabs.scrollLeft < sobra - 4);
+  }
+  tabs.addEventListener('scroll', beiradaAbas, { passive: true });
+  // a tela girou, ou uma aba mudou de tamanho (o número de novidades)
+  if (window.ResizeObserver) { const ro = new ResizeObserver(beiradaAbas); ro.observe(tabs); for (const t of tabs.children) ro.observe(t); }
+  let abaMarcada = null;
   // qual lado da barra aparece e qual aba fica marcada
   function pintarAbas() {
     const ferr = S.sec === 'ferramentas' && S.mestre;
@@ -21,13 +32,18 @@
     interruptor.hidden = !S.mestre;
     interruptor.setAttribute('aria-checked', String(ferr)); interruptor.classList.toggle('on', ferr);
     tabs.classList.toggle('cm-tabs-mestre', ferr);
+    let marcada = null;
     tabs.querySelectorAll('.cm-tab').forEach((t) => {
       const k = t.dataset.sec, f = t.dataset.ferr;
       const on = f ? (ferr && f === ver) : (!ferr && k === S.sec);
       t.hidden = f ? (!ferr || (t.dataset.cpr && !SISTEMA.geradores)) : ferr;
       t.classList.toggle('on', on); if (t.getAttribute('role') === 'tab') t.setAttribute('aria-selected', on);
-      if (on && S.aberto) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (on) marcada = t;
     });
+    beiradaAbas();
+    if (!S.aberto || tabs.hidden) abaMarcada = null; // barra fora da tela perde a rolagem: na volta, leva de novo até a aba
+    // a aba que acabou de abrir vai pro meio (as vizinhas aparecem); quem rolou a barra com o dedo não é puxado de volta
+    else if (marcada && marcada !== abaMarcada) { abaMarcada = marcada; marcada.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   }
   // novidades: sino na barra, com painel suspenso
   // novidades: sino na barra da Comunidade e na barra da ficha (vai junto pra todo lado), com painel suspenso
@@ -81,6 +97,7 @@
     pintarAbas();
     montar();
     marcarMenu();
+    porAvisos();
   }
   // menu principal: com a Comunidade aberta, quem fica marcado é ela (e não a página da ficha que está por baixo)
   function marcarMenu() {
@@ -104,10 +121,11 @@
   function fechar() {
     liberarFicha();
     if (!S.aberto) return;
-    S.aberto = false; painel.hidden = true; document.body.classList.remove('comu-on'); fecharThread();
+    S.aberto = false; painel.hidden = true; abaMarcada = null; document.body.classList.remove('comu-on'); fecharThread();
     alternarSino(false);
     marcarMenu();
     pintarMarca();
+    porAvisos();
     window.dispatchEvent(new Event('cm-fechou')); // a página da ficha ficou visível agora
   }
   window.__comuAbrir = abrir;
