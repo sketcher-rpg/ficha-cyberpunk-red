@@ -211,7 +211,8 @@
     const raiz = h('div', { class: 'cm-fx' }, capa,
       h('div', { class: 'cm-fx-parte' }, h('div', { class: 'cm-fx-vaga' }, conteudoVagaFx(lista)),
         lista.length > 1 ? h('div', { class: 'cm-fx-grade' }, lista.slice(1).map(cartao)) : null),
-      h('div', { class: 'cm-fx-parte' }, faixaFx('Trazer uma ficha', null, semSess ? h('small', { text: semSess }) : null), h('div', { class: 'cm-fx-origens' }, origens)),
+      h('div', { class: 'cm-fx-parte' }, faixaFx('Trazer uma ficha', null, semSess ? h('small', { class: 'cm-fx-recado', text: semSess }) : null), h('div', { class: 'cm-fx-origens' }, origens),
+        semSess ? h('div', { class: 'cm-sub cm-fx-recado', text: semSess }) : null),
       h('div', { class: 'cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' }),
       h('div', { class: 'cm-fx-fala', role: 'status', 'aria-live': 'polite' }));
     ouvirSegurar(raiz);

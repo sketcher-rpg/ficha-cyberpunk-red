@@ -29,7 +29,7 @@
 .cm-fx-sem b{position:relative;z-index:1;font:800 44cqmin/1 var(--font-titulo);letter-spacing:.02em}
 
 /* ---------- capa ---------- */
-.cm-fx-capa{position:relative;height:408px;margin:0 calc(-1 * var(--fx-lado));overflow:hidden;color:#fff;background:var(--fx-noite);border-bottom:2px solid var(--red)}
+.cm-fx-capa{position:relative;height:404px;margin:0 calc(-1 * var(--fx-lado));overflow:hidden;color:#fff;background:var(--fx-noite);border-bottom:2px solid var(--red)}
 .cm-fx-capa>.cm-fx-foto{position:absolute;inset:0 0 0 auto;width:46%;height:100%}
 .cm-fx-capa>.cm-fx-foto img{object-position:50% 34%}
 .cm-fx-capa>.cm-fx-sem b{font-size:min(52cqmin,190px);opacity:.9}
@@ -75,7 +75,7 @@
 /* ---------- as outras fichas ---------- */
 .cm-fx-parte{display:flex;flex-direction:column;gap:14px;min-width:0}
 .cm-fx-faixa{display:flex;align-items:stretch;border-bottom:2px solid var(--red)}
-.cm-fx .cm-fx-faixa h3{background:var(--red);color:#fff;font:800 13px/1 var(--font-titulo);letter-spacing:.14em;text-transform:uppercase;padding:9px 14px}
+.cm-fx .cm-fx-faixa h3{background:var(--red);color:#fff;font:800 13px/1 var(--font-titulo);letter-spacing:.14em;text-transform:uppercase;padding:9px 14px;white-space:nowrap}
 .cm-fx-faixa i{font:800 16px/1 var(--font-titulo);padding:7px 12px;color:var(--red-tx)}
 .cm-fx-faixa small{margin-left:auto;align-self:center;font-size:14.5px;color:var(--tx2)}
 /* o lugar do título e da barra das marcadas: no PC os dois têm a mesma altura, e na rolagem fica preso em cima */
@@ -117,6 +117,8 @@
 .cm-fx-origem small{font-size:14px}
 .cm-fx-origem em{font:700 12.5px/1 var(--font-titulo);letter-spacing:.08em;text-transform:uppercase;color:var(--red-tx)}
 .cm-fx-origem:hover{background:var(--tint2)}
+/* por que não tem sessão pra trazer: no PC vai na linha do título, no celular embaixo */
+.cm-fx-parte>.cm-fx-recado{display:none}
 /* recado do que aconteceu: preso embaixo da tela, sem empurrar nada */
 .cm-fx-status{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:8;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:12px 18px;background:var(--barra);color:#fff;border:2px solid var(--red);border-left-width:6px;font-size:16px;line-height:1.35;box-shadow:0 10px 26px rgba(0,0,0,.45);pointer-events:none}
 .cm-fx-status:empty{padding:0;border:0;box-shadow:none}
@@ -147,12 +149,15 @@
   .cm-fx .cm-fx-tit>h2{max-width:none;font-size:min(84px,21.5vw)}
   .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(50px,12.8vw)}
   .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(38px,9.7vw)}
-  .cm-fx-acoes{align-self:stretch;margin-top:8px}
-  .cm-fx-acoes .cm-btn{flex:1 1 auto;min-height:54px;padding:0 12px;font-size:min(14px,3.55vw)}
+  .cm-fx-acoes{position:relative;align-self:stretch;gap:8px;margin-top:8px}
+  .cm-fx-acoes .cm-btn{flex:1 1 auto;min-height:54px;padding:0 6px;font-size:min(14px,3.5vw);letter-spacing:.07em}
+  .cm-fx-acoes .cm-fx-mais{position:static} /* o menu abre encostado na direita da tela, onde quer que o ⋮ caia */
   .cm-fx-capa .cm-fx-pts{width:50px;height:54px}
   .cm-fx-capa .cm-fx-menu{left:auto;right:0}
   .cm-fx-capa.cm-fx-vazia{height:340px}
   .cm-fx-faixa small{font-size:14px}
+  .cm-fx-faixa .cm-fx-recado{display:none}
+  .cm-fx-parte>.cm-fx-recado{display:block}
   .cm-fx-vaga{min-height:0}
   .cm-fx-vaga:has(.cm-fx-barra){margin:0 calc(-1 * var(--fx-lado))}
   .cm-fx-barra{flex-wrap:wrap;padding:8px var(--fx-lado) 12px;border-width:2px 0}
