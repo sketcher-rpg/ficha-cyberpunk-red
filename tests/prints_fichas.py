@@ -51,7 +51,7 @@ async def rodada(b, nome, tela, cel, escuro):
     await passo('3-menu-ficha', menu)
 
     # ficha rápida do mestre
-    gm = pg
+    gm = pg = await ctx.new_page(); gm.on('pageerror', lambda e: erros.append(str(e)))
     await gm.goto('https://ficha.test/index.html#u=gm&login=1'); await gm.wait_for_timeout(1500)
 
     async def rapida():
