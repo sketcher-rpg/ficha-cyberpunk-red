@@ -2,13 +2,15 @@ name: Prints dano (temporário)
 on:
   pull_request:
 permissions:
-  contents: read
+  contents: write
 jobs:
   prints:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -19,8 +21,9 @@ jobs:
       - run: pip install playwright pillow
       - run: SKETCHER_SITE=$PWD/antes python tests/prints_dano_temp.py saida-dano antes
       - run: python tests/prints_dano_temp.py saida-dano depois
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: prints-dano
-          path: saida-dano/
+      - run: |
+          git config user.name MatheusBarraso
+          git config user.email MatheusBarraso@users.noreply.github.com
+          git add -f saida-dano
+          git commit -m "Temporário: prints da janela Dano"
+          git push origin HEAD:${{ github.head_ref }}
