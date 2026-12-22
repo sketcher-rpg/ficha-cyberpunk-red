@@ -239,6 +239,7 @@
     if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
     if (S.sec !== 'ferramentas') S.secMesa = S.sec;
     S.aberto = true; S.verLobby = false;
+    if (S.sess) S.lob.fichas = false; // entrou na sala: saiu da página Fichas
     painel.hidden = false; marca.hidden = !(S.sess && !S.mestre && !marca.hidden);
     document.body.classList.add('comu-on');
     if (typeof openMenu === 'function') openMenu(false);
@@ -291,11 +292,11 @@
       if (l.startsWith('sala:')) { if (S.sess) abrir(l.slice(5)); return; }
       // entrada, sessões e perfil: a lista (a sessão atual, se tiver, continua ligada por baixo)
       if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
-      if (l === 'fichas') { if (S.lob.papel) trocarPapel(null); S.lob.editarPerfil = false; irFichas(true); return; }
+      if (l === 'fichas') { voltarPraFichas(); return; }
       if (S.lob.fichas) { S.lob.fichas = false; if (l === 'entrada' && !S.lob.papel) { atualizarLobby(); pintarTopo(); return; } }
       const papel = l === 'entrada' ? null : l.slice(l.indexOf(':') + 1) || null;
       S.lob.editarPerfil = l.startsWith('perfil:');
-      if ((S.lob.papel || null) !== papel) trocarPapel(papel); else atualizarLobby();
+      if ((S.lob.papel || null) !== papel) trocarPapel(papel); else { atualizarLobby(); pintarTopo(); }
     },
   };
 
@@ -310,7 +311,7 @@
     corpo.scrollTop = 0;
     S.ui = {};
     pintarTopo();
-    if (!S.sess && !S.lob.papel) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha não depende da conexão
+    if (!S.sess && (!S.lob.papel || S.lob.fichas)) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha e as Fichas não dependem da conexão
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
     if (!S.db && !S.semConta) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
     pintarTopo();
@@ -660,7 +661,7 @@
       const num = (n) => (n ? (n > 99 ? '99+' : String(n)) : '');
       const perfil = btn('Perfil', abrirMeuPerfil, 'cm-mini cm-largo');
       perfil.append(h('b', { class: 'cm-n', 'data-n': 'perfil', text: num(naoVistos().filter((x) => x.sec === 'perfil').length) }));
-      const sessoes = btn('Sessões', () => { fecharPops(); if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
+      const sessoes = btn('Sessões', () => { fecharPops(); S.lob.fichas = false; if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
       sessoes.append(h('b', { class: 'cm-n', 'data-lob': '', text: num(contaLobby()) }));
       out.push(sec(null, h('div', { class: 'cm-conta-dupla' }, perfil, sessoes)));
     }
@@ -671,7 +672,7 @@
     } else {
       const pa = papelAtual();
       out.push(sec('Entrar como', h('div', { class: 'cm-seg' }, [['mestre', 'Mestre'], ['player', 'Player']].map(([p, n]) =>
-        h('button', { type: 'button', class: 'cm-seg-b' + (pa === p ? ' on' : ''), 'aria-pressed': String(pa === p), onclick: () => { if (pa === p && !S.sess) { fecharPops(); abrir(); return; } mudarPapel(p); } }, n)))));
+        h('button', { type: 'button', class: 'cm-seg-b' + (pa === p ? ' on' : ''), 'aria-pressed': String(pa === p), onclick: () => { if (pa === p && !S.sess) { fecharPops(); S.lob.fichas = false; abrir(); return; } mudarPapel(p); } }, n)))));
       if (S.sess) out.push(sec('Sessão atual', h('div', { class: 'cm-conta-atual' }, h('b', { text: S.sess.nome || 'Sessão' }), h('small', { text: S.mestre ? 'Você é o mestre' : 'Você é player' })),
         h('div', { class: 'cm-row' },
           S.aberto && !S.verLobby ? (!S.mestre ? btn('Ir pra ficha', () => { fecharPops(); fechar(); }, 'cm-mini') : null) : btn('Ir pra sala', () => { fecharPops(); abrir(); }, 'cm-mini cm-pri'),
@@ -684,6 +685,9 @@
     }
     out.push(sec('RPG', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini'))));
+    const fx = resumoFx();
+    out.push(sec('Suas fichas', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { class: 'cm-conta-ficha', text: fx.nome }), h('small', { text: fx.sub })),
+      btn('Abrir fichas', () => { fecharPops(); if (window.__comuLugar.atual() !== 'fichas') voltarPraFichas(); }, 'cm-mini'))));
     out.push(sec('Aparência', chaveEscuro(), tomEscuro(), tamanhoBotoes(), coresConta(), destaqueConta()));
     // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
     if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },
@@ -2820,7 +2824,7 @@
     try { localStorage.removeItem(SALA_KEY); } catch { /* ok */ }
   }
   // lista de sessões: dá pra olhar sem sair da sessão atual (ela continua ligada por baixo)
-  function irLobby() { S.verLobby = !!S.sess; S.aberto = true; painel.hidden = false; document.body.classList.add('comu-on'); liberarFicha(); if (typeof openMenu === 'function') openMenu(false); pintarTopo(); montar(); marcarMenu(); corpo.scrollTop = 0; }
+  function irLobby() { S.lob.fichas = false; S.verLobby = !!S.sess; S.aberto = true; painel.hidden = false; document.body.classList.add('comu-on'); liberarFicha(); if (typeof openMenu === 'function') openMenu(false); pintarTopo(); montar(); marcarMenu(); corpo.scrollTop = 0; }
   function sairDaSala() { sairSala(); irLobby(); }
   function expulsar(msg) {
     if (!S.sess) return;
@@ -2915,11 +2919,12 @@
     try { localStorage.setItem(FX_KEY, JSON.stringify(l)); } catch { throw new Error('Não coube no armazenamento deste navegador.'); }
   }
   // a lista; na primeira vez começa com uma cópia da ficha de cada RPG deste aparelho, pra pessoa já ver as que tem
+  const fxDoAparelho = () => Object.keys(SISTEMAS).map((sis) => ({ sis, f: window.__backup.lerLocal(chaveDe(sis, 'ficha')) }))
+    .filter(({ f }) => !fxVazia(f)).map(({ sis, f }) => ({ id: fxId(), sistema: sis, salvoEm: fxAgora(), dados: f }));
   function fichasGuardadas() {
     const l = fxLer();
     if (l) return l;
-    const novas = Object.keys(SISTEMAS).map((sis) => ({ sis, f: window.__backup.lerLocal(chaveDe(sis, 'ficha')) }))
-      .filter(({ f }) => !fxVazia(f)).map(({ sis, f }) => ({ id: fxId(), sistema: sis, salvoEm: fxAgora(), dados: f }));
+    const novas = fxDoAparelho();
     try { fxGravar(novas); } catch { /* sem espaço: mostra mesmo assim */ }
     return novas;
   }
@@ -2956,7 +2961,7 @@
     if (S.sess) sairSala();
     if (S.lob.papel) trocarPapel(null);
     sairGuardada(true);
-    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); if (typeof save === 'function') save(); } // o que faltava salvar vai pra ficha do aparelho
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; if (typeof save === 'function') save(); } // o que faltava salvar vai pra ficha do aparelho
     FXG.id = id;
     window.__fichaRemota = {
       salvou: (d) => {
@@ -2978,16 +2983,22 @@
   }
   function sairGuardada(restaurar) {
     if (!FXG.id) return;
-    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); if (typeof save === 'function') save(); } // termina de salvar na cópia
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; if (typeof save === 'function') save(); } // termina de salvar na cópia
     FXG.id = null;
     window.__fichaRemota = null;
     document.body.classList.remove('cm-guardada');
     if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
     pintarGuardada();
   }
+  // vai pra página Fichas de onde a pessoa estiver. Numa sessão, ela continua ligada por baixo e o papel fica como está
+  // (sem ele a ficha do player pararia de ir pro mestre). A ficha que o mestre tem aberta termina de salvar e fecha:
+  // aberta, "Usar nas sessões" escreveria por cima dela.
   function voltarPraFichas() {
+    salvarPendente();
+    sairRemota(true);
     sairGuardada(true);
-    if (!S.aberto) irLobby();
+    if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
+    S.lob.editarPerfil = false;
     irFichas(true);
   }
   // ----- entre a lista e as sessões -----
@@ -3002,7 +3013,7 @@
       : `Usar “${nomeX}” como sua ficha nas sessões? Ela entra no lugar de “${nomeA}”, que fica guardada aqui na lista. O mestre de cada sessão em que você joga vai ver a nova quando você entrar.`;
     if (!(await confirmar(msg, 'Usar', 'Cancelar'))) return null;
     sairGuardada(true);
-    if (typeof saveTimer !== 'undefined') clearTimeout(saveTimer);
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; }
     const k = chaveDe(x.sistema, 'ficha'), antes = localStorage.getItem(k);
     const l = fichasGuardadas();
     const nova = fxVazia(atual) ? l : [...l, { id: fxId(), sistema: x.sistema, salvoEm: fxAgora(), dados: atual }];
@@ -3377,8 +3388,15 @@
   const quandoFx = (x) => { const d = new Date(x.salvoEm); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
   const papelFx = (x) => [x.sistema !== SISTEMA.id ? SISTEMAS[x.sistema].nome : '', [x.dados.PAPEL, x.dados.NIVEL].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   // a mais nova primeiro
-  const listaFx = () => fichasGuardadas().slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+  const novasPrimeiroFx = (l) => l.slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+  const listaFx = () => novasPrimeiroFx(fichasGuardadas());
   const contaFx = (n) => `${n} ficha${n === 1 ? '' : 's'}`;
+  // "Suas fichas" no menu da conta (destaque.js): a última que a pessoa mexeu e quantas tem. Só olha, não cria a lista
+  function resumoFx() {
+    const l = novasPrimeiroFx(fxLer() || fxDoAparelho());
+    return l.length ? { nome: nomeFx(l[0]), sub: `Última mexida. Você tem ${contaFx(l.length).replace(' ', '\u00a0')}` }
+      : { nome: 'Nenhuma ainda', sub: 'Dá pra criar uma sem sessão' };
+  }
 
   // ----- o que dá pra fazer com uma ficha ou com as marcadas -----
   // fichas com o mesmo nome no mesmo pedido: da segunda em diante o arquivo ganha um número, senão uma ficaria por cima da outra
@@ -3535,7 +3553,7 @@
       try { b = B().lerBackup(texto); } catch (e) { avisoFx(e.message); return; }
       if (tentaFx(() => fxAdicionar(b.sistema, b.ficha))) refazerFx(`${B().nomeDaFicha(b.ficha) || 'A ficha'} entrou na lista.`);
     };
-    const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: 'Entrar' }));
+    const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: S.lob.papel ? 'Sessões' : 'Entrar' }));
     const capa = !ult
       ? h('section', { class: 'cm-fx-capa cm-fx-vazia' }, h('div', { class: 'cm-fx-topo' }, entrar),
         h('div', { class: 'cm-fx-tit' }, h('h2', { class: 'cm-fx-t2', text: 'Sua primeira ficha' }), h('p', { text: 'Começa em branco, sem sessão nenhuma' }),

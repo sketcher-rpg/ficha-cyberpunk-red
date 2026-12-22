@@ -95,7 +95,7 @@
     try { localStorage.removeItem(SALA_KEY); } catch { /* ok */ }
   }
   // lista de sessões: dá pra olhar sem sair da sessão atual (ela continua ligada por baixo)
-  function irLobby() { S.verLobby = !!S.sess; S.aberto = true; painel.hidden = false; document.body.classList.add('comu-on'); liberarFicha(); if (typeof openMenu === 'function') openMenu(false); pintarTopo(); montar(); marcarMenu(); corpo.scrollTop = 0; }
+  function irLobby() { S.lob.fichas = false; S.verLobby = !!S.sess; S.aberto = true; painel.hidden = false; document.body.classList.add('comu-on'); liberarFicha(); if (typeof openMenu === 'function') openMenu(false); pintarTopo(); montar(); marcarMenu(); corpo.scrollTop = 0; }
   function sairDaSala() { sairSala(); irLobby(); }
   function expulsar(msg) {
     if (!S.sess) return;
