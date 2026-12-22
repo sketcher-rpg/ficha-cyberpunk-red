@@ -33,7 +33,7 @@ async def main():
         await gm.set_viewport_size({'width': 1875, 'height': 936}); await gm.keyboard.press('Escape'); await gm.wait_for_timeout(300)
         p1 = await nova('p1'); await p1.click('.sk-escolha.player')
         await buscar(p1, ca); await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
-        await p1.click('#comu .cm-bar .cm-conta'); await p1.click('#cm-conta-painel button:has-text("Sair da sala")'); await p1.wait_for_timeout(800)
+        await p1.evaluate("__comuAbrir('historia')"); await p1.wait_for_timeout(500); await p1.click('#comu .cm-bar .cm-conta'); await p1.click('#cm-conta-painel button:has-text("Sair da sala")'); await p1.wait_for_timeout(800)
         if not await p1.locator('.cm-in-codigo').count(): await p1.click('.sk-escolha.player'); await p1.wait_for_timeout(300)
         await buscar(p1, cb); await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1800)
         await p1.evaluate(IR_FICHA); await p1.wait_for_timeout(600)
