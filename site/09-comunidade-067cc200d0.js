@@ -3451,7 +3451,7 @@
     const xs = lista.filter((x) => FX.marc.has(x.id)), um = xs.length === 1 ? xs[0] : null;
     if (!xs.length) return lista.length > 1 ? [faixaFx('Outras fichas', lista.length - 1, [h('small', { class: 'cm-fx-dica', text: 'Segure pra marcar' }), todasFx()])] : [];
     return [h('div', { class: 'cm-fx-barra', role: 'group', 'aria-label': 'Fichas marcadas' },
-      h('span', { class: 'cm-fx-quais' }, um ? [h('b', { text: nomeFx(um) }), ' ' + quandoFx(um)] : [h('b', { text: contaFx(xs.length) }), ' marcadas']),
+      h('span', { class: 'cm-fx-quais' }, um ? [h('b', { text: nomeFx(um) }), ' ', h('span', { text: quandoFx(um) })] : [h('b', { text: contaFx(xs.length) }), ' marcadas']),
       um ? btn('Abrir', () => abrirGuardada(um.id), 'cm-pri') : null,
       um ? btn('Usar nas sessões', () => usarFx(um)) : null,
       btn('Baixar', () => baixarFx(xs)),

@@ -78,14 +78,15 @@
 .cm-fx .cm-fx-faixa h3{background:var(--red);color:#fff;font:800 13px/1 var(--font-titulo);letter-spacing:.14em;text-transform:uppercase;padding:9px 14px;white-space:nowrap}
 .cm-fx-faixa i{font:800 16px/1 var(--font-titulo);padding:7px 12px;color:var(--red-tx)}
 .cm-fx-faixa small{margin-left:auto;align-self:center;font-size:14.5px;color:var(--tx2)}
-/* a área de toque do botão sobe por cima do título, sem deixar a linha mais alta */
-.cm-fx-faixa .cm-fx-todas{align-self:flex-end;margin-top:-14px;padding-right:0;margin-left:8px}
+/* a área de toque do botão passa um pouco da linha do título, sem deixar ela mais alta */
+.cm-fx-faixa .cm-fx-todas{align-self:center;margin:-14px 0 -14px 8px;padding-right:0}
 /* o lugar do título e da barra das marcadas: no PC os dois têm a mesma altura, e na rolagem fica preso em cima */
 .cm-fx-vaga{display:flex;flex-direction:column;justify-content:flex-end;min-height:60px}
 .cm-fx-vaga:empty{display:none}
 .cm-fx-vaga:has(.cm-fx-barra){position:sticky;top:0;z-index:4}
 .cm-fx-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;padding:6px 8px 6px 16px;background:var(--barra);color:#fff;border:2px solid var(--red)}
 .cm-fx-quais{flex:1 1 150px;min-width:0;font-size:16px;color:#d5d3ce;overflow-wrap:anywhere}
+.cm-fx-quais span{white-space:nowrap}
 .cm-fx-quais b{font:700 18px/1.1 var(--font-titulo);color:#fff;margin-right:6px}
 .cm-fx-barra .cm-btn{background:transparent;color:#fff}
 .cm-fx-barra .cm-btn:hover{background:color-mix(in srgb,var(--red) 45%,var(--barra))}

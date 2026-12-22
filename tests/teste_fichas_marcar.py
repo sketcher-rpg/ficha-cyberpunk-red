@@ -158,7 +158,7 @@ async def no_celular(b):
     ctx, pg = await abrir(b, {'width': 390, 'height': 844}, cel=True)
     cdp = await ctx.new_cdp_session(pg)
     await pg.evaluate("window.__menu=[];addEventListener('contextmenu',(e)=>__menu.push(e.defaultPrevented))")
-    linha = await pg.evaluate("(()=>{const r=(s)=>document.querySelector('#comu .cm-fx-faixa '+s).getBoundingClientRect(),t=r('h3'),b=r('.cm-fx-todas');return [Math.round(t.height),b.left>t.right,b.right<=innerWidth,b.bottom<=t.bottom+3]})()")
+    linha = await pg.evaluate("(()=>{const r=(s)=>document.querySelector('#comu .cm-fx-faixa '+s).getBoundingClientRect(),t=r('h3'),b=r('.cm-fx-todas');return [Math.round(t.height),b.left>t.right,b.right<=innerWidth,Math.abs(b.top+b.bottom-t.top-t.bottom)<=6]})()")
     checar(linha[0] < 40 and all(linha[1:]), f'Marcar todas cabe na linha do título no celular: {linha}')
     await pg.evaluate("document.querySelector('[data-fx=g3]').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(300)
 
