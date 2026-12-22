@@ -330,3 +330,8 @@
 .cel .r9 .vi{flex-direction:column;align-items:stretch;gap:6px}.cel .r9 .vi b{width:auto;font-size:17px;text-align:right}.cel .r9 .vi i{flex:none;height:7px}
 .o9.cel .pop{top:154px;left:0!important;right:0!important}
 .cel .fina{padding:8px 8px 8px 16px}.cel .fina .ft{width:46px;height:46px}.cel .fina .b{padding:0 12px;font-size:12.5px}
+#comu .cm-wrap.w9:has(.cel){padding-top:0}
+.o9:not(.cel) .h9,.o9:not(.cel) .r9{grid-template-columns:24px 50px minmax(0,1.25fr) minmax(0,.8fr) 230px 110px 150px}
+.o9:not(.cel) .r9 .no{display:contents}
+.to9 .pop .fx1{min-height:0}
+.o9.cel .cp .ve{background:linear-gradient(rgba(8,8,11,.55),transparent 24%,rgba(11,11,14,.35) 46%,#0b0b0e 76%)}

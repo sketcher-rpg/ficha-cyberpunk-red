@@ -113,16 +113,16 @@
     const capa = !f ? `<section class="cp vz"><div class="tp">${voltar}</div><div class="tt"><h2>Sua primeira ficha</h2><p>Começa em branco, sem sessão nenhuma</p><div class="ac">${b(MAIS1 + 'Criar ficha', 'pri gd')}</div></div></section>`
       : st === 'marcadas' ? `<section class="cp mc"><div class="leque">${L.slice(0, 3).map((x) => foto(x)).join('')}</div><div class="ve"></div><div class="tp">${voltar}</div><div class="tt"><h2>3 fichas</h2><p>Marcadas na lista</p><div class="ac">${b('Baixar as 3', 'pri gd')}${b('Salvar no Drive', 'gd')}${b('Apagar as 3', 'gd')}${b('Desmarcar', 'q')}</div></div></section>`
       : `<section class="cp">${foto(f, 'cheia')}<div class="ve"></div><div class="tp">${voltar}</div><div class="tt"><small>${sel ? 'Mexida em' : 'Última que você mexeu,'} ${quando(f)}</small><h2 class="${f.n.length > 8 ? 'lg2' : ''}">${f.n}</h2><p>${papel(f)}</p>${cel ? '' : attrs(f)}<div class="ac">${acoes}</div>${st === 'menu' ? menu(f) : ''}</div></section>`;
-    const fina = st === 'rolou' ? `<div class="fina">${foto(f)}<span class="tx"><b>${f.n}</b><small>${papel(f)} · ${quando(f)}</small></span>${b('Abrir ficha', 'pri')}${cel ? '' : b('Usar nas sessões')}${pontos()}</div>` : '';
+    const fina = st === 'rolou' ? `<div class="fina">${foto(f)}<span class="tx"><b>${f.n}</b><small>${cel ? quando(f) : `${papel(f)} · ${quando(f)}`}</small></span>${b('Abrir ficha', 'pri')}${cel ? '' : b('Usar nas sessões')}${pontos()}</div>` : '';
     const topo = `<div class="to9">${faixa('Suas fichas', L.length)}<div class="fe">${L.length > 1 ? `<label class="bu">${ic('busca')}<input placeholder="Procurar" aria-label="Procurar"></label>` : ''}${b('Trazer ficha')}${b(MAIS1 + 'Criar ficha', 'pri')}</div>${pop(st)}</div>`;
     const linha = (x, i) => `<div class="r9${st !== 'marcadas' && i === sel ? ' on' : ''}${marc(i) ? ' mk9' : ''}"><i class="ck"></i>${foto(x)}<span class="no"><b>${x.n}</b><small>${cel ? `${papel(x)} · ${quando(x)}` : papel(x)}</small></span>${barra(x)}${cel ? '' : `<span class="pr"><b>${x.pb}</b></span><time>${quando(x)}</time>`}</div>`;
-    return L.length ? `${capa}${fina}<div class="bx9">${topo}<div class="tb9">${cel ? '' : '<div class="h9"><i></i><i></i><b>Nome</b><b>Vida</b><b>Proteção</b><b class="od">Mexida ▾</b></div>'}${L.map(linha).join('')}</div></div>`
+    return L.length ? `${capa}${fina}<div class="bx9">${topo}<div class="tb9">${cel ? '' : '<div class="h9"><i></i><i></i><b>Nome</b><b>Papel</b><b>Vida</b><b>Proteção</b><b class="od">Mexida ▾</b></div>'}${L.map(linha).join('')}</div></div>`
       : `${capa}<div class="bx">${faixa('Trazer uma ficha')}${trazerLista('lado')}</div>`;
   };
   window.__fo = (op, st, cel) => {
     const L = st === 'vazia' ? [] : st === 'uma' ? F.slice(0, 1) : st === 'muitas' || st === 'rolou' ? [...F, ...MAIS] : F;
     const w = document.querySelector('#comu .cm-wrap');
-    const semRodape = [2, 6].includes(op);
+    const semRodape = [2, 6].includes(op) || (op === 9 && !cel);
     w.innerHTML = `<div class="fo o${op} st-${st}${cel ? ' cel' : ''}">${O[op](L, st, cel)}</div>${semRodape ? '' : '<footer class="cm-rodape" aria-hidden="true"><b>00</b><span class="cm-estatica"></span><small>Comunidade</small></footer>'}`;
     w.className = `cm-wrap fo-w w${op}`;
     document.querySelector('#comu .cm-body').scrollTop = st === 'rolou' ? 900 : 0;
