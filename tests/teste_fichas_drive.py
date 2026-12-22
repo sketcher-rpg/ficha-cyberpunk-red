@@ -243,6 +243,8 @@ async def main():
         await gm.click('#comu .cm-fx-vazia button'); await gm.wait_for_timeout(900)
         est = await gm.evaluate("({sess: !!__comuEstado.sess, papel: __comuEstado.lob.papel || null, coberta: document.body.classList.contains('cm-semficha'), guardada: document.body.classList.contains('cm-guardada')})")
         checar(est == {'sess': False, 'papel': None, 'coberta': False, 'guardada': True}, f'ficha nova abre fora da sessão: {est}')
+        conta = await txt(gm, '.cm-conta-papel')
+        checar(conta and 'Drive' not in conta, f'o botão da conta não mostra mais a sessão: {conta}')
         await gm.screenshot(path=os.path.join(SAIDA, 'ficha_guardada_mestre_pc.png'))
         await ctx.close()
 

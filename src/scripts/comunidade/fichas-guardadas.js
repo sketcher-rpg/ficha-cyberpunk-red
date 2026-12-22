@@ -74,6 +74,7 @@
     fechar();
     showPage(0);
     pintarGuardada(window.__backup.nomeDaFicha(x.dados));
+    pintarConta(); // o botão da conta deixa de mostrar a sessão de onde saiu
     const st = document.getElementById('savestatus');
     if (st) st.textContent = 'Ficha guardada: o que você muda fica só nesta cópia';
   }
