@@ -1,0 +1,11 @@
+foto 1-aviso-na-ficha
+foto 2-aviso-no-chat
+foto 3-abas-mestre-chat
+foto 4-abas-mestre-perfis
+foto 5-abas-ferramentas
+foto 6-quadro-vazio-mestre
+foto 7-quadro-cores
+foto 8-quadro-mais
+foto 9-quadro-vazio-player
+foto 10-quadro-com-mapa
+foto 11-quadro-com-mapa-player
