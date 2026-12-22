@@ -3870,8 +3870,6 @@
       st.unsub = () => us.forEach((f) => f());
     }
   }
-  // escolheu Player (ou saiu): num aparelho em que nada mais chega do banco, sem isto a ficha só ligaria ao entrar na sala
-  addEventListener('cm-papel', () => setTimeout(sincFichas, 0));
   function guardarBase(sid, d) {
     const st = PS[sid]; if (!st) return;
     st.base = assinatura(d);
