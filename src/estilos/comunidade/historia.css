@@ -188,11 +188,12 @@
 }
 /* deitado sobra largura e falta altura: todas as ferramentas numa fileira só, e o quadro na altura da tela */
 @media (max-height:520px) and (pointer:coarse) and (min-width:641px){
-  .cm-qcena{height:max(250px,calc(100vh - 130px));min-height:0}
+  .cm-qcena{height:max(216px,calc(100vh - 176px));min-height:0}
   .cm-qdoca{flex-direction:row}
   .cm-qcol{flex:7 1 0}
   .cm-qcol2,.cm-qcol2:not(.aberta){display:flex;order:0}
   .cm-qmaisb{display:none}
   .cm-qopc{flex-wrap:nowrap}
   .cm-qcores{flex:2 1 0}
+  .cm-qvazio-cel:not([hidden]){width:min(540px,72%);margin:10px auto auto;gap:4px;padding:8px 16px}
 }

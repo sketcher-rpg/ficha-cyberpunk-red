@@ -90,7 +90,7 @@ async def main():
         await gm.bring_to_front(); await gm.set_viewport_size({'width': 800, 'height': 360}); await gm.wait_for_timeout(700)
         q = await gm.evaluate(QUADRO)
         n = await gm.evaluate("[...document.querySelectorAll('.cm-qdoca .cm-qdb')].filter(b=>b.offsetParent).length")
-        checar(not q['cobre'] and q['cabe'] and n == 14, f'deitado, as 14 ferramentas ficam numa fileira embaixo: {n} {q}')
+        checar(not q['cobre'] and q['cabe'] and q['vazio'] is True and n == 14, f'deitado, as 14 ferramentas ficam numa fileira embaixo: {n} {q}')
 
         print('erros:', erros)
         await b.close()
