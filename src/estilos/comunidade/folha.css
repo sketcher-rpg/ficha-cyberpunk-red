@@ -23,6 +23,8 @@
 .cm-caixa,.cm-card{border:var(--ln) solid var(--linha);background:var(--cartao);padding:0 12px 12px;display:flex;flex-direction:column;gap:10px;position:relative}
 .cm-card{padding-top:12px}
 .cm-caixa>.cm-faixa:first-child{margin:2px -10px 0;align-self:stretch;padding:4px 12px}
+/* a faixa da caixa já vai de ponta a ponta: sem o risco que sai pela direita (estilo-livro.css), que fazia a tela rolar de lado */
+.cm-caixa>.cm-faixa:first-child::after{display:none}
 .cm-login{padding-top:16px;align-items:flex-start}
 
 /* canto cortado (embaixo à direita) com a linha diagonal, como nas caixas da ficha */
