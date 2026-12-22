@@ -16,7 +16,19 @@ ACHAR = """() => {
       const sw = corpo.scrollWidth; f.style.display = antes;
       if (sw <= corpo.clientWidth + 1) { achou = f; break; }
     }
-    if (!achou) { out.push('nenhum filho sozinho de ' + nome(no)); break; }
+    if (!achou) {
+      out.push('nenhum filho sozinho de ' + nome(no) + '; só um filho por vez:');
+      const fs = [...no.children];
+      fs.forEach((f) => { f.dataset.d = f.style.display; f.style.display = 'none'; });
+      for (const f of fs) { f.style.display = f.dataset.d; out.push('  só ' + nome(f) + ' -> ' + corpo.scrollWidth); f.style.display = 'none'; }
+      fs.forEach((f) => { f.style.display = f.dataset.d; });
+      for (const f of no.querySelectorAll('*')) {
+        const pa = getComputedStyle(f, '::after'), pb = getComputedStyle(f, '::before');
+        for (const [k, ps] of [['after', pa], ['before', pb]]) if (ps.content !== 'none' && ps.position === 'absolute') out.push('  pseudo ' + k + ' de ' + nome(f) + ' w=' + ps.width + ' l=' + ps.left + ' r=' + ps.right + ' tf=' + ps.transform);
+        if (f.scrollWidth > f.clientWidth + 1 && f.clientWidth) out.push('  transborda ' + nome(f) + ' ' + f.clientWidth + '/' + f.scrollWidth);
+      }
+      break;
+    }
     const cs = getComputedStyle(achou), r = achou.getBoundingClientRect();
     const pa = getComputedStyle(achou, '::after'), pb = getComputedStyle(achou, '::before');
     out.push(nome(achou) + ' rect ' + Math.round(r.left) + '-' + Math.round(r.right) + ' sw ' + achou.scrollWidth + ' pos ' + cs.position + ' ov ' + cs.overflow
