@@ -105,13 +105,27 @@
     8: (L, st) => `${cab('Fichas')}<div class="d8"><section>${faixa('Suas fichas', L.length)}<div class="rl">${L.length ? L.map((f, i) => `<div class="r8${st === 'acao' && i === 1 ? ' on' : ''}"><b class="nr">${nn(i + 1)}</b><span class="tx"><b>${f.n}</b><small>${papel(f)} · ${quando(f)}</small></span>${foto(f)}${pontos()}${st === 'acao' && i === 1 ? menu(f) : ''}</div>`).join('') : '<p class="nd">Nenhuma ficha guardada ainda.</p>'}</div></section>
       <aside>${faixa('Nova')}<button type="button" class="cr"><i class="cruz"></i><span><b>Criar ficha</b><small>Em branco, sem sessão nenhuma</small></span></button>${faixa('Trazer uma ficha')}${trazerLista()}</aside></div>`,
   };
+  // 9 CAPA COM TABELA (4 + 5): a linha escolhida vai pra capa; a caixinha marca várias
+  O[9] = (L, st, cel) => {
+    const sel = st === 'acao' ? 3 : 0, f = L[sel], marc = (i) => st === 'marcadas' && i < 3;
+    const barra = (x) => { const k = Math.round(x.pv[0] / x.pv[1] * 100); return `<span class="vi"><b>${x.pv[0]}<em>/${x.pv[1]}</em></b><i style="--k:${k}%"></i></span>`; };
+    const acoes = cel ? `${b('Abrir ficha', 'pri gd')}${b('Usar nas sessões', 'gd')}${pontos('gd')}` : `${b('Abrir ficha', 'pri gd')}${b('Usar nas sessões', 'gd')}<span class="mais3">${b('Baixar')}${b('Salvar no Drive')}${b('Apagar')}</span>`;
+    const capa = !f ? `<section class="cp vz"><div class="tp">${voltar}</div><div class="tt"><h2>Sua primeira ficha</h2><p>Começa em branco, sem sessão nenhuma</p><div class="ac">${b(MAIS1 + 'Criar ficha', 'pri gd')}</div></div></section>`
+      : st === 'marcadas' ? `<section class="cp mc"><div class="leque">${L.slice(0, 3).map((x) => foto(x)).join('')}</div><div class="ve"></div><div class="tp">${voltar}</div><div class="tt"><h2>3 fichas</h2><p>Marcadas na lista</p><div class="ac">${b('Baixar as 3', 'pri gd')}${b('Salvar no Drive', 'gd')}${b('Apagar as 3', 'gd')}${b('Desmarcar', 'q')}</div></div></section>`
+      : `<section class="cp">${foto(f, 'cheia')}<div class="ve"></div><div class="tp">${voltar}</div><div class="tt"><small>${sel ? 'Mexida em' : 'Última que você mexeu,'} ${quando(f)}</small><h2 class="${f.n.length > 8 ? 'lg2' : ''}">${f.n}</h2><p>${papel(f)}</p>${cel ? '' : attrs(f)}<div class="ac">${acoes}</div>${st === 'menu' ? menu(f) : ''}</div></section>`;
+    const fina = st === 'rolou' ? `<div class="fina">${foto(f)}<span class="tx"><b>${f.n}</b><small>${papel(f)} · ${quando(f)}</small></span>${b('Abrir ficha', 'pri')}${cel ? '' : b('Usar nas sessões')}${pontos()}</div>` : '';
+    const topo = `<div class="to9">${faixa('Suas fichas', L.length)}<div class="fe">${L.length > 1 ? `<label class="bu">${ic('busca')}<input placeholder="Procurar" aria-label="Procurar"></label>` : ''}${b('Trazer ficha')}${b(MAIS1 + 'Criar ficha', 'pri')}</div>${pop(st)}</div>`;
+    const linha = (x, i) => `<div class="r9${st !== 'marcadas' && i === sel ? ' on' : ''}${marc(i) ? ' mk9' : ''}"><i class="ck"></i>${foto(x)}<span class="no"><b>${x.n}</b><small>${cel ? `${papel(x)} · ${quando(x)}` : papel(x)}</small></span>${barra(x)}${cel ? '' : `<span class="pr"><b>${x.pb}</b></span><time>${quando(x)}</time>`}</div>`;
+    return L.length ? `${capa}${fina}<div class="bx9">${topo}<div class="tb9">${cel ? '' : '<div class="h9"><i></i><i></i><b>Nome</b><b>Vida</b><b>Proteção</b><b class="od">Mexida ▾</b></div>'}${L.map(linha).join('')}</div></div>`
+      : `${capa}<div class="bx">${faixa('Trazer uma ficha')}${trazerLista('lado')}</div>`;
+  };
   window.__fo = (op, st, cel) => {
-    const L = st === 'vazia' ? [] : st === 'uma' ? F.slice(0, 1) : st === 'muitas' ? [...F, ...MAIS] : F;
+    const L = st === 'vazia' ? [] : st === 'uma' ? F.slice(0, 1) : st === 'muitas' || st === 'rolou' ? [...F, ...MAIS] : F;
     const w = document.querySelector('#comu .cm-wrap');
     const semRodape = [2, 6].includes(op);
     w.innerHTML = `<div class="fo o${op} st-${st}${cel ? ' cel' : ''}">${O[op](L, st, cel)}</div>${semRodape ? '' : '<footer class="cm-rodape" aria-hidden="true"><b>00</b><span class="cm-estatica"></span><small>Comunidade</small></footer>'}`;
     w.className = `cm-wrap fo-w w${op}`;
-    document.querySelector('#comu .cm-body').scrollTop = 0;
+    document.querySelector('#comu .cm-body').scrollTop = st === 'rolou' ? 900 : 0;
   };
   // conferência: o que passa da tela, texto cortado e botões um em cima do outro
   window.__foConferir = () => {
@@ -123,7 +137,7 @@
       if ((c.right > W + 1 || c.left < -1) && !rola(e) && !e.closest('.ft')) r.push('fora ' + q(e));
       if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && /(hidden|clip)/.test(getComputedStyle(e).overflowX) && !e.matches('.ft,.t6,.c1,.cp,.fo')) r.push('cortado ' + q(e));
     }
-    const bs = todos.filter((e) => e.matches('button') && !e.querySelector('button') && !e.closest('.mn,.solta,.pop') && !e.matches('.t6') && !(st === 'muitas' && e.closest('.pe2,.ba')));
+    const bs = todos.filter((e) => e.matches('button') && !e.querySelector('button') && !e.closest('.mn,.solta,.pop') && !e.matches('.t6') && !((st === 'muitas' || st === 'rolou') && e.closest('.pe2,.ba,.fina')));
     const men = todos.find((e) => e.matches('.mn,.pop,.ab'));
     bs.forEach((x, i) => bs.slice(i + 1).forEach((y) => { const a = x.getBoundingClientRect(), z = y.getBoundingClientRect(); if (Math.min(a.right, z.right) - Math.max(a.left, z.left) > 1 && Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top) > 1 && !men) r.push(`sobre ${q(x)} / ${q(y)}`); }));
     const cb = document.querySelector('#comu .cm-body');
