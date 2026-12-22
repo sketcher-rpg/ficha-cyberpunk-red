@@ -10,7 +10,10 @@ import sys
 DEST = sys.argv[1]
 sys.argv = ['x', 'ok']  # apoio.py lê o 1º argumento como a config do Firebase
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from apoio import handler, lancar, async_playwright  # noqa: E402
+from apoio import handler, lancar, async_playwright, ROOT  # noqa: E402
+import re  # noqa: E402
+# o "antes" é a main, que pode ter outra versão dos Termos: aceita a do site que está sendo fotografado
+VERSAO = re.search(r"TERMOS_VERSAO = '([^']+)'", open(os.path.join(ROOT, 'src', 'scripts', 'nucleo', 'termos.js'), encoding='utf-8').read()).group(1)
 
 os.makedirs(DEST, exist_ok=True)
 UA_CEL = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'
@@ -22,6 +25,7 @@ async def rodada(b, nome, tela, cel, escuro):
     suf = nome + ('-escuro' if escuro else '')
     ctx = await b.new_context(viewport=tela, is_mobile=cel, has_touch=cel, user_agent=UA_CEL if cel else None, device_scale_factor=2 if cel else 1)
     await ctx.route('**/*', handler)
+    await ctx.add_init_script("try{localStorage.setItem('sk-termos',JSON.stringify({v:%r,ts:1}))}catch(e){}" % VERSAO)
     await ctx.add_init_script("try{localStorage.setItem('cpr-escuro','%s');if(!localStorage.getItem('cpr-ficha-v1'))localStorage.setItem('cpr-ficha-v1',%r)}catch(e){}" % ('1' if escuro else '0', json.dumps(FICHA)))
     erros = []
     pg = await ctx.new_page(); pg.on('pageerror', lambda e: erros.append(str(e)))
