@@ -26,8 +26,11 @@ html.cm-gate .cm-tabs{display:none}
 @media (max-width:640px){
   .cm-bar{padding:6px 8px;gap:8px}
   .cm-cidade{font-size:16px}
-  .cm-tabs{padding:0 0 0 6px}
-  .cm-tab{padding:8px 10px 6px;font-size:13px}
+  /* as cinco abas do player cabem na largura; pro mestre, o que passar rola */
+  .cm-tabs{padding:0}
+  .cm-tab{flex:1 0 auto;justify-content:center;padding:8px 6px 6px;font-size:13px;letter-spacing:.5px}
+  .cm-tabs-fim{flex:0 0 0}
+  .cm-interruptor{padding:8px 8px 6px 6px;font-size:13px;letter-spacing:.5px;gap:8px}
   .cm-body{padding:10px 6px 40px}
   .cm-wrap{padding:20px 14px 24px}
   #comu{--corte:10px}

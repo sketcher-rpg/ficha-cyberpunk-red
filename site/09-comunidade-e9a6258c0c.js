@@ -98,7 +98,16 @@
 
   // ---------- avisos (toasts) e erros ----------
   const toasts = h('div', { class: 'cm-toasts', 'aria-live': 'polite' });
+  // no celular os avisos descem do alto, logo embaixo da barra que está na tela (a da sala ou a da ficha): embaixo eles
+  // cobriam o campo do chat e o Enviar. O CSS só usa a medida no celular (folha.css); no PC eles seguem no canto.
+  function porAvisos() {
+    let y = 0;
+    if (S.aberto) y = corpo.getBoundingClientRect().top;
+    else { const b = document.querySelector('.toolbar'), r = b && b.getBoundingClientRect(); if (r && r.width > r.height) y = Math.max(0, r.bottom); } // deitado, a barra da ficha fica de lado
+    toasts.style.setProperty('--cm-av-topo', Math.round(y) + 'px');
+  }
   function toast(titulo, txt, onclick) {
+    porAvisos();
     const t = h('div', { class: 'cm-toast', role: 'status' }, h('div', null, h('b', { text: titulo }), typeof txt === 'string' ? h('span', { text: txt }) : txt));
     t.addEventListener('click', () => { t.remove(); if (onclick) onclick(); });
     toasts.append(t);
@@ -179,6 +188,17 @@
     FERR_ABAS.map(([k, n, cpr]) => h('button', { type: 'button', class: 'cm-tab cm-tab-mestre', role: 'tab', 'data-ferr': k, 'data-cpr': cpr ? '1' : null, hidden: true, onclick: () => { S.ferrVer = k; abrir('ferramentas'); } }, n)),
     h('button', { type: 'button', class: 'cm-tab cm-tab-mestre cm-tab-como', 'data-ferr': 'como', hidden: true, onclick: () => verComoPlayer(true) }, 'Ver como player'),
     h('span', { class: 'cm-tabs-fim' }), interruptor);
+  // quando as abas não cabem, a beirada com mais abas escondidas fica esmaecida (barra.css)
+  function beiradaAbas() {
+    const sobra = tabs.scrollWidth - tabs.clientWidth;
+    tabs.style.setProperty('--cm-int', interruptor.getBoundingClientRect().width + 'px');
+    tabs.classList.toggle('cm-mais-e', tabs.scrollLeft > 4);
+    tabs.classList.toggle('cm-mais-d', tabs.scrollLeft < sobra - 4);
+  }
+  tabs.addEventListener('scroll', beiradaAbas, { passive: true });
+  // a tela girou, ou uma aba mudou de tamanho (o número de novidades)
+  if (window.ResizeObserver) { const ro = new ResizeObserver(beiradaAbas); ro.observe(tabs); for (const t of tabs.children) ro.observe(t); }
+  let abaMarcada = null;
   // qual lado da barra aparece e qual aba fica marcada
   function pintarAbas() {
     const ferr = S.sec === 'ferramentas' && S.mestre;
@@ -186,13 +206,18 @@
     interruptor.hidden = !S.mestre;
     interruptor.setAttribute('aria-checked', String(ferr)); interruptor.classList.toggle('on', ferr);
     tabs.classList.toggle('cm-tabs-mestre', ferr);
+    let marcada = null;
     tabs.querySelectorAll('.cm-tab').forEach((t) => {
       const k = t.dataset.sec, f = t.dataset.ferr;
       const on = f ? (ferr && f === ver) : (!ferr && k === S.sec);
       t.hidden = f ? (!ferr || (t.dataset.cpr && !SISTEMA.geradores)) : ferr;
       t.classList.toggle('on', on); if (t.getAttribute('role') === 'tab') t.setAttribute('aria-selected', on);
-      if (on && S.aberto) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (on) marcada = t;
     });
+    beiradaAbas();
+    if (!S.aberto || tabs.hidden) abaMarcada = null; // barra fora da tela perde a rolagem: na volta, leva de novo até a aba
+    // a aba que acabou de abrir vai pro meio (as vizinhas aparecem); quem rolou a barra com o dedo não é puxado de volta
+    else if (marcada && marcada !== abaMarcada) { abaMarcada = marcada; marcada.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   }
   // novidades: sino na barra, com painel suspenso
   // novidades: sino na barra da Comunidade e na barra da ficha (vai junto pra todo lado), com painel suspenso
@@ -246,6 +271,7 @@
     pintarAbas();
     montar();
     marcarMenu();
+    porAvisos();
   }
   // menu principal: com a Comunidade aberta, quem fica marcado é ela (e não a página da ficha que está por baixo)
   function marcarMenu() {
@@ -269,10 +295,11 @@
   function fechar() {
     liberarFicha();
     if (!S.aberto) return;
-    S.aberto = false; painel.hidden = true; document.body.classList.remove('comu-on'); fecharThread();
+    S.aberto = false; painel.hidden = true; abaMarcada = null; document.body.classList.remove('comu-on'); fecharThread();
     alternarSino(false);
     marcarMenu();
     pintarMarca();
+    porAvisos();
     window.dispatchEvent(new Event('cm-fechou')); // a página da ficha ficou visível agora
   }
   window.__comuAbrir = abrir;
@@ -887,12 +914,14 @@
           S.mestre ? h('button', { type: 'button', class: 'cm-qzb cm-qzcheia', 'aria-pressed': String(!!S.qCheia), 'aria-label': S.qCheia ? 'Sair da tela cheia' : 'Tela cheia', title: S.qCheia ? 'Sair da tela cheia (Esc)' : 'Tela cheia', onclick: () => qCheia(!S.qCheia) }, icoQ('cheia')) : null);
       };
       S.ui.qPintarBarra = pintarBarraQ;
+      // o quadro vazio, no celular: o recado do quadro (pintarQuadro) é largo demais e saía cortado, então este fica na tela
+      S.ui.qVazioCel = h('div', { class: 'cm-qvazio-cel', hidden: true }, h('b', { text: 'A história começa aqui' }), h('span'));
       S.ui.qVista = h('div', { class: 'cm-qvista', tabindex: '0', 'aria-label': 'Quadro da história' });
       // a tábua tem o tamanho de agora; o mundo, dentro dela, anda pra que o ponto (0, 0) não saia do lugar quando cresce
       S.ui.qMundo = h('div', { class: 'cm-qmundo' });
       S.ui.qTabua = h('div', { class: 'cm-qtabua', style: `width:${QW}px;height:${QH}px` }, h('div', { class: 'cm-qbase' }), S.ui.qMundo);
       S.ui.qVista.append(S.ui.qTabua);
-      S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), h('div', { class: 'cm-qlado' }, S.ui.qDoca, S.ui.qOpc), S.ui.qSelB, S.ui.qZoomB, S.ui.qMira);
+      S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), h('div', { class: 'cm-qlado' }, S.ui.qDoca, S.ui.qOpc), S.ui.qSelB, S.ui.qZoomB, S.ui.qMira, S.ui.qVazioCel);
       w.append(S.ui.qCena);
       qEventos(S.ui.qVista);
       // lugares da cidade: NPCs e missões continuam ligados a eles
@@ -1025,6 +1054,10 @@
     if (!S.ui.qGrade) S.ui.qGrade = h('div', { class: 'cm-qgrade', 'aria-hidden': 'true' });
     S.ui.qGrade.dataset.des = c.des || 'grade';
     const its = [...(S.d.quadro || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    if (S.ui.qVazioCel) {
+      S.ui.qVazioCel.hidden = !!its.length || S.qFerr !== 'mover'; // com uma ferramenta na mão, sai da frente
+      S.ui.qVazioCel.lastChild.textContent = S.escreve && S.mestre ? 'Escreva, desenhe ou ponha uma imagem com as ferramentas aqui embaixo.' : S.escreve ? 'Quando o mestre escrever, aparece aqui. Você pode marcar pontos e usar o laser.' : 'Quando a mesa escrever, aparece aqui.';
+    }
     const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto'), marcas = its.filter((i) => i.tipo === 'marca');
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'cm-qtracos');

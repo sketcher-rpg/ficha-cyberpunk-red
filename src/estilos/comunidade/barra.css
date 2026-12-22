@@ -16,7 +16,12 @@
 .cm-tab.on{color:#fff;border-bottom-color:var(--red)}
 /* interruptor Mestre: no fim da barra, troca as abas da mesa pelas ferramentas do mestre */
 .cm-tabs-fim{flex:1 0 10px}
-.cm-tabs{scroll-padding-inline-end:170px;padding-right:0}
+.cm-tabs{scroll-padding-inline-end:calc(var(--cm-int,170px) + 10px);padding-right:0}
+/* abas que não couberam: a beirada do lado que tem mais fica esmaecida (as classes vêm de beiradaAbas, em painel.js) */
+.cm-tabs::before,.cm-tabs::after{content:"";position:sticky;z-index:1;flex:0 0 36px;pointer-events:none;opacity:0;transition:opacity .15s}
+.cm-tabs::before{left:0;margin-right:-36px;background:linear-gradient(to right,var(--barra) 15%,transparent)}
+.cm-tabs::after{right:var(--cm-int,0px);margin-left:-36px;background:linear-gradient(to left,var(--barra) 15%,transparent)}
+.cm-tabs.cm-mais-e::before,.cm-tabs.cm-mais-d::after{opacity:1}
 .cm-interruptor{flex:0 0 auto;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px 14px;cursor:pointer;position:sticky;right:0;background:var(--barra);box-shadow:-12px 0 10px -4px var(--barra)}
 .cm-interruptor:hover,.cm-interruptor.on{color:#fff}
 .cm-interruptor[hidden]{display:none}

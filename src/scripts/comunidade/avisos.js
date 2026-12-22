@@ -1,6 +1,15 @@
   // ---------- avisos (toasts) e erros ----------
   const toasts = h('div', { class: 'cm-toasts', 'aria-live': 'polite' });
+  // no celular os avisos descem do alto, logo embaixo da barra que está na tela (a da sala ou a da ficha): embaixo eles
+  // cobriam o campo do chat e o Enviar. O CSS só usa a medida no celular (folha.css); no PC eles seguem no canto.
+  function porAvisos() {
+    let y = 0;
+    if (S.aberto) y = corpo.getBoundingClientRect().top;
+    else { const b = document.querySelector('.toolbar'), r = b && b.getBoundingClientRect(); if (r && r.width > r.height) y = Math.max(0, r.bottom); } // deitado, a barra da ficha fica de lado
+    toasts.style.setProperty('--cm-av-topo', Math.round(y) + 'px');
+  }
   function toast(titulo, txt, onclick) {
+    porAvisos();
     const t = h('div', { class: 'cm-toast', role: 'status' }, h('div', null, h('b', { text: titulo }), typeof txt === 'string' ? h('span', { text: txt }) : txt));
     t.addEventListener('click', () => { t.remove(); if (onclick) onclick(); });
     toasts.append(t);
