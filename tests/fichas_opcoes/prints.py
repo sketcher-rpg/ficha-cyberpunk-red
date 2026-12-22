@@ -21,7 +21,7 @@ def guard(l):
     return [{'id': f'g{i}', 'sistema': 'cpr', 'salvoEm': d + ':00', 'dados': dict({'NOME': n, 'PAPEL': p, 'NIVEL': str(v)}, **({'__img': FOTO[f]} if f else {}))} for i, (n, p, v, d, f) in enumerate(l)]
 
 
-ESTADOS = {'cheio': (F, []), 'uma-marcada': (F, [3]), 'tres-marcadas': (F, [0, 3, 1]), 'menu': (F, []), 'menu-capa': (F, []), 'vazia': ([], []), 'uma-ficha': (F[:1], []), 'muitas': (MUITAS, []), 'muitas-rolada': (MUITAS, [8, 9, 12]), 'nome-longo': (LONGA, []), 'nome-medio': (MEDIA, [])}
+ESTADOS = {'cheio': (F, []), 'uma-marcada': (F, [3]), 'duas-marcadas': (F, [3, 1]), 'todas-marcadas': (F, 'todas'), 'nome-longo-marcada': (LONGA, [0]), 'muitas-rolada': (MUITAS, [8, 9, 12])}
 CONF = """() => { const W = innerWidth, r = [], q = (e) => `${e.tagName.toLowerCase()}.${String(e.className).replace(/ /g, '.')} "${(e.textContent || '').trim().slice(0, 24)}"`;
   const t = [...document.querySelectorAll('.cm-fx *')].filter((e) => e.getClientRects().length && !e.closest('.cm-fx-fala,.cm-fx-status'));
   for (const e of t) { const c = e.getBoundingClientRect(); if ((c.right > W + 1 || c.left < -1) && !e.closest('.cm-fx-foto')) r.push('fora ' + q(e));
@@ -42,9 +42,9 @@ async def main():
                 if ap in ('pequeno', 'estreito', 'deitado') and tema != 'escuro':
                     continue
                 for st, (l, marc) in ESTADOS.items():
-                    if QUAL == 'antes' and st not in ('cheio', 'vazia', 'muitas'):
+                    if QUAL == 'antes' and (st not in ('cheio', 'uma-marcada') or ap not in ('pc', 'celular')):
                         continue
-                    if tema != 'escuro' and st not in ('cheio', 'uma-marcada', 'tres-marcadas'):
+                    if tema != 'escuro' and st not in ('cheio', 'uma-marcada', 'todas-marcadas'):
                         continue
                     ctx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=cel, has_touch=cel, user_agent=UA if cel else None, device_scale_factor=2 if ap == 'celular' else 1, timezone_id='America/Sao_Paulo')
                     await ctx.route('**/*', handler)
@@ -53,6 +53,8 @@ async def main():
                     pg = await ctx.new_page(); pg.on('pageerror', lambda e: print('ERRO', e))
                     await pg.goto('https://ficha.test/index.html#u=p1&login=1'); await pg.wait_for_timeout(1700)
                     await pg.click('#comu .cm-fichas-op'); await pg.wait_for_timeout(500)
+                    if marc == 'todas':
+                        await pg.click('.cm-fx-todas'); marc = []
                     for i in marc:
                         await pg.evaluate("""(i)=>{const f=document.querySelector(`[data-fx=g${i}]`);const on=document.querySelector('.cm-fx-barra');if(!on){f.querySelector('.cm-fx-pts').click();[...f.querySelectorAll('.cm-fx-menu button')].find(b=>b.textContent==='Marcar').click()}else (f.querySelector('.cm-fx-abre')||f).click()}""", i)
                     if st == 'menu':

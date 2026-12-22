@@ -17,7 +17,7 @@ jobs:
       - run: pip install -q playwright
       - run: |
           git fetch -q --depth=1 origin main && git worktree add -q ../antes FETCH_HEAD
-          git fetch -q --depth=1 origin fichas-capa && git worktree add -q ../depois FETCH_HEAD
+          git fetch -q --depth=1 origin fichas-marcar-todas && git worktree add -q ../depois FETCH_HEAD
           SKETCHER_SITE=$(realpath ../antes) python tests/fichas_opcoes/prints.py saida-prints antes &
           SKETCHER_SITE=$(realpath ../depois) python tests/fichas_opcoes/prints.py saida-prints depois
           wait
