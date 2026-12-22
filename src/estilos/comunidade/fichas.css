@@ -18,7 +18,7 @@
 .cm-fx-volta{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 0;border:0;background:none;color:inherit;font:700 14px/1 var(--font-titulo);letter-spacing:.08em;text-transform:uppercase}
 .cm-fx-volta .ic{width:26px;height:26px}
 .cm-fx-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.cm-fx-txt b{font:700 18px/1.15 var(--font-titulo);letter-spacing:.04em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cm-fx-txt b{font:700 18px/1.15 var(--font-titulo);letter-spacing:.04em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:-.2em;padding-top:.2em}
 .cm-fx-txt small{font-size:14.5px;line-height:1.3;color:var(--tx2)}
 
 /* retrato; sem foto, as iniciais grandes num fundo cortado na diagonal. ::after é a cor de quando está marcada */
@@ -40,7 +40,7 @@
 .cm-fx-tit>small{font-size:17px;color:#d5d3ce}
 .cm-fx-tit>p{font-size:24px;line-height:1.3}
 .cm-fx-tit>p:empty{display:none}
-.cm-fx .cm-fx-tit>h2{max-width:52%;font:800 min(132px,8.25vw)/.88 var(--font-titulo);letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.04em;padding:.16em .04em .1em;
+.cm-fx .cm-fx-tit>h2{max-width:52%;font:800 min(132px,8.25vw)/.88 var(--font-titulo);letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.1em;padding:.16em .04em .1em;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(84px,5.25vw);line-height:.95}
 .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(60px,3.8vw);line-height:1}
