@@ -2795,6 +2795,7 @@
   const SALA_KEY = 'cpr-com-sala', PAPEL_KEY = 'cpr-com-papel', ULTIMA_KEY = 'cpr-com-ultima';
   function entrarSala(gm, sid, dados) {
     if (dados && deOutroSistema(dados)) { trocarPraSessao(gm, sid, dados); return; }
+    sairGuardada(true);
     if (S.sess && S.sess.id === sid && S.sess.gm === gm) { S.verLobby = false; abrir(); return; }
     if (S.sess) sairSala();
     limparSala();
@@ -2895,6 +2896,142 @@
     if (p.papel === 'mestre') await conferirAcessoMestre();
     entrarComo(p.papel, p.gm, p.sid, null);
   }
+  // ----- FICHAS GUARDADAS: cópias de ficha neste aparelho, fora de qualquer sessão (página Fichas, lobby.js) -----
+  // Ficam numa chave própria (FX_KEY), separadas da ficha do aparelho que vai pras sessões (cpr-ficha-v1):
+  // mexer numa cópia não muda a ficha das sessões, e o contrário também não. Nada disso vai pro servidor.
+  // Abrir uma cópia usa o mesmo caminho da ficha que o mestre abre (window.__fichaRemota): o que se digita vai pra cópia.
+  const FX_KEY = 'sk-fichas-guardadas-v1', FX_ABRIR = 'sk-abrir-guardada';
+  const FXG = { id: null };
+  const fxVazia = (f) => !f || !Object.entries(f).some(([k, v]) => k !== '__layout' && v !== '' && v !== false && v != null);
+  const fxId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const fxAgora = () => new Date().toISOString();
+  function fxLer() {
+    try {
+      const l = JSON.parse(localStorage.getItem(FX_KEY) || 'null');
+      return Array.isArray(l) ? l.filter((x) => x && typeof x.id === 'string' && x.dados && typeof x.dados === 'object' && SISTEMAS[x.sistema]) : null;
+    } catch { return null; }
+  }
+  function fxGravar(l) {
+    try { localStorage.setItem(FX_KEY, JSON.stringify(l)); } catch { throw new Error('Não coube no armazenamento deste navegador.'); }
+  }
+  // a lista; na primeira vez começa com uma cópia da ficha de cada RPG deste aparelho, pra pessoa já ver as que tem
+  function fichasGuardadas() {
+    const l = fxLer();
+    if (l) return l;
+    const novas = Object.keys(SISTEMAS).map((sis) => ({ sis, f: window.__backup.lerLocal(chaveDe(sis, 'ficha')) }))
+      .filter(({ f }) => !fxVazia(f)).map(({ sis, f }) => ({ id: fxId(), sistema: sis, salvoEm: fxAgora(), dados: f }));
+    try { fxGravar(novas); } catch { /* sem espaço: mostra mesmo assim */ }
+    return novas;
+  }
+  function fxAdicionar(sistema, dados) {
+    const l = fichasGuardadas(), x = { id: fxId(), sistema, salvoEm: fxAgora(), dados: dados || {} };
+    fxGravar([...l, x]);
+    return x;
+  }
+  function fxAtualizar(id, dados) {
+    const l = fichasGuardadas(), x = l.find((e) => e.id === id);
+    if (!x) return;
+    x.dados = dados || {}; x.salvoEm = fxAgora();
+    fxGravar(l);
+  }
+  function fxApagar(id) {
+    if (FXG.id === id) sairGuardada(true);
+    fxGravar(fichasGuardadas().filter((e) => e.id !== id));
+  }
+
+  // marca no canto enquanto uma cópia está aberta; clicar volta pra lista
+  const barraG = h('button', { type: 'button', class: 'cm-fx-marca', hidden: true, title: 'Voltar pra lista de fichas', onclick: () => voltarPraFichas() });
+  document.body.append(barraG);
+  function pintarGuardada(nome) {
+    barraG.hidden = !FXG.id;
+    if (FXG.id) rc(barraG, h('span', { class: 'cm-marca-tag', text: '← Fichas' }),
+      h('span', { class: 'cm-marca-txt' }, h('small', { text: 'Ficha guardada, fora das sessões' }), h('b', { text: nome || 'Sem nome' })));
+  }
+  function abrirGuardada(id) {
+    const x = fichasGuardadas().find((e) => e.id === id);
+    if (!x) return;
+    if (x.sistema !== SISTEMA.id) { try { sessionStorage.setItem(FX_ABRIR, id); } catch { /* ok */ } trocarSistema(x.sistema); return; }
+    // fora de tudo: sem ficha de player aberta, sem sessão ligada por baixo e sem papel de mestre (que cobre a ficha)
+    sairRemota(true);
+    if (S.sess) sairSala();
+    if (S.lob.papel) trocarPapel(null);
+    sairGuardada(true);
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); if (typeof save === 'function') save(); } // o que faltava salvar vai pra ficha do aparelho
+    FXG.id = id;
+    window.__fichaRemota = {
+      salvou: (d) => {
+        try { fxAtualizar(FXG.id, d); } catch (e) { return 'Não consegui salvar (armazenamento cheio?)'; }
+        pintarGuardada(window.__backup.nomeDaFicha(d));
+        return 'Salvo na ficha guardada';
+      },
+      sair: () => sairGuardada(true),
+    };
+    document.body.classList.add('cm-guardada');
+    window.__fichaAplicar(x.dados);
+    S.lob.fichas = false;
+    fechar();
+    showPage(0);
+    pintarGuardada(window.__backup.nomeDaFicha(x.dados));
+    pintarConta(); // o botão da conta deixa de mostrar a sessão de onde saiu
+    const st = document.getElementById('savestatus');
+    if (st) st.textContent = 'Ficha guardada: o que você muda fica só nesta cópia';
+  }
+  function sairGuardada(restaurar) {
+    if (!FXG.id) return;
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); if (typeof save === 'function') save(); } // termina de salvar na cópia
+    FXG.id = null;
+    window.__fichaRemota = null;
+    document.body.classList.remove('cm-guardada');
+    if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
+    pintarGuardada();
+  }
+  function voltarPraFichas() {
+    sairGuardada(true);
+    if (!S.aberto) irLobby();
+    irFichas(true);
+  }
+  // ----- entre a lista e as sessões -----
+  // Como player, a pessoa tem UMA ficha por RPG neste aparelho, e é ela que vai pra todas as sessões em que joga
+  // (fichas-players.js). "Usar nas sessões" põe uma ficha guardada no lugar dela; a que estava sai pra lista.
+  async function usarNasSessoes(x) {
+    const B = window.__backup;
+    const atual = B.montarBackup(x.sistema).ficha;
+    const nomeX = B.nomeDaFicha(x.dados) || 'sem nome', nomeA = B.nomeDaFicha(atual) || 'sem nome';
+    const msg = fxVazia(atual)
+      ? `Usar “${nomeX}” como sua ficha nas sessões? O mestre de cada sessão em que você joga vai ver ela quando você entrar.`
+      : `Usar “${nomeX}” como sua ficha nas sessões? Ela entra no lugar de “${nomeA}”, que fica guardada aqui na lista. O mestre de cada sessão em que você joga vai ver a nova quando você entrar.`;
+    if (!(await confirmar(msg, 'Usar', 'Cancelar'))) return null;
+    sairGuardada(true);
+    if (typeof saveTimer !== 'undefined') clearTimeout(saveTimer);
+    const k = chaveDe(x.sistema, 'ficha'), antes = localStorage.getItem(k);
+    const l = fichasGuardadas();
+    const nova = fxVazia(atual) ? l : [...l, { id: fxId(), sistema: x.sistema, salvoEm: fxAgora(), dados: atual }];
+    try { localStorage.setItem(k, JSON.stringify(x.dados)); fxGravar(nova); } catch (e) {
+      try { if (antes === null) localStorage.removeItem(k); else localStorage.setItem(k, antes); } catch { /* ok */ }
+      throw new Error('Não coube no armazenamento deste navegador. Nada foi trocado.');
+    }
+    if (x.sistema === SISTEMA.id && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
+    if (window.__fichaSalvouLocal) window.__fichaSalvouLocal(); // já em sessão como player: manda agora
+    return nomeX;
+  }
+  // as sessões em que a pessoa joga como player (a ficha dela fica lá)
+  const sessoesDePlayer = () => (S.me && S.db ? minhasSessoes().filter((x) => x.p === 'player') : []);
+  // copia pra lista a ficha que a pessoa tem numa sessão (como está no servidor, também de outro aparelho)
+  async function trazerDaSessao(x) {
+    const r = await naSessao(x.sid, 'fichas').doc(S.me).get();
+    const d = r && r.exists ? (r.data() || {}).dados : null;
+    if (fxVazia(d)) return null;
+    const sis = sistemaDe(x.dados);
+    const b = window.__backup.lerBackup(JSON.stringify({ app: 'cpr-ficha', sistema: sis, ficha: d })); // limpa como um arquivo de fora
+    fxAdicionar(b.sistema, b.ficha);
+    return window.__backup.nomeDaFicha(b.ficha) || 'A ficha';
+  }
+  // a cópia era de outro RPG: o site trocou de RPG e abre ela agora
+  setTimeout(() => {
+    let id = null;
+    try { id = sessionStorage.getItem(FX_ABRIR); sessionStorage.removeItem(FX_ABRIR); } catch { /* ok */ }
+    if (id) abrirGuardada(id);
+  }, 800);
   // ---------- lobby: mestre e player ----------
   function assinarLobby() {
     const me = S.me;
@@ -2979,7 +3116,7 @@
     rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
     resolverNomes();
   }
-  function trocarPapel(p) { S.lob.fichas = false; sairRemota(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
+  function trocarPapel(p) { S.lob.fichas = false; sairRemota(true); sairGuardada(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
   function telaEscolha() {
     // entrada da Comunidade no estilo do livro (igual à sala): nome grande, régua com degrau, etiquetas de margem
     // e uma lista numerada (01 Mestre, 02 Player, 03 Fichas e, por último, 04 Continuar a última sessão)
@@ -3009,44 +3146,83 @@
           cartao('mestre', 'Mestre', 'Cria a sessão e cuida da mesa', 'mestre'),
           cartao('player', 'Player', 'Entra com o código do mestre', 'player')),
         h('div', { class: 'cm-faixa', text: 'Sem sessão' }),
-        h('div', { class: 'cm-esc-lista' }, linha('cm-fichas-op', '03', 'Fichas', 'Ver, baixar e guardar no Google Drive', () => irFichas(true))),
+        h('div', { class: 'cm-esc-lista' }, linha('cm-fichas-op', '03', 'Fichas', 'Suas fichas guardadas, fora das sessões', () => irFichas(true))),
         cont ? h('div', { class: 'cm-esc-cont' }, h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)) : null),
       h('aside', { class: 'cm-esc-lado', 'aria-label': 'Suas sessões' }, ladoSessoes()));
   }
-  // ----- FICHAS: as fichas guardadas neste aparelho (uma por RPG), sem entrar em sessão nem precisar de conta -----
-  function irFichas(sim) { S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
+  // ----- FICHAS: cópias guardadas neste aparelho (fichas-guardadas.js), fora das sessões e sem precisar de conta -----
+  function irFichas(sim) { if (sim) { sairGuardada(true); fecharRapida(false); } S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
   const B = () => window.__backup;
-  function fichasDoAparelho() {
-    return Object.keys(SISTEMAS).map((sis) => ({ sis, f: B().lerLocal(chaveDe(sis, 'ficha')) }))
-      .filter(({ f }) => f && Object.entries(f).some(([k, v]) => k !== '__layout' && v !== '' && v !== false && v != null));
-  }
   function telaFichas() {
     const st = h('div', { class: 'cm-sub cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' });
     const aviso = (t) => { S.lob.fxMsg = t || ''; st.textContent = S.lob.fxMsg; };
+    const refazer = (t) => { aviso(t); atualizarLobby(); };
     const drive = (txt, fn, cls = 'cm-mini') => prepararDrive(btn(txt, fn, cls));
-    const lista = fichasDoAparelho();
-    const cartao = ({ sis, f }) => {
-      const nomeF = B().nomeDaFicha(f) || 'Sem nome';
+    const tenta = (fn) => { try { return fn(); } catch (e) { aviso(e.message); return null; } };
+    const lista = fichasGuardadas().slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+    const quando = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : 'mexida em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    const arquivoDe = (x) => [B().nomeArquivo(x.sistema, x.dados, 'ficha'), B().backupSoFicha(x.dados, x.sistema)];
+    const nova = () => { const x = tenta(() => fxAdicionar(SISTEMA.id, {})); if (x) abrirGuardada(x.id); };
+    // um arquivo (do aparelho ou do Drive) entra como ficha nova na lista: não troca nada
+    const trazer = (texto) => {
+      if (texto == null) return;
+      let b;
+      try { b = B().lerBackup(texto); } catch (e) { aviso(e.message); return; }
+      if (tenta(() => fxAdicionar(b.sistema, b.ficha))) refazer(`${B().nomeDaFicha(b.ficha) || 'A ficha'} entrou na lista.`);
+    };
+    const cartao = (x) => {
+      const f = x.dados, nomeF = B().nomeDaFicha(f) || 'Sem nome';
       const papelF = [f.PAPEL, f.NIVEL].filter(Boolean).join(' ');
       return h('div', { class: 'cm-sessao cm-fx-ficha' },
         h('span', { class: 'cm-fx-foto', 'aria-hidden': 'true' }, typeof f.__img === 'string' && f.__img.startsWith('data:image/') ? h('img', { src: f.__img, alt: '' }) : iniciais(nomeF)),
         h('div', { class: 'cm-sessao-info' }, h('b', { class: 'cm-sessao-nome', text: nomeF }),
-          h('span', { class: 'cm-sub', text: [SISTEMAS[sis].nome, papelF, 'neste aparelho'].filter(Boolean).join(' · ') })),
+          h('span', { class: 'cm-sub', text: [SISTEMAS[x.sistema].nome, papelF, quando(x.salvoEm)].filter(Boolean).join(' · ') })),
         h('div', { class: 'cm-row cm-fx-acoes' },
-          btn('Abrir ficha', () => { if (sis !== SISTEMA.id) { trocarSistema(sis); return; } irFichas(false); fechar(); showPage(0); }, 'cm-mini cm-pri'),
-          btn('Baixar', () => { B().salvarBackup(sis); aviso(`Arquivo de ${nomeF} baixado.`); }, 'cm-mini'),
-          drive('Salvar no Drive', () => B().salvarNoDrive(sis, aviso))));
+          btn('Abrir', () => abrirGuardada(x.id), 'cm-mini cm-pri'),
+          btn('Usar nas sessões', async () => {
+            let n = null;
+            try { n = await usarNasSessoes(x); } catch (e) { aviso(e.message); return; }
+            if (n) refazer(`${n} agora é sua ficha nas sessões.`);
+          }, 'cm-mini'),
+          btn('Baixar', () => { B().baixarArquivo(...arquivoDe(x)); aviso(`Arquivo de ${nomeF} baixado.`); }, 'cm-mini'),
+          drive('Salvar no Drive', () => B().enviarProDrive(...arquivoDe(x), aviso)),
+          btn('Apagar', async () => {
+            if (!(await confirmar(`Apagar a ficha guardada “${nomeF}”? A ficha das suas sessões não muda.`, 'Apagar', 'Cancelar'))) return;
+            if (tenta(() => { fxApagar(x.id); return true; })) refazer(`${nomeF} saiu da lista.`);
+          }, 'cm-mini')));
     };
+    // de onde trazer uma ficha das sessões: a deste aparelho (é a que vai pras sessões) e a de cada sessão como player
+    const doAparelho = B().montarBackup(SISTEMA.id).ficha;
+    const linhaSess = (titulo, sub, fn) => h('div', { class: 'cm-fx-origem' },
+      h('div', { class: 'cm-fx-origem-txt' }, h('b', { text: titulo }), h('span', { class: 'cm-sub', text: sub })),
+      btn('Copiar pra lista', fn, 'cm-mini'));
+    const sess = sessoesDePlayer();
+    const origens = [
+      fxVazia(doAparelho) ? null : linhaSess(B().nomeDaFicha(doAparelho) || 'Sem nome', 'Sua ficha nas sessões, como está neste aparelho',
+        () => { if (tenta(() => fxAdicionar(SISTEMA.id, doAparelho))) refazer('Cópia guardada na lista.'); }),
+      ...sess.map((x) => linhaSess(x.nome, 'Sua ficha nesta sessão, como o mestre vê', async () => {
+        aviso(`Buscando sua ficha em ${x.nome}…`);
+        let n = null;
+        try { n = await trazerDaSessao(x); } catch (e) { aviso(e && e.message ? e.message : 'Não deu pra buscar a ficha dessa sessão.'); return; }
+        if (n) refazer(`${n} entrou na lista (cópia de ${x.nome}).`); else aviso(`Você ainda não tem ficha em ${x.nome}.`);
+      })),
+    ].filter(Boolean);
+    const semSess = !S.me ? 'Entre na sua conta pra trazer a ficha que está numa sessão.' : !sess.length ? 'Você ainda não joga em nenhuma sessão como player.' : '';
     return [
       h('div', { class: 'cm-row' }, btn('← Entrar', () => irFichas(false), 'cm-mini')),
-      h('div', { class: 'cm-h' }, h('h2', { text: 'Suas fichas' })),
-      h('div', { class: 'cm-txt', text: 'Ficam guardadas neste aparelho, fora de qualquer sessão. Pra levar pra outro lugar, baixe o arquivo ou salve no seu Google Drive.' }),
+      h('div', { class: 'cm-h' }, h('h2', { text: 'Suas fichas' }), lista.length ? btn('＋ Criar ficha', nova, 'cm-mini cm-pri') : null),
+      h('div', { class: 'cm-txt', text: 'Fichas guardadas neste aparelho, sem ligação com nenhuma sessão. Pode criar, abrir e mexer à vontade: a ficha das suas sessões só muda se você escolher “Usar nas sessões”.' }),
       lista.length ? h('div', { class: 'cm-lista' }, lista.map(cartao))
-        : h('div', { class: 'cm-caixa cm-fx-vazia' }, h('div', { class: 'cm-vazio', text: 'Nenhuma ficha neste aparelho ainda.' }),
-          h('div', { class: 'cm-row' }, btn('Criar ficha', () => { irFichas(false); fechar(); showPage(0); }, 'cm-mini cm-pri'))),
-      h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Trazer uma ficha' }),
-        h('div', { class: 'cm-txt', text: 'De um arquivo baixado antes ou do seu Google Drive. Se já tiver uma ficha do mesmo RPG aqui, o site pergunta antes de trocar.' }),
-        h('div', { class: 'cm-row' }, btn('Carregar arquivo', () => B().escolherArquivo(aviso), 'cm-mini'), drive('Carregar do Drive', () => B().carregarDoDrive(aviso)))),
+        : h('div', { class: 'cm-caixa cm-fx-vazia' }, h('div', { class: 'cm-vazio', text: 'Nenhuma ficha guardada ainda.' }),
+          h('div', { class: 'cm-row' }, btn('＋ Criar ficha', nova, 'cm-mini cm-pri'))),
+      h('div', { class: 'cm-caixa cm-fx-sessoes' }, h('div', { class: 'cm-faixa', text: 'Trazer das sessões' }),
+        h('div', { class: 'cm-txt', text: 'Copia pra lista a ficha que você usa como player. A da sessão continua lá do jeito que está.' }),
+        origens.length ? h('div', { class: 'cm-fx-origens' }, origens) : null,
+        semSess ? h('div', { class: 'cm-sub', text: semSess }) : null),
+      h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Trazer de um arquivo' }),
+        h('div', { class: 'cm-txt', text: 'De um arquivo baixado antes ou do seu Google Drive. Entra na lista como ficha nova, sem trocar nenhuma.' }),
+        h('div', { class: 'cm-row' }, btn('Carregar arquivo', async () => trazer(await B().escolherTexto(aviso)), 'cm-mini'),
+          drive('Carregar do Drive', async () => trazer(await B().textoDoDrive(aviso))))),
       st,
     ];
   }
@@ -3574,6 +3750,7 @@
   const barraR = h('div', { id: 'cm-remota', hidden: true, role: 'region', 'aria-label': 'Ficha aberta pelo mestre' });
   function abrirFicha(tipo, id, nova) {
     if (!S.sess || !S.mestre || (!nova && !registroDe(tipo, id))) return;
+    sairGuardada(false);
     sairRemota(false);
     R.tipo = tipo; R.id = id; R.base = null;
     R.ref = refFicha(tipo, id);

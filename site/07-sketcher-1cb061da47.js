@@ -654,7 +654,7 @@ function collect() {
 }
 function save() {
   if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
-  if (window.__fichaRemota) { window.__fichaRemota.salvou(collect()); status.textContent = 'Salvo na ficha do player'; return; }
+  if (window.__fichaRemota) { status.textContent = window.__fichaRemota.salvou(collect()) || 'Salvo na ficha do player'; return; }
   try {
     localStorage.setItem(KEY, JSON.stringify(collect()));
     const h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -3028,6 +3028,23 @@ function escolherArquivo(aviso) {
   i.click();
 }
 
+// só o texto de um arquivo escolhido no aparelho (a página Fichas guarda como ficha nova, sem trocar nada)
+function escolherTexto(aviso = (t) => { status.textContent = t; }) {
+  return new Promise((ok) => {
+    const i = el('input'); i.type = 'file'; i.accept = '.json,application/json';
+    i.addEventListener('change', () => {
+      const f = i.files && i.files[0];
+      if (!f) { ok(null); return; }
+      if (f.size > LIMITE_ARQUIVO) { aviso('Arquivo grande demais pra ser uma ficha.'); ok(null); return; }
+      const rd = new FileReader();
+      rd.onload = () => ok(String(rd.result));
+      rd.onerror = () => { aviso('Não deu pra ler esse arquivo.'); ok(null); };
+      rd.readAsText(f);
+    });
+    i.click();
+  });
+}
+
 // ----- Google Drive (nucleo/drive.js) -----
 async function salvarNoDrive(sis = SISTEMA.id, aviso = (t) => { status.textContent = t; }) {
   const b = montarBackup(sis);
@@ -3042,6 +3059,9 @@ async function enviarProDrive(nome, obj, aviso) {
     return r;
   } catch (e) { aviso(e.message || 'Não deu pra salvar no Drive.'); return null; }
 }
+async function textoDoDrive(aviso = (t) => { status.textContent = t; }) {
+  try { return await driveSketcher.abrir(); } catch (e) { aviso(e.message || 'Não deu pra abrir o Drive.'); return null; }
+}
 async function carregarDoDrive(aviso = (t) => { status.textContent = t; }) {
   try {
     const texto = await driveSketcher.abrir();
@@ -3049,7 +3069,7 @@ async function carregarDoDrive(aviso = (t) => { status.textContent = t; }) {
   } catch (e) { aviso(e.message || 'Não deu pra abrir o Drive.'); }
   return false;
 }
-window.__backup = { montarBackup, backupSoFicha, nomeArquivo, nomeDaFicha, baixarArquivo, salvarBackup, lerBackup, aplicarBackupTexto, escolherArquivo, salvarNoDrive, enviarProDrive, carregarDoDrive, lerLocal };
+window.__backup = { montarBackup, backupSoFicha, nomeArquivo, nomeDaFicha, baixarArquivo, salvarBackup, lerBackup, aplicarBackupTexto, escolherArquivo, escolherTexto, textoDoDrive, salvarNoDrive, enviarProDrive, carregarDoDrive, lerLocal };
 /* ================= Google Drive: salvar e abrir fichas no Drive da própria pessoa ================= */
 // Nada passa pelo Sketcher: o navegador fala direto com o Google. Permissão "drive.file": o site só enxerga os arquivos
 // que ele mesmo criou (a pasta Sketcher e o que vai nela) e os que a pessoa escolher na janela do Drive (Google Picker).

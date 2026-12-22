@@ -120,6 +120,16 @@ async def main():
         novos = [k for k in await gm.evaluate(FS) if k not in fs0]  # (as cópias antigas o mestre apaga ao abrir a sala)
         checar(not novos, f'nada de fichas, alertas, ataques ou estado do mestre gravado no Firestore: {novos}')
         checar(await gm.evaluate(SESS) == [None, None], 'o documento da sessão no Firestore não foi tocado (vendo/ajuda)')
+
+        # página Fichas: o player copia pra lista a ficha que tem na sessão (lida no servidor da sala)
+        await p1.bring_to_front()
+        await p1.evaluate("__comuLugar.ir('fichas')"); await p1.wait_for_timeout(1200)
+        linha = p1.locator('#comu .cm-fx-origem', has_text='Mesa das fichas')
+        checar(await linha.count() == 1, 'a sessão aparece em Trazer das sessões')
+        if await linha.count():
+            await linha.locator('button').click(); await p1.wait_for_timeout(2500)
+        nomes = await p1.evaluate("(JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1'))||[]).map(g=>g.dados.NOME)")
+        checar(nomes.count('Kira Navalha Jr.') >= 2, f'a ficha da sessão entrou na lista: {nomes}')
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()
     ponte.proc.stdin.close()
