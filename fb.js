@@ -10,6 +10,20 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
   semLogin();
   pronto(null);
 } else {
+  // reCAPTCHA Enterprise (o App Check usa): baixa junto com o Firebase e desiste em 6 s ou se o navegador bloquear
+  let recaptchaPedido = null;
+  const recaptchaCarregou = () => recaptchaPedido || (recaptchaPedido = new Promise((ok) => {
+    try {
+      if (window.grecaptcha && window.grecaptcha.enterprise) { ok(true); return; }
+      const s = document.createElement('script');
+      const t = setTimeout(() => ok(false), 6000);
+      s.src = 'https://www.google.com/recaptcha/enterprise.js';
+      s.onload = () => { clearTimeout(t); ok(!!(window.grecaptcha && window.grecaptcha.enterprise)); };
+      s.onerror = () => { clearTimeout(t); ok(false); };
+      document.head.appendChild(s);
+    } catch { ok(false); }
+  }));
+  if (cfg.appCheckSiteKey) recaptchaCarregou();
   try {
     const [{ initializeApp }, A, F] = await Promise.all([
       import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
@@ -20,8 +34,11 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     // App Check: com a chave do site do reCAPTCHA (Fraud Defense, o antigo reCAPTCHA Enterprise; o clássico foi descontinuado) no firebase-config.js, o Firebase só atende pedidos que vêm do
     // site (bots e scripts de fora ficam de fora quando a proteção estiver ligada no console). Sem chave, não faz nada.
     // O servidor da sala lê o Firestore em nome da pessoa: ele recebe o sinal do App Check junto com o token do login.
+    // O script do reCAPTCHA é baixado antes, por nós, com prazo (recaptchaCarregou): se o navegador bloqueia o google.com
+    // (prevenção de rastreamento do Edge, bloqueador de anúncio), o App Check esperaria pra sempre por ele, e o login do
+    // Google nunca abriria a janela (o Firebase pede o sinal do App Check antes de abrir). Sem o script, fica sem App Check.
     let tokenAppCheck = async () => null;
-    if (cfg.appCheckSiteKey) {
+    if (cfg.appCheckSiteKey && await recaptchaCarregou()) {
       try {
         const C = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app-check.js`);
         const ac = C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
@@ -94,27 +111,83 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
       location.reload();
     };
     window.__cmEsqueciSenha = (email) => A.sendPasswordResetEmail(auth, email);
-    window.__cmLogin = async () => {
-      try { await A.signInWithPopup(auth, provedor); location.reload(); }
+    // Login do Google sempre por janela (popup). O redirecionamento não serve: o login volta pelo ficha-cpr.firebaseapp.com,
+    // outro domínio, e o Chrome, o Edge, o Firefox e o Safari separam o armazenamento por site, então a volta se perde
+    // (erro "missing initial state"). A janela tem de abrir logo depois do toque, senão o navegador bloqueia: o que o
+    // Firebase faz antes de abrir (o sinal do App Check e o iframe de login) é preparado com antecedência, e se ainda não
+    // ficou pronto, ou se a janela foi bloqueada, pedimos um toque novo.
+    let loginPronto = false;
+    let preparo = null;
+    const prepararLogin = () => preparo || (preparo = Promise.all([
+      tokenAppCheck().catch(() => null),
+      (async () => { try { const r = auth._popupRedirectResolver; if (r && r._initialize) await r._initialize(auth); } catch { /* abre no toque */ } })(),
+    ]).then(() => { loginPronto = true; }));
+    const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+    const codigo = (e) => (e && e.code) || '';
+    const avisoLogin = (e) => {
+      const c = codigo(e);
+      if (c === 'auth/unauthorized-domain') return 'Este endereço ainda não foi autorizado no Firebase (Authentication → Configurações → Domínios autorizados).';
+      if (/popup-blocked/.test(c)) return 'O navegador bloqueou a janela de login do Google. Permita pop-ups para este site (ícone na barra de endereço) e toque em “Entrar com Google” de novo.';
+      if (/web-storage-unsupported|operation-not-supported/.test(c)) return 'Este navegador está bloqueando o login do Google (cookies ou prevenção de rastreamento). Libere este site nas configurações do navegador ou entre com e-mail.';
+      if (/network-request-failed/.test(c)) return 'Sem conexão com o Google agora. Confira a internet e tente de novo.';
+      return 'Não deu pra entrar com o Google agora. Tente de novo.';
+    };
+    // abre a janela; se o navegador segurar, pede um toque (vale como clique novo) e tenta mais uma vez
+    async function janelaGoogle() {
+      try { return await A.signInWithPopup(auth, provedor); }
       catch (e) {
-        if (/popup-blocked|operation-not-supported/.test(e && e.code || '')) { try { sessionStorage.setItem('cpr-fb-redir', '1'); await A.signInWithRedirect(auth, provedor); return; } catch { /* segue */ } }
-        if (/popup-closed|cancelled-popup/.test(e && e.code || '')) return;
-        alertar(e && e.code === 'auth/unauthorized-domain'
-          ? 'Este endereço ainda não foi autorizado no Firebase (Authentication → Configurações → Domínios autorizados).'
-          : 'Não deu pra entrar com o Google agora. Tente de novo.');
+        if (!/popup-blocked/.test(codigo(e))) throw e;
+        const ok = await window.confirmar('O navegador segurou a janela do Google. Toque em Entrar para abrir.', 'Entrar');
+        if (!ok) { const c = new Error('cancelado'); c.code = 'auth/cancelled-popup-request'; throw c; }
+        return await A.signInWithPopup(auth, provedor);
+      }
+    }
+    // preparo ainda não acabou: espera; se demorou, o toque já esfriou e pedimos outro antes de abrir
+    async function aposPreparo() {
+      if (loginPronto) return true;
+      const t0 = Date.now();
+      await Promise.race([prepararLogin(), pausa(6000)]);
+      if (Date.now() - t0 < 600) return true;
+      return window.confirmar('Tudo pronto pra entrar com o Google.', 'Entrar');
+    }
+    window.__cmLogin = async () => {
+      try {
+        if (!(await aposPreparo())) return;
+        await janelaGoogle();
+        location.reload();
+      } catch (e) {
+        if (/popup-closed|cancelled-popup/.test(codigo(e))) return;
+        alertar(avisoLogin(e));
       }
     };
     window.__cmLogout = async () => { try { await A.signOut(auth); await limparCopiaLocal(); } finally { location.reload(); } };
     // trocar de conta: sai e já abre a escolha de conta do Google (conta de e-mail: sai e a tela inicial oferece entrar de novo)
     window.__cmTrocarConta = async () => {
-      const senha = deSenha(auth.currentUser);
-      try { await A.signOut(auth); } catch { /* ok */ }
-      await limparCopiaLocal();
-      if (senha) { try { sessionStorage.removeItem('cpr-com-poslogin'); } catch { /* ok */ } location.reload(); return; }
-      await window.__cmLogin(); location.reload();
+      // conta de e-mail: sai e a tela inicial oferece entrar de novo
+      if (deSenha(auth.currentUser)) {
+        try { await A.signOut(auth); } catch { /* ok */ }
+        await limparCopiaLocal();
+        try { sessionStorage.removeItem('cpr-com-poslogin'); } catch { /* ok */ }
+        location.reload(); return;
+      }
+      // Google: abre a escolha de conta primeiro, ainda no toque (sair antes atrasava a janela e o navegador bloqueava);
+      // a conta escolhida substitui a atual. Fechou a janela: continua na conta de antes.
+      const antes = auth.currentUser && auth.currentUser.uid;
+      try {
+        if (!(await aposPreparo())) return;
+        const r = await janelaGoogle();
+        const depois = (r && r.user && r.user.uid) || (auth.currentUser && auth.currentUser.uid);
+        if (depois !== antes) await limparCopiaLocal();
+        location.reload();
+      } catch (e) {
+        if (/popup-closed|cancelled-popup/.test(codigo(e))) return;
+        alertar(avisoLogin(e));
+      }
     };
     try { await A.getRedirectResult(auth); } catch { /* sem login pendente */ }
     const eu = await new Promise((res) => { const un = A.onAuthStateChanged(auth, (u) => { un(); res(u); }); });
+    // sem conta: deixa a janela do Google pronta pra abrir no toque; com conta, só adianta o sinal do App Check
+    if (!eu) prepararLogin(); else tokenAppCheck();
     // voltou do login por redirecionamento sem entrar (Safari/Firefox bloqueiam esse caminho): avisa
     let voltouRedir = false; try { voltouRedir = sessionStorage.getItem('cpr-fb-redir') === '1'; sessionStorage.removeItem('cpr-fb-redir'); } catch { /* ok */ }
     if (voltouRedir && !eu) setTimeout(() => alertar('O navegador bloqueou a janela de login. Permita pop-ups para este site (ícone na barra de endereço) e toque em “Entrar com Google” de novo.'), 800);
