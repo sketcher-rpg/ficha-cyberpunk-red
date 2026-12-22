@@ -145,28 +145,50 @@
           h('span', { class: 'cm-sub', text: [SISTEMAS[x.sistema].nome, papelF, quando(x.salvoEm)].filter(Boolean).join(' · ') })),
         h('div', { class: 'cm-row cm-fx-acoes' },
           btn('Abrir', () => abrirGuardada(x.id), 'cm-mini cm-pri'),
+          btn('Usar nas sessões', async () => {
+            let n = null;
+            try { n = await usarNasSessoes(x); } catch (e) { aviso(e.message); return; }
+            if (n) refazer(`${n} agora é sua ficha nas sessões.`);
+          }, 'cm-mini'),
           btn('Baixar', () => { B().baixarArquivo(...arquivoDe(x)); aviso(`Arquivo de ${nomeF} baixado.`); }, 'cm-mini'),
           drive('Salvar no Drive', () => B().enviarProDrive(...arquivoDe(x), aviso)),
           btn('Apagar', async () => {
-            if (!(await confirmar(`Apagar a ficha guardada “${nomeF}”? A ficha que você usa nas sessões não muda.`, 'Apagar', 'Cancelar'))) return;
+            if (!(await confirmar(`Apagar a ficha guardada “${nomeF}”? A ficha das suas sessões não muda.`, 'Apagar', 'Cancelar'))) return;
             if (tenta(() => { fxApagar(x.id); return true; })) refazer(`${nomeF} saiu da lista.`);
           }, 'cm-mini')));
     };
+    // de onde trazer uma ficha das sessões: a deste aparelho (é a que vai pras sessões) e a de cada sessão como player
     const doAparelho = B().montarBackup(SISTEMA.id).ficha;
+    const linhaSess = (titulo, sub, fn) => h('div', { class: 'cm-fx-origem' },
+      h('div', { class: 'cm-fx-origem-txt' }, h('b', { text: titulo }), h('span', { class: 'cm-sub', text: sub })),
+      btn('Copiar pra lista', fn, 'cm-mini'));
+    const sess = sessoesDePlayer();
+    const origens = [
+      fxVazia(doAparelho) ? null : linhaSess(B().nomeDaFicha(doAparelho) || 'Sem nome', 'Sua ficha nas sessões, como está neste aparelho',
+        () => { if (tenta(() => fxAdicionar(SISTEMA.id, doAparelho))) refazer('Cópia guardada na lista.'); }),
+      ...sess.map((x) => linhaSess(x.nome, 'Sua ficha nesta sessão, como o mestre vê', async () => {
+        aviso(`Buscando sua ficha em ${x.nome}…`);
+        let n = null;
+        try { n = await trazerDaSessao(x); } catch (e) { aviso(e && e.message ? e.message : 'Não deu pra buscar a ficha dessa sessão.'); return; }
+        if (n) refazer(`${n} entrou na lista (cópia de ${x.nome}).`); else aviso(`Você ainda não tem ficha em ${x.nome}.`);
+      })),
+    ].filter(Boolean);
+    const semSess = !S.me ? 'Entre na sua conta pra trazer a ficha que está numa sessão.' : !sess.length ? 'Você ainda não joga em nenhuma sessão como player.' : '';
     return [
       h('div', { class: 'cm-row' }, btn('← Entrar', () => irFichas(false), 'cm-mini')),
-      h('div', { class: 'cm-h' }, h('h2', { text: 'Suas fichas' }), lista.length ? btn('＋ Nova ficha', nova, 'cm-mini cm-pri') : null),
-      h('div', { class: 'cm-txt', text: 'Cópias guardadas neste aparelho, fora das sessões. O que você muda numa delas não muda a ficha que você usa nas sessões, e o contrário também não.' }),
+      h('div', { class: 'cm-h' }, h('h2', { text: 'Suas fichas' }), lista.length ? btn('＋ Criar ficha', nova, 'cm-mini cm-pri') : null),
+      h('div', { class: 'cm-txt', text: 'Fichas guardadas neste aparelho, sem ligação com nenhuma sessão. Pode criar, abrir e mexer à vontade: a ficha das suas sessões só muda se você escolher “Usar nas sessões”.' }),
       lista.length ? h('div', { class: 'cm-lista' }, lista.map(cartao))
         : h('div', { class: 'cm-caixa cm-fx-vazia' }, h('div', { class: 'cm-vazio', text: 'Nenhuma ficha guardada ainda.' }),
-          h('div', { class: 'cm-row' }, btn('Criar ficha', nova, 'cm-mini cm-pri'))),
-      h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Trazer uma ficha' }),
-        h('div', { class: 'cm-txt', text: 'De um arquivo baixado antes ou do seu Google Drive. Ela entra na lista como uma ficha nova.' }),
+          h('div', { class: 'cm-row' }, btn('＋ Criar ficha', nova, 'cm-mini cm-pri'))),
+      h('div', { class: 'cm-caixa cm-fx-sessoes' }, h('div', { class: 'cm-faixa', text: 'Trazer das sessões' }),
+        h('div', { class: 'cm-txt', text: 'Copia pra lista a ficha que você usa como player. A da sessão continua lá do jeito que está.' }),
+        origens.length ? h('div', { class: 'cm-fx-origens' }, origens) : null,
+        semSess ? h('div', { class: 'cm-sub', text: semSess }) : null),
+      h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Trazer de um arquivo' }),
+        h('div', { class: 'cm-txt', text: 'De um arquivo baixado antes ou do seu Google Drive. Entra na lista como ficha nova, sem trocar nenhuma.' }),
         h('div', { class: 'cm-row' }, btn('Carregar arquivo', async () => trazer(await B().escolherTexto(aviso)), 'cm-mini'),
           drive('Carregar do Drive', async () => trazer(await B().textoDoDrive(aviso))))),
-      fxVazia(doAparelho) ? null : h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Ficha das sessões' }),
-        h('div', { class: 'cm-txt', text: `A ficha deste aparelho (${B().nomeDaFicha(doAparelho) || 'sem nome'}) é a que vai pras sessões. Guarde uma cópia dela aqui pra mexer à parte.` }),
-        h('div', { class: 'cm-row' }, btn('Guardar uma cópia', () => { if (tenta(() => fxAdicionar(SISTEMA.id, doAparelho))) refazer('Cópia guardada na lista.'); }, 'cm-mini'))),
       st,
     ];
   }

@@ -7,6 +7,11 @@
 .cm-fx-ficha .cm-sessao-info{flex:1 1 200px;min-width:0}
 .cm-fx-acoes{flex-wrap:wrap}
 .cm-fx-status{min-height:1.3em}
+/* Trazer das sessões: uma linha por lugar de onde copiar (a ficha deste aparelho e cada sessão como player) */
+.cm-fx-origens{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.cm-fx-origem{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--red)}
+.cm-fx-origem-txt{flex:1 1 200px;min-width:0;display:flex;flex-direction:column}
+.cm-fx-origem-txt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-fx-status:empty{display:none}
 /* marca no canto enquanto uma ficha guardada está aberta (fichas-guardadas.js): botão que volta pra lista.
    Mesmo desenho da marca do mestre (.cm-marca, marca-canto.css), com classe própria */

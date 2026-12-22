@@ -92,6 +92,42 @@
     if (!S.aberto) irLobby();
     irFichas(true);
   }
+  // ----- entre a lista e as sessões -----
+  // Como player, a pessoa tem UMA ficha por RPG neste aparelho, e é ela que vai pra todas as sessões em que joga
+  // (fichas-players.js). "Usar nas sessões" põe uma ficha guardada no lugar dela; a que estava sai pra lista.
+  async function usarNasSessoes(x) {
+    const B = window.__backup;
+    const atual = B.montarBackup(x.sistema).ficha;
+    const nomeX = B.nomeDaFicha(x.dados) || 'sem nome', nomeA = B.nomeDaFicha(atual) || 'sem nome';
+    const msg = fxVazia(atual)
+      ? `Usar “${nomeX}” como sua ficha nas sessões? O mestre de cada sessão em que você joga vai ver ela quando você entrar.`
+      : `Usar “${nomeX}” como sua ficha nas sessões? Ela entra no lugar de “${nomeA}”, que fica guardada aqui na lista. O mestre de cada sessão em que você joga vai ver a nova quando você entrar.`;
+    if (!(await confirmar(msg, 'Usar', 'Cancelar'))) return null;
+    sairGuardada(true);
+    if (typeof saveTimer !== 'undefined') clearTimeout(saveTimer);
+    const k = chaveDe(x.sistema, 'ficha'), antes = localStorage.getItem(k);
+    const l = fichasGuardadas();
+    const nova = fxVazia(atual) ? l : [...l, { id: fxId(), sistema: x.sistema, salvoEm: fxAgora(), dados: atual }];
+    try { localStorage.setItem(k, JSON.stringify(x.dados)); fxGravar(nova); } catch (e) {
+      try { if (antes === null) localStorage.removeItem(k); else localStorage.setItem(k, antes); } catch { /* ok */ }
+      throw new Error('Não coube no armazenamento deste navegador. Nada foi trocado.');
+    }
+    if (x.sistema === SISTEMA.id && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
+    if (window.__fichaSalvouLocal) window.__fichaSalvouLocal(); // já em sessão como player: manda agora
+    return nomeX;
+  }
+  // as sessões em que a pessoa joga como player (a ficha dela fica lá)
+  const sessoesDePlayer = () => (S.me && S.db ? minhasSessoes().filter((x) => x.p === 'player') : []);
+  // copia pra lista a ficha que a pessoa tem numa sessão (como está no servidor, também de outro aparelho)
+  async function trazerDaSessao(x) {
+    const r = await naSessao(x.sid, 'fichas').doc(S.me).get();
+    const d = r && r.exists ? (r.data() || {}).dados : null;
+    if (fxVazia(d)) return null;
+    const sis = sistemaDe(x.dados);
+    const b = window.__backup.lerBackup(JSON.stringify({ app: 'cpr-ficha', sistema: sis, ficha: d })); // limpa como um arquivo de fora
+    fxAdicionar(b.sistema, b.ficha);
+    return window.__backup.nomeDaFicha(b.ficha) || 'A ficha';
+  }
   // a cópia era de outro RPG: o site trocou de RPG e abre ela agora
   setTimeout(() => {
     let id = null;

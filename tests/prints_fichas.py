@@ -52,6 +52,11 @@ async def rodada(b, nome, tela, cel, escuro):
         await pg.click('#comu .cm-fx-ficha .cm-pri', timeout=3000); await pg.wait_for_timeout(800)
     await passo('3-ficha-aberta', abrir)
 
+    async def usar():
+        await pg.click('.cm-fx-marca', timeout=3000); await pg.wait_for_timeout(700)
+        await pg.click('#comu .cm-fx-ficha button:has-text("Usar nas sessões")', timeout=3000); await pg.wait_for_timeout(500)
+    await passo('3b-usar-nas-sessoes', usar)
+
     # mestre com a sessão aberta: vai em Fichas e abre a ficha
     gm = pg = await ctx.new_page(); gm.on('pageerror', lambda e: erros.append(str(e)))
     await gm.goto('https://ficha.test/index.html#u=gm&login=1'); await gm.wait_for_timeout(1500)

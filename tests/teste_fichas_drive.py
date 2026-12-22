@@ -4,6 +4,7 @@
   baixa o arquivo e salva no Drive (pasta Sketcher, sem duplicar ao salvar de novo).
 - Carregar do Drive na página Fichas põe uma ficha nova na lista (limpa, sem trocar a do aparelho). Abrir uma ficha
   guardada mexe só na cópia; a ficha das sessões não muda, e voltar pra lista devolve ela na tela.
+- Criar ficha ali abre uma ficha solta; Usar nas sessões troca a ficha do aparelho e guarda a antiga na lista.
 - Abrir uma ficha guardada sai da sessão e do papel de mestre (a ficha não fica coberta pela escolha da sessão).
 - Carregar do Drive pelo menu ☰ pergunta antes de trocar, limpa o HTML das anotações (nada de script/onerror) e só
   aceita imagem de dentro do arquivo; Cancelar não muda nada.
@@ -176,12 +177,28 @@ async def main():
         await pg.click('.cfm .ok'); await pg.wait_for_timeout(500)
         checar(await pg.locator('#comu .cm-fx-ficha').count() == 1, 'apagou a ficha guardada')
 
+        # criar ficha solta e usar ela nas sessões: a do aparelho troca e a antiga fica guardada na lista
+        await pg.click('#comu button:has-text("Criar ficha")'); await pg.wait_for_timeout(800)
+        checar(await pg.evaluate("document.body.classList.contains('cm-guardada') && document.querySelector('[data-f=\"NOME\"]').value===''"), 'criar ficha abre uma ficha guardada vazia')
+        await pg.fill('[data-f="NOME"]', 'Nova Vez'); await pg.wait_for_timeout(900)
+        checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'ficha criada aqui não mexe na das sessões')
+        await pg.click('.cm-fx-marca'); await pg.wait_for_timeout(700)
+        await pg.locator('#comu .cm-fx-ficha', has_text='Nova Vez').locator('button:has-text("Usar nas sessões")').click(); await pg.wait_for_timeout(400)
+        pergunta = await txt(pg, '.cfm p')
+        checar(pergunta and 'Nova Vez' in pergunta and 'Yuii' in pergunta, f'pergunta antes de usar nas sessões: {pergunta}')
+        await pg.click('.cfm .ok'); await pg.wait_for_timeout(700)
+        checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Nova Vez', 'a ficha das sessões virou a escolhida')
+        nomes = await pg.evaluate("JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1')).map(g=>g.dados.NOME||'')")
+        checar(sorted(nomes) == ['Nova Vez', 'Yuii', 'Yuii'], f'a antiga ficou guardada na lista: {nomes}')
+        checar('sessões' in (await txt(pg, '#comu .cm-fx-status') or ''), 'aviso de que trocou')
+        await pg.screenshot(path=os.path.join(SAIDA, 'fichas_usar_pc.png'))
+
         # pelo menu ☰ (carregarDoDrive): troca a ficha do aparelho, pergunta antes; Cancelar não muda nada
         await pg.evaluate("void carregarDoDrive()"); await pg.wait_for_timeout(700)
         pergunta = await txt(pg, '.cfm p')
-        checar(pergunta and 'Yuii' in pergunta and 'Malandro' in pergunta, f'pergunta antes de trocar: {pergunta}')
+        checar(pergunta and 'Nova Vez' in pergunta and 'Malandro' in pergunta, f'pergunta antes de trocar: {pergunta}')
         await pg.click('.cfm .no'); await pg.wait_for_timeout(600)
-        checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'cancelar não troca')
+        checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Nova Vez', 'cancelar não troca')
 
         # agora troca: recarrega com a ficha nova, anotações limpas, imagem de fora jogada fora
         await pg.evaluate("void carregarDoDrive()"); await pg.wait_for_timeout(700)
