@@ -104,6 +104,18 @@ async def no_pc(b):
     await pg.click('#comu .cm-fx-desmarcar'); await pg.wait_for_timeout(150)
     checar(await pg.evaluate(MARCADAS) == [] and await pg.locator('#comu .cm-fx-barra').count() == 0, 'Desmarcar limpa tudo e a barra sai')
 
+    # Marcar todas: do título e da barra, com a da capa junto
+    await pg.click('#comu .cm-fx-faixa .cm-fx-todas'); await pg.wait_for_timeout(200)
+    checar(len(await pg.evaluate(MARCADAS)) == len(GUARD) and f'{len(GUARD)} fichas marcadas' == await txt(pg, '#comu .cm-fx-fala'), 'Marcar todas pega todas, com a da capa')
+    checar(await pg.locator('#comu .cm-fx-todas').count() == 0 and await pg.locator('#comu .cm-fx-desmarcar').count() == 1, 'com todas marcadas só fica Desmarcar')
+    checar(await pg.evaluate("document.activeElement.className") == 'cm-fx-desmarcar', 'o foco vai pro Desmarcar')
+    await pg.mouse.click(*await meio(pg, 'g2')); await pg.wait_for_timeout(150)
+    checar(len(await pg.evaluate(MARCADAS)) == len(GUARD) - 1 and await pg.locator('#comu .cm-fx-barra .cm-fx-todas').count() == 1, 'desmarcou uma: Marcar todas volta, na barra')
+    await pg.click('#comu .cm-fx-barra .cm-fx-todas'); await pg.wait_for_timeout(150)
+    checar(len(await pg.evaluate(MARCADAS)) == len(GUARD), 'Marcar todas da barra completa a marcação')
+    await pg.click('#comu .cm-fx-desmarcar'); await pg.wait_for_timeout(150)
+    checar(await pg.evaluate(MARCADAS) == [] and await pg.evaluate("document.activeElement.className") == 'cm-fx-todas', 'Desmarcar tira todas e o foco volta pro Marcar todas')
+
     # segurar a capa
     await segurar_mouse(pg, 'g0')
     checar(await pg.evaluate(MARCADAS) == ['g0'], 'segurar a capa marca ela')
@@ -146,6 +158,8 @@ async def no_celular(b):
     ctx, pg = await abrir(b, {'width': 390, 'height': 844}, cel=True)
     cdp = await ctx.new_cdp_session(pg)
     await pg.evaluate("window.__menu=[];addEventListener('contextmenu',(e)=>__menu.push(e.defaultPrevented))")
+    linha = await pg.evaluate("(()=>{const r=(s)=>document.querySelector('#comu .cm-fx-faixa '+s).getBoundingClientRect(),t=r('h3'),b=r('.cm-fx-todas');return [Math.round(t.height),b.left>t.right,b.right<=innerWidth,b.bottom<=t.bottom+3]})()")
+    checar(linha[0] < 40 and all(linha[1:]), f'Marcar todas cabe na linha do título no celular: {linha}')
     await pg.evaluate("document.querySelector('[data-fx=g3]').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(300)
 
     # rolar em cima das fichas não marca nem abre
@@ -210,7 +224,7 @@ async def main():
         await cores(b)
         # uma ficha só: sem "Outras fichas", e dá pra marcar a capa
         ctx, pg = await abrir(b, {'width': 1400, 'height': 900}, guard=GUARD[:1])
-        checar('Outras fichas' not in (await txt(pg, '#comu .cm-fx') or ''), 'com uma ficha só não aparece Outras fichas')
+        checar('Outras fichas' not in (await txt(pg, '#comu .cm-fx') or '') and await pg.locator('#comu .cm-fx-todas').count() == 0, 'com uma ficha só não aparece Outras fichas nem Marcar todas')
         await segurar_mouse(pg, 'g0')
         checar('Capa' in (await txt(pg, '#comu .cm-fx-barra') or ''), 'a única ficha também marca')
         await ctx.close()

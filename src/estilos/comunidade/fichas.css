@@ -11,7 +11,7 @@
 .cm-fx h2,.cm-fx h3,.cm-fx p{margin:0}
 .cm-fx i,.cm-fx em{font-style:normal}
 /* os botões daqui já foram desenhados no tamanho padrão (125%): só acompanham quem escolheu outro tamanho */
-.cm-fx .cm-btn,.cm-fx .cm-fx-pts,.cm-fx .cm-fx-volta,.cm-fx .cm-fx-menu button,.cm-fx .cm-fx-desmarcar{zoom:calc(var(--zb) / 1.25)}
+.cm-fx .cm-btn,.cm-fx .cm-fx-pts,.cm-fx .cm-fx-volta,.cm-fx .cm-fx-menu button,.cm-fx .cm-fx-desmarcar,.cm-fx .cm-fx-todas{zoom:calc(var(--zb) / 1.25)}
 .cm-fx .cm-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-width:2px;font-family:var(--font-titulo);font-size:13.5px;line-height:1;letter-spacing:.09em}
 .cm-fx-acoes .cm-btn{min-height:56px;padding:0 26px;font-size:16px}
 .cm-fx-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
@@ -78,17 +78,19 @@
 .cm-fx .cm-fx-faixa h3{background:var(--red);color:#fff;font:800 13px/1 var(--font-titulo);letter-spacing:.14em;text-transform:uppercase;padding:9px 14px;white-space:nowrap}
 .cm-fx-faixa i{font:800 16px/1 var(--font-titulo);padding:7px 12px;color:var(--red-tx)}
 .cm-fx-faixa small{margin-left:auto;align-self:center;font-size:14.5px;color:var(--tx2)}
+/* a área de toque do botão sobe por cima do título, sem deixar a linha mais alta */
+.cm-fx-faixa .cm-fx-todas{align-self:flex-end;margin-top:-14px;padding-right:0;margin-left:8px}
 /* o lugar do título e da barra das marcadas: no PC os dois têm a mesma altura, e na rolagem fica preso em cima */
 .cm-fx-vaga{display:flex;flex-direction:column;justify-content:flex-end;min-height:60px}
 .cm-fx-vaga:empty{display:none}
 .cm-fx-vaga:has(.cm-fx-barra){position:sticky;top:0;z-index:4}
-.cm-fx-barra{display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 8px 6px 16px;background:var(--barra);color:#fff;border:2px solid var(--red)}
-.cm-fx-quais{flex:1;min-width:0;font-size:16px;color:#d5d3ce;overflow-wrap:anywhere}
+.cm-fx-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;padding:6px 8px 6px 16px;background:var(--barra);color:#fff;border:2px solid var(--red)}
+.cm-fx-quais{flex:1 1 150px;min-width:0;font-size:16px;color:#d5d3ce;overflow-wrap:anywhere}
 .cm-fx-quais b{font:700 18px/1.1 var(--font-titulo);color:#fff;margin-right:6px}
 .cm-fx-barra .cm-btn{background:transparent;color:#fff}
 .cm-fx-barra .cm-btn:hover{background:color-mix(in srgb,var(--red) 45%,var(--barra))}
 .cm-fx-barra .cm-btn.cm-pri{background:var(--red)}
-.cm-fx-desmarcar{min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font:700 13px/1 var(--font-titulo);letter-spacing:.05em;text-decoration:underline;text-underline-offset:4px}
+.cm-fx-desmarcar,.cm-fx-todas{flex:none;min-height:44px;padding:0 10px;border:0;background:none;color:inherit;font:700 13px/1 var(--font-titulo);letter-spacing:.05em;text-decoration:underline;text-underline-offset:4px}
 .cm-fx-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .cm-fx-card{position:relative;display:flex;align-items:center;min-width:0;background:var(--cartao);border:2px solid var(--linha)}
 .cm-fx-card:has(.cm-fx-menu){z-index:5}
@@ -161,8 +163,15 @@
   .cm-fx-vaga{min-height:0}
   .cm-fx-vaga:has(.cm-fx-barra){margin:0 calc(-1 * var(--fx-lado))}
   .cm-fx-barra{flex-wrap:wrap;padding:8px var(--fx-lado) 12px;border-width:2px 0}
+  /* sem espaço pra dica na linha do título: ela vai logo embaixo dela */
+  .cm-fx-faixa{position:relative}
+  .cm-fx-faixa .cm-fx-dica{position:absolute;right:0;top:calc(100% + 8px)}
+  .cm-fx-faixa:has(.cm-fx-dica){margin-bottom:20px}
+  .cm-fx-faixa .cm-fx-todas{margin-left:auto}
   .cm-fx-quais{flex:1 0 60%}
-  .cm-fx-desmarcar{order:1;margin-left:auto;padding:0}
+  /* primeira linha da barra: quais, Marcar todas e Desmarcar; as ações vão nas de baixo */
+  .cm-fx-barra:has(.cm-fx-todas) .cm-fx-quais{flex-basis:calc(100% - 210px)}
+  .cm-fx-barra :is(.cm-fx-desmarcar,.cm-fx-todas){order:1;margin-left:auto;padding:0}
   .cm-fx-barra .cm-btn{order:2;flex:1 1 auto;padding:0 10px;font-size:12.5px}
   .cm-fx-grade{grid-template-columns:minmax(0,1fr);gap:0}
   .cm-fx-card{margin:0 calc(-1 * var(--fx-lado));padding:0 8px 0 var(--fx-lado);border:0;border-bottom:1px solid var(--risco);background:none}
