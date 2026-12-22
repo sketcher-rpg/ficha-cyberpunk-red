@@ -1,0 +1,26 @@
+name: Prints dano (temporário)
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: antes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: SKETCHER_SITE=$PWD/antes python tests/prints_dano_temp.py saida-dano antes
+      - run: python tests/prints_dano_temp.py saida-dano depois
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints-dano
+          path: saida-dano/
