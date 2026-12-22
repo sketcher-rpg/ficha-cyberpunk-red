@@ -15,7 +15,9 @@ async function guardarPagina(resp) {
   const texto = await resp.clone().text();
   await cache.put('./', resp);
   const usados = new Set([...texto.matchAll(/(?:href|src)="(site\/[^"]+)"/g)].map((m) => new URL(m[1], location.href).href));
-  for (const req of await cache.keys()) if (req.url.includes('/site/') && !usados.has(req.url)) await cache.delete(req);
+  // a página também cita arquivos que só baixa se precisar (a arte da tela inicial de cada tamanho): não busca, mas não apaga
+  const citados = new Set([...texto.matchAll(/"(site\/[^"]+)"/g)].map((m) => new URL(m[1], location.href).href));
+  for (const req of await cache.keys()) if (req.url.includes('/site/') && !citados.has(req.url)) await cache.delete(req);
   // já deixa os arquivos da versão nova guardados (a próxima abertura sem internet funciona)
   for (const url of usados) if (!(await cache.match(url))) { try { const r = await fetch(url); if (r.ok) await cache.put(url, r); } catch { /* fica pra próxima */ } }
 }
