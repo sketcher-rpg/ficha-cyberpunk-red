@@ -70,6 +70,7 @@
   const SALA_KEY = 'cpr-com-sala', PAPEL_KEY = 'cpr-com-papel', ULTIMA_KEY = 'cpr-com-ultima';
   function entrarSala(gm, sid, dados) {
     if (dados && deOutroSistema(dados)) { trocarPraSessao(gm, sid, dados); return; }
+    sairGuardada(true);
     if (S.sess && S.sess.id === sid && S.sess.gm === gm) { S.verLobby = false; abrir(); return; }
     if (S.sess) sairSala();
     limparSala();

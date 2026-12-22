@@ -40,6 +40,7 @@
   const barraR = h('div', { id: 'cm-remota', hidden: true, role: 'region', 'aria-label': 'Ficha aberta pelo mestre' });
   function abrirFicha(tipo, id, nova) {
     if (!S.sess || !S.mestre || (!nova && !registroDe(tipo, id))) return;
+    sairGuardada(false);
     sairRemota(false);
     R.tipo = tipo; R.id = id; R.base = null;
     R.ref = refFicha(tipo, id);

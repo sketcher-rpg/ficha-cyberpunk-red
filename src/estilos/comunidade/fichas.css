@@ -8,3 +8,8 @@
 .cm-fx-acoes{flex-wrap:wrap}
 .cm-fx-status{min-height:1.3em}
 .cm-fx-status:empty{display:none}
+/* marca no canto enquanto uma ficha guardada está aberta (fichas-guardadas.js): é um botão que volta pra lista */
+.cm-marca-guardada{cursor:pointer;text-align:left}
+.cm-marca-guardada:hover{background:#1c1c1c}
+body.comu-on .cm-marca-guardada{display:none}
+body.cm-guardada #btn-clear{display:none}
