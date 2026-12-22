@@ -46,7 +46,7 @@ async def rodada(b, nome, tela, cel, escuro):
             if FASE == 'antes': await gm.click('.cm-dano-ign:has-text("metade") input')
             else: await gm.click('.cm-dano-ign button:has-text("Ignorar metade")')
         if modo != 'inteira': await gm.evaluate("document.querySelector('.cm-modal-corpo').scrollTop=0; document.activeElement.blur()")
-        await foto(gm, f'mestre-{modo}')
+        await gm.mouse.move(2, 2); await foto(gm, f'mestre-{modo}')
         await gm.click('.cm-modal button:has-text("Atacar")'); await gm.wait_for_timeout(1200)
         await p1.mouse.move(2, 2); await foto(p1, f'player-{modo}')
         await p1.click('.cm-modal-ataque button:has-text("Contestar")'); await p1.wait_for_timeout(1000)

@@ -26,12 +26,12 @@ jobs:
           for s in pc-escuro celular-escuro pc-claro celular-claro; do
             python tests/prints_dano_temp.py saida-dano depois $s '#5b367a' > log-$s.txt 2>&1 &
           done
-          [ -f saida-dano/pc-escuro-mestre-inteira-antes.png ] || for s in pc-escuro celular-escuro; do
+          for s in pc-escuro celular-escuro; do
             SKETCHER_SITE=$PWD/antes python tests/prints_dano_temp.py saida-dano antes $s '#5b367a' > log-antes-$s.txt 2>&1 &
           done
           wait
           grep -q testar <<< "${{ github.event.head_commit.message }}" && python tests/rodar.py combate meia fichas_manuais > log-testes.txt 2>&1
-          mkdir -p saida-dano; cp log-*.txt saida-dano/
+          mkdir -p saida-dano; cp log-*.txt saida-dano/; cp tests/saida/cb_ataque_*.png saida-dano/
           git config user.name MatheusBarraso
           git config user.email MatheusBarraso@users.noreply.github.com
           git add -f saida-dano

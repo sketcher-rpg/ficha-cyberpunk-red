@@ -4465,7 +4465,7 @@
     escudo: '<svg viewBox="0 0 18 20" aria-hidden="true"><path d="M9 0l9 3v7c0 5-4 8.500-9 10-5-1.500-9-5-9-10V3z" fill="currentColor"/></svg>',
     lesao: '<svg viewBox="0 0 18 20" aria-hidden="true"><path d="M9 1l9 17H0z" fill="currentColor"/><path d="M8 7h2v5H8zM8 14h2v2H8z" fill="#101014"/></svg>',
     corpo: '<svg viewBox="0 0 28 32" aria-hidden="true"><path d="M9 1h10l8 5v11h-5v14H6V17H1V6z" fill="currentColor"/></svg>',
-    cabeca: '<svg viewBox="0 0 28 32" aria-hidden="true"><path d="M7 2h14l5 6v11l-6 5v7H8v-7l-6-5V8z" fill="currentColor"/><path d="M6 11h16v4H6z" fill="#101014"/></svg>',
+    cabeca: '<svg viewBox="0 0 28 32" aria-hidden="true"><path d="M7 2h14l5 6v11l-6 5v7H8v-7l-6-5V8zM6 11v4h16v-4z" fill="currentColor" fill-rule="evenodd"/></svg>',
   };
   const comIcone = (el, ic) => { el.insertAdjacentHTML('afterbegin', DN_IC[ic]); return el; };
   function painelDano(dados, a, r, nomeAlvo, comNome) {
