@@ -1,0 +1,57 @@
+igual  celular-claro-anotacoes.png
+igual  celular-claro-entrada.png
+igual  celular-claro-ficha-1.png
+igual  celular-claro-ficha-2.png
+igual  celular-claro-ficha-3.png
+igual  celular-claro-historia.png
+igual  celular-claro-livros.png
+igual  celular-claro-menu.png
+igual  celular-claro-mestre-chat.png
+igual  celular-claro-mestre-historia.png
+igual  celular-claro-mestre-missoes.png
+mudou 0.23%  celular-claro-mestre-npcs.png
+igual  celular-claro-mestre-perfil.png
+igual  celular-claro-player-ficha.png
+igual  celular-escuro-anotacoes.png
+igual  celular-escuro-entrada.png
+igual  celular-escuro-ficha-1.png
+igual  celular-escuro-ficha-2.png
+igual  celular-escuro-ficha-3.png
+igual  celular-escuro-historia.png
+igual  celular-escuro-livros.png
+igual  celular-escuro-menu.png
+igual  celular-escuro-mestre-chat.png
+igual  celular-escuro-mestre-historia.png
+igual  celular-escuro-mestre-missoes.png
+mudou 0.24%  celular-escuro-mestre-npcs.png
+igual  celular-escuro-mestre-perfil.png
+igual  celular-escuro-player-ficha.png
+mudou 0.00%  pc-claro-anotacoes.png
+igual  pc-claro-entrada.png
+igual  pc-claro-ficha-1.png
+igual  pc-claro-ficha-2.png
+igual  pc-claro-ficha-3.png
+igual  pc-claro-historia.png
+igual  pc-claro-livros.png
+igual  pc-claro-menu.png
+igual  pc-claro-mestre-chat.png
+igual  pc-claro-mestre-historia.png
+igual  pc-claro-mestre-missoes.png
+igual  pc-claro-mestre-npcs.png
+igual  pc-claro-mestre-perfil.png
+igual  pc-claro-player-ficha.png
+mudou 0.00%  pc-escuro-anotacoes.png
+igual  pc-escuro-entrada.png
+igual  pc-escuro-ficha-1.png
+igual  pc-escuro-ficha-2.png
+igual  pc-escuro-ficha-3.png
+mudou 0.00%  pc-escuro-historia.png
+igual  pc-escuro-livros.png
+igual  pc-escuro-menu.png
+igual  pc-escuro-mestre-chat.png
+igual  pc-escuro-mestre-historia.png
+igual  pc-escuro-mestre-missoes.png
+igual  pc-escuro-mestre-npcs.png
+igual  pc-escuro-mestre-perfil.png
+igual  pc-escuro-player-ficha.png
+antes 30d73f170eccfeb7facb639d9c7f27e9c6da983d, depois f00760165ff927dce967f1ee098c90700f87cdc4
