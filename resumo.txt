@@ -1,0 +1,4 @@
+mudou 1.33%  pc-claro-1-anotacoes.png
+igual  pc-claro-2-mestre-chat.png
+igual  pc-claro-3-ficha-player.png
+antes 9fff1ca3001d809bcc222575c4a9feae79c64754, depois b8f45d0e4295cdd88fc2aaff55cc35cd949c633b
