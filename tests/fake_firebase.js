@@ -172,7 +172,8 @@ function pode(op, path, novo) {
 }
 function checar(op, path, novo) {
   // F.bloquear = ['chat']: simula regras antigas publicadas, que ainda não conhecem essa coleção
-  const bloq = (F.bloquear || []).some((c) => path.includes('/' + c + '/'));
+  // window.__recusar = 'regex' do caminho: recusa desde a abertura ('.' = tudo, como o banco faz com quem vem sem o App Check)
+  const bloq = (W.__recusar && new RegExp(W.__recusar).test(path)) || (F.bloquear || []).some((c) => path.includes('/' + c + '/'));
   if (bloq || !pode(op, path, novo)) {
     F.negados.push(op + ' ' + path + ' as ' + uidAtual());
     const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e;
@@ -212,6 +213,11 @@ export const reauthenticateWithCredential = async (user, cred) => {
 };
 export const reauthenticateWithPopup = async () => { F.reautenticou = (F.reautenticou || 0) + 1; };
 export const deleteUser = async () => { const em = sessionStorage.getItem('fake-email'); if (em) { const c = F.contas(); delete c[em]; F.gravarContas(c); sessionStorage.removeItem('fake-email'); F.user = null; return; } F.contasExcluidas = [...(F.contasExcluidas || []), F.u0]; localStorage.setItem('fake-excluidas', JSON.stringify(F.contasExcluidas)); sessionStorage.removeItem('fake-login'); F.user = null; };
+
+// ---------- app check (window.__sinalTrava: o pedido do sinal nunca termina) ----------
+export class ReCaptchaEnterpriseProvider {}
+export const initializeAppCheck = () => ({});
+export const getToken = () => (W.__sinalTrava ? new Promise(() => {}) : Promise.resolve({ token: 'sinal' }));
 
 // ---------- firestore ----------
 export const initializeFirestore = () => ({});

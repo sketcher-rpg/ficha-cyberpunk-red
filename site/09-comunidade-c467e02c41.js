@@ -116,7 +116,8 @@
   }
   function falhou(e) {
     const c = e && e.code;
-    const msg = c === 'quota_exceeded' ? 'O espaço da comunidade encheu. Peça pro mestre apagar coisas antigas.'
+    const msg = S.barrado ? 'A verificação do Google (reCAPTCHA) não carregou. Desligue o bloqueador neste site e recarregue a página.'
+      : c === 'quota_exceeded' ? 'O espaço da comunidade encheu. Peça pro mestre apagar coisas antigas.'
       : c === 'invalid_argument' ? 'O servidor recusou: você não tem permissão pra isso.'
       : c === 'resource_exhausted' ? 'Muitas ações seguidas. Espere uns segundos e tente de novo.'
       : c === 'not-found' ? 'Isso já foi apagado.'
@@ -342,6 +343,7 @@
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
     if (!S.db && !S.semConta) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
     pintarTopo();
+    if (telaBarrada()) { wrap.append(...avisoBloqueio(), rodape('00', 'Comunidade')); return; }
     if (noLobby()) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; }
     // sala: conteúdo da seção + coluna de resumo ao lado (no PC)
     const principal = h('div', { class: 'cm-principal' });
@@ -376,7 +378,7 @@
   }
   let pendente = false;
   function atualizar() {
-    if (!S.aberto || !wrap) return;
+    if (!S.aberto || !wrap || telaBarrada()) return;
     const a = document.activeElement;
     if (a && wrap.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('[data-vivo]')) { pendente = true; return; }
     if (noLobby()) { atualizarLobby(); return; }
@@ -581,6 +583,7 @@
     if (S.sess && S.sess.id === sid) { abrir(); return; }
     if (S.sess) sairSala();
     if (S.lob.papel !== p) trocarPapel(p); else liberarFicha();
+    if (S.barrado) { abrir(); return; } // o aviso do bloqueador fica no lugar da sala
     if (p === 'mestre' && S.lob.acessoMestre !== true) { abrir(); return; }
     entrarSala(gm, sid, dados);
   }
@@ -2618,10 +2621,14 @@
       if (acabou) return;
       un = q.onSnapshot((snap) => {
         // qualquer resposta (do servidor ou da memória do aparelho) já conta como carregado
-        clearTimeout(t); S.carregou.add(chave); S.lento = false; tent = 0;
-        fn(snap); mudou();
+        clearTimeout(t); S.carregou.add(chave); S.lento = false;
+        // a memória do aparelho responde mesmo com o servidor recusando: só a resposta dele zera as tentativas
+        if (!(snap.metadata && snap.metadata.fromCache)) { tent = 0; if (snap.metadata) S.recusado = false; }
+        fn(snap); mudou(); conferirBloqueio();
       }, (e) => {
-        clearTimeout(t); S.carregou.add(chave); S.lento = false; console.warn('comunidade', chave, e && e.code); mudou();
+        clearTimeout(t); S.carregou.add(chave); S.lento = false; console.warn('comunidade', chave, e && e.code);
+        if (e && e.code === 'invalid_argument') S.recusado = true;
+        mudou(); conferirBloqueio();
         un = null;
         if (!acabou && tent < RELIGAR_S.length) tRe = setTimeout(ligar, RELIGAR_S[tent++] * 1000);
       });
@@ -2672,7 +2679,7 @@
     tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); pintarRapida(); });
   }
   function pintarTopo() {
-    avisoLento.hidden = !(S.lento && S.aberto);
+    avisoLento.hidden = !(S.lento && S.aberto && !S.barrado);
     const c = painel.querySelector('.cm-cidade'), sm = painel.querySelector('.cm-tit small');
     painel.classList.toggle('cm-l-mestre', noLobby() && S.lob.papel === 'mestre');
     painel.classList.toggle('cm-l-player', noLobby() && S.lob.papel === 'player');
@@ -3211,6 +3218,8 @@
   // painel da direita (PC): as sessões em que a pessoa está, pra entrar direto
   function ladoSessoes() {
     const lista = S.me ? minhasSessoes() : [];
+    if (S.barrado) return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa', text: 'Suas sessões' }),
+      h('div', { class: 'cm-esc-lista' }, h('div', { class: 'cm-sf-vazio', text: 'A verificação do Google (reCAPTCHA) não carregou, e sem ela as sessões não aparecem. Desligue o bloqueador neste site e tente de novo.' })), h('div', { class: 'cm-row' }, btn('Tentar de novo', tentarDeNovo, 'cm-pri')));
     const carregando = !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus');
     return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa' }, 'Suas sessões', h('span', { class: 'cm-sf-conta', text: String(lista.length).padStart(2, '0') })),
       h('div', { class: 'cm-esc-lista' }, lista.length ? lista.slice(0, 6).map((x) => h('button', { type: 'button', class: 'cm-esc-op cm-ss-op', onclick: () => entrarComo(x.p, x.gm, x.sid, x.dados) },
@@ -3697,6 +3706,7 @@
     mudou(); // os perfis vêm um por vez (garantirPerfis)
     assinarLobby();
     conferirAcessoMestre();
+    conferirBloqueio();
     if (S.aberto) montar();
     mudou();
   }
@@ -3726,7 +3736,7 @@
     if (!S.me || !S.db) return;
     // a conta do responsável é mestre sempre, mesmo sem o documento (as regras e o servidor da sala conferem igual)
     const dono = ehDonoDoSite();
-    try { const d = dono ? null : await S.db.doc('chaves/' + S.me).get(); S.lob.acessoMestre = dono || !!d.exists; } catch { S.lob.acessoMestre = false; }
+    try { const d = dono ? null : await S.db.doc('chaves/' + S.me).get(); S.lob.acessoMestre = dono || !!d.exists; S.lob.acessoFalhou = false; } catch { S.lob.acessoMestre = false; S.lob.acessoFalhou = true; }
     if (S.aberto && noLobby()) atualizarLobby();
   }
   function telaAcessoMestre() {
@@ -3737,9 +3747,12 @@
       bt.disabled = true; msg.className = 'cm-sub'; msg.textContent = 'Conferindo…';
       S.lob.acessoMestre = undefined; await conferirAcessoMestre();
       if (S.lob.acessoMestre === true) { toast('Mestre', 'Acesso de mestre liberado nesta conta.'); atualizarLobby(); return; }
-      toast('Mestre', 'Esta conta ainda não foi liberada.'); atualizarLobby();
+      toast('Mestre', S.lob.acessoFalhou ? 'Ainda não deu pra conferir.' : 'Esta conta ainda não foi liberada.'); atualizarLobby();
     };
-    const bt = btn('Já liberaram: conferir de novo', conferir, 'cm-pri');
+    const bt = btn(S.lob.acessoFalhou ? 'Tentar de novo' : 'Já liberaram: conferir de novo', conferir, 'cm-pri');
+    // não conseguiu perguntar ao servidor: não é a mesma coisa que a conta não ter acesso
+    if (S.lob.acessoFalhou) return [topo, h('div', { class: 'cm-caixa cm-login cm-acesso' }, h('div', { class: 'cm-faixa', text: 'Acesso de mestre' }),
+      h('div', { class: 'cm-txt', text: 'Não deu pra conferir o acesso desta conta agora. Confira a internet e tente de novo.' }), h('div', { class: 'cm-row' }, bt), msg)];
     const codigo = String(S.me || '');
     return [topo, h('div', { class: 'cm-caixa cm-login cm-acesso' }, h('div', { class: 'cm-faixa', text: 'Acesso de mestre' }),
       h('div', { class: 'cm-txt', text: 'Esta conta ainda não tem acesso de mestre. Com ele você cria e abre sessões. O acesso é liberado pelo responsável pelo Sketcher: mande pra ele o código da sua conta.' }),
@@ -3747,6 +3760,35 @@
       h('div', { class: 'cm-row' }, bt), msg)];
   }
 
+
+  // ===================== NAVEGADOR BLOQUEANDO O RECAPTCHA =====================
+  // O banco só atende pedido com o sinal do App Check, e o sinal depende do reCAPTCHA. Bloqueador de anúncio ou
+  // prevenção de rastreamento que barra o reCAPTCHA deixa a pessoa sem sinal: o banco recusa tudo, e as telas
+  // pareciam vazias ("Nenhuma sessão ainda", "sem acesso de mestre"). Aqui elas dão lugar a um aviso.
+  // window.__cmSinal (fb.js): 'ok', 'falta' (não veio) ou 'travado' (nem veio nem falhou, e o Firebase fica esperando).
+  // 'falta' sozinho não basta: só avisa se o banco recusou mesmo (S.recusado, em sub()).
+  function conferirBloqueio() {
+    const sinal = window.__cmSinal;
+    const b = !!S.me && ((sinal === 'falta' && !!S.recusado) || (sinal === 'travado' && navigator.onLine !== false));
+    if (b === !!S.barrado) return;
+    S.barrado = b;
+    if (!b && S.lob.acessoFalhou) conferirAcessoMestre();
+    if (S.aberto) montar();
+  }
+  addEventListener('cm-sinal', conferirBloqueio);
+  // telas que dependem do banco (a entrada e as Fichas continuam abertas)
+  const telaBarrada = () => !!S.barrado && (!!S.sess || !!S.lob.papel) && !S.lob.fichas;
+  // o sinal só é pedido na abertura: tentar de novo é recarregar, voltando pro mesmo perfil
+  const tentarDeNovo = () => { voltarAqui(); location.reload(); };
+  function avisoBloqueio() {
+    return [
+      h('div', { class: 'cm-h' }, h('h2', { text: S.sess ? S.sess.nome || 'Sessão' : S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), S.sess ? null : btn('Trocar perfil', () => trocarPapel(null), 'cm-mini')),
+      h('div', { class: 'cm-caixa cm-login cm-bloqueio', role: 'alert' }, h('div', { class: 'cm-faixa', text: 'Verificação bloqueada' }),
+        h('div', { class: 'cm-txt', text: 'A Comunidade não abriu porque a verificação do Google (reCAPTCHA) não carregou. Quase sempre é o bloqueador de anúncios ou a proteção contra rastreamento do navegador.' }),
+        h('div', { class: 'cm-txt', text: 'Desligue o bloqueador só neste site e tente de novo. Suas sessões continuam salvas, e a ficha funciona sem isso.' }),
+        h('div', { class: 'cm-row' }, btn('Tentar de novo', tentarDeNovo, 'cm-pri'), btn('Abrir a ficha', fechar))),
+    ];
+  }
 
   // ===================== EXCLUIR CONTA (LGPD, art. 18) =====================
   // Apaga o que é da pessoa no banco e depois a conta do login. Mestre: as sessões dele vão junto, com tudo

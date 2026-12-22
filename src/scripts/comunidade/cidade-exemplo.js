@@ -49,6 +49,7 @@
     mudou(); // os perfis vêm um por vez (garantirPerfis)
     assinarLobby();
     conferirAcessoMestre();
+    conferirBloqueio();
     if (S.aberto) montar();
     mudou();
   }

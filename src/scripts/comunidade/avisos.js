@@ -18,7 +18,8 @@
   }
   function falhou(e) {
     const c = e && e.code;
-    const msg = c === 'quota_exceeded' ? 'O espaço da comunidade encheu. Peça pro mestre apagar coisas antigas.'
+    const msg = S.barrado ? 'A verificação do Google (reCAPTCHA) não carregou. Desligue o bloqueador neste site e recarregue a página.'
+      : c === 'quota_exceeded' ? 'O espaço da comunidade encheu. Peça pro mestre apagar coisas antigas.'
       : c === 'invalid_argument' ? 'O servidor recusou: você não tem permissão pra isso.'
       : c === 'resource_exhausted' ? 'Muitas ações seguidas. Espere uns segundos e tente de novo.'
       : c === 'not-found' ? 'Isso já foi apagado.'
