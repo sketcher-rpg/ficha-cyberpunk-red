@@ -33,7 +33,9 @@
   }
   // ----- a conta do dano (livro, Combate): o que passa da armadura é dano − PB; na cabeça, o que passa dobra; quando
   // o dano passa da armadura, ela perde 1 de PB. A armadura é uma das 4 linhas de ARMAS E ARMADURA da ficha
-  // ("PB 1"…"PB 4"); ataque antigo (sem `local`/`arm`) é o dano direto. A lesão crítica vai pra LESÕES CRÍTICAS.
+  // ("PB 1"…"PB 4"); ataque antigo (sem `local`/`arm`) é o dano direto. Com `meia`
+  // (arma branca, artes marciais), a armadura segura só metade do PB, arredondada pra cima; o desgaste segue no PB
+  // inteiro. A lesão crítica vai pra LESÕES CRÍTICAS.
   const LESOES = 'LESÕES CRÍTICAS';
   const CABECA = /cabe|capacete|elmo|head|helm/i;
   function armadurasDe(dados) {
@@ -47,11 +49,12 @@
   }
   function contaDano(dados, a, danoN) {
     const dano = Math.max(0, parseInt(danoN == null ? a.dano : danoN, 10) || 0);
-    const r = { dano, passa: dano, pv0: parseInt((dados || {})[PV], 10), arm: '', nomeArm: '', pb0: null, pb1: null, cabeca: a.local === 'cabeca' };
+    const r = { dano, passa: dano, pv0: parseInt((dados || {})[PV], 10), arm: '', nomeArm: '', meia: false, pbVale: 0, pb0: null, pb1: null, cabeca: a.local === 'cabeca' };
     const pb = a.arm ? parseInt((dados || {})[a.arm], 10) : NaN;
     if (!isNaN(pb)) {
       r.arm = a.arm; r.nomeArm = String(dados[a.arm.replace('PB', 'ARMADURA')] || '').trim();
-      r.pb0 = pb; r.passa = Math.max(0, dano - pb); r.pb1 = dano > pb && pb > 0 ? pb - 1 : pb;
+      r.meia = !!a.meia; r.pbVale = r.meia ? Math.ceil(pb / 2) : pb;
+      r.pb0 = pb; r.passa = Math.max(0, dano - r.pbVale); r.pb1 = dano > r.pbVale && pb > 0 ? pb - 1 : pb;
     }
     if (r.cabeca) r.passa *= 2;
     r.pv1 = isNaN(r.pv0) ? null : Math.max(0, r.pv0 - r.passa);
@@ -67,7 +70,9 @@
   }
   function textoConta(r, lesao) {
     const partes = [];
-    if (r.arm) partes.push(`${r.dano} − PB ${r.pb0}${r.nomeArm ? ` (${r.nomeArm})` : ''} = ${Math.max(0, r.dano - r.pb0)}`);
+    const sobra = Math.max(0, r.dano - r.pbVale);
+    if (r.arm && r.meia) partes.push(`${r.dano} − ${r.pbVale} (metade do PB ${r.pb0}${r.nomeArm ? `, ${r.nomeArm}` : ''}) = ${sobra}`);
+    else if (r.arm) partes.push(`${r.dano} − PB ${r.pb0}${r.nomeArm ? ` (${r.nomeArm})` : ''} = ${sobra}`);
     else partes.push(`${r.dano} de dano`);
     if (r.cabeca) partes.push('×2 na cabeça');
     let t = partes.join(' · ') + ` → −${r.passa} PV`;
@@ -99,6 +104,7 @@
     // onde acertou e a armadura (uma por alvo)
     let local = 'corpo';
     const ignora = h('input', { type: 'checkbox' });
+    const meia = h('input', { type: 'checkbox' });
     const segLocal = h('div', { class: 'cm-seg', role: 'group', 'aria-label': 'Onde acertou' });
     const armSel = {};
     const armadura = h('div', { class: 'cm-dano-arms' });
@@ -114,8 +120,10 @@
     };
     const pintaLocal = () => rc(segLocal, [['corpo', 'Corpo'], ['cabeca', 'Cabeça']].map(([k, n]) => h('button', { type: 'button', class: 'cm-seg-b' + (local === k ? ' on' : ''), 'aria-pressed': String(local === k),
       onclick: () => { if (local === k) return; local = k; pintaLocal(); pintaArmas(); pintaConta(); lerLesoes(); } }, n)));
-    ignora.addEventListener('change', () => { pintaArmas(); pintaConta(); });
-    const ataqueDe = (u) => ({ dano: dano.value, local, arm: ignora.checked ? '' : ((armSel[u] && armSel[u].value) || ''), lesao: lesaoAtual() });
+    // ignorar toda ou só metade: uma desmarca a outra
+    ignora.addEventListener('change', () => { if (ignora.checked) meia.checked = false; pintaArmas(); pintaConta(); });
+    meia.addEventListener('change', () => { if (meia.checked && ignora.checked) { ignora.checked = false; pintaArmas(); } pintaConta(); });
+    const ataqueDe = (u) => ({ dano: dano.value, local, arm: ignora.checked ? '' : ((armSel[u] && armSel[u].value) || ''), meia: meia.checked, lesao: lesaoAtual() });
     // lesão crítica: as linhas da tabela do livro (do local), "Outra coisa" pra escrever, ou nenhuma
     const lesaoSel = h('select', { class: 'cm-in', 'aria-label': 'Lesão crítica' });
     const lesaoOutra = h('input', { class: 'cm-in', maxlength: 120, placeholder: 'Qual lesão', hidden: true, 'aria-label': 'Outra lesão' });
@@ -151,7 +159,7 @@
       if (!(n >= 0)) { dano.focus(); return; }
       const [t, i] = quem.value ? quem.value.split(':') : [null, null];
       const de = t ? tituloFicha(t, i) : 'Mestre';
-      const ok = await salvar(async () => { for (const u of alvos) { const a = ataqueDe(u); await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', dano: n, local: a.local, arm: a.arm, ...(a.lesao ? { lesao: a.lesao } : {}), estado: 'pendente', ts: agora() }); } });
+      const ok = await salvar(async () => { for (const u of alvos) { const a = ataqueDe(u); await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', dano: n, local: a.local, arm: a.arm, ...(a.arm && a.meia ? { meia: true } : {}), ...(a.lesao ? { lesao: a.lesao } : {}), estado: 'pendente', ts: agora() }); } });
       if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou contestar.` : `Ataque enviado pra ${alvos.length} players.`); }
     };
     dano.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
@@ -169,7 +177,9 @@
       h('div', { class: 'cm-dano-alvo' }, (() => { const ic = h('span', { class: 'cm-mira-ic' }); ic.innerHTML = MIRA; return ic; })(), h('span', null, h('small', { text: 'Alvo' }), h('b', { text: alvoTxt }))),
       h('label', { class: 'cm-lbl' }, 'Quanto de dano', dano),
       h('div', { class: 'cm-lbl' }, 'Onde acertou', segLocal),
-      h('label', { class: 'cm-dano-ign' }, ignora, h('span', { text: 'Ignorar armadura' })),
+      h('div', { class: 'cm-dano-igns' },
+        h('label', { class: 'cm-dano-ign' }, ignora, h('span', { text: 'Ignorar armadura' })),
+        h('label', { class: 'cm-dano-ign' }, meia, h('span', { text: 'Ignorar metade da armadura' }))),
       armadura,
       conta,
       h('label', { class: 'cm-lbl' }, 'Quem ataca', quem),
