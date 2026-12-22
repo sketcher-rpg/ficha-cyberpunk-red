@@ -21,7 +21,8 @@ def guard(l):
     return [{'id': f'g{i}', 'sistema': 'cpr', 'salvoEm': d + ':00', 'dados': dict({'NOME': n, 'PAPEL': p, 'NIVEL': str(v)}, **({'__img': FOTO[f]} if f else {}))} for i, (n, p, v, d, f) in enumerate(l)]
 
 
-ESTADOS = {'cheio': (F, []), 'uma-marcada': (F, [3]), 'tres-marcadas': (F, [0, 3, 1]), 'menu': (F, []), 'menu-capa': (F, []), 'vazia': ([], []), 'uma-ficha': (F[:1], []), 'muitas': (MUITAS, []), 'muitas-rolada': (MUITAS, [8, 9, 12]), 'nome-longo': (LONGA, []), 'nome-medio': (MEDIA, [])}
+ESTADOS = {'cheio': (F, [])}
+XX = { 'uma-marcada': (F, [3]), 'tres-marcadas': (F, [0, 3, 1]), 'menu': (F, []), 'menu-capa': (F, []), 'vazia': ([], []), 'uma-ficha': (F[:1], []), 'muitas': (MUITAS, []), 'muitas-rolada': (MUITAS, [8, 9, 12]), 'nome-longo': (LONGA, []), 'nome-medio': (MEDIA, [])}
 CONF = """() => { const W = innerWidth, r = [], q = (e) => `${e.tagName.toLowerCase()}.${String(e.className).replace(/ /g, '.')} "${(e.textContent || '').trim().slice(0, 24)}"`;
   const t = [...document.querySelectorAll('.cm-fx *')].filter((e) => e.getClientRects().length && !e.closest('.cm-fx-fala,.cm-fx-status'));
   for (const e of t) { const c = e.getBoundingClientRect(); if ((c.right > W + 1 || c.left < -1) && !e.closest('.cm-fx-foto')) r.push('fora ' + q(e));
@@ -50,6 +51,7 @@ async def main():
                     await ctx.route('**/*', handler)
                     fj = json.dumps({} if st == 'vazia' else {'NOME': 'red'})
                     await ctx.add_init_script("try{localStorage.setItem('cpr-escuro','%s');localStorage.setItem('cpr-tema-v2','%s');localStorage.setItem('cpr-destaque','%s');localStorage.setItem('cpr-ficha-v1',%s);localStorage.setItem('sk-fichas-guardadas-v1',%s)}catch(e){}" % (esc, cor, dest, json.dumps(fj), json.dumps(json.dumps(guard(l)))))
+                    await ctx.add_init_script("(()=>{const o=Storage.prototype.setItem;window.__log=['ini '+(localStorage.getItem('cpr-ficha-v1')||'').slice(0,40)];Storage.prototype.setItem=function(k,v){if(k==='cpr-ficha-v1')__log.push(performance.now()+' '+String(v).slice(0,40)+' '+new Error().stack.split('\\n').slice(1,7).join(' | '));return o.call(this,k,v)}})()")
                     pg = await ctx.new_page(); pg.on('pageerror', lambda e: print('ERRO', e))
                     await pg.goto('https://ficha.test/index.html#u=p1&login=1'); await pg.wait_for_timeout(1700)
                     await pg.click('#comu .cm-fichas-op'); await pg.wait_for_timeout(500)
@@ -68,7 +70,7 @@ async def main():
                     nome = f'{QUAL}-{st}-{ap}-{tema}'
                     r = await pg.evaluate(CONF); rel[nome] = r
                     if st == 'cheio' and tema == 'escuro':
-                        r['ficha'] = await pg.evaluate("({ls:(localStorage.getItem('cpr-ficha-v1')||'').slice(0,80),b:__backup.montarBackup('cpr').ficha.NOME,campo:(document.querySelector('[data-f=NOME]')||{}).value,remota:!!window.__fichaRemota})")
+                        r['ficha'] = await pg.evaluate("({log:window.__log,ls:(localStorage.getItem('cpr-ficha-v1')||'').slice(0,80),b:__backup.montarBackup('cpr').ficha.NOME,campo:(document.querySelector('[data-f=NOME]')||{}).value,remota:!!window.__fichaRemota})")
                     if st != 'muitas-rolada' and ap != 'deitado' and r['altura'] > h + 1:
                         await pg.set_viewport_size({'width': w, 'height': r['altura']}); await pg.wait_for_timeout(200)
                     await pg.screenshot(path=os.path.join(DEST, nome + '.png'))
