@@ -26,29 +26,35 @@ GUARDADAS = [{'id': f'g{i}', 'sistema': 'cpr', 'salvoEm': '2026-12-22T0%d:00:00Z
 
 # quanto a página rola de lado, e quem passa da borda direita (os de fora, sem repetir os de dentro)
 MEDIR = """() => {
+  const nome = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).join('.') : '');
   const d = document.documentElement, w = d.clientWidth;
   const sw = Math.max(d.scrollWidth, document.body.scrollWidth);
   scrollTo(99999, scrollY); const sx = scrollX; scrollTo(0, scrollY);
-  const fora = [];
-  if (sw > w + 1 || sx > 0) {
-    for (const e of document.querySelectorAll('body *')) {
-      const r = e.getBoundingClientRect();
-      if (!r.width || r.right <= w + 1) continue;
-      const cs = getComputedStyle(e);
-      if (cs.position === 'fixed' && cs.visibility === 'hidden') continue;
-      if (e.parentElement && fora.some((x) => x.el === e.parentElement)) continue;
-      fora.push({ el: e, txt: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : '') + ' right=' + Math.round(r.right) + ' pos=' + cs.position });
+  // além da página, qualquer caixa que rola de lado (o corpo da Comunidade rola por dentro)
+  const rolam = [];
+  for (const e of [d, ...document.querySelectorAll('body, body *')]) {
+    if (e !== d) { const cs = getComputedStyle(e); if (!/auto|scroll/.test(cs.overflowX) || cs.display === 'none' || !e.getClientRects().length) continue; }
+    else if (sw <= w + 1 && sx === 0) continue;
+    if (e !== d && e.scrollWidth <= e.clientWidth + 1) continue;
+    const caixa = e === d ? { left: 0, right: w } : e.getBoundingClientRect();
+    const fora = [];
+    for (const f of (e === d ? document.body : e).querySelectorAll('*')) {
+      const r = f.getBoundingClientRect();
+      if (!r.width || r.right <= caixa.right + 1) continue;
+      if (fora.some((x) => x.contains(f))) continue;
+      fora.push(f);
     }
+    rolam.push(nome(e) + ' (' + e.clientWidth + ' de largura, conteúdo ' + e.scrollWidth + '): ' + fora.slice(0, 6).map((f) => nome(f) + ' até ' + Math.round(f.getBoundingClientRect().right)).join(' | '));
   }
-  return { w, sw, sx, fora: fora.slice(0, 12).map((x) => x.txt) };
+  return { w, sw, sx, rolam };
 }"""
 
 
 async def conferir(pg, nome):
     await pg.wait_for_timeout(500)
     m = await pg.evaluate(MEDIR)
-    ok = m['sw'] <= m['w'] + 1 and m['sx'] == 0
-    checar(ok, f"{nome}: não rola de lado (janela {m['w']}, página {m['sw']}, rolou {m['sx']})" + ('' if ok else f" — passam da borda: {m['fora']}"))
+    ok = not m['rolam']
+    checar(ok, f"{nome}: nada rola de lado (janela {m['w']})" + ('' if ok else f" — rolam: {m['rolam']}"))
 
 
 async def rodada(b, tela, escuro, cel=False):
@@ -66,6 +72,12 @@ async def rodada(b, tela, escuro, cel=False):
     await pg.screenshot(path=os.path.join(SAIDA, f'largura_fichas_{suf}.png'))
     await pg.click('#comu .cm-fx-ficha .cm-pri'); await pg.wait_for_timeout(800)
     await conferir(pg, f'{suf} ficha guardada aberta')
+    if not cel:
+        await pg.evaluate("zoomMode='manual'; zoomVal=2; applyScale()"); await pg.wait_for_timeout(300)
+        await pg.click('.cm-fx-marca'); await pg.wait_for_timeout(700)
+        await conferir(pg, f'{suf} página Fichas voltando de uma ficha com zoom')
+        await pg.screenshot(path=os.path.join(SAIDA, f'largura_fichas_zoom_{suf}.png'))
+        await pg.evaluate("zoomMode='fit'; applyScale()")
     await pg.evaluate("__comuLugar.ir('entrada')"); await pg.wait_for_timeout(500)
     await pg.click('.sk-escolha.mestre'); await pg.wait_for_timeout(600)
     await conferir(pg, f'{suf} Mestre')
