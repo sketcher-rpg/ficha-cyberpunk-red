@@ -75,14 +75,14 @@ async def main():
         confere('vai no ataque', await gm.evaluate(f'(({ULTIMO})||{{}}).meia'), True)
         confere('aviso do player', await p1.evaluate(AVISO), {'rolado': '13', 'final': '7', 'conta': conta})
         await p1.screenshot(path='tests/saida/meia_player.png')
-        await p1.click('.cm-modal-ataque button:has-text("Aceitar")'); await p1.wait_for_timeout(2500)
+        await p1.click('.cm-modal-ataque button.cm-pri:has-text("Aceitar")'); await p1.wait_for_timeout(2500)
         confere('aceitou: PV e PB', await ficha(), ['33', '10', '7'])
 
         # 2) cabeça, PB 7 (ímpar): a metade é 4 e o que passa dobra; o player contesta e não consegue
         await abrir(10, cabeca=True); await gm.click(metade); await atacar()
         conta = '10 − 4 (metade do PB 7, Capacete) = 6 · ×2 na cabeça → −12 PV (33 → 21) · PB 7 → 6'
         confere('cabeça: aviso do player', await p1.evaluate(AVISO), {'rolado': '10', 'final': '12', 'conta': conta})
-        await p1.click('.cm-modal-ataque button:has-text("Contestar")'); await p1.wait_for_timeout(1500)
+        await p1.click('.cm-modal-ataque button:has-text("Não aceitar")'); await p1.wait_for_timeout(1500)
         confere('contestado: conta do mestre', await gm.evaluate("document.querySelector('.cm-modal-fixo .cm-formula').innerText"), conta)
         await gm.click('.cm-modal-fixo button:has-text("Não conseguiu")'); await gm.wait_for_timeout(2500)
         confere('não conseguiu: PV e PB', await ficha(), ['21', '10', '6'])
@@ -90,12 +90,12 @@ async def main():
         # 3) o dano igual à metade não passa e não gasta a armadura
         await abrir(5); await gm.click(metade); await atacar()
         confere('não passou: aviso', (await p1.evaluate(AVISO) or {}).get('final'), '0')
-        await p1.click('.cm-modal-ataque button:has-text("Aceitar")'); await p1.wait_for_timeout(2000)
+        await p1.click('.cm-modal-ataque button.cm-pri:has-text("Aceitar")'); await p1.wait_for_timeout(2000)
         confere('não passou: PV e PB', await ficha(), ['21', '10', '6'])
 
         # 4) contestou e conseguiu: nada muda
         await abrir(20); await gm.click(metade); await atacar()
-        await p1.click('.cm-modal-ataque button:has-text("Contestar")'); await p1.wait_for_timeout(1500)
+        await p1.click('.cm-modal-ataque button:has-text("Não aceitar")'); await p1.wait_for_timeout(1500)
         await gm.click('.cm-modal-fixo button:has-text("Conseguiu")'); await gm.wait_for_timeout(2000)
         confere('conseguiu: PV e PB', await ficha(), ['21', '10', '6'])
 
@@ -103,7 +103,7 @@ async def main():
         await abrir(13); await atacar()
         confere('sem o campo', await gm.evaluate(f"'meia' in ({ULTIMO})"), False)
         confere('armadura inteira: aviso', await p1.evaluate(AVISO), {'rolado': '13', 'final': '3', 'conta': '13 − PB 10 (Jaqueta blindada) = 3 → −3 PV (21 → 18) · PB 10 → 9'})
-        await p1.click('.cm-modal-ataque button:has-text("Aceitar")'); await p1.wait_for_timeout(2000)
+        await p1.click('.cm-modal-ataque button.cm-pri:has-text("Aceitar")'); await p1.wait_for_timeout(2000)
         confere('armadura inteira: PV e PB', await ficha(), ['18', '9', '6'])
 
         print('neg', await neg(gm), await neg(p1))
