@@ -335,3 +335,20 @@
 .o9:not(.cel) .r9 .no{display:contents}
 .to9 .pop .fx1{min-height:0}
 .o9.cel .cp .ve{background:linear-gradient(rgba(8,8,11,.55),transparent 24%,rgba(11,11,14,.35) 46%,#0b0b0e 76%)}
+/* 10 CAPA COM MARCAR */
+.o10:not(.cel) .cp{height:414px}
+.o10 .lk{display:flex;align-items:center;gap:10px;margin-left:-9px}.o10 .lk small{font-size:17px;color:#d5d3ce}.cel.o10 .lk small{font-size:15px}
+.fo .ck2{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0}
+.ck2 i{width:26px;height:26px;border:2px solid var(--tx2);background:var(--campo);display:block}
+.cp .ck2 i{border-color:#fff;background:rgba(8,8,11,.7)}
+.ck2.sim i{border-color:#fff;background:linear-gradient(#fff,#fff) center/12px 12px no-repeat var(--red);outline:2px solid var(--red)}
+.o10 .c5{padding-left:0;gap:8px;position:relative}.o10 .c5 .ck2{width:42px}.o10 .c5 .ft{margin-left:-6px}
+.o10 .c5.sel{background:var(--tint3);border-color:var(--red-tx)}
+.cb10{height:60px;display:flex;flex-direction:column;justify-content:flex-end;position:sticky;top:0;z-index:4}
+.ba10{height:60px;padding:0 8px 0 16px}.ba10 .dm{color:#fff;font:700 13px/1 var(--t);letter-spacing:.05em;padding:0 10px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.cel .cb10{height:auto}.cel .cb10.com{margin:0 -16px}
+.cel .ba10{height:auto;flex-wrap:wrap;gap:8px;padding:6px 16px 12px;border-width:2px 0;position:relative}.cel .ba10 .mk{flex:1 0 60%}.cel .ba10 .dm{order:2;padding:0;margin-left:auto}
+.cel .ba10 .b{order:3;flex:1 1 auto;padding:0 10px;font-size:12.5px}
+.cel.o10 .c5{border-bottom:1px solid var(--risco)}.cel.o10 .c5 .ck2{margin-left:-8px}.cel.o10 .c5.sel{margin:0 -16px;padding:9px 16px}
+.cel.o10 .lk{margin-left:-9px}.cel .cp .tt .lk{gap:4px}
+.o10.cel .cp .ve{background:linear-gradient(rgba(8,8,11,.55),transparent 22%,rgba(11,11,14,.3) 44%,#0b0b0e 74%)}

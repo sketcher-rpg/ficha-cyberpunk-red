@@ -119,12 +119,22 @@
     return L.length ? `${capa}${fina}<div class="bx9">${topo}<div class="tb9">${cel ? '' : '<div class="h9"><i></i><i></i><b>Nome</b><b>Papel</b><b>Vida</b><b>Proteção</b><b class="od">Mexida ▾</b></div>'}${L.map(linha).join('')}</div></div>`
       : `${capa}<div class="bx">${faixa('Trazer uma ficha')}${trazerLista('lado')}</div>`;
   };
+  // 10 CAPA COM MARCAR: a 5 como ela é, com a caixinha e a barra de ações da 4
+  O[10] = (L, st, cel) => {
+    const M = st === 'marcadas' || st === 'muitas' ? [0, 1, 2] : st === 'umamarc' ? [3] : [];
+    const ck = (i) => `<button type="button" class="ck2${M.includes(i) ? ' sim' : ''}" role="checkbox" aria-checked="${M.includes(i)}" aria-label="Marcar ${L[i].n}"><i></i></button>`;
+    const f = L[0], um = M.length === 1 ? L[M[0]] : null;
+    const barra = `<div class="ba ba10"><span class="mk">${um ? `<b>${um.n}</b> ${quando(um)}` : `<b>${M.length} fichas</b> marcadas`}</span>${um ? b('Abrir', 'pri') + b('Usar nas sessões') : ''}${b('Baixar')}${b('Salvar no Drive')}${b('Apagar')}<button type="button" class="dm">Desmarcar</button></div>`;
+    return `<section class="cp${M.includes(0) ? ' sel' : ''}">${foto(f, 'cheia')}<div class="ve"></div><div class="tp">${voltar}${b(MAIS1 + 'Criar ficha')}</div><div class="tt"><div class="lk">${ck(0)}<small>Última que você mexeu, ${quando(f)}</small></div><h2>${f.n}</h2><p>${papel(f)}</p><div class="ac">${b('Abrir ficha', 'pri gd')}${b('Usar nas sessões', 'gd')}${pontos('gd')}</div></div></section>
+      <div class="bx"><div class="cb10${M.length ? ' com' : ''}">${M.length ? barra : faixa('Outras fichas', L.length - 1)}</div><div class="g5">${L.slice(1).map((x, i) => `<article class="c5${M.includes(i + 1) ? ' sel' : ''}">${ck(i + 1)}${foto(x)}<span class="tx"><b>${x.n}</b><small>${papel(x)}</small><small>${quando(x)}</small></span>${pontos()}</article>`).join('')}</div>
+      ${faixa('Trazer uma ficha')}${trazerLista('lado')}</div>`;
+  };
   window.__fo = (op, st, cel) => {
     const L = st === 'vazia' ? [] : st === 'uma' ? F.slice(0, 1) : st === 'muitas' || st === 'rolou' ? [...F, ...MAIS] : F;
     const w = document.querySelector('#comu .cm-wrap');
     const semRodape = [2, 6].includes(op) || (op === 9 && !cel);
-    w.innerHTML = `<div class="fo o${op} st-${st}${cel ? ' cel' : ''}">${O[op](L, st, cel)}</div>${semRodape ? '' : '<footer class="cm-rodape" aria-hidden="true"><b>00</b><span class="cm-estatica"></span><small>Comunidade</small></footer>'}`;
-    w.className = `cm-wrap fo-w w${op}`;
+    w.innerHTML = `<div class="fo o${op}${op === 10 ? ' o5' : ''} st-${st}${cel ? ' cel' : ''}">${O[op](L, st, cel)}</div>${semRodape ? '' : '<footer class="cm-rodape" aria-hidden="true"><b>00</b><span class="cm-estatica"></span><small>Comunidade</small></footer>'}`;
+    w.className = `cm-wrap fo-w w${op === 10 ? 5 : op}`;
     document.querySelector('#comu .cm-body').scrollTop = st === 'rolou' ? 900 : 0;
   };
   // conferência: o que passa da tela, texto cortado e botões um em cima do outro

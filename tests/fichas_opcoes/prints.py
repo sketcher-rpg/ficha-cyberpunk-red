@@ -8,7 +8,7 @@ from apoio import handler, lancar, async_playwright  # noqa: E402
 JS = open(os.path.join(AQUI, 'opcoes.js'), encoding='utf-8').read()
 CSS = open(os.path.join(AQUI, 'opcoes.css'), encoding='utf-8').read()
 os.makedirs(DEST, exist_ok=True)
-OPS = [int(x) for x in SO.split(',')] if SO else [9]
+OPS = [int(x) for x in SO.split(',')] if SO else [10]
 UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'
 TEMAS = {'escuro': ('1', '#593777', '#8ea0fb'), 'claro': ('0', '#cf2b21', '#fcee0a')}
 
@@ -27,7 +27,7 @@ async def main():
                 await pg.click('#comu .cm-fichas-op'); await pg.wait_for_timeout(700)
                 await pg.add_style_tag(content=CSS); await pg.add_script_tag(content=JS)
                 for op in OPS:
-                    for st in (('cheio', 'acao', 'vazia', 'uma', 'muitas') + (('trazer',) if op in (2, 4, 6) else ()) if tema == 'escuro' else ('cheio',)) if op != 9 else ('cheio', 'acao', 'marcadas', 'trazer', 'vazia', 'uma', 'muitas', 'rolou') + (('menu',) if cel else ()):
+                    for st in (('cheio', 'acao', 'vazia', 'uma', 'muitas') + (('trazer',) if op in (2, 4, 6) else ()) if tema == 'escuro' else ('cheio',)) if op < 9 else ('cheio', 'marcadas', 'umamarc', 'muitas') if op == 10 else ('cheio', 'acao', 'marcadas', 'trazer', 'vazia', 'uma', 'muitas', 'rolou') + (('menu',) if cel else ()):
                         await pg.set_viewport_size({'width': w, 'height': h})
                         await pg.evaluate('([o,s,c])=>__fo(o,s,c)', [op, st, cel]); await pg.wait_for_timeout(150)
                         alt = await pg.evaluate("(()=>{const b=document.querySelector('#comu .cm-body');return b.scrollHeight-b.clientHeight})()")
