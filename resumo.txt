@@ -1,0 +1,2 @@
+mudou 0.23%  deitado-escuro-anotacoes.png
+antes 55dfbc161b0a53c14b63cb9e9b6aefd2abc7f0df, depois 7f5a9cea7255ec76fdc618473ec47e4f4e89970e
