@@ -138,6 +138,15 @@ html = html.replace(/<link rel="stylesheet" data-escopo="com"([^>]*)>(?:\s*)<lin
   return `<script>document.write(window.__skSemScope?'${b}':'${a}')</script><noscript>${a}</noscript>`;
 });
 if (/data-escopo/.test(html)) throw new Error('sobrou CSS com/sem @scope sem par');
+// a arte da tela inicial (<script data-arte="pc">): um arquivo por tamanho de tela, sem entrar na página. Os nomes vão pro
+// __ARTES__ do <head> (scripts/cabeca/arte.js), que baixa só o do aparelho.
+const artes = {};
+html = html.replace(/<script data-arte="(\w+)">([\s\S]*?)<\/script>\n?/g, (_, tam, codigo) => {
+  artes[tam] = `site/arte-${tam}-${createHash('sha1').update(codigo, 'utf8').digest('hex').slice(0, 10)}.js`;
+  ARQUIVOS[artes[tam]] = codigo;
+  return '';
+});
+html = html.replace('__ARTES__', () => JSON.stringify(artes));
 html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (todo, attrs, codigo) =>
   (/\bsrc=|type="module"/.test(attrs) || codigo.length <= PEQUENO ? todo : `<script${attrs} src="${nomeDe(codigo, /COMUNIDADE =/.test(codigo.slice(0, 300)) ? 'comunidade' : 'sketcher', 'js')}"></script>`));
 

@@ -9,6 +9,7 @@
 <script>document.documentElement.classList.add("cm-gate")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>{{> scripts/cabeca/arte.js}}</script>
 <meta name="theme-color" content="#cf2b21">
 <script>
 // Comunidade: os dados vão pro Firebase do projeto (docs/FIREBASE.md). fb.js entrega o banco e a conta por
@@ -64,6 +65,11 @@
 <script>{{> scripts/livros/fila-pdf.js}}</script>
 <script type="module" src="livros_local.js"></script>
 <script>{{> scripts/livros/primeiro-livro.js}}</script>
+<!-- a arte da tela inicial: cada um vira um arquivo em site/ e só o deste aparelho é baixado (scripts/cabeca/arte.js) -->
+<script data-arte="pc">window.__skArte.svg.pc = `{{> inicio/arte-pc.svg}}`;</script>
+<script data-arte="tab">window.__skArte.svg.tab = `{{> inicio/arte-tab.svg}}`;</script>
+<script data-arte="cel">window.__skArte.svg.cel = `{{> inicio/arte-cel.svg}}`;</script>
+<script>document.write('<script src="' + window.__skArte.arquivos[window.__skArte.modo] + '"><\/script>')</script>
 <script>{{> scripts/nucleo/firebase.js}}{{> scripts/nucleo/utilidades.js}}{{> scripts/nucleo/sistemas.js}}{{> sistemas/cpr/ficha.js}}{{> sistemas/cpr/criacao-regras.js}}{{> sistemas/cpr/geradores.js}}{{> sistemas/cpr/ficha-rapida.js}}{{> scripts/nucleo/ficha.js}}{{> scripts/celular/em-pe.js}}{{> scripts/nucleo/persistencia.js}}{{> scripts/nucleo/esc.js}}{{> scripts/nucleo/moldura.js}}{{> scripts/nucleo/cores.js}}{{> scripts/nucleo/zoom.js}}{{> scripts/nucleo/menu-quebra.js}}{{> scripts/nucleo/menu-abas.js}}{{> scripts/nucleo/conta-email.js}}{{> scripts/nucleo/escolha-rpg.js}}{{> scripts/nucleo/termos.js}}{{> scripts/nucleo/backup.js}}{{> scripts/nucleo/drive.js}}{{> scripts/nucleo/retrato.js}}{{> scripts/celular/deitado.js}}{{> scripts/nucleo/dobra.js}}{{> scripts/nucleo/inicio.js}}{{> scripts/nucleo/voltar.js}}{{> scripts/historia/quadro.js}}{{> scripts/anotacoes/janelas.js}}{{> scripts/anotacoes/terminal.js}}{{> scripts/anotacoes/editor.js}}{{> scripts/anotacoes/caneta.js}}{{> scripts/livros/cubos.js}}{{> scripts/livros/marcacoes.js}}{{> scripts/livros/puxador.js}}{{> scripts/criacao/pdf.js}}{{> scripts/geradores/ler.js}}{{> scripts/criacao/dados.js}}{{> scripts/criacao/sorteio.js}}{{> scripts/criacao/hud.js}}{{> scripts/criacao/passagem.js}}{{> scripts/criacao/editor.js}}{{> scripts/criacao/guia.js}}{{> scripts/nucleo/impressao.js}}</script>
 <script>{{> scripts/nucleo/neon.js}}{{> scripts/nucleo/glitch.js}}</script>
 <script>
