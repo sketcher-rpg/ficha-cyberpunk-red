@@ -17,5 +17,7 @@
 .cm-fx-marca[hidden],body.comu-on .cm-fx-marca{display:none}
 body.land .cm-fx-marca{left:58px;bottom:8px}
 @media (max-width:640px){.cm-fx-marca{left:8px;bottom:8px;padding:6px 10px 6px 8px}}
+/* com os botões de zoom da ficha (celular, nucleo/nitidez.js, .zmc no canto de baixo) a marca sobe pra cima deles */
+body:has(.zmc:not([hidden])) .cm-fx-marca{bottom:74px}
 @media print{.cm-fx-marca{display:none}}
 body.cm-guardada #btn-clear{display:none}
