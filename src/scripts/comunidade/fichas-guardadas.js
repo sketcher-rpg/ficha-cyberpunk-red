@@ -1,4 +1,4 @@
-  // ----- FICHAS GUARDADAS: cópias de ficha neste aparelho, fora de qualquer sessão (página Fichas, lobby.js) -----
+  // ----- FICHAS GUARDADAS: cópias de ficha neste aparelho, fora de qualquer sessão (página Fichas, pagina-fichas.js) -----
   // Ficam numa chave própria (FX_KEY), separadas da ficha do aparelho que vai pras sessões (cpr-ficha-v1):
   // mexer numa cópia não muda a ficha das sessões, e o contrário também não. Nada disso vai pro servidor.
   // Abrir uma cópia usa o mesmo caminho da ficha que o mestre abre (window.__fichaRemota): o que se digita vai pra cópia.
@@ -36,9 +36,9 @@
     x.dados = dados || {}; x.salvoEm = fxAgora();
     fxGravar(l);
   }
-  function fxApagar(id) {
-    if (FXG.id === id) sairGuardada(true);
-    fxGravar(fichasGuardadas().filter((e) => e.id !== id));
+  function fxApagar(...ids) {
+    if (ids.includes(FXG.id)) sairGuardada(true);
+    fxGravar(fichasGuardadas().filter((e) => !ids.includes(e.id)));
   }
 
   // marca no canto enquanto uma cópia está aberta; clicar volta pra lista
