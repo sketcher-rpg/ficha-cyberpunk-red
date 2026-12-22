@@ -1,0 +1,42 @@
+# TEMPORÁRIO (só neste ramo, não entra na main): regras do Firestore no emulador e prints antes (main) e depois.
+name: Regras e prints dos vazamentos
+on:
+  push:
+    branches: [vazamentos-prints]
+permissions:
+  contents: write
+jobs:
+  regras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: cd firebase && npm install --no-audit --no-fund && npm run teste
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow
+      - run: test -x /usr/bin/google-chrome || python -m playwright install --with-deps chromium
+      - name: Antes (main)
+        run: |
+          git fetch -q --depth=1 origin main && git worktree add -q base-main FETCH_HEAD
+          cp tests/prints_vazamentos.py base-main/tests/
+          (cd base-main && python tests/prints_vazamentos.py ../saida/antes)
+      - name: Depois
+        if: always()
+        run: python tests/prints_vazamentos.py saida/depois
+      - name: Guardar num ramo
+        if: always()
+        run: |
+          cd saida
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-vazamentos-${{ github.run_number }}
