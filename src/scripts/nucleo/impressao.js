@@ -10,7 +10,7 @@ function buildPrintPages() {
     sheet.append(el('div', 'phead', (notes.length > 1 ? `Anotações (${i + 1}/${notes.length})` : 'Anotações') + (pg.title ? ` — ${pg.title}` : '')));
     const pad2 = el('div', 'notepad');
     const ed = el('div', 'npedit');
-    ed.innerHTML = pg.html || '';
+    ed.innerHTML = limparHtml(pg.html);
     pad2.append(ed);
     for (const im of (pg.imgs || [])) {
       const w = el('div', 'bimg');

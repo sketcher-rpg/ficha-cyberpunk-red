@@ -56,7 +56,10 @@ async def main():
             if sis:
                 bk['sistema'] = sis
             arq = os.path.join(tempfile.mkdtemp(), 'backup.json'); open(arq, 'w').write(json.dumps(bk))
-            await pg.set_input_files('#backup-file', arq); await pg.wait_for_timeout(2500)
+            await pg.set_input_files('#backup-file', arq); await pg.wait_for_timeout(600)
+            # já tem ficha no aparelho: o site pergunta antes de trocar
+            checar(await pg.locator('.cfm .ok').count() == 1, f'backup ({sis or "sem sistema"}) pergunta antes de trocar')
+            await pg.click('.cfm .ok'); await pg.wait_for_timeout(2500)
             checar(await pg.evaluate("SK.SISTEMA.id") == 'cpr' and json.loads(await pg.evaluate("localStorage.getItem('cpr-ficha-v1')"))['NOME'] == f'Do backup {sis}',
                    f'backup ({sis or "sem sistema"}) entra no Cyberpunk RED')
         print('errors', errs)

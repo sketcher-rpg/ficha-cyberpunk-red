@@ -1,0 +1,10 @@
+/* Comunidade › Fichas: as fichas guardadas neste aparelho (scripts/comunidade/lobby.js, telaFichas). O cartão é o
+   mesmo das sessões (.cm-sessao); aqui só o retrato e o lugar dos botões. */
+.cm-fx-ficha{align-items:center}
+.cm-fx-foto{width:56px;height:56px;flex:none;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;
+  font:800 22px var(--font-titulo);clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%);overflow:hidden}
+.cm-fx-foto img{width:100%;height:100%;object-fit:cover}
+.cm-fx-ficha .cm-sessao-info{flex:1 1 200px;min-width:0}
+.cm-fx-acoes{flex-wrap:wrap}
+.cm-fx-status{min-height:1.3em}
+.cm-fx-status:empty{display:none}
