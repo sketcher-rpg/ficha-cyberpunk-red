@@ -21,6 +21,13 @@
   const dentro = (t, a, b) => t >= a && t < b;
   let atual = null;
 
+  // o triângulo do aviso (ícone do artista): o canvas precisa dele como imagem, com largura e altura
+  const alerta = new Image();
+  function carregarAlerta() {
+    const u = !alerta.src && /url\("(.+)"\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--ic-alerta'));
+    if (u) alerta.src = u[1].replace('%3Csvg ', "%3Csvg width='72' height='72' ");
+  }
+
   // a cor do site já resolvida (a --hud pode ser color-mix/oklch, que o canvas nem sempre entende)
   function corDe(el) {
     const s = getComputedStyle(el).color, c = document.createElement('canvas');
@@ -34,6 +41,7 @@
   function tocar(o) {
     if (atual) atual.fim();
     if (semMovimento()) return;
+    carregarAlerta();
     atual = rodar(o);
   }
 
@@ -193,7 +201,8 @@
         x.fillStyle = '#07070b';
         x.font = '700 12px monospace';
         x.textBaseline = 'middle';
-        x.fillText(`⚠ ${e}`, ax + 8, ay + 11);
+        if (alerta.complete && alerta.naturalWidth) x.drawImage(alerta, ax + 5, ay + 2, 18, 18);
+        x.fillText(e, ax + 28, ay + 11);
       }
       // faíscas nos encaixes da direita
       if (dentro(t, 0.45, 0.75) && !pouco) for (let i = 0; i < 3 * k; i++) {
