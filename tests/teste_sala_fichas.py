@@ -94,7 +94,7 @@ async def main():
         await gm.evaluate("([sid]) => __cmSala.col(sid, 'ataques').add({ alvo: 'p1', de: 'Gangue do cais', deTipo: 'mestre', texto: 'Rajada', dano: 4, estado: 'pendente', ts: Date.now() })", [sid])
         await p1.wait_for_timeout(1000)
         checar(await p1.locator('.cm-modal-ataque').count() == 1, 'o ataque aparece pro player')
-        await p1.click('.cm-modal-ataque button:has-text("Contestar")'); await p1.wait_for_timeout(800)
+        await p1.click('.cm-modal-ataque button:has-text("Não aceitar")'); await p1.wait_for_timeout(800)
         est = await gm.evaluate("(__comuEstado.d.ataques || []).map(a => a.estado)")
         checar(est == ['contestado'], f'o mestre recebe a resposta do player: {est}')
 

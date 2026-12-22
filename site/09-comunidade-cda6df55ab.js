@@ -4135,7 +4135,7 @@
   function blocoContestados(fechaAntes) {
     const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado');
     if (!cont.length) return null;
-    return h('div', { class: 'cm-ml-cont' }, h('div', { class: 'cm-faixa', text: 'Contestaram' }),
+    return h('div', { class: 'cm-ml-cont' }, h('div', { class: 'cm-faixa', text: 'Não aceitaram' }),
       cont.map((a) => h('button', { type: 'button', class: 'cm-ml-item', onclick: () => { if (fechaAntes) fechaAntes(); decidir(a); } },
         h('span', { class: 'cm-ml-tag cm-ml-player', text: '!' }), h('span', { class: 'cm-ml-nome', text: `${nome(a.alvo)} × ${a.de}` }), h('span', { class: 'cm-ml-pv', text: a.dano }))));
   }
@@ -4398,7 +4398,7 @@
     toast('Sessão', S.comoPlayer ? 'Vendo como player.' : 'De volta como mestre.');
   }
 
-  // ----- ataque: o mestre manda, o player aceita ou contesta -----
+  // ----- ataque: o mestre manda, o player aceita ou não aceita -----
   // 1º passo: mirar no player (um toque) — ou marcar vários; 2º passo: o dano
   const MIRA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg>';
   function atacantePadrao() { return R.id && R.tipo !== 'player' ? `${R.tipo}:${R.id}` : ''; }
@@ -4588,7 +4588,7 @@
       const [t, i] = quem.value ? quem.value.split(':') : [null, null];
       const de = t ? tituloFicha(t, i) : 'Mestre';
       const ok = await salvar(async () => { for (const u of alvos) { const a = ataqueDe(u); await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', dano: n, local: a.local, arm: a.arm, ...(a.arm && a.meia ? { meia: true } : {}), ...(a.lesao ? { lesao: a.lesao } : {}), estado: 'pendente', ts: agora() }); } });
-      if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou contestar.` : `Ataque enviado pra ${alvos.length} players.`); }
+      if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou não aceitar.` : `Ataque enviado pra ${alvos.length} players.`); }
     };
     dano.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
     const conta = h('div', { class: 'cm-dano-conta' + (alvos.length > 1 ? ' cm-dano-curta' : '') });
@@ -4616,7 +4616,7 @@
           armadura, varios ? resto : null),
         conta),
       varios ? null : h('div', { class: 'cm-dano-grade' }, resto),
-      h('div', { class: 'cm-sub', text: 'O player vê o ataque na tela e escolhe aceitar o dano ou contestar. Se contestar, você decide se ele conseguiu.' })],
+      h('div', { class: 'cm-sub', text: 'O player vê o ataque na tela e escolhe aceitar ou não aceitar o dano. Se não aceitar, você decide se ele conseguiu se defender.' })],
     [btn('Voltar', () => { m.fechar(); abrirAtaque(); }, 'cm-mini'), h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btn('Atacar', enviar, 'cm-mini cm-pri')], 'cm-modal-dano');
     setTimeout(() => dano.focus(), 50);
   }
@@ -4632,7 +4632,7 @@
     const conta = h('div', { class: 'cm-formula' });
     const pintaConta = () => { const r = contaDano(d, a, dano.value); conta.textContent = r.pv1 == null ? `${textoConta(r, a.lesao)} (PV em branco na ficha)` : textoConta(r, a.lesao); };
     dano.addEventListener('input', pintaConta); pintaConta();
-    const m = modal(`${nome(a.alvo)} contestou`, [
+    const m = modal(`${nome(a.alvo)} não aceitou`, [
       h('div', { class: 'cm-txt', text: `${a.de} atacou ${tituloFicha('player', a.alvo)} com ${a.dano} de dano${a.local === 'cabeca' ? ' na cabeça' : ''}.` }),
       a.texto ? h('div', { class: 'cm-alerta-txt cm-mini-txt', text: a.texto }) : null,
       h('div', { class: 'cm-txt' }, h('b', { text: 'Ele conseguiu se defender?' })),
@@ -4752,11 +4752,11 @@
     const m = modal(`${a.de} ataca você`, [
       a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
       painelDano(ficha, a, contaDano(ficha, a)),
-      h('div', { class: 'cm-sub', text: 'Se contestar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu.' })],
-    [btn('Contestar', async () => {
-      if (await salvar(() => ref.update({ estado: 'contestado', respTs: agora() }))) { m.fechar(); irPraFicha(); if (typeof showPage === 'function') showPage(0); toast('Ataque', 'Contestado. O mestre vai decidir se você conseguiu.'); }
+      h('div', { class: 'cm-sub', text: 'Se não aceitar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu se defender.' })],
+    [btn('Não aceitar', async () => {
+      if (await salvar(() => ref.update({ estado: 'contestado', respTs: agora() }))) { m.fechar(); irPraFicha(); if (typeof showPage === 'function') showPage(0); toast('Ataque', 'Você não aceitou. O mestre vai decidir se você conseguiu se defender.'); }
     }),
-    btn('Aceitar o dano', async () => {
+    btn('Aceitar', async () => {
       if (await salvar(() => ref.update({ estado: 'aceito', respTs: agora() }))) { m.fechar(); tomarDano(a); }
     }, 'cm-pri')], 'cm-modal-ataque cm-modal-fixo');
   }
@@ -5342,7 +5342,7 @@
   // aparelho do mestre e em mestreEstado/netrun (só o mestre lê). O Netrunner rola as Ações NET pelo painel que
   // aparece por cima da ficha, e a rolagem cai no chat da mesa. Nada do texto do livro vem no site: o mestre escreve
   // os andares (ou leva do gerador, que lê o PDF dele) e pode anotar a página do livro de cada um.
-  const NET_TIPOS = [['senha', 'Senha'], ['arquivo', 'Arquivo'], ['no', 'Nó de Controle'], ['ice', 'Black ICE'], ['demonio', 'Demônio'], ['outro', 'Outro']];
+  const NET_TIPOS = [['senha', 'Senha'], ['arquivo', 'Arquivo'], ['no', 'Nó de Controle'], ['ice', 'Black ICE'], ['demonio', 'Demon'], ['outro', 'Outro']];
   const netTipoNome = (t) => (NET_TIPOS.find((x) => x[0] === t) || NET_TIPOS[5])[1];
   const NET_ACOES = [['Desbravar', 'revela os andares à frente'], ['Backdoor', 'contra a DV da Senha'], ['Controle', 'assume um Nó de Controle'],
     ['Identificar', 'lê um Arquivo (Eye-Dee)'], ['Scanner', 'acha Arquiteturas por perto'], ['Slide', 'foge de um Black ICE'], ['Zap', 'ataque simples'],
@@ -5945,7 +5945,7 @@
         h('button', { type: 'button', class: 'cm-fb cm-fb-novo cm-fb-add', onclick: () => abrirAddCombate(lado) },
           h('b', { text: '+' }), h('span', { text: lado === 'aliado' ? 'Adicionar aliado' : 'Adicionar inimigo' }))));
   }
-  const ESTADO_AT = { pendente: 'esperando resposta', aceito: 'aceitou o dano', contestado: 'contestou', defendeu: 'se defendeu', falhou: 'não se defendeu' };
+  const ESTADO_AT = { pendente: 'esperando resposta', aceito: 'aceitou o dano', contestado: 'não aceitou o dano', defendeu: 'se defendeu', falhou: 'não se defendeu' };
   function pintarCombate() {
     const o = ordem();
     const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado');
@@ -5956,10 +5956,10 @@
         SISTEMA.recursos.ataque ? btn('Atacar / aplicar dano', () => abrirAtaque(), 'cm-pri') : null,
         btn('Alertar players', abrirAlerta),
         o ? btn('Editar ordem', abrirOrdem) : null),
-      cont.length ? h('div', { class: 'cm-fb-grupo' }, h('div', { class: 'cm-faixa', text: `Contestaram (${cont.length})` }),
+      cont.length ? h('div', { class: 'cm-fb-grupo' }, h('div', { class: 'cm-faixa', text: `Não aceitaram (${cont.length})` }),
         h('div', { class: 'cm-lista' }, cont.map((a) => h('div', { class: 'cm-linha cm-linha-fixa' },
           h('span', { class: 'cm-rot', text: `${a.dano} dano` }),
-          h('span', { class: 'cm-linha-txt' }, h('b', { text: `${nome(a.alvo)} contestou` }), h('small', { text: `${a.de}${a.texto ? ': ' + corte(a.texto, 60) : ''}` })),
+          h('span', { class: 'cm-linha-txt' }, h('b', { text: `${nome(a.alvo)} não aceitou` }), h('small', { text: `${a.de}${a.texto ? ': ' + corte(a.texto, 60) : ''}` })),
           btn('Decidir', () => decidir(a), 'cm-mini cm-pri'))))) : null,
       o ? h('div', { class: 'cm-cb-vezbar' },
         h('div', { class: 'cm-ml-vez-tit' }, h('small', { text: `Rodada ${o.rodada || 1} · ${o.vez + 1} de ${o.lista.length}` }), h('b', { text: o.lista[o.vez] ? 'Vez de ' + tituloFicha(o.lista[o.vez].tipo, o.lista[o.vez].id) : '' })),

@@ -102,11 +102,11 @@ async def main():
         # forjas
         print('p1 forja estado:', await p1.evaluate("""(async()=>{const db=await claude.use('db');const k=Object.keys(__FAKE.store).find(k=>/ataques\\//.test(k)&&__FAKE.store[k].alvo==='p1');try{await db.doc(k).update({estado:'defendeu'});return 'GRAVOU'}catch(e){return e.code}})()"""))
         print('p1 mexe no ataque do p2:', await p1.evaluate("""(async()=>{const db=await claude.use('db');const k=Object.keys(__FAKE.store).find(k=>/ataques\\//.test(k)&&__FAKE.store[k].alvo==='p2');try{await db.doc(k).update({estado:'aceito'});return 'GRAVOU'}catch(e){return e.code}})()"""))
-        await p1.click('.cm-modal-ataque button:has-text("Aceitar")'); await p1.wait_for_timeout(2500)
+        await p1.click('.cm-modal-ataque button.cm-pri:has-text("Aceitar")'); await p1.wait_for_timeout(2500)
         r1 = [await p1.evaluate(V('PONTOS DE VIDA')), await p1.evaluate(V('PB 1')), await p1.evaluate(V('LESÕES CRÍTICAS'))]
         print('p1 PV:', r1, '| no mestre:', await gm.evaluate("(()=>{const k=Object.keys(__FAKE.store).find(k=>/fichas\\/p1$/.test(k));return __FAKE.store[k].dados['PONTOS DE VIDA']})()"))
         if r1 != ['36', '10', 'Costela quebrada']: print('FALHOU: o player aceita: PV, PB e a lesão na ficha', r1)
-        await p2.click('.cm-modal-ataque button:has-text("Contestar")'); await p2.wait_for_timeout(1500)
+        await p2.click('.cm-modal-ataque button:has-text("Não aceitar")'); await p2.wait_for_timeout(1500)
         print('p2 modal fechou:', await p2.evaluate("!document.querySelector('.cm-modal-ataque')"), 'pagina', await p2.evaluate("[...document.querySelectorAll('.sheet')].findIndex(x=>x.classList.contains('active'))"))
         print('gm decide:', await gm.evaluate("document.querySelector('.cm-modal-fixo') && document.querySelector('.cm-modal-fixo').innerText.split(String.fromCharCode(10)).filter(Boolean)"))
         await gm.screenshot(path='tests/saida/cb_decidir.png')

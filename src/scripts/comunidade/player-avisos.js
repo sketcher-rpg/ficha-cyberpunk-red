@@ -38,11 +38,11 @@
     const m = modal(`${a.de} ataca você`, [
       a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
       painelDano(ficha, a, contaDano(ficha, a)),
-      h('div', { class: 'cm-sub', text: 'Se contestar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu.' })],
-    [btn('Contestar', async () => {
-      if (await salvar(() => ref.update({ estado: 'contestado', respTs: agora() }))) { m.fechar(); irPraFicha(); if (typeof showPage === 'function') showPage(0); toast('Ataque', 'Contestado. O mestre vai decidir se você conseguiu.'); }
+      h('div', { class: 'cm-sub', text: 'Se não aceitar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu se defender.' })],
+    [btn('Não aceitar', async () => {
+      if (await salvar(() => ref.update({ estado: 'contestado', respTs: agora() }))) { m.fechar(); irPraFicha(); if (typeof showPage === 'function') showPage(0); toast('Ataque', 'Você não aceitou. O mestre vai decidir se você conseguiu se defender.'); }
     }),
-    btn('Aceitar o dano', async () => {
+    btn('Aceitar', async () => {
       if (await salvar(() => ref.update({ estado: 'aceito', respTs: agora() }))) { m.fechar(); tomarDano(a); }
     }, 'cm-pri')], 'cm-modal-ataque cm-modal-fixo');
   }

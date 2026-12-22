@@ -9,7 +9,7 @@
         h('button', { type: 'button', class: 'cm-fb cm-fb-novo cm-fb-add', onclick: () => abrirAddCombate(lado) },
           h('b', { text: '+' }), h('span', { text: lado === 'aliado' ? 'Adicionar aliado' : 'Adicionar inimigo' }))));
   }
-  const ESTADO_AT = { pendente: 'esperando resposta', aceito: 'aceitou o dano', contestado: 'contestou', defendeu: 'se defendeu', falhou: 'não se defendeu' };
+  const ESTADO_AT = { pendente: 'esperando resposta', aceito: 'aceitou o dano', contestado: 'não aceitou o dano', defendeu: 'se defendeu', falhou: 'não se defendeu' };
   function pintarCombate() {
     const o = ordem();
     const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado');
@@ -20,10 +20,10 @@
         SISTEMA.recursos.ataque ? btn('Atacar / aplicar dano', () => abrirAtaque(), 'cm-pri') : null,
         btn('Alertar players', abrirAlerta),
         o ? btn('Editar ordem', abrirOrdem) : null),
-      cont.length ? h('div', { class: 'cm-fb-grupo' }, h('div', { class: 'cm-faixa', text: `Contestaram (${cont.length})` }),
+      cont.length ? h('div', { class: 'cm-fb-grupo' }, h('div', { class: 'cm-faixa', text: `Não aceitaram (${cont.length})` }),
         h('div', { class: 'cm-lista' }, cont.map((a) => h('div', { class: 'cm-linha cm-linha-fixa' },
           h('span', { class: 'cm-rot', text: `${a.dano} dano` }),
-          h('span', { class: 'cm-linha-txt' }, h('b', { text: `${nome(a.alvo)} contestou` }), h('small', { text: `${a.de}${a.texto ? ': ' + corte(a.texto, 60) : ''}` })),
+          h('span', { class: 'cm-linha-txt' }, h('b', { text: `${nome(a.alvo)} não aceitou` }), h('small', { text: `${a.de}${a.texto ? ': ' + corte(a.texto, 60) : ''}` })),
           btn('Decidir', () => decidir(a), 'cm-mini cm-pri'))))) : null,
       o ? h('div', { class: 'cm-cb-vezbar' },
         h('div', { class: 'cm-ml-vez-tit' }, h('small', { text: `Rodada ${o.rodada || 1} · ${o.vez + 1} de ${o.lista.length}` }), h('b', { text: o.lista[o.vez] ? 'Vez de ' + tituloFicha(o.lista[o.vez].tipo, o.lista[o.vez].id) : '' })),
