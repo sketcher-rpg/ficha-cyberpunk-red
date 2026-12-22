@@ -1,0 +1,1316 @@
+@layer base,nucleo,telas,celular,escuro,ajustes;@layer base{
+/* fonte da ficha (em site/, guardada pelo sw.js pra abrir sem internet): substituta da Myriad Pro usada na ficha oficial — Source Sans 3, OFL */
+@font-face{font-family:"Ficha Sans";src:url("ficha-sans-fa625f5499.woff") format("woff");font-weight:200 900;font-style:normal;font-display:swap}
+
+}@layer base{/* fonte dos títulos e botões: Oxanium (OFL, Google Fonts), em arquivo próprio.
+   Só títulos, faixas e botões: o texto corrido e a ficha continuam na Ficha Sans. */
+@font-face{font-family:"Sketcher Titulo";src:url("oxanium-3a6769dd47.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+:root{--font-titulo:"Sketcher Titulo",var(--font)}
+#cm-aba-lado b,
+#lv-falta b,
+#menu .m-sec,
+.bkmodal .bkbox h3,
+.bkmodal .bk-num,
+.cfm button,
+.cm-btn,
+.cm-cidade,
+.cm-conq,
+.cm-conta-nome,
+.cm-conta-rot,
+.cm-continuar .sk-esc-ir,
+.cm-continuar .sk-esc-tit,
+.cm-divisa,
+.cm-doc-hd,
+.cm-doc-tit,
+.cm-fb-novo,
+.cm-fb-topo,
+.cm-ficha-nome,
+.cm-lbl,
+.cm-link,
+.cm-ml-tit b,
+.cm-ml-vez-tit b,
+.cm-modal-tit,
+.cm-papel,
+.cm-qsb,
+.cm-qvazio b,
+.cm-qzfundo,
+.cm-rot,
+.cm-seg-b,
+.cm-sessao-nome,
+.cm-sino-hd,
+.cm-tab,
+.cm-interruptor,
+.cm-tag,
+.cm-tb-ficha-txt b,
+.cm-tit small,
+.cm-toast b,
+.jn-hd,
+.p6 .lv-side h3,
+.sk-esc-ir,
+.sk-esc-logo,
+.sk-esc-tit,
+.sk-cria-topo h2,
+.sk-cria-passos button,
+.sk-cria-corpo h3,
+.sk-cria-corpo h4,
+.sk-cria-bt,
+.sk-cria-papel b,
+.sk-cria-atr>b,
+.sk-cria-d b,
+.sk-cria-v,
+.sk-cria-cont b,
+.sk-cria-grana b,
+.sk-cria-refs-tit,
+.sk-cria-ref b,
+.sk-cria-resumo dt,
+.sk-cria-volta,
+.toolbar .brand,
+.zoompop .zfit,
+#comu h1,
+#comu h3,
+.m-head,
+.btool{font-family:var(--font-titulo)}
+}@layer telas{
+/* o #comu h2 fica numa regra própria porque vai pra camada das telas (ver tools/camadas.mjs) */
+#comu h2{font-family:var(--font-titulo)}
+}@layer base{
+
+}@layer base{/* ============ base: cores e fonte do site, zerar margens, foco ============
+   As cores neutras das telas saem todas destas variáveis. O modo escuro (tema-escuro.css) só troca o valor delas:
+   regra nova usa a variável, nunca #fff/#000 direto em cima do papel. O que é sempre escuro nos dois modos
+   (terminal das Anotações, Quadro, Criação, menus de vidro) tem as próprias cores. */
+:root{
+  color-scheme:light;
+  --red:#cf2b21;
+  --red-dark:#a81f17;
+  --ink:#0d0d0d;
+  --paper:#ffffff;
+  --bg:#34363a;
+  /* superfícies, da mais baixa pra mais alta: papel (--paper), campo de escrever, cartão/botão/lista, janela por cima */
+  --campo:#fff;
+  --cartao:#fff;
+  --janela:#fff;
+  --barra:#24262a;            /* barra de cima e as abas */
+  --faixa:#000;               /* faixa de título com texto branco */
+  --faixa2:#2b2b2b;           /* faixa mais apagada: NPC, mortos */
+  --chip:#fff;--chip-tx:#000; /* etiqueta clara em cima de faixa */
+  --contorno:#000;--contorno-tx:#fff; /* aba ligada, botão de perigo e etiqueta de contorno */
+  --tx1:#333;--tx2:#555;--tx3:#666;   /* texto de apoio, do mais forte pro mais fraco */
+  --risco:#c9c9c9;            /* borda neutra */
+  --linha:var(--red);         /* contorno das caixas */
+  --red-tx:var(--red);--red-tx2:var(--red-dark); /* a cor do site quando é letra ou número */
+  --tint:color-mix(in srgb,var(--red) 6%,#fff);
+  --tint2:color-mix(in srgb,var(--red) 10%,#fff);
+  --tint3:color-mix(in srgb,var(--red) 25%,#fff);
+  --dark-line:color-mix(in srgb,var(--red) 55%,#000);
+  --dark-bg:color-mix(in srgb,var(--red) 30%,#000);
+  --dark-text:color-mix(in srgb,var(--red) 45%,#fff);
+  --font:"Ficha Sans","Source Sans 3","Myriad Pro","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scrollbar-color:var(--red) var(--bg)}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+button{cursor:pointer;font-family:var(--font)}
+input,textarea{font-family:var(--font);color:var(--ink)}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+
+
+}@layer nucleo{/* ============ toolbar ============ */
+.toolbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;
+  background:var(--barra);border-bottom:3px solid var(--red);padding:8px 14px;color:#fff}
+.hamb{background:transparent;border:2px solid var(--red);color:#fff;width:44px;height:40px;
+  font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;
+  transition:background .15s;flex:0 0 auto}
+.hamb:hover{background:var(--red-dark)}
+.toolbar .brand{font-weight:700;font-size:19px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toolbar .brand em{color:var(--red-tx);font-style:normal}
+.toolbar .spacer{flex:1}
+.savestatus{color:#bbb;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
+/* o selo de aviso da Comunidade (.cm-n) fica por cima do botão */
+#btn-menu{position:relative}
+/* celular estreito: a conta da Comunidade ocupa o lugar do aviso de salvamento */
+@media (max-width:640px){.toolbar .savestatus{display:none}}
+
+}@layer nucleo{/* ============ menu sanfona ============ */
+#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}
+#backdrop.open{opacity:1;pointer-events:auto}
+#menu{position:fixed;top:0;left:0;bottom:0;width:320px;max-width:88vw;z-index:100;background:#111;
+  border-right:3px solid var(--red);transform:translateX(-105%);transition:transform .22s ease;
+  display:flex;flex-direction:column;color:#fff;overflow-y:auto}
+#menu.open{transform:translateX(0)}
+#menu .m-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;
+  border-bottom:2px solid #333;font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:1px}
+#menu .m-head button{background:transparent;border:2px solid #555;color:#ddd;width:36px;height:36px;font-size:16px}
+#menu .m-head button:hover{border-color:var(--red);color:#fff}
+#menu .m-sec{padding:14px 16px 6px;font-size:13px;font-weight:700;letter-spacing:1.5px;color:#999;text-transform:uppercase}
+#menu .m-sec.fold{width:100%;display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+  background:none;border:none;font-family:inherit;text-align:left;padding:14px 16px 10px}
+#menu .m-sec.fold:hover{color:#fff}
+#menu .m-sec .chev{transition:transform .18s}
+#menu .m-sec.closed .chev{transform:rotate(-90deg)}
+:where(#menu) .fold-body.closed{display:none}
+#menu .m-item{display:block;width:calc(100% - 24px);margin:4px 12px;padding:12px 14px;text-align:left;
+  background:transparent;border:2px solid #444;color:#fff;font-size:16px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.5px;transition:border-color .15s,background .15s}
+#menu .m-item:hover{border-color:var(--red)}
+#menu .m-item.active{background:var(--red);border-color:var(--red)}
+#menu .m-item.danger{border-color:var(--dark-line);color:var(--dark-text)}
+}@layer ajustes{
+#menu .m-item.danger:hover{background:var(--dark-bg);border-color:var(--red)}
+}@layer nucleo{
+/* lupa flutuante de zoom (só com o menu fechado) */
+.zoomfab{position:fixed;right:18px;bottom:18px;width:62px;height:62px;border-radius:50%;background:#111;
+  border:3px solid var(--red);color:#fff;display:flex;align-items:center;justify-content:center;
+  z-index:95;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:transform .15s,opacity .2s}
+.zoomfab .ic{width:34px;height:34px}
+.zoomfab:hover{transform:scale(1.08)}
+.zoomfab.hide{opacity:0;pointer-events:none}
+.zoompop{position:fixed;right:18px;bottom:90px;background:#111;border:3px solid var(--red);padding:12px;
+  display:none;flex-direction:column;gap:10px;z-index:95;min-width:220px}
+.zoompop.open{display:flex}
+.zoompop .zpct{color:#fff;font-weight:700;text-align:center;font-size:18px;letter-spacing:1px}
+.zoompop .zrow{display:flex;gap:8px}
+.zoompop button{background:#1c1c1c;border:2px solid var(--red);color:#fff;font-size:20px;font-weight:700;padding:8px 0;flex:1}
+.zoompop button:hover{background:var(--red)}
+.zoompop .zfit{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+#menu .m-body{flex:1 1 auto;overflow-y:auto;padding-bottom:10px}
+#menu .m-status{flex:0 0 auto;padding:14px 16px;border-top:2px solid #333;color:#999;font-size:13px;line-height:1.4;background:#111}
+.rotatehint{display:none;background:var(--red);color:#fff;text-align:center;padding:8px 12px;font-weight:700;font-size:14px}
+
+
+
+}@layer nucleo{/* ============ palco e escala ============ */
+.stage{padding:18px 8px 40px}
+.scaler{position:relative;margin:0 auto;overflow:visible}
+.sheet{position:absolute;top:0;left:0;width:1920px;height:1080px;background:var(--paper);
+  transform-origin:top left;display:none;
+  border:5px solid var(--linha);
+  clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px)}
+.sheet.active{display:grid}
+.sheet.p4.active,.sheet.p5.active,.sheet.p6.active{display:flex}
+
+
+}@layer nucleo{/* ---------- peças de tela do núcleo: moldura de folha e cartões de escolha ----------
+   usadas pela escolha de RPG e pela entrada da Comunidade (Mestre / Player); --ln e --corte vêm de quem usa */
+.sk-moldura{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.sk-moldura path{fill:var(--paper);stroke:var(--linha);stroke-width:2;stroke-linejoin:miter}
+
+.sk-esc-logo{display:flex;align-items:baseline;gap:10px;font-weight:700;letter-spacing:2px;font-size:clamp(22px,5vw,32px);text-transform:uppercase;color:var(--ink)}
+.sk-esc-logo{flex-wrap:wrap}
+.sk-esc-logo b{color:var(--red-tx);white-space:nowrap}
+.sk-esc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+/* cartão: canto de baixo cortado com a linha diagonal, como as caixas da ficha */
+.sk-escolha{text-align:left;background:var(--cartao);border:var(--ln) solid var(--linha);color:var(--ink);padding:0 0 16px;display:flex;flex-direction:column;gap:12px;cursor:pointer;font-family:var(--font);
+  --c:18px;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+.sk-escolha::after{content:'';position:absolute;right:calc(-1 * var(--ln));bottom:calc(-1 * var(--ln));
+  width:calc(var(--c) + var(--ln));height:calc(var(--c) + var(--ln));pointer-events:none;
+  background:linear-gradient(to bottom right,transparent calc(50% - var(--ln) * .5),var(--linha) calc(50% - var(--ln) * .5),var(--linha) calc(50% + var(--ln) * .5),transparent calc(50% + var(--ln) * .5))}
+.sk-escolha:hover,.sk-escolha:focus-visible{background:var(--tint);outline:none}
+.sk-esc-tit{align-self:flex-start;margin:2px 0 0 2px;background:var(--faixa);color:#fff;font-size:30px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:6px 30px 6px 14px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.sk-escolha.vermelha .sk-esc-tit{background:var(--red)}
+.sk-esc-txt{font-size:17px;line-height:1.4;padding:0 16px}
+.sk-esc-ir{margin:auto 16px 0;align-self:flex-start;border:var(--ln) solid var(--linha);font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 14px}
+.sk-escolha:hover .sk-esc-ir{background:var(--red);color:#fff}
+@media (max-width:640px){
+  .sk-esc-tit{font-size:24px}
+}
+
+}@layer ajustes{/* ---------- tela inicial (nucleo/escolha-rpg.js): o portal do Sketcher, igual ao desenho ----------
+   Três composições fixas, uma por tamanho de tela (computador 1440×924, tablet 820×1159, celular 390×1509), cada uma
+   com o desenho em SVG por baixo (src/inicio/arte-*.svg) e os cards, a dica, o botão Começar e a conta por cima, nas
+   coordenadas do desenho. A composição aumenta ou diminui inteira (zoom) pra caber na tela; a moldura e o fundo
+   acompanham a página toda. Visual próprio, igual nos dois modos: as cores ficam em variáveis pro gerador do modo
+   escuro não mexer. Fontes: Alegreya e Caveat (OFL, Google Fonts), em arquivo próprio. */
+@font-face{font-family:"Sk Alegreya";src:url("sk-alegreya-7e8b055a0b.woff") format("woff");font-weight:400 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Sk Caveat";src:url("sk-caveat-5533de1fd4.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
+
+#sk-rpg,#sk-conta-email,#cpr-nova,#sk-termos{--zb:1;--ini-fundo:#24132B;--ini-tinta:#2D1930;--ini-claro:#FBE0AE;--ini-ouro:#EDC584;--ini-rot:#633051;
+  --ini-perg:#E2BA83;--ini-perg-borda:#7D4A33;--ini-sombra-perg:rgba(20,13,24,.75);--ini-foco:#6E3A77;--ini-foco2:#FFE0A0;
+  --ini-bt-claro:#EAC593;--ini-bt-claro-borda:#724450;--ini-bt-claro-sombra:rgba(137,85,52,.47);
+  --ini-bt-roxo:#542958;--ini-bt-roxo-borda:#83557F;--ini-bt-roxo-sombra:rgba(42,23,46,.47);
+  --ini-linha:rgba(139,91,70,.67);--ini-link:#622572;--ini-sub:#654C57;--ini-icone:#4B2558;--ini-cinza:#654C57;
+  --ini-card-sombra:rgba(107,66,42,.43);--ini-sel-tinta:rgba(173,128,187,.2);--ini-check:#E9C782;--ini-check-ink:#24132F;
+  --ini-hover:rgba(255,224,160,.14);--ini-breve-ic:rgba(140,93,86,.15);--ini-sombra-longe:rgba(0,0,0,.45);--ini-erro:#8E1F2B;--ini-ok:#2F5B34;--ini-escurece:rgba(16,8,20,.62);
+  --ini-serif:"Sk Alegreya",Georgia,"Times New Roman",serif;--ini-mao:"Sk Caveat","Segoe Print",cursive}
+
+/* ---------- a página ---------- */
+.ini{position:fixed;inset:0;z-index:380;overflow-x:hidden;overflow-y:auto;scrollbar-color:var(--ini-bt-roxo-borda) var(--ini-fundo);overscroll-behavior:contain;
+  background:var(--ini-fundo);color:var(--ini-tinta);font-family:var(--ini-serif);-webkit-font-smoothing:antialiased}
+.ini[hidden]{display:none}
+.ini:focus{outline:none}
+.ini :focus-visible{outline:2px solid var(--ini-foco2);outline-offset:2px}
+.ini-pagina{position:relative;min-height:100%;display:flex;justify-content:center;align-items:center;
+  background:var(--ini-fundo) url("../inicio/fundo.webp") center/cover no-repeat}
+.ini-moldura{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ini-moldura path{stroke-width:1.15}
+.ini-canto{position:absolute;width:calc(58px * var(--ini-z,1));height:calc(56px * var(--ini-z,1));pointer-events:none}
+.ini-canto.c1{left:calc(14px * var(--ini-z,1));top:calc(15px * var(--ini-z,1))}
+.ini-canto.c2{right:calc(14px * var(--ini-z,1));top:calc(15px * var(--ini-z,1));transform:scaleX(-1)}
+.ini-canto.c3{left:calc(14px * var(--ini-z,1));bottom:calc(15px * var(--ini-z,1));transform:scaleY(-1)}
+.ini-canto.c4{right:calc(14px * var(--ini-z,1));bottom:calc(15px * var(--ini-z,1));transform:scale(-1)}
+
+/* a composição do desenho, no tamanho dele; o JS dá o zoom (--ini-z) e escolhe o modo (pc, tab, cel) */
+.ini-palco{position:relative;flex:0 0 auto;width:1440px;height:924px;zoom:var(--ini-z,1)}
+.ini[data-modo=tab] .ini-palco{width:820px;height:1159px}
+.ini[data-modo=cel] .ini-palco{width:390px;height:1509px}
+.ini-arte{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ini-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ini button{font-family:var(--ini-serif);-webkit-tap-highlight-color:transparent}
+
+/* efeitos arcanos: as estrelas piscam e a luz do portal respira (dá pra desligar nas configurações) */
+.ini.efeitos .ini-brilho{animation:ini-pisca 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.ini.efeitos .ini-brilho.b1{animation-delay:-.9s;animation-duration:4.4s}
+.ini.efeitos .ini-brilho.b2{animation-delay:-1.8s;animation-duration:3.1s}
+.ini.efeitos .ini-brilho.b3{animation-delay:-2.7s;animation-duration:5s}
+.ini.efeitos .ini-aura{animation:ini-respira 6s ease-in-out infinite}
+@keyframes ini-pisca{0%,100%{opacity:.72;transform:scale(1)}50%{opacity:.25;transform:scale(.72)}}
+@keyframes ini-respira{0%,100%{opacity:.42}50%{opacity:.26}}
+@media (prefers-reduced-motion:reduce){.ini.efeitos .ini-brilho,.ini.efeitos .ini-aura{animation:none}}
+
+/* ---------- 01 / sistemas: cards, dica e Começar ---------- */
+.ini-cards{position:absolute;left:115px;top:610px;width:843.5px;height:112px;display:grid;grid-template-columns:repeat(4,1fr);gap:10.1px}
+.ini[data-modo=tab] .ini-cards{left:67px;top:533px;width:685.5px}
+.ini[data-modo=cel] .ini-cards{left:38px;top:684px;width:314px;height:234px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,112px);gap:10px}
+.ini-card{position:relative;display:block;height:112px;padding:0;margin:0;border:1px solid var(--c-borda);border-radius:7px;
+  background:var(--c-fundo);color:var(--ini-tinta);text-align:left;cursor:pointer;isolation:isolate;
+  box-shadow:0 2px 0 var(--ini-card-sombra);transition:transform .12s ease,box-shadow .12s ease}
+.ini-card::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;opacity:.55;
+  background:url("../inicio/papel.webp") center/cover}
+.ini-card.cpr{--c-fundo:#DFAA99;--c-borda:#65263D;--c-sub:#65263D}
+.ini-card.dnd{--c-fundo:#E7C690;--c-borda:#6E3A77;--c-sub:#563546}
+.ini-card.op{--c-fundo:#D3AFC9;--c-borda:#4F305F;--c-sub:#4F305F}
+.ini-card.breve{--c-fundo:#D2B08C;--c-borda:transparent;--c-sub:var(--ini-sub);cursor:default;box-shadow:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect x='.5' y='.5' width='calc(100%25 - 1px)' height='calc(100%25 - 1px)' rx='6.5' fill='none' stroke='%23654C57' stroke-dasharray='4 4'/%3E%3C/svg%3E")}
+.ini-card-ic{position:absolute;left:12px;top:13px;width:30px;height:30px;border-radius:7px;display:grid;place-items:center}
+.ini-card-ic svg{width:30px;height:30px;display:block}
+.ini-card.breve .ini-card-ic{background:var(--ini-breve-ic)}
+.ini-card.breve .ini-card-ic svg{width:11.7px;height:11.7px}
+.ini-card-nome{position:absolute;left:12px;right:30px;top:47.8px;font-size:13px;line-height:16px;font-weight:700;white-space:nowrap}
+.ini-card-sub{position:absolute;left:12px;right:8px;top:67.1px;font-size:9px;line-height:12px;font-weight:700;letter-spacing:.075em;
+  text-transform:uppercase;color:var(--c-sub);white-space:nowrap}
+.ini-card-ok{position:absolute;top:10.7px;right:11.6px;width:15.6px;height:15.6px;display:none}
+.ini-card-ok svg{display:block;width:100%;height:100%}
+/* escolhido: anel claro por dentro, tinta lilás, borda roxa e o ✓ dourado (como o D&D do desenho) */
+.ini-card.on{border:1.6px solid var(--ini-foco)}
+.ini-card.on::after{content:'';position:absolute;inset:-.2px;z-index:-1;border-radius:7.8px;border:2.4px solid var(--ini-foco2);background:var(--ini-sel-tinta);pointer-events:none}
+.ini-card.on .ini-card-ok{display:block}
+button.ini-card:hover{transform:translateY(-1px);box-shadow:0 3px 0 var(--ini-card-sombra)}
+button.ini-card:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ini-card-sombra)}
+button.ini-card:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2px}
+
+.ini-dica{position:absolute;left:116.3px;top:739.3px;width:600px;height:13px;margin:0;font-size:12px;line-height:16px;font-weight:400;color:var(--ini-tinta)}
+.ini[data-modo=tab] .ini-dica{left:68.3px;top:662.3px}
+.ini[data-modo=cel] .ini-dica{left:39.3px;top:935.3px;width:205px}
+.ini-dica svg{position:absolute;left:0;top:0;width:12.5px;height:12.5px}
+.ini-dica span{position:absolute;left:21.3px;top:-1.2px;white-space:nowrap}
+.ini[data-modo=cel] .ini-dica span{white-space:normal;width:185px;line-height:14px}
+.ini-dica.aviso{color:var(--ini-erro)}
+.ini-dica.pisca{animation:ini-chama .7s ease 2}
+@keyframes ini-chama{50%{opacity:.35}}
+
+.ini-bt.ini-comecar{position:absolute;right:calc(1440px - 958.5px);top:730.5px;height:30px;min-width:118px;padding:0 18px 2px}
+.ini[data-modo=tab] .ini-comecar{right:calc(820px - 752.5px);top:653.5px}
+.ini[data-modo=cel] .ini-comecar{right:calc(390px - 352px);top:926.5px;min-width:96px;padding:0 14px 2px}
+
+/* ---------- botões no estilo do desenho (o claro do Google e o roxo do Criar conta) ---------- */
+.ini-bt{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:5px;font-family:var(--ini-serif);
+  font-size:13px;font-weight:700;line-height:1;cursor:pointer;position:relative;isolation:isolate;text-decoration:none;
+  transition:filter .12s ease,transform .12s ease}
+.ini-bt::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.ini-bt.claro{background:var(--ini-bt-claro);border:1px solid var(--ini-bt-claro-borda);color:var(--ini-tinta);box-shadow:0 1.6px 0 var(--ini-bt-claro-sombra)}
+.ini-bt.claro::before{background:url("../inicio/papel.webp") center/cover;opacity:.6}
+.ini-bt.roxo{background:var(--ini-bt-roxo);border:1px solid var(--ini-bt-roxo-borda);color:var(--ini-claro);box-shadow:0 1.6px 0 var(--ini-bt-roxo-sombra)}
+.ini-bt.roxo::before{background:url("../inicio/fundo.webp") center/cover;opacity:.26}
+.ini-bt:hover{filter:brightness(1.07)}
+.ini-bt:active{transform:translateY(1px);box-shadow:none}
+.ini-bt:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2px}
+.ini-bt[disabled],.ini-bt[aria-disabled=true]{opacity:.5;cursor:not-allowed;filter:none;transform:none}
+.ini-bt svg{flex:0 0 auto}
+.ini-link{background:none;border:0;padding:0;margin:0;font:700 12px/1 var(--ini-serif);color:var(--ini-link);text-decoration:underline;
+  text-decoration-thickness:.9px;text-underline-offset:2.2px;cursor:pointer}
+.ini-link:hover{text-decoration-thickness:1.6px}
+
+/* ---------- 02 / conta ---------- */
+.ini-conta{position:absolute;left:1029px;top:600px;width:296px;height:146px;display:flex;flex-direction:column}
+.ini[data-modo=tab] .ini-conta{left:67px;top:800px;width:686px}
+.ini[data-modo=cel] .ini-conta{left:38px;top:1046px;width:314px}
+.ini-conta .ini-bt{width:100%;height:43px;flex:0 0 auto;padding-bottom:2.4px}
+.ini-ou{flex:0 0 33px;display:flex;align-items:center;gap:10px;font-size:11px;line-height:1;color:var(--ini-tinta)}
+.ini-ou::before,.ini-ou::after{content:'';flex:1;height:1px;background:var(--ini-linha)}
+.ini-ja{margin-top:13px;text-align:center;font-size:12px;line-height:14px;color:var(--ini-tinta)}
+.ini-ja .ini-link{margin-left:4px}
+.ini-perfil{display:flex;align-items:center;gap:12px;min-height:44px}
+.ini-avatar{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  background:var(--ini-bt-roxo);border:1px solid var(--ini-bt-roxo-borda);color:var(--ini-claro);font-size:17px;font-weight:700}
+.ini-avatar img{width:100%;height:100%;object-fit:cover}
+.ini-perfil-txt{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ini-perfil-txt b{font-size:15px;line-height:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ini-perfil-txt small{font-size:12px;line-height:14px;color:var(--ini-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ini-conta-nota{margin:12px 0 12px;font-size:12px;line-height:15px;color:var(--ini-sub)}
+.ini-conta-msg{font-size:12.5px;line-height:17px;color:var(--ini-sub)}
+
+/* engrenagem e "Bora jogar?": o desenho fica por baixo, o botão é só a área de toque */
+.ini-engrenagem,.ini-bora{position:absolute;padding:0;margin:0;border:0;background:transparent;cursor:pointer;border-radius:8px}
+.ini-engrenagem{left:1304px;top:16px;width:44px;height:44px}
+.ini[data-modo=tab] .ini-engrenagem{left:732px}
+.ini[data-modo=cel] .ini-engrenagem{left:330px;top:17px;width:38px;height:38px}
+.ini-engrenagem:hover,.ini-engrenagem[aria-expanded=true]{background:var(--ini-hover)}
+.ini-bora{left:1214px;top:828px;width:134px;height:37px;border-radius:4px}
+.ini[data-modo=tab] .ini-bora{left:633px;top:1069px;width:138px;height:31px}
+.ini[data-modo=cel] .ini-bora{left:127px;top:1419px;width:140px;height:33px}
+.ini-bora:hover{background:var(--ini-hover)}
+
+/* ---------- configurações (engrenagem): cartão de pergaminho embaixo dela ---------- */
+.ini-config{position:absolute;right:calc(1440px - 1348px);top:70px;width:340px;z-index:5;padding:20px 20px 18px;border-radius:7px;
+  background:var(--ini-perg);border:1px solid var(--ini-perg-borda);box-shadow:0 4px 1px var(--ini-sombra-perg);isolation:isolate}
+.ini-config::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/papel.webp") center/cover;opacity:.72}
+.ini[data-modo=tab] .ini-config{right:calc(820px - 776px)}
+.ini[data-modo=cel] .ini-config{right:calc(390px - 368px);top:62px;width:346px}
+.ini-config[hidden]{display:none}
+
+/* rótulos e títulos das janelas, no estilo dos cards grandes */
+.ini-rot{display:block;font-size:9.9px;line-height:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--ini-rot)}
+.ini-tit{margin:4px 0 0;font-size:23px;line-height:28px;font-weight:800;color:var(--ini-tinta)}
+.ini-txt{margin:6px 0 0;font-size:13.5px;line-height:19px;color:var(--ini-tinta)}
+.ini-x{position:absolute;top:14px;right:14px;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:5px;cursor:pointer;
+  background:var(--ini-bt-claro);border:1px solid var(--ini-bt-claro-borda);color:var(--ini-tinta)}
+.ini-x:hover{filter:brightness(1.07)}
+.ini-x svg{width:14px;height:14px}
+.ini-grupo{margin-top:14px;padding:12px;border-radius:6px;border:1px solid var(--ini-linha)}
+.ini-grupo .ini-rot{margin-bottom:8px}
+.ini-grupo p{margin:0 0 10px;font-size:13px;line-height:17px}
+.ini-grupo .ini-bt{width:100%;height:38px;padding-bottom:2px}
+
+/* ---------- janelas da conta por e-mail (entrar, criar, esqueci a senha): servem pro portal e pra Comunidade ---------- */
+.ini-janela-fundo{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:var(--ini-escurece);font-family:var(--ini-serif);color:var(--ini-tinta);-webkit-font-smoothing:antialiased;overflow-y:auto}
+.ini-janela-fundo[hidden]{display:none}
+.ini-janela{position:relative;width:min(380px,100%);margin:auto;padding:22px 22px 20px;border-radius:7px;isolation:isolate;
+  background:var(--ini-perg);border:1px solid var(--ini-perg-borda);box-shadow:0 4px 1px var(--ini-sombra-perg),0 18px 50px var(--ini-sombra-longe)}
+.ini-janela::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/papel.webp") center/cover;opacity:.72}
+.ini-janela :focus-visible{outline:2px solid var(--ini-foco);outline-offset:2px}
+.ini-janela form{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.ini-campo{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:var(--ini-rot)}
+.ini-campo input{height:42px;padding:0 12px;border-radius:5px;border:1px solid var(--ini-bt-claro-borda);background:var(--ini-bt-claro);
+  font:400 15px var(--ini-serif);color:var(--ini-tinta);box-shadow:inset 0 1px 0 var(--ini-bt-claro-sombra)}
+.ini-campo input:focus{outline:2px solid var(--ini-foco);outline-offset:1px}
+.ini-campo small{font-weight:400;color:var(--ini-sub)}
+.ini-janela .ini-bt{height:43px;width:100%;padding-bottom:2px}
+.ini-erro{margin:0;font-size:13px;line-height:17px;color:var(--ini-erro)}
+.ini-erro:empty{display:none}
+.ini-ok{margin:14px 0 0;font-size:13.5px;line-height:19px;color:var(--ini-ok)}
+.ini-janela-pe{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 14px;font-size:12px;line-height:16px}
+.ini-janela-pe.centro{justify-content:center}
+.ini-legal{margin:2px 0 0;font-size:11.5px;line-height:15px;color:var(--ini-sub)}
+.ini-legal a{color:var(--ini-link)}
+
+/* no toque não precisa da barra de rolagem: some (no celular ela vinha na cor do site, fora do roxo da tela) */
+@media (pointer:coarse){.ini{scrollbar-width:none}.ini::-webkit-scrollbar{display:none}}
+/* o celular pode pintar a barra com a cor da página toda: enquanto a tela inicial está aberta, ela é roxa */
+html.ini-aberta{scrollbar-color:var(--ini-barra,#83557F) #24132B}
+/* papel: as bordas puxam pro marrom, como pergaminho velho */
+.ini-card:not(.breve){box-shadow:inset 0 0 16px rgba(107,58,24,.34),0 2px 0 var(--ini-card-sombra)}
+button.ini-card:not(.breve):hover{box-shadow:inset 0 0 16px rgba(107,58,24,.34),0 3px 0 var(--ini-card-sombra)}
+.ini-janela,.ini-config{box-shadow:inset 0 0 22px rgba(107,58,24,.36),0 4px 1px var(--ini-sombra-perg),0 18px 50px var(--ini-sombra-longe)}
+.ini-bt.claro{box-shadow:inset 0 0 10px rgba(107,58,24,.28),0 1.6px 0 var(--ini-bt-claro-sombra)}
+
+}@layer nucleo{/* ===== aceite dos Termos de Uso e da Política de Privacidade (scripts/nucleo/termos.js) ===== */
+/* Fica fora do jogo, então usa a marca Sketcher: a janela de pergaminho sobre o roxo (.ini-janela-fundo, .ini-janela,
+   .ini-rot, .ini-tit e .ini-bt.roxo, em escolha-rpg.css). Aqui só o que é desta janela; cores pelas variáveis --ini-*. */
+html.sk-termos-aberto,html.sk-termos-aberto body{overflow:hidden}
+.sk-termos .sk-termos-caixa{width:min(520px,100%)}
+.sk-termos .sk-termos-oi{margin:8px 0 6px;font-weight:700}
+.sk-termos-lista{margin:0 0 12px;padding-left:20px;font-size:13.5px;line-height:19px;color:var(--ini-tinta)}
+.sk-termos-lista li{margin:4px 0}
+.sk-termos-links{margin:0 0 12px;font-size:13.5px;line-height:19px;color:var(--ini-tinta)}
+.sk-termos-links a{color:var(--ini-link);font-weight:700}
+.sk-termos-marca{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:10px 12px;border:1px solid var(--ini-linha);border-radius:6px;
+  cursor:pointer;font-size:13.5px;line-height:19px;color:var(--ini-tinta)}
+.sk-termos-marca input{flex:0 0 auto;width:20px;height:20px;margin:0;accent-color:var(--ini-bt-roxo)}
+.sk-termos .sk-termos-ir{width:100%;height:43px;font-size:14px;padding-bottom:2px}
+
+}@layer telas{/* ============ PÁGINAS 1–3: desenho do PDF oficial + campos nas posições exatas do PDF ============
+   o fundo é o próprio PDF (vetor); o vermelho vem do tema (--red) */
+.sheet.pdfpage{border:0;clip-path:none;background:var(--paper)}
+.sheet.pdfpage.active{display:block}
+.pdfbg{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+.pdfbg svg{display:block;width:1920px;height:1080px}
+:where(.pdfpage) .pdfart{color:var(--red)}
+:where(.pdfpage) .pdflayer{position:absolute;left:0;top:0;width:1920px;height:1080px}
+:where(.pdfpage) .fx{position:absolute;display:flex}
+:where(.pdfpage) .fx>input,:where(.pdfpage) .fx>textarea{width:100%;height:100%;min-height:0;border:0;border-radius:0;background:transparent;font-family:var(--font);
+  font-weight:700;color:var(--ink);padding:0 6px;outline:none;resize:none;line-height:1.15}
+:where(.pdfpage) .fx>textarea{padding:3px 6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--red) transparent}
+:where(.pdfpage) .fx>input:focus,:where(.pdfpage) .fx>textarea:focus{background:var(--tint)}
+:where(.pdfpage) .fx.c>input{text-align:center;padding:0 2px}
+:where(.pdfpage) .fx.chk>input{-webkit-appearance:none;appearance:none;margin:0;cursor:pointer;padding:0}
+:where(.pdfpage) .fx.chk>input:checked{box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 40px var(--red)}
+:where(.pdfpage) .fx.chk>input:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+:where(.pdfpage) .calc{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink);pointer-events:none;line-height:1}
+.pdfpage .portrait{position:absolute;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
+@media print{
+  .sheet.pdfpage{display:block!important;position:relative!important;width:1920px;height:1080px;border:0}
+  :where(.pdfpage) .fx>input:focus,:where(.pdfpage) .fx>textarea:focus{background:transparent}
+}
+
+
+}@layer nucleo{/* ---------- retrato do personagem (nucleo/retrato.js): a caixa fica onde a ficha de cada sistema quiser ---------- */
+.portrait img{width:100%;height:100%;object-fit:cover;display:none}
+.portrait.hasimg img{display:block}
+.portrait .ph{color:var(--red-tx);font-size:17px;font-weight:700;text-align:center;padding:20px;text-transform:uppercase;opacity:0;transition:opacity .15s}
+.portrait:hover .ph,.portrait:focus-visible .ph{opacity:.8}
+.portrait.hasimg .ph{display:none}
+
+}@layer telas{/* ============ PÁGINA 4 — ANOTAÇÕES ============
+   A base (.p4, .notepad, .npedit) é a folha de papel: é o que sai na impressão (nucleo/impressao.js).
+   Na tela, a página ganha .tm e vira o terminal (scripts/anotacoes/editor.js e terminal.js): sempre escuro,
+   fonte de código, linhas numeradas, abas ARQ-01…, formatação flutuando sobre o texto selecionado e as
+   animações (ligar, trocar, digitar, salvar, buscar, apagar). As cores neutras do terminal ficam em variáveis
+   (--tm-*) pro gerador do modo escuro não inverter. */
+.p4{padding:14px;display:flex;flex-direction:column;gap:8px}
+.p4 .phead{background:var(--faixa);color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
+  padding:8px 22px 8px 12px;align-self:flex-start;min-width:320px;
+  clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.p4 .notepad{flex:1 1 auto;border:3px solid var(--red);position:relative;min-height:0;overflow:auto;background:#fff}
+.npedit{min-height:100%;border:none;padding:18px 22px;font-size:25px;font-weight:700;line-height:1.5;background:#fff}
+.npedit:focus{outline:none;background-color:var(--tint)}
+.npedit:empty::before{content:attr(data-ph);color:#9a9a9a}
+.npedit ul{margin:0;padding-left:38px}
+
+/* barra de páginas (usada pelo quadro da Comunidade e pelos testes antigos) */
+.pgbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pglabel{font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;min-width:150px;text-align:center}
+#print-root{display:none}
+
+/* ---------- o terminal ---------- */
+.p4.tm{--hud:color-mix(in srgb,var(--red) 80%,#fff);--hud-brilho:color-mix(in srgb,var(--hud) 45%,transparent);
+  --tm-fundo:#06090c;--tm-gut:#0a0e13;--tm-tx:#dfe6ee;--tm-mu:#7d8794;--tm-ciano:#4de1ff;--tm-verde:#7cff6b;--tm-amarelo:#ffd23f;
+  --tm-sombra:rgba(0,0,0,.55);--tm-claro:rgba(255,255,255,.035);--tm-mono:ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,"Liberation Mono",Menlo,monospace;
+  --tm-fs:24px;--tm-gw:78px;gap:10px}
+@supports (color:oklch(from red l c h)){.p4.tm{--hud:oklch(from var(--red) max(l,.64) c h)}}
+.tm-topo{display:flex;align-items:center;gap:8px;min-width:0}
+.tm-topo .phead{margin-right:6px;flex:0 0 auto}
+.tm-abas{position:relative;display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent;flex:0 1 auto}
+.tm-aba{flex:0 0 auto;display:flex;align-items:baseline;gap:8px;max-width:300px;height:40px;padding:0 14px;cursor:pointer;
+  font:500 16px var(--tm-mono);background:var(--tm-fundo);color:var(--tm-mu);border:1px solid color-mix(in srgb,var(--hud) 45%,transparent);align-items:center}
+.tm-aba b{font-weight:700;letter-spacing:1px;white-space:nowrap}
+.tm-aba span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tm-tx)}
+.tm-aba.on{background:color-mix(in srgb,var(--hud) 22%,var(--tm-fundo));color:var(--hud);border-color:var(--hud);box-shadow:inset 0 -3px 0 var(--hud)}
+.tm-aba:focus-visible,.tm-bt:focus-visible,.tm-fb:focus-visible{outline:2px solid var(--tm-ciano);outline-offset:2px}
+.tm-bt{font:600 15px var(--tm-mono);height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer;
+  background:transparent;color:var(--tm-tx);border:1px solid color-mix(in srgb,var(--hud) 55%,transparent);text-transform:lowercase}
+.tm-bt::before{content:"[";color:var(--hud)}
+.tm-bt::after{content:"]";color:var(--hud)}
+@media (hover:hover){.tm-bt:hover:not(:disabled){background:color-mix(in srgb,var(--hud) 18%,transparent);border-color:var(--hud)}}
+.tm-bt:disabled{opacity:.35;cursor:default}
+.tm-bt .ic{width:17px;height:17px;filter:invert(1)}
+.tm-bt.tm-perigo{color:var(--hud)}
+.tm-topo .tm-mais{height:40px;font-size:22px;background:var(--tm-fundo);flex:0 0 auto}
+.tm-topo .tm-mais::before,.tm-topo .tm-mais::after{content:none}
+
+/* a tela: contorno na cor do site com os cantos cortados (fundo colorido recortado + miolo escuro recortado por dentro) */
+.tm-tela{--corte:22px;position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--hud);
+  clip-path:polygon(0 0,calc(100% - var(--corte)) 0,100% var(--corte),100% 100%,var(--corte) 100%,0 calc(100% - var(--corte)));padding:2px}
+.tm-tela::before{content:"";position:absolute;inset:2px;background:var(--tm-fundo);
+  clip-path:polygon(0 0,calc(100% - var(--corte) + 1px) 0,100% calc(var(--corte) - 1px),100% 100%,calc(var(--corte) - 1px) 100%,0 calc(100% - var(--corte) + 1px))}
+.tm-tela>*{position:relative;z-index:1}
+.tm-cab{display:flex;align-items:center;gap:10px;padding:12px 26px 10px 18px;border-bottom:1px solid color-mix(in srgb,var(--hud) 35%,transparent)}
+.tm-prompt{font:700 26px var(--tm-mono);color:var(--hud)}
+.p4.tm .nt-titulo{flex:1 1 auto;min-width:0;font:600 26px var(--tm-mono);color:var(--tm-ciano);background:transparent;border:0;padding:4px 2px;caret-color:var(--hud)}
+.p4.tm .nt-titulo::placeholder{color:var(--tm-mu)}
+.p4.tm .nt-titulo:focus{outline:none;box-shadow:inset 0 -2px 0 var(--hud)}
+.tm-acoes{display:flex;gap:6px;flex:0 0 auto}
+.p4.tm .notepad{flex:1 1 auto;border:0;background:transparent;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent}
+.p4.tm .npedit{min-height:100%;background:linear-gradient(90deg,var(--tm-gut) 0 calc(var(--tm-gw) - 14px),color-mix(in srgb,var(--hud) 30%,transparent) calc(var(--tm-gw) - 14px) calc(var(--tm-gw) - 13px),transparent 0);
+  font:500 var(--tm-fs)/1.6 var(--tm-mono);color:var(--tm-tx);padding:14px 26px 40px var(--tm-gw);caret-color:var(--hud);counter-reset:ln}
+@supports (caret-shape:block){.p4.tm .npedit{caret-shape:block}}
+.p4.tm .npedit:focus{background-color:transparent}
+.p4.tm .npedit:empty::before{color:var(--tm-mu);content:attr(data-ph)}
+.p4.tm .npedit>:not(ul):not(ol),.p4.tm .npedit li{counter-increment:ln;position:relative}
+.p4.tm .npedit>:not(ul):not(ol)::before,.p4.tm .npedit li::before{content:counter(ln,decimal-leading-zero);position:absolute;top:0;
+  left:calc(-1 * var(--tm-gw) + 4px);width:calc(var(--tm-gw) - 26px);text-align:right;font:500 calc(var(--tm-fs) * .72)/calc(var(--tm-fs) * 1.6) var(--tm-mono);color:var(--tm-mu);pointer-events:none}
+.p4.tm .npedit li::before{left:calc(-1 * var(--tm-gw) + 4px - 38px)}
+.p4.tm .npedit b,.p4.tm .npedit strong{color:var(--tm-ciano);font-weight:700}
+.p4.tm .npedit [style*="rgb(17, 17, 17)"],.p4.tm .npedit font[color="#111111"]{color:inherit!important}
+.p4.tm .npedit ul{padding-left:38px}
+.p4.tm .npedit li::marker{color:var(--hud)}
+.p4.tm .npedit ::selection{background:color-mix(in srgb,var(--hud) 45%,transparent)}
+.p4.tm .bimg{z-index:2}
+.tm-status{display:flex;gap:22px;align-items:center;padding:6px 30px 8px 18px;font:500 17px var(--tm-mono);color:var(--tm-mu);border-top:1px solid color-mix(in srgb,var(--hud) 35%,transparent);white-space:nowrap;overflow:hidden}
+#tm-st-arq{color:var(--hud);font-weight:700;letter-spacing:1px}
+#tm-st-salvo{color:var(--tm-verde)}
+#tm-st-salvo.erro{color:var(--tm-amarelo)}
+.tm-st-dica{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+
+/* camadas de efeito por cima da tela */
+.tm-fx{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.tm-fx>div{position:absolute;pointer-events:none}
+.tm-luz{inset:0;background:radial-gradient(circle 260px at var(--mx,-400px) var(--my,-400px),color-mix(in srgb,var(--hud) 13%,transparent),transparent 70%)}
+.tm-crt{inset:0;background:repeating-linear-gradient(0deg,var(--tm-claro) 0 1px,transparent 1px 4px)}
+.tm-scan{left:0;right:0;height:90px;top:-100px;background:linear-gradient(transparent,color-mix(in srgb,var(--tm-ciano) 18%,transparent),transparent)}
+.tm-linha{left:0;top:0;height:3px;width:100%;background:var(--hud);transform:scaleX(0);transform-origin:left}
+
+/* formatação flutuante */
+.tm-fmt{position:absolute;z-index:6;display:flex;gap:2px;padding:4px;background:var(--tm-fundo);border:1px solid var(--hud);box-shadow:0 6px 18px var(--tm-sombra)}
+.tm-fmt[hidden]{display:none}
+.tm-fb{min-width:40px;height:38px;padding:0 8px;font:600 18px var(--tm-mono);color:var(--tm-tx);background:transparent;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+@media (hover:hover){.tm-fb:hover{background:color-mix(in srgb,var(--hud) 25%,transparent)}}
+.tm-fb .ic{width:18px;height:18px;filter:invert(1)}
+.tm-cor i{display:block;width:18px;height:18px;background:var(--c);border:1px solid var(--tm-tx)}
+
+/* a cor da caneta (caneta.js): a fileira no cabeçalho e o círculo cromático que abre embaixo dela */
+.tm-caneta{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-right:12px}
+.tm-pen-nome{font:500 17px var(--tm-mono);color:var(--tm-mu)}
+.tm-pen{display:flex;flex-wrap:wrap;gap:7px}
+.tm-pc{width:28px;height:28px;padding:0;border:2px solid var(--tm-fundo);box-shadow:0 0 0 1px var(--tm-mu);background:var(--c);cursor:pointer}
+.tm-pc.on{box-shadow:0 0 0 3px var(--tm-tx)}
+.tm-pc:focus-visible{outline:2px solid var(--tm-ciano);outline-offset:4px}
+.tm-pc-roda{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border-radius:50%;display:grid;place-items:center}
+.tm-pc-roda i{display:none;width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid var(--tm-fundo)}
+.tm-pc-roda.on i{display:block}
+.tm-tela>.tm-roda{position:absolute;z-index:7}
+.tm-roda{width:300px;padding:16px;display:flex;flex-direction:column;gap:14px;align-items:center;background:var(--tm-fundo);border:1px solid var(--hud);box-shadow:0 6px 18px var(--tm-sombra)}
+.tm-roda[hidden]{display:none}
+.tm-disco,.tm-brilho{position:relative;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px var(--tm-mu)}
+.tm-disco{width:240px;height:240px;border-radius:50%;background:radial-gradient(closest-side,#fff,transparent),conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.tm-disco::before{content:"";position:absolute;inset:0;border-radius:50%;background:#000;opacity:var(--escuro,0)}
+.tm-brilho{width:240px;height:26px;background:linear-gradient(90deg,#000,var(--cheia,#fff))}
+.tm-disco::after,.tm-brilho::after{content:"";position:absolute;left:var(--px,50%);top:var(--py,50%);width:20px;height:20px;border-radius:50%;
+  border:3px solid #fff;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000;transform:translate(-50%,-50%);pointer-events:none}
+.tm-disco:focus-visible,.tm-brilho:focus-visible{outline:2px solid var(--tm-ciano);outline-offset:4px}
+.tm-amostra{display:flex;align-items:center;gap:10px;font:500 17px var(--tm-mono);color:var(--tm-tx)}
+.tm-amostra i{width:44px;height:26px;background:var(--c);box-shadow:0 0 0 1px var(--tm-mu)}
+
+/* animações (terminal.js) */
+.tm-fantasma{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1}
+.notepad.tm-cobre>.npedit:not(.tm-fantasma){opacity:0}
+.tm-gl .notepad,.tm-gl .tm-cab{animation:tm-gl .36s steps(2)}
+@keyframes tm-gl{0%{clip-path:inset(10% 0 60% 0);transform:translateX(-14px)}25%{clip-path:inset(55% 0 15% 0);transform:translateX(10px)}50%{clip-path:inset(0 0 78% 0);transform:translateX(-6px)}75%{clip-path:inset(72% 0 0 0);transform:translateX(5px)}100%{clip-path:inset(0);transform:none}}
+.tm-cai{display:inline-block;white-space:pre;transition:transform .9s ease-in,opacity .9s ease-in}
+.tm-faisca{position:absolute;z-index:4;pointer-events:none;white-space:pre;color:var(--tm-ciano);text-shadow:0 0 10px var(--tm-ciano);animation:tm-faisca .65s ease-out forwards}
+@keyframes tm-faisca{from{opacity:1}to{opacity:0}}
+.tm-mira{position:absolute;z-index:4;pointer-events:none;outline:2px solid var(--tm-amarelo);background:color-mix(in srgb,var(--tm-amarelo) 20%,transparent);animation:tm-mira .45s ease-out,tm-some .5s ease-in 2.2s forwards}
+@keyframes tm-mira{from{outline-offset:16px;outline-color:transparent}to{outline-offset:2px}}
+@keyframes tm-some{to{opacity:0}}
+#tm-st-salvo.pisca{animation:tm-pisca .9s steps(1)}
+@keyframes tm-pisca{0%,50%{opacity:1}25%,75%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.tm-faisca,.tm-mira,#tm-st-salvo.pisca{animation:none}.tm-mira{animation:tm-some .5s ease-in 2.2s forwards}}
+
+/* celular: tudo menor, abas rolando, botões só com ícone, formatação presa embaixo da tela */
+body.mob .p4.tm,body.land .p4.tm{--tm-fs:15px;--tm-gw:44px;padding:6px;gap:6px}
+body.mob .p4.tm .phead,body.land .p4.tm .phead{display:none}
+body.mob .tm-aba,body.land .tm-aba{height:36px;padding:0 10px;font-size:13px;max-width:160px;gap:6px}
+body.mob .tm-topo .tm-mais,body.land .tm-topo .tm-mais{height:36px;padding:0 8px}
+body.mob .tm-tela,body.land .tm-tela{--corte:14px}
+body.mob .tm-cab,body.land .tm-cab{flex-wrap:wrap;padding:8px 16px 6px 10px;gap:6px}
+body.mob .tm-prompt,body.land .tm-prompt{font-size:17px}
+body.mob .p4.tm .nt-titulo,body.land .p4.tm .nt-titulo{font-size:17px;flex-basis:60%}
+body.mob .tm-acoes,body.land .tm-acoes{flex:1 1 100%;gap:4px}
+body.land .tm-acoes{flex:0 0 auto}
+body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt{flex:1 1 0;justify-content:center;padding:0 4px;height:36px;min-width:0}
+body.mob .tm-acoes .tm-bt span,body.land .tm-acoes .tm-bt span,body.mob .tm-acoes .tm-bt::before,body.mob .tm-acoes .tm-bt::after,body.land .tm-acoes .tm-bt::before,body.land .tm-acoes .tm-bt::after{display:none}
+body.mob .tm-acoes .tm-txt>span,body.land .tm-acoes .tm-txt>span{display:inline;font-size:13px}
+body.mob .tm-caneta,body.land .tm-caneta{flex:1 1 100%;gap:8px;margin:0}
+body.mob .tm-pen-nome,body.land .tm-pen-nome{font-size:12px}
+body.mob .tm-pen,body.land .tm-pen{flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:5px}
+body.mob .tm-pc,body.land .tm-pc{flex:1 1 0;width:auto;min-width:0}
+body.mob .tm-pc-roda,body.land .tm-pc-roda{border-radius:0}
+body.land .tm-acoes .tm-txt{flex:0 0 auto}
+body.land .tm-caneta{flex:0 1 330px}
+body.land .tm-pen-nome{display:none}
+body.land .p4.tm .nt-titulo{flex-basis:120px}
+body.mob .tm-roda,body.land .tm-roda{width:auto;padding:12px;gap:10px}
+body.land .tm-roda{display:grid;grid-template-columns:auto auto;align-items:center}
+body.land .tm-roda[hidden]{display:none}
+body.land .tm-disco{grid-row:1/3;width:170px;height:170px}
+body.land .tm-brilho{width:170px}
+}@layer celular{
+body.mob .p4.tm .npedit,body.land .p4.tm .npedit{padding:10px 14px 30px var(--tm-gw)}
+}@layer telas{
+body.mob .p4.tm .npedit>:not(ul):not(ol)::before,body.mob .p4.tm .npedit li::before,body.land .p4.tm .npedit>:not(ul):not(ol)::before,body.land .p4.tm .npedit li::before{width:calc(var(--tm-gw) - 16px)}
+body.mob .p4.tm .npedit ul,body.land .p4.tm .npedit ul{padding-left:24px}
+body.mob .p4.tm .npedit li::before,body.land .p4.tm .npedit li::before{left:calc(-1 * var(--tm-gw) + 4px - 24px)}
+body.mob .tm-status,body.land .tm-status{font-size:11px;gap:12px;padding:5px 18px 6px 10px}
+body.mob .tm-st-dica,body.land .tm-st-dica{display:none}
+body.mob .tm-fmt,body.land .tm-fmt{left:8px!important;right:8px;top:auto!important;bottom:34px;justify-content:space-between;flex-wrap:wrap}
+body.mob .tm-fb,body.land .tm-fb{min-width:0;flex:1 1 0;height:36px;font-size:15px;padding:0}
+
+}@layer nucleo{/* ===== peças usadas por mais de uma tela, num lugar só =====
+   Cada peça diz quem usa. Regra que é de uma tela só fica no arquivo da tela, presa à raiz dela. */
+/* imagem solta arrastável (.bimg): quadro da História, imagens das Anotações e a impressão (#print-root) */
+.bimg{position:absolute;border:2px dashed transparent;touch-action:none}
+.bimg:hover,.bimg.moving{border-color:var(--red)}
+.bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.bimg .bdel{position:absolute;top:-16px;right:-16px;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;
+  border:2px solid #fff;font-size:18px;font-weight:700;line-height:1;display:none;align-items:center;justify-content:center;z-index:3}
+.bimg:hover .bdel,.bimg.moving .bdel{display:flex}
+.bimg .brsz{position:absolute;right:-10px;bottom:-10px;width:26px;height:26px;background:#fff;border:3px solid var(--red);
+  cursor:nwse-resize;display:none;z-index:3}
+.bimg:hover .brsz,.bimg.moving .brsz{display:block}
+/* links fixos pros Termos e a Privacidade (menu ☰ e menu da conta) */
+.sk-legal{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.sk-legal a{color:inherit;opacity:.8}
+.sk-legal a:hover{opacity:1}
+/* janelas por cima (Anotações e confirmação): o celular não aumenta a letra sozinho */
+.jn-bg,.jn-bg *,.cfm-bg,.cfm-bg *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+}@layer telas{/* ============ PÁGINA 5 — HISTÓRIA (QUADRO): a mesa tática (scripts/historia/quadro.js) ============
+   O quadro cresce em pedaços de 1024 × 1024 (canvas .qd-tile dentro de #qd-mundo) e aparece com zoom dentro da tela de
+   HUD (moldura de scripts/criacao/hud.js). O tamanho do #board vem do script (os pedaços gerados).
+   A tela é sempre escura; as cores neutras ficam em variáveis (--qd-*) pro gerador do modo escuro não inverter.
+   O .btool e o .board-hint são da página de Livros e ficam em livros/livros.css. A impressão usa .p5 .board sem .qd. */
+.p5{padding:14px;display:flex;flex-direction:column;gap:8px}
+.p5 .phead{background:var(--faixa);color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
+  padding:8px 22px 8px 12px;align-self:flex-start;min-width:420px;
+  clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.p5 .board-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.p5 .board{--qd-papel:#fff;flex:1 1 auto;position:relative;border:3px solid var(--red);background-color:var(--qd-papel);overflow:hidden;min-height:0}
+.qd-mundo{position:absolute;left:0;top:0;width:0;height:0}
+.qd-tile{position:absolute;width:1024px;height:1024px;pointer-events:none}
+
+/* ---------- fundos de página (também na impressão) ----------
+   Linhas grossas: o quadro aparece reduzido (no celular, pela metade) e linha de 1 ponto some. As cores ficam em
+   variáveis pro modo escuro não trocar o fundo da página por cinza. */
+.board[data-fundo]{--qd-f:#05080c;--qd-g:color-mix(in srgb,var(--hud,#4de1ff) 16%,transparent);
+  --qd-g2:color-mix(in srgb,var(--hud,#4de1ff) 34%,transparent)}
+.p5 .board[data-fundo=grade]{background-color:var(--qd-f);
+  background-image:linear-gradient(var(--qd-g2) 3px,transparent 3px),linear-gradient(90deg,var(--qd-g2) 3px,transparent 3px),
+    linear-gradient(var(--qd-g) 2px,transparent 2px),linear-gradient(90deg,var(--qd-g) 2px,transparent 2px);
+  background-size:200px 200px,200px 200px,40px 40px,40px 40px}
+.p5 .board[data-fundo=relevo]{background-color:var(--qd-f);
+  background-image:repeating-radial-gradient(circle at 30% 40%,transparent 0 33px,var(--qd-g2) 34px 37px,transparent 38px 60px),
+    repeating-radial-gradient(circle at 78% 70%,transparent 0 27px,var(--qd-g) 28px 31px,transparent 32px 52px)}
+.p5 .board[data-fundo=hex]{background-color:var(--qd-f);background-size:70px 121px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='121'%3E%3Cpath d='M35 0 70 20v40L35 80 0 60V20zM35 80v41M0 121V60M70 121V60' fill='none' stroke='%234de1ff' stroke-opacity='.3' stroke-width='2.5'/%3E%3C/svg%3E")}
+.p5 .board[data-fundo=circuito]{background-color:var(--qd-f);background-size:160px 160px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%234de1ff' stroke-opacity='.32' stroke-width='2.5'%3E%3Cpath d='M0 40h50l20 20h40l20-20h30M40 160v-50l20-20V0M120 160v-30l-20-20H70M160 120h-30'/%3E%3C/g%3E%3Cg fill='%234de1ff' fill-opacity='.45'%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Ccircle cx='100' cy='110' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E")}
+.p5 .board[data-fundo=branco]{background-color:var(--qd-papel);background-image:none}
+
+/* ---------- a mesa tática ---------- */
+.p5.qd{--hud:color-mix(in srgb,var(--red) 80%,#fff);--hud-brilho:color-mix(in srgb,var(--hud) 45%,transparent);
+  --hud-painel:rgba(4,8,12,.86);--qd-tx:#e8f6ff;--qd-tx2:#8fb4c8;--qd-fundo:#020406;--qd-ciano:#4de1ff;gap:6px}
+@supports (color:oklch(from red l c h)){.p5.qd{--hud:oklch(from var(--red) max(l,.64) c h)}}
+.qd-topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qd-topo .phead{min-width:0;margin-right:6px}
+.qd-bt{font:700 15px var(--font);height:38px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--qd-fundo);color:var(--qd-tx);border:2px solid var(--hud);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;
+  clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));cursor:pointer;transition:background .12s,color .12s}
+@media (hover:hover){.qd-bt:hover:not(:disabled){background:color-mix(in srgb,var(--hud) 22%,var(--qd-fundo))}}
+.qd-bt.on,.qd-bt[aria-pressed=true]{background:var(--hud);color:#000;box-shadow:0 0 14px var(--hud-brilho)}
+.p5.qd .qd-bt:disabled{opacity:.35;cursor:default;background:var(--qd-fundo);color:var(--qd-tx)}
+.qd-bt:focus-visible{outline:2px solid var(--qd-ciano);outline-offset:2px}
+.qd-bt.qd-perigo{border-color:#ff3b4e;color:#ff8a95}
+.qd-bt .ic{width:18px;height:18px}
+.qd-refazer{transform:scaleX(-1)}
+.qd-campo{display:flex;align-items:center;gap:6px;font:700 13px var(--font);text-transform:uppercase;color:var(--ink)}
+.qd-campo select{font:700 15px var(--font);height:38px;border:2px solid var(--red);background:var(--campo);color:var(--ink);padding:0 8px}
+.qd-zoom{display:flex;gap:4px}
+.qd-zoom .qd-bt{padding:0 10px;min-width:38px}
+#qd-encaixar{min-width:90px;font-family:monospace}
+
+.qd-tela{position:relative;flex:1 1 auto;min-height:0;padding:30px 22px 30px 26px} /* o quadro fica dentro da moldura de dentro */
+/* o fundo da tela é o painel da moldura (mesmo recorte dos cantos): nada de retângulo preto saindo pra fora dela */
+.qd-tela>.sk-hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.qd-tela .sk-hud .hd-fd{fill:none}
+/* duas molduras iguais: a de trás só pinta o painel; a da frente só as linhas, por cima do quadro */
+.qd-tela>.sk-hud.qd-hud-fundo{z-index:0;filter:none;visibility:hidden}
+.qd-tela>.sk-hud.qd-hud-fundo .hd-fd{visibility:visible;fill:var(--qd-fundo)}
+.qd-palco{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
+.qd-palco{position:relative;width:100%;height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hud) transparent;z-index:1}
+.qd-area{position:relative;margin:0 auto}
+.p5.qd .board{position:absolute;left:0;top:0;width:2048px;height:1024px;flex:none;border:0;transform-origin:0 0;overflow:hidden;touch-action:none;cursor:crosshair}
+.qd-links{position:absolute;pointer-events:none;overflow:visible;z-index:1}
+.qd-fx{position:absolute;pointer-events:none;z-index:2}
+.board[data-tool=mao]{cursor:grab}
+.board[data-tool=borracha]{cursor:cell}
+.board[data-tool=laco] .bimg,.board[data-tool=laser] .bimg{pointer-events:none}
+.board[data-tool=link] .bimg{cursor:pointer}
+.qd-mira{position:absolute;z-index:9001;pointer-events:none;transform:translate(14px,14px);font:700 13px monospace;color:var(--qd-ciano);
+  background:rgba(0,0,0,.6);padding:2px 6px;letter-spacing:1px;white-space:nowrap}
+.board[data-fundo=branco] .qd-mira{color:#000;background:rgba(255,255,255,.8)}
+@media (hover:none){.qd-mira{display:none}}
+
+/* imagem carregada: bordinha preta bem fina, pra destacar do fundo */
+.p5.qd .bimg>img{box-shadow:0 0 0 3px #000}
+
+/* links: linha de dados tracejada que anda, com uma luz viajando */
+.qd-lk{fill:none;stroke:var(--qd-ciano);stroke-width:3;stroke-dasharray:14 9;filter:drop-shadow(0 0 4px var(--qd-ciano));animation:qd-lk 1s linear infinite}
+.qd-lk-luz{fill:#fff;filter:drop-shadow(0 0 6px var(--qd-ciano))}
+@keyframes qd-lk{to{stroke-dashoffset:-23}}
+.bimg.qd-de{outline:3px solid var(--qd-ciano);outline-offset:4px;box-shadow:0 0 18px var(--qd-ciano)}
+
+/* textos e notas */
+.btxt .bedit{font:700 26px var(--font);line-height:1.3;padding:6px 10px;min-height:40px;outline:none;white-space:pre-wrap;word-break:break-word}
+.btxt .bgrip{position:absolute;left:-16px;top:-16px;width:30px;height:30px;display:none;align-items:center;justify-content:center;
+  background:var(--red);color:#fff;cursor:grab;z-index:3}
+.btxt:hover .bgrip,.btxt.moving .bgrip,.btxt:focus-within .bgrip{display:flex}
+.qd .btxt.nota::before{content:none}
+.qd .btxt.nota .bedit,.pm .btxt.nota .bedit{color:var(--qd-tx,#e8f6ff)!important;background:rgba(4,14,22,.82);box-shadow:0 0 22px rgba(77,225,255,.22),inset 0 0 0 1px rgba(77,225,255,.55);
+  border-left:4px solid var(--qd-ciano,#4de1ff);font:700 22px var(--font);padding:14px 16px 14px 18px;min-height:80px;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
+.qd .btxt.nota .bedit::first-line,.pm .btxt.nota .bedit::first-line{color:var(--qd-ciano,#4de1ff);letter-spacing:2px}
+
+/* ping: alvo pulsando */
+.bping{width:40px;height:40px;border:0;cursor:move}
+.bping .qd-ping-alvo{position:absolute;inset:8px;border-radius:50%;background:var(--hud,#ff3b4e);box-shadow:0 0 12px var(--hud,#ff3b4e)}
+.bping .qd-ping-alvo::before,.bping .qd-ping-alvo::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--hud,#ff3b4e);animation:qd-ping 1.6s ease-out infinite}
+.bping .qd-ping-alvo::after{animation-delay:.8s}
+.bping b{position:absolute;left:44px;top:8px;font:700 13px monospace;color:#fff;background:rgba(0,0,0,.7);padding:2px 6px;letter-spacing:1px;white-space:nowrap}
+@keyframes qd-ping{from{transform:scale(.6);opacity:1}to{transform:scale(2.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.qd-lk,.bping .qd-ping-alvo::before,.bping .qd-ping-alvo::after{animation:none}}
+
+/* seleção do laço */
+.bimg.qd-marcado{outline:2px dashed var(--qd-ciano);outline-offset:3px}
+.qd-sel{position:absolute;z-index:8000;border:2px dashed var(--qd-ciano);background:rgba(77,225,255,.05);cursor:move;touch-action:none}
+.qd-sel-px{position:absolute;pointer-events:none}
+.qd-sel-acoes{position:absolute;left:-2px;bottom:calc(100% + 6px);display:flex;gap:4px;align-items:center;white-space:nowrap}
+.qd-sel-n{font:700 12px monospace;color:var(--qd-ciano);background:rgba(0,0,0,.75);padding:4px 8px;letter-spacing:1px}
+.qd-mini{height:30px;padding:0 10px;font-size:13px}
+
+/* ferramentas */
+.qd-dock{display:flex}
+.qd-ferr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qd-extra{display:contents}
+#qd-maisbt{display:none}
+/* no computador: Laço, Link, Nota, Texto, Caneta, Laser… (no celular vale a ordem do HTML: a Caneta fica no dock) */
+body:not(.mob):not(.land) .qd-ferr{--o:10}
+body:not(.mob):not(.land) .qd-ferr .qd-bt{order:var(--o)}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=laco]){--o:1}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=link]){--o:2}
+body:not(.mob):not(.land) .qd-ferr :is(#bt-nota){--o:3}
+body:not(.mob):not(.land) .qd-ferr :is(#bt-text){--o:4}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=caneta]){--o:5}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=laser]){--o:6}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=ping]){--o:7}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=borracha]){--o:8}
+body:not(.mob):not(.land) .qd-ferr :is([data-tool=mao]){--o:9}
+body:not(.mob):not(.land) #qd-cores{order:10}
+#qd-cores{display:flex;gap:4px;align-items:center;margin:0 4px}
+.qd-cor{width:30px;height:30px;padding:0;border:2px solid #fff;background:var(--c);cursor:pointer;position:relative;box-shadow:0 0 0 1px #000}
+.qd-cor.on{outline:3px solid var(--hud);outline-offset:2px}
+.qd-outra{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:inline-block}
+.qd-outra input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+
+/* tela cheia: só o quadro */
+body.qd-cheio{overflow:hidden}
+body.qd-cheio .p5.qd{position:fixed!important;inset:0!important;z-index:2000;width:auto!important;height:auto!important;
+  zoom:1!important;transform:none!important;margin:0!important;background:var(--qd-fundo)}
+body.qd-cheio .p5.qd .phead,body.qd-cheio .p5.qd .qd-campo{display:none}
+
+/* celular: a folha vira fluida; 5 ferramentas + Mais embaixo */
+body.mob .p5.qd,body.land .p5.qd{padding:6px;gap:6px}
+body.mob .p5.qd .phead,body.land .p5.qd .phead{font-size:18px;padding:6px 16px 6px 10px}
+body.mob .qd-topo .qd-campo span,body.land .qd-topo .qd-campo span{display:none}
+body.mob .qd-tela,body.land .qd-tela{padding:26px 14px 26px 18px}
+body.mob .qd-dock,body.land .qd-dock{order:3}
+body.mob .qd-ferr,body.land .qd-ferr{flex-wrap:wrap;width:100%;gap:4px}
+body.mob .qd-ferr>.qd-bt,body.land .qd-ferr>.qd-bt{flex:1 1 0;min-width:0;padding:0 4px;font-size:12px}
+body.mob #qd-maisbt,body.land #qd-maisbt{display:inline-flex}
+body.mob .qd-extra,body.land .qd-extra{display:none}
+body.mob .qd-dock,body.land .qd-dock{position:relative}
+body.mob .qd-dock.aberto .qd-extra,body.land .qd-dock.aberto .qd-extra{display:flex;flex-wrap:wrap;gap:4px;position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;
+  padding:8px;background:var(--hud-painel);border:1px solid var(--hud);box-shadow:0 0 18px var(--hud-brilho);backdrop-filter:blur(4px)}
+body.mob .qd-extra .qd-bt,body.land .qd-extra .qd-bt{flex:1 1 30%;font-size:12px;padding:0 6px}
+body.land .p5.qd .phead,body.mob .p5.qd .phead{display:none}
+body.mob .qd-topo{gap:6px}
+body.mob .qd-campo{flex:1 1 0;min-width:0}
+body.mob .qd-campo select{width:100%;min-width:0}
+body.mob .qd-zoom .qd-bt,body.mob #qd-cheia{min-width:34px;padding:0 6px}
+body.mob #qd-encaixar{min-width:0;font-size:12px;letter-spacing:0;padding:0 6px}
+body.mob .qd-zoom{gap:3px}
+body.land .qd-topo{flex-wrap:nowrap}
+.qd-bt .ic{filter:invert(1)}
+.qd-bt.on .ic,.qd-bt[aria-pressed=true] .ic{filter:none}
+
+}@layer telas{/* ============ PÁGINA 6 — LIVROS ============ */
+.p6{padding:14px;display:flex;flex-direction:column;gap:8px}
+/* botões de ferramenta (.btool) e a dica da barra: só existem nesta página (e no leitor, que também é .p6).
+   Presos com :where(.p6), que não muda o peso da regra: o resultado na tela é o mesmo de antes. */
+:where(.p6) .btool:disabled{opacity:.35;cursor:default}
+:where(.p6) .btool:disabled:hover{background:var(--cartao);color:var(--ink)}
+:where(.p6) .btool.fmt{min-width:46px;font-size:18px}
+:where(.p6) .btool{background:var(--cartao);border:3px solid var(--red);color:var(--ink);padding:6px 16px;font-size:16px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.5px;transition:background .15s,color .15s}
+@media (hover:hover){:where(.p6) .btool:hover{background:color-mix(in srgb,var(--red) 14%,var(--cartao))}}
+:where(.p6) .btool.active{background:var(--red);color:#fff}
+:where(.p6) .btool.swatch{display:flex;align-items:center;gap:8px;padding:6px 12px}
+:where(.p6) .btool.swatch i{display:inline-block;width:20px;height:20px;border:2px solid var(--contorno)}
+:where(.p6) .btool.danger{border-color:var(--contorno);color:var(--contorno)}
+:where(.p6) .board-hint{font-size:15px;color:var(--tx3);font-weight:700;margin-left:auto}
+.p6 .phead{background:var(--faixa);color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
+  padding:8px 22px 8px 12px;align-self:flex-start;min-width:260px;
+  clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.p6 .lv-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.p6 select,.p6 .lvpage{background:var(--campo);border:3px solid var(--linha);padding:6px 10px;font-size:16px;font-weight:700;font-family:inherit}
+.p6 select{color:var(--ink)}
+.p6 select option{background:var(--campo);color:var(--ink)}
+.p6 .lvpage{width:110px;text-align:center}
+.p6 .lv-main{flex:1 1 auto;display:flex;gap:8px;min-height:0}
+.p6 .lv-view{flex:1 1 auto;border:3px solid var(--linha);background:var(--paper);min-width:0;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;position:relative}
+.p6 .lv-view img{width:100%;max-width:1000px;display:block;background:#fff}
+.p6 .lv-view.scroll{display:block}
+.p6 .lv-stack{display:flex;flex-direction:column;gap:6px;align-items:center;padding-bottom:6px}
+.p6 .lv-stack img{width:100%;max-width:1000px;display:block;background:#f4f4f4;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.p6 .lv-total{font-weight:700;font-size:16px;color:var(--tx2)}
+.p6 .lv-side{flex:0 0 430px;border:3px solid var(--linha);background:var(--cartao);display:flex;flex-direction:column;min-height:0}
+.p6 .lv-side h3{margin:0;padding:10px 14px;background:var(--faixa);color:#fff;font-size:17px;letter-spacing:1.5px;text-transform:uppercase}
+.p6 .lv-tabs{display:flex;flex:0 0 auto}
+.p6 .lv-tab{flex:1;border:none;background:var(--faixa);color:#999;font-family:inherit;font-weight:700;font-size:15px;
+  letter-spacing:1px;text-transform:uppercase;padding:10px 8px;cursor:pointer}
+.p6 .lv-tab.active{background:var(--red);color:#fff}
+.p6 .lv-pane{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.p6 .lv-pane.hide{display:none}
+.p6 .lv-searchbar{display:flex;gap:6px;padding:8px 8px 4px;flex:0 0 auto}
+.p6 .lv-searchbar input{flex:1 1 auto;border:3px solid var(--linha);padding:6px 10px;font-family:inherit;font-size:15px;font-weight:700;min-width:0}
+.p6 .lv-searchbar input:focus{outline:none;background:var(--tint)}
+.p6 .lv-allbooks{display:flex;align-items:center;gap:6px;padding:2px 10px 6px;font-size:12px;font-weight:700;color:var(--tx2);flex:0 0 auto}
+.p6 .lv-allbooks input{width:15px;height:15px;accent-color:var(--red)}
+.p6 .lv-results{flex:1 1 auto;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
+:where(.p6,#lvdrawer) .bres{border:2px solid var(--linha);padding:6px 10px;background:var(--cartao);cursor:pointer;text-align:left;font-family:inherit}
+:where(.p6,#lvdrawer) .bres:hover{background:var(--tint)}
+:where(.p6,#lvdrawer) .bres .bp{font-weight:700;font-size:13px;color:var(--red-tx);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+:where(.p6,#lvdrawer) .bres .bs{font-size:13px;color:var(--tx1);line-height:1.35}
+:where(.p6,#lvdrawer) .bres .bs b{background:var(--e-marca,#ffe08a);padding:0 1px}
+.p6 .lv-marks{flex:1 1 auto;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.p6 .lv-empty{padding:18px 14px;color:var(--e-tx3,#777);font-size:15px;font-weight:700;text-align:center}
+:where(.p6,#lvdrawer) .bmark{border:2px solid var(--linha);padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--cartao)}
+:where(.p6,#lvdrawer) .bmark .bt{font-weight:700;font-size:16px;line-height:1.2}
+:where(.p6,#lvdrawer) .bmark .bi{font-size:13px;color:var(--tx3);font-weight:700}
+:where(.p6,#lvdrawer) .bmark .bn{font-size:14px;color:var(--tx1);line-height:1.3;white-space:pre-wrap}
+:where(.p6,#lvdrawer) .bmark .bbtns{display:flex;gap:6px;flex-wrap:wrap}
+:where(.p6,#lvdrawer) .bmark .bbtns button{border:2px solid var(--linha);background:var(--cartao);color:var(--ink);font-size:12px;font-weight:700;
+  padding:4px 10px;text-transform:uppercase;letter-spacing:.4px;cursor:pointer}
+:where(.p6,#lvdrawer) .bmark .bbtns button:hover{background:var(--red);color:#fff}
+:where(.p6,#lvdrawer) .bmark .bbtns button.danger{border-color:var(--contorno)}
+:where(.p6,#lvdrawer) .bmark .bbtns button.danger:hover{background:var(--contorno);color:var(--contorno-tx)}
+
+/* selo de vínculo na ficha */
+.bkbadge{position:absolute;top:-9px;right:-9px;width:28px;height:28px;border-radius:50%;background:var(--red);
+  border:2px solid var(--paper);color:#fff;display:flex;align-items:center;justify-content:center;z-index:6;
+  cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.bkbadge svg{width:15px;height:15px}
+.bkbadge:hover{transform:scale(1.15)}
+
+/* barra do modo vincular */
+.linkbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:560px;z-index:120;
+  background:var(--barra);color:#fff;border:0;border-left:6px solid var(--red);padding:10px 10px 10px 14px;font-size:15px;
+  display:none;align-items:center;gap:12px;--c:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+.linkbar.open{display:flex}
+.linkbar b{font:800 12px var(--font-titulo,var(--font));letter-spacing:.2em;text-transform:uppercase;color:var(--red-tx);flex:none}
+.linkbar span{flex:1;line-height:1.3}
+.linkbar button{flex:none;min-height:40px;padding:0 14px;background:none;color:#fff;border:2px solid var(--red);font:700 12px var(--font-titulo,var(--font));letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.linkbar button:hover{background:var(--red)}
+/* página do livro ainda carregando: um quadro listrado no lugar do ícone de imagem quebrada */
+.lv-stack img:not(.ok){color:transparent;font-size:0;background:repeating-linear-gradient(135deg,rgba(127,127,127,.10) 0 14px,rgba(127,127,127,.04) 14px 28px)}
+.lv-stack img:not(.ok)::before{content:none}
+
+/* janela da página salva (marcacoes.js): estilo de tela de jogo, como a Criação rápida — cantoneiras, a página do
+   livro de fundo com o número grande e o título por cima, régua, grupo (nomes coloridos que correm pro lado) e nota */
+.bkmodal{position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center}
+.bkmodal.open{display:flex}
+.bkmodal .bkbox{position:relative;background:#101215;border:1px solid #2a2f35;width:min(460px,94vw);padding:18px 16px;display:flex;flex-direction:column;gap:12px;color:#fff}
+.bkmodal .bk-canto{position:absolute;width:18px;height:18px;border:0 solid var(--red);pointer-events:none}
+.bkmodal .bk-canto.a{left:-2px;top:-2px;border-left-width:3px;border-top-width:3px}
+.bkmodal .bk-canto.b{right:-2px;top:-2px;border-right-width:3px;border-top-width:3px}
+.bkmodal .bk-canto.c{left:-2px;bottom:-2px;border-left-width:3px;border-bottom-width:3px}
+.bkmodal .bk-canto.d{right:-2px;bottom:-2px;border-right-width:3px;border-bottom-width:3px}
+.bkmodal .bk-topo{display:flex;align-items:center;gap:8px}
+.bkmodal .bk-ponto{width:8px;height:8px;background:var(--red);flex:0 0 auto}
+.bkmodal .bkbox h3{flex:1;margin:0;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--red-tx)}
+.bkmodal .bk-x{width:36px;height:36px;border:2px solid #3a4047;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.bkmodal .bk-x:hover{border-color:var(--red)}
+.bkmodal .bk-foto{position:relative;height:180px;overflow:hidden;border:1px solid #2f353b;background:#1a1d21}
+.bkmodal .bk-foto img{position:absolute;inset:0;width:100%;height:auto;min-height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .2s}
+.bkmodal .bk-foto img.ok{opacity:1}
+.bkmodal .bk-foto::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(16,18,21,0) 30%,rgba(16,18,21,.94) 100%)}
+.bkmodal .bk-foto::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px)}
+.bkmodal .bk-foto-txt{position:absolute;z-index:2;left:12px;right:12px;bottom:10px;display:flex;align-items:flex-end;gap:10px}
+.bkmodal .bk-num{font-size:42px;font-weight:700;line-height:1;color:var(--red-tx);text-shadow:0 2px 8px #000}
+.bkmodal .bk-foto-tit{flex:1;min-width:0;display:flex;flex-direction:column}
+.bkmodal .bk-foto-tit input{background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.35);color:#fff;font:inherit;font-size:19px;font-weight:700;padding:2px 0;width:100%;text-shadow:0 1px 6px #000}
+.bkmodal .bk-foto-tit input:focus{outline:none;border-bottom-color:var(--red)}
+.bkmodal .bk-livro{font-size:13px;color:#c9d1d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkmodal label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#9aa4ad;display:flex;flex-direction:column;gap:4px}
+.bkmodal input[type=number],.bkmodal select,.bkmodal textarea,.bkmodal .bk-busca-txt{background:#0b0c0d;border:1px solid #2f353b;color:#fff;font-size:15px;font-weight:600;padding:8px 10px;font-family:inherit}
+.bkmodal input[type=number]:focus,.bkmodal select:focus,.bkmodal textarea:focus,.bkmodal .bk-busca-txt:focus{outline:none;border-color:var(--red)}
+.bkmodal textarea{resize:vertical;min-height:64px;font-weight:400;line-height:1.4}
+.bkmodal .bkrow{display:flex;gap:10px}
+.bkmodal .bkrow > *{flex:1;min-width:0}
+.bkmodal .bkrow .bk-pg{flex:0 0 90px}
+.bkmodal .bk-regua{height:8px;border-bottom:1px solid #3a4047;background:repeating-linear-gradient(90deg,#3a4047 0 1px,transparent 1px 8px)}
+.bkmodal .bk-grupo{display:flex;flex-direction:column;gap:6px}
+.bkmodal .bk-grupo-topo{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#9aa4ad}
+.bkmodal .bk-lupa{width:32px;height:32px;padding:0;background:transparent;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bkmodal .bk-lupa svg{width:17px;height:17px;fill:none;stroke:var(--red);stroke-width:2.4;stroke-linecap:round}
+.bkmodal .bk-grupos{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 0 4px}
+.bkmodal .bk-grupos::-webkit-scrollbar{display:none}
+.bkmodal .bk-g{flex:0 0 auto;scroll-snap-align:start;background:none;border:0;border-bottom:2px solid transparent;padding:4px 0 2px;color:#9aa4ad;font:inherit;font-size:15px;font-weight:700;opacity:.55;cursor:pointer;white-space:nowrap}
+.bkmodal .bk-g[aria-checked=true]{opacity:1;border-bottom-color:currentColor}
+.bkmodal .bk-g:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.bkmodal .bk-g-mais{color:#fff;opacity:.3;font-size:20px;font-weight:400;line-height:1}
+.bkmodal .bk-trilho{position:relative;height:3px;background:#2a2d31}
+.bkmodal .bk-trilho[hidden]{display:none}
+.bkmodal .bk-trilho span{position:absolute;top:0;bottom:0;background:var(--red)}
+.bkmodal .bkbtns{display:flex;gap:8px;margin-top:2px}
+.bkmodal .bkbtns button{border:2px solid var(--red);background:transparent;color:#fff;font-weight:700;padding:0 12px;min-height:44px;font-size:14px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.bkmodal .bkbtns svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.bkmodal .bkbtns .bk-salvar{flex:1;background:var(--red);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.bkmodal .bkbtns .bk-vinc{color:var(--red-tx);max-width:44%}
+.bkmodal .bkbtns .bk-vinc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkmodal .bkbtns .bk-desv{font-size:11px;border-color:#3a4047}
+.bkmodal .bkbtns .bk-lixo{width:44px;padding:0;border-color:#e2483d;color:#e2483d}
+.bkmodal .bkbtns button:hover{filter:brightness(1.15)}
+.bkmodal .bklinkinfo{font-size:13px;font-weight:700;color:#9aa4ad}
+.bkmodal .bklinkinfo:empty{display:none}
+
+/* grupos das páginas salvas: linha fininha que abre e fecha (nome na cor), + de criar, menu do grupo, puxador ⋮⋮ */
+.lv-grupo{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;border-bottom:2px solid transparent;padding:5px 2px;font:inherit;font-size:13px;color:#888;cursor:pointer;text-align:left;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lv-grupo-seta{width:10px;opacity:.7}
+.lv-grupo-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.lv-grupo-n{opacity:.7;font-size:12px}
+.lv-grupo.alvo{border-bottom-color:currentColor}
+.lv-grupo:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.lv-grupo-mais{align-self:flex-start;background:none;border:0;padding:2px 6px;font-size:22px;line-height:1;color:inherit;opacity:.3;cursor:pointer}
+.lv-grupo-mais:hover,.lv-grupo-mais:focus-visible{opacity:.7}
+.lv-criar,.lv-gmenu{display:flex;flex-direction:column;gap:6px;padding:6px 4px;border-top:1px solid rgba(128,128,128,.3)}
+.lv-criar-nome{background:transparent;border:0;border-bottom:1px solid currentColor;font:inherit;font-size:14px;font-weight:700;padding:2px 0}
+.lv-criar-nome:focus{outline:none}
+.lv-criar-rot,.lv-gmenu-cor>span{font-size:11px;color:#888}
+.lv-cor{position:relative;height:8px;margin:5px 0;border-radius:0;cursor:pointer;touch-action:none;background:linear-gradient(90deg,hsl(0 72% 58%),hsl(60 72% 58%),hsl(120 72% 58%),hsl(180 72% 58%),hsl(240 72% 58%),hsl(300 72% 58%),hsl(359 72% 58%))}
+.lv-cor:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.lv-cor-marca{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px #000}
+.lv-criar-bts{display:flex;gap:12px;font-size:13px}
+.lv-criar-bts button,.lv-gmenu button{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;cursor:pointer;color:inherit;text-align:left}
+.lv-criar-bts .lv-criar-ok{color:var(--red-tx)}
+.lv-criar-nao{opacity:.6}
+.lv-gmenu-cor{display:flex;flex-direction:column}
+.lv-gmenu .lv-gmenu-apagar{color:#e2483d}
+:where(.p6,#lvdrawer) .bmark.arrastando{opacity:.55}
+
+.bkmodal .bkbtns button[hidden]{display:none}
+.p6 .lv-marks{gap:6px}
+.p6 .lv-marks .lv-grupo{min-height:0;margin:0;padding:3px 2px;letter-spacing:0;text-transform:none}
+.p6 .lv-marks .lv-grupo + .lv-grupo{margin-top:-4px}
+
+}@layer nucleo{/* ============ impressão ============
+   Aqui o !important fica de propósito: o JS põe largura, altura, zoom e display direto nas páginas (zoom.js, menu-abas.js)
+   e só ele ganha desse estilo; e esconder os botões precisa ganhar de qualquer estado (aberto, hover, celular). */
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  body{background:#fff}
+  .toolbar,.rotatehint,#menu,#backdrop,.zoomfab,.zoompop,.board-tools,.notes-tools,.pgbar,.bdel,.brsz,.bgrip,.board-hint,.bkbadge,.linkbar,.bkmodal{display:none!important}
+  .scaler[data-sheet="5"]{display:none!important}}
+}@layer telas{/* ============ impressão ============
+   Aqui o !important fica de propósito: o JS põe largura, altura, zoom e display direto nas páginas (zoom.js, menu-abas.js)
+   e só ele ganha desse estilo; e esconder os botões precisa ganhar de qualquer estado (aberto, hover, celular). */
+@media print{
+  #print-root{display:block}}
+}@layer nucleo{/* ============ impressão ============
+   Aqui o !important fica de propósito: o JS põe largura, altura, zoom e display direto nas páginas (zoom.js, menu-abas.js)
+   e só ele ganha desse estilo; e esconder os botões precisa ganhar de qualquer estado (aberto, hover, celular). */
+@media print{
+  #print-root .print-pg:last-child{page-break-after:auto}
+  body.pm .scaler[data-sheet="3"],body.pm .scaler[data-sheet="4"]{display:none!important}
+  .stage{padding:0;gap:0;display:block}
+  .scaler{display:block!important;overflow:visible;max-width:none;width:auto!important;height:auto!important;page-break-after:always;margin:0}
+  .scaler:last-child{page-break-after:auto}
+  .scaler.sem-pagina{display:none!important}}
+}@layer telas{/* ============ impressão ============
+   Aqui o !important fica de propósito: o JS põe largura, altura, zoom e display direto nas páginas (zoom.js, menu-abas.js)
+   e só ele ganha desse estilo; e esconder os botões precisa ganhar de qualquer estado (aberto, hover, celular). */
+@media print{
+  .sheet{position:static;display:grid!important;transform:none!important;zoom:.54!important;border-width:4px}}
+}@layer nucleo{/* ============ impressão ============
+   Aqui o !important fica de propósito: o JS põe largura, altura, zoom e display direto nas páginas (zoom.js, menu-abas.js)
+   e só ele ganha desse estilo; e esconder os botões precisa ganhar de qualquer estado (aberto, hover, celular). */
+@media print{
+  .sheet.p4,.sheet.p5,.sheet.p6{display:flex!important}
+}
+
+
+}@layer celular{/* ============ CELULAR EM PÉ (tela estreita): ficha com zoom livre, Anotações e Livros fluidos ============ */
+body.mob .scaler.pp .sheet.active{display:block}
+body.mob .stage{padding:10px 8px 40px}
+body.mob .scaler{max-width:100%}
+/* Anotações e Livros ocupam a largura do celular */
+body.mob .scaler.fl .sheet{position:relative;transform:none;width:100%;height:calc(100vh - 110px);min-height:460px;border-width:3px;padding:8px;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+body.mob .scaler.fl .phead{font-size:20px;min-width:0;padding:6px 20px 6px 10px}
+body.mob .notes-tools{flex-wrap:wrap}
+body.mob .board-hint{display:none}
+}@layer telas{
+body.mob .npedit{font-size:18px;padding:12px}
+body.mob .btool{padding:6px 10px;font-size:15px}
+}@layer celular{
+body.mob .p6 .lv-main{flex-direction:column}
+body.mob .p6 .lv-view{flex:1 1 55%}
+body.mob .p6 .lv-side{flex:0 0 42%}
+body.mob .p6 .lv-tools{gap:6px}
+body.mob .p6 .lvpage{width:70px}
+
+
+}@layer celular{/* ============ CELULAR DEITADO (tela baixa e de toque): ficha inteira na tela, barra lateral, editor grande ============ */
+body.land .toolbar{position:fixed;left:0;top:0;bottom:0;width:46px;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;
+  padding:6px 0;border-bottom:0;border-right:3px solid var(--red);z-index:60}
+body.land .toolbar .brand,body.land .toolbar .spacer{display:none}
+body.land .hamb{width:36px;height:34px;font-size:19px}
+body.land .savestatus{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;max-width:none;max-height:calc(100vh - 60px);color:#888}
+body.land .stage{padding:5px 5px 5px 51px}
+body.land.qe-open .stage{padding-top:80px}
+body.land .linkbar{font-size:13px;padding:6px 8px 6px 12px}
+body.land .scaler.fl .sheet{position:relative;transform:none;width:100%;height:calc(100vh - 10px);min-height:300px;border-width:3px;padding:6px;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+body.land .scaler.fl .phead{font-size:18px;min-width:0;padding:4px 20px 4px 10px}
+body.land .notes-tools{flex-wrap:wrap}
+body.land .board-hint{display:none}
+}@layer telas{
+body.land .btool{padding:4px 10px;font-size:14px}
+body.land .npedit{font-size:18px;padding:10px 14px}
+}@layer celular{
+body.land .p6 .lv-side{flex:0 0 300px}
+body.land .p6 .lv-tools{gap:6px}
+body.land .p6 .lvpage{width:70px}
+.qedit{display:none;position:fixed;left:52px;right:6px;top:6px;z-index:110;background:#111;border:3px solid var(--red);padding:6px;gap:6px;
+  align-items:stretch;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+.qedit.open{display:flex}
+.qe-main{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0}
+.qe-lbl{color:#fff;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qe-box input,.qe-box textarea{display:block;width:100%;font-family:var(--font);font-size:17px;font-weight:700;padding:5px 8px;border:2px solid var(--red);
+  border-radius:0;background:var(--campo);color:var(--ink);outline:none;margin:0}
+.qe-box textarea{height:62px;resize:none;line-height:1.25}
+.qe-nav,.qe-ok{flex:0 0 auto;background:#1c1c1c;border:2px solid var(--red);color:#fff;font-weight:700;font-size:22px;min-width:42px;padding:0 6px;
+  font-family:var(--font)}
+.qe-ok{background:var(--red);font-size:15px;padding:0 14px;text-transform:uppercase}
+.fx.qe-on{outline:4px solid var(--red);outline-offset:2px;background:var(--tint);z-index:2}
+@media print{.qedit,.qedit.open{display:none}}
+
+/* menu do celular deitado: painel largo em 2 colunas, tudo cabe na altura
+   coluna 1: Páginas e RPG · coluna 2: Ficha e Comunidade */
+body.land #menu{width:min(calc(100vw - 10px),760px);max-width:none}
+}@layer ajustes{
+body.land #menu .m-head{padding:6px 10px;font-size:15px;border-bottom-width:2px}
+}@layer celular{
+body.land #menu .m-head button{width:30px;height:30px;font-size:14px}
+body.land #menu .m-body{display:grid;grid-template-columns:1.5fr 1fr;grid-template-rows:repeat(4,auto);align-content:start;align-items:start;
+  column-gap:10px;padding:0 10px 8px;overflow-y:auto}
+/* cada seção fica presa no seu lugar e sempre aberta (no celular deitado tudo cabe, não precisa recolher) */
+body.land #menu [data-fold="fold-paginas"]{grid-column:1;grid-row:1}
+body.land #fold-paginas{grid-column:1;grid-row:2}
+body.land #menu [data-fold="fold-rpg"]{grid-column:1;grid-row:3}
+body.land #fold-rpg{grid-column:1;grid-row:4}
+body.land #menu [data-fold="fold-ficha"]{grid-column:2;grid-row:1}
+body.land #fold-ficha{grid-column:2;grid-row:2}
+body.land #menu [data-fold="fold-comu"]{grid-column:2;grid-row:3}
+body.land #fold-comu{grid-column:2;grid-row:4;grid-template-columns:1fr 1fr;gap:5px}
+body.land #menu .m-sec.fold{pointer-events:none}
+body.land #menu .m-sec .chev{display:none}
+body.land #menu .m-sec.fold{padding:8px 2px 5px;font-size:11px}
+body.land #menu .fold-body{display:flex;flex-direction:column;gap:5px;align-content:start}
+body.land #fold-paginas{grid-template-columns:1fr 1fr;gap:5px}
+/* Páginas e Comunidade em grade de 2 (o id ganha do .fold-body acima); a Comunidade fechada lá no PC fica numa coluna, como já era */
+body.land #menu #fold-paginas,body.land #menu #fold-comu{display:grid}
+body.land #menu #fold-comu.closed{display:flex}
+body.land #menu .m-item{width:auto;margin:0;padding:7px 8px;font-size:12px;letter-spacing:.3px;line-height:1.15;border-width:2px}
+body.land #menu .m-status{display:none}
+}@layer nucleo{
+body.land .zoomfab{width:46px;height:46px;right:10px;bottom:10px;border-width:2px}
+}@layer celular{
+body.land .zoomfab .ic{width:26px;height:26px}
+body.land .zoompop{right:10px;bottom:64px;min-width:180px;padding:8px;gap:6px}
+
+}@layer telas{/* ============ MODO LEITURA dos livros: tela cheia, página na largura toda, letra ajustável ============ */
+.lv-view.reading{position:fixed;inset:0;z-index:140;background:var(--e-leitura,#262626);border:0;overflow:auto;display:block;
+  -webkit-overflow-scrolling:touch}
+.lv-view.reading .lv-stack{align-items:flex-start;padding:62px 0 30px;gap:8px}
+.lv-view.reading .lv-stack img{width:calc(var(--lvz,1) * 100%);max-width:none;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#lv-read{background:var(--red);color:#fff}
+/* no celular a página de livros fica compacta (o título sai, sobra mais tela) */
+body.land .p6 .phead{display:none}
+body.mob .p6 .phead{display:none}
+
+/* ---- barra de cima: ocupa a largura toda e reparte o espaço entre os botões ---- */
+.lvbar{display:none;position:fixed;top:6px;right:6px;left:6px;z-index:150;align-items:center;gap:6px;background:rgba(0,0,0,.88);border:2px solid var(--red);padding:5px;transition:opacity .2s}
+body.reading .lvbar{display:flex}
+body.reading .lvbar.oculta{opacity:0;pointer-events:none}
+.lvbar button{flex:1 1 0;background:#1c1c1c;border:2px solid var(--red);color:#fff;font-family:var(--font);font-weight:700;font-size:17px;min-width:0;height:40px;padding:0}
+.lvbar button:active{background:var(--red)}
+.lvbar .lvb-x{background:var(--red)}
+.lvbar .lvb-pg{color:#fff;font-weight:700;font-size:14px;min-width:70px;text-align:center;white-space:nowrap}
+.lvbar .lvb-pgbox{flex:0 0 auto;display:flex;align-items:center;gap:3px}
+.lvbar input.lvb-pg{width:52px;height:40px;background:#1c1c1c;border:2px solid #555;color:#fff;font:700 15px var(--font);text-align:center;padding:0;-moz-appearance:textfield}
+.lvbar input.lvb-pg::-webkit-inner-spin-button{display:none}
+.lvbar .lvb-tot{color:#bbb;font:700 13px var(--font);white-space:nowrap;margin:0}
+@media (min-width:700px){.lvbar{left:auto}.lvbar button{flex:0 0 auto;min-width:44px;padding:0 10px}}
+@media (max-width:380px){.lvbar{gap:4px;padding:4px}.lvbar input.lvb-pg{width:44px}.lvbar .lvb-tot{font-size:12px}}
+
+/* ---- painel do ☰: fino, na altura toda, à direita; o livro continua à esquerda (dá pra seguir lendo) ---- */
+:root{--gw:min(250px,40vw)}
+@media (orientation:landscape){:root{--gw:min(260px,32vw)}}
+/* o leitor fica dentro de um .p6 próprio (herda os estilos do livro), mas sem caixa: os filhos são fixos na tela */
+.p6.lvreader{display:contents;padding:0}
+.lvdrawer{display:none;position:fixed;top:62px;right:0;bottom:0;width:var(--gw);z-index:155;background:var(--janela);border-style:solid;border-color:var(--linha);border-width:0 0 0 3px;flex-direction:column;gap:5px;padding:5px;box-shadow:-4px 0 14px rgba(0,0,0,.45)}
+body.reading .lvdrawer.aberta{display:flex}
+body.reading.gaveta .lv-view.reading{right:var(--gw)}
+body.reading.gaveta #lvb-menu{background:var(--red)}
+}@layer celular{
+/* .p6.lvreader na frente: ganha das regras da página de livros (inclusive as do celular) */
+.p6.lvreader .lvdrawer .lv-side{flex:1 1 auto;flex-direction:column;min-height:0;border:0;display:flex}
+}@layer telas{
+.p6.lvreader .lvdrawer .lv-tabs{display:flex;flex-direction:column}
+.p6.lvreader .lvdrawer .lv-tab{flex:0 0 auto;text-align:left;font-size:12px;padding:8px;line-height:1.2}
+/* a seta.css força o padding-right da seta em todo select; aqui a seta fica por cima do texto, então só um !important ganha */
+.p6.lvreader .lvdrawer #lv-book{width:100%;font-size:13px;height:34px;padding:0 2px!important;min-width:0}
+.p6.lvreader .lvdrawer #lv-save{width:100%;font-size:13px;height:34px}
+.p6.lvreader .lvdrawer .lv-results,.p6.lvreader .lvdrawer .lv-marks,.p6.lvreader .lvdrawer .lv-results *,.p6.lvreader .lvdrawer .lv-marks *{font-size:13px}
+.p6.lvreader .lvdrawer .lv-empty{font-size:12px;padding:10px 6px;color:#888}
+.p6.lvreader .lvdrawer .lv-marks button{font-size:12px;padding:5px 8px;min-height:0}
+@media (max-width:520px){
+  .p6.lvreader .lvdrawer #lv-save{padding:0 4px}
+  .p6.lvreader .lvdrawer .lv-tab{letter-spacing:.3px}
+}
+
+/* ---- busca do painel ---- */
+/* o Chrome do celular aumenta sozinho o texto de colunas estreitas ("font boosting"); aqui não */
+.lvreader,.lvreader *,.bkmodal,.bkmodal *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.p6.lvreader .lvdrawer .lv-searchbar{flex-direction:row;gap:4px;padding:6px 6px 2px}
+.p6.lvreader .lvdrawer .lv-searchbar>*{width:auto;min-width:0}
+.p6.lvreader .lvdrawer #lv-q{flex:1 1 auto;font-size:14px;height:36px;border-width:2px;padding:0 8px}
+.p6.lvreader .lvdrawer #lv-qgo{flex:0 0 38px;width:38px;height:36px;padding:0;font-size:0;border-width:2px;background:var(--red);color:#fff}
+.p6.lvreader .lvdrawer #lv-qgo::before{content:"";display:inline-block;width:22px;height:22px;background:var(--ic-busca) center/contain no-repeat}
+.p6.lvreader .lvdrawer .lv-allbooks{padding:2px 8px 6px;font-size:11px;color:var(--tx3);letter-spacing:.2px}
+.p6.lvreader .lvdrawer .lv-allbooks input{width:14px;height:14px}
+.p6.lvreader .lvdrawer .lv-results{gap:6px;padding:6px 6px 10px;border-top:2px solid var(--e-risco,#e6e6e6)}
+.p6.lvreader .lvdrawer .bres{border:0;border-left:4px solid var(--red);background:var(--e-recuo,#f4f4f4);padding:6px 8px 7px;border-radius:0 3px 3px 0}
+.p6.lvreader .lvdrawer .bres:active{background:var(--tint)}
+.p6.lvreader .lvdrawer .bres .bp{font-size:10.5px;letter-spacing:.6px;margin-bottom:3px;line-height:1.25}
+.p6.lvreader .lvdrawer .bres .bs{font-size:12px;line-height:1.38;color:var(--tx1);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.p6.lvreader .lvdrawer .bres .bs b{font-size:12px;background:color-mix(in srgb,var(--red) 28%,var(--janela));color:var(--ink);padding:0 2px;border-radius:2px}
+
+/* ---- janela de salvar/editar página: no meio da tela, por cima do leitor ---- */
+.bkmodal{z-index:200}
+.linkbar{z-index:205}
+.bkmodal .bkbox{box-sizing:border-box;max-height:calc(100vh - 20px);overflow:auto}
+@media (max-width:520px){ .bkmodal .bk-foto{height:150px} }
+
+/* ---- cartão de página salva: × pequeno em cima à esquerda, seta (vincular) em cima à direita ---- */
+:where(.p6,#lvdrawer) .bmark{position:relative;padding-top:34px}
+.p6 .lv-marks .bmark button.bm-del{position:absolute;top:5px;left:5px;width:22px;height:22px;min-width:0;padding:0;font-size:14px;line-height:1;border:2px solid var(--contorno);background:var(--cartao);color:var(--contorno);display:flex;align-items:center;justify-content:center}
+.p6 .lv-marks .bmark button.bm-del:hover{background:var(--contorno);color:var(--contorno-tx)}
+.p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--linha);background:var(--cartao);font-size:0}
+.p6 .lv-marks .bmark button.bm-link::before{content:"";position:absolute;inset:3px 5px;background:var(--red);-webkit-mask:url(data:image/png;base64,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) center/contain no-repeat;mask:url(data:image/png;base64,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) center/contain no-repeat}
+.p6 .lv-marks .bmark.ligado button.bm-link{background:var(--red)}
+.p6 .lv-marks .bmark.ligado button.bm-link::before{background:#fff}
+.p6 .lv-marks .bmark .bbtns button{flex:1 1 auto}
+
+/* ---- puxador do celular (livros/puxador.js): arrastar desce e sobe o livro, com a página num balão ---- */
+.lv-puxa{display:none;position:fixed;right:0;top:62px;bottom:10px;width:40px;z-index:152;touch-action:none}
+body.reading.lv-puxa-on .lv-puxa{display:block}
+body.reading.gaveta .lv-puxa{display:none}
+.lv-puxa::before{content:'';position:absolute;right:9px;top:0;bottom:0;width:2px;background:var(--red);opacity:.4}
+.lv-puxa-mov{position:absolute;right:0;top:0;width:100%;will-change:transform}
+.lv-puxa-mao{position:relative;margin-left:auto;margin-right:2px;width:16px;height:34px;background:rgba(0,0,0,.88);border:2px solid var(--red);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;opacity:.6;transition:opacity .25s;pointer-events:none;
+  clip-path:polygon(0 5px,5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%)}
+.lv-puxa-mao i{display:block;width:7px;height:2px;background:#fff}
+.lv-puxa-pega{position:absolute;right:0;top:-12px;width:40px;height:58px;touch-action:none;cursor:grab}
+.lv-puxa.vivo .lv-puxa-mao,.lv-puxa.arrastando .lv-puxa-mao{opacity:1}
+.lv-puxa.arrastando .lv-puxa-mao{background:var(--red)}
+.lv-puxa.arrastando .lv-puxa-pega{cursor:grabbing}
+.lv-puxa-bal{position:absolute;right:28px;top:0;display:none;padding:6px 10px;background:rgba(0,0,0,.9);border:2px solid var(--red);
+  color:#fff;font:700 15px var(--font);white-space:nowrap;pointer-events:none}
+.lv-puxa.arrastando .lv-puxa-bal{display:block}
+
+/* grupos das páginas salvas na gaveta: linhas fininhas (sem a altura dos botões da gaveta) */
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo{height:auto;padding:3px 2px;line-height:1.25;border-width:0 0 2px;background:none}
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo-mais{height:auto;padding:0 6px;font-size:20px;border:0;background:none}
+.p6.lvreader .lvdrawer .lv-marks .lv-criar button,.p6.lvreader .lvdrawer .lv-marks .lv-gmenu button{height:auto;padding:4px 0;border:0;background:none}
+
+/* borda da gaveta que estica (marcacoes.js): puxa pra esquerda/direita */
+.lvdrawer .lv-gw-pega{position:absolute;left:-9px;top:0;bottom:0;width:16px;cursor:ew-resize;touch-action:none;z-index:2}
+.lvdrawer .lv-gw-pega::after{content:'';position:absolute;left:4px;top:50%;width:5px;height:44px;margin-top:-22px;background:var(--red);opacity:.55}
+.lvdrawer .lv-gw-pega:hover::after,.lvdrawer .lv-gw-pega:focus-visible::after{opacity:1}
+.lvdrawer .lv-gw-pega:focus-visible{outline:none}
+.p6 .lv-marks .bmark.arrastando{opacity:.55;-webkit-user-select:none;user-select:none}
+.p6 .lv-marks .bmark.antes{box-shadow:0 -4px 0 var(--red)}
+.p6 .lv-marks .bmark.depois{box-shadow:0 4px 0 var(--red)}
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo.antes{box-shadow:0 -2px 0 var(--red)}
+.p6.lvreader .lvdrawer .lv-marks .lv-grupo.depois,.p6.lvreader .lvdrawer .lv-marks .lv-grupo.alvo:not(.antes){border-bottom-color:currentColor}
+.p6 .lv-marks .lv-grupo.arrastando{opacity:.5}
+
+}@layer telas{/* leitor = a aba Livros inteira: menu principal à esquerda, sem botão de sair */
+#lvbar #lvb-sair{display:none}
+body.reading #menu{z-index:270}
+body.reading #backdrop{z-index:265}
+.lvbar{left:6px}
+@media (min-width:700px){#lvb-app{margin-right:auto}}
+#lvb-app{background:#1c1c1c}
+/* no PC a página não estica até a tela toda: fica numa largura de leitura, e o A+ aumenta a partir dela */
+.lv-view.reading .lv-stack img{width:calc(var(--lvz,1) * min(100%, 980px))}
+/* selo de livro nos campos: no celular em pé fica menor, no canto, e o valor do campo dá espaço pra ele */
+body.mob .bkbadge{top:-8px;right:-8px;width:21px;height:21px;border-width:2px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+body.mob .bkbadge svg{width:11px;height:11px}
+@media print{.lvbar,.lvdrawer{display:none!important}}
+/* o selo de aviso da Comunidade (.cm-n) fica por cima do botão */
+#lvb-app{position:relative}
+
+}@layer telas{/* barra e painel do leitor sumindo/montando em cubos (scripts/livros/cubos.js): durante o efeito o elemento
+   fica visível e só recortado (clip-path), sem transição; os cubos vão num canvas por cima */
+body.reading .lvbar.lvb-cubos{opacity:1;transition:none}
+body.reading .lvdrawer.lvd-cubos{display:flex}
+body.reading .lvdrawer.lvd-cubos:not(.aberta){pointer-events:none}
+.lv-cubos{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:156}
+@media print{.lv-cubos{display:none}}
+
+}@layer telas{/* ---------- livros: adicionar / tirar PDF, enviar pra mesa e o aviso de livro que falta (publico/livros_local.js) ---------- */
+
+.lv-addrow{display:flex;gap:6px;margin-top:6px}
+.lv-addrow .btool{flex:1;white-space:nowrap}
+.lv-addrow #lv-rem{flex:0 0 auto}
+.lv-tools .lv-addrow{margin-top:0}
+/* Tirar / Apagar cópia: vermelho de perigo, como o Sair e o Excluir conta do menu da conta (fica vermelho
+   qualquer que seja a cor do site): borda e texto vermelhos, sem fundo pintado; no escuro, o vermelho claro do menu.
+   Na leitura, Adicionar PDF vai pra barra de cima (#lvb-add) e o Tirar ocupa a linha inteira da gaveta */
+#lv-rem.btool{--perigo:#cf2b21;border-color:var(--perigo);color:var(--perigo)}
+#lv-rem.btool:hover{background:color-mix(in srgb,var(--perigo) 12%,transparent)}
+html.cpr-escuro #lv-rem.btool{--perigo:#ff8a80}
+html.cpr-escuro #lv-rem.btool:hover{background:color-mix(in srgb,var(--perigo) 35%,transparent);color:#fff}
+body.reading .lvdrawer #lv-add{display:none}
+body.reading .lvdrawer .lv-addrow #lv-rem{flex:1 1 auto}
+.lvbar #lvb-add{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.lvbar #lvb-add[hidden]{display:none}
+@media (max-width:699px){.lvbar .lvb-rot{display:none}}
+#lv-falta{position:sticky;top:74px;z-index:5;margin:74px auto 14px;max-width:440px;background:var(--janela);color:var(--ink);border:3px solid var(--linha);padding:0 0 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;font-size:15px;line-height:1.4}
+#lv-falta b{align-self:stretch;background:var(--faixa);color:#fff;font-size:15px;letter-spacing:1px;text-transform:uppercase;padding:6px 12px}
+#lv-falta p{margin:0;padding:0 16px;color:var(--tx1)}
+#lv-falta[hidden],#lv-msg[hidden]{display:none!important}
+#lv-msg{position:sticky;top:0;z-index:6;background:#111;color:#fff;padding:8px 12px;font-size:14px;text-align:center;border-bottom:2px solid var(--tint,#e0004d)}
+#lv-mesa{width:100%;margin-top:6px}#lv-mesa[hidden]{display:none!important}
+.lv-falta-bts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.lv-falta-bts [hidden]{display:none!important}
+.lv-semlivro .lv-stack,.lv-semlivro #lv-frame{display:none}
+
+}@layer nucleo{/* ---------- aviso de versão nova do site (nucleo/aviso-versao.js) ----------
+   No jeito da tela inicial: pergaminho com borda marrom, rótulo espaçado, título na Alegreya e o botão roxo do "Criar conta".
+   As cores vêm das variáveis do portal (escolha-rpg.css), que o modo escuro não mexe. No celular o botão vai pra baixo, largo. */
+#cpr-nova{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:600;width:min(460px,calc(100vw - 20px));isolation:isolate;
+  display:grid;grid-template-columns:1fr auto;grid-template-areas:"rot rot" "tit tit" "txt bt";align-items:end;gap:0 16px;
+  padding:16px 18px 18px;border-radius:7px;background:var(--ini-perg);border:1px solid var(--ini-perg-borda);color:var(--ini-tinta);
+  box-shadow:inset 0 0 22px rgba(107,58,24,.36),0 4px 1px var(--ini-sombra-perg),0 18px 50px var(--ini-sombra-longe);font-family:var(--ini-serif);-webkit-font-smoothing:antialiased}
+#cpr-nova::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/papel.webp") center/cover;opacity:.72;pointer-events:none}
+#cpr-nova .cpr-nova-rot{grid-area:rot;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--ini-rot)}
+#cpr-nova .cpr-nova-tit{grid-area:tit;margin-top:4px;font-size:23px;line-height:28px;font-weight:800}
+#cpr-nova .cpr-nova-txt{grid-area:txt;margin-top:4px;font-size:14.5px;line-height:20px}
+#cpr-nova button{grid-area:bt;position:relative;isolation:isolate;height:40px;padding:0 18px 2px;border-radius:5px;cursor:pointer;white-space:nowrap;
+  background:var(--ini-bt-roxo);border:1px solid var(--ini-bt-roxo-borda);color:var(--ini-claro);box-shadow:0 1.6px 0 var(--ini-bt-roxo-sombra);
+  font:700 14px var(--ini-serif);-webkit-tap-highlight-color:transparent;transition:filter .12s ease,transform .12s ease}
+#cpr-nova button::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/fundo.webp") center/cover;opacity:.26;pointer-events:none}
+#cpr-nova button:hover{filter:brightness(1.07)}
+#cpr-nova button:active{transform:translateY(1px)}
+#cpr-nova button:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2px}
+@media (max-width:480px){
+  #cpr-nova{grid-template-columns:1fr;grid-template-areas:"rot" "tit" "txt" "bt"}
+  #cpr-nova button{margin-top:14px;height:44px}
+}
+
+}

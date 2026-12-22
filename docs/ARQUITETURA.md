@@ -20,7 +20,8 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/scripts/<área>/` | JavaScript por área (mesmas áreas do CSS). |
 | `src/sistemas/<id>/` | O que é de cada sistema de RPG. `ficha.js` registra a ficha (montar os campos, cálculos), `ficha.css` o visual dela e `ficha/paginas.html` as páginas (vão num `<template>`). No Cyberpunk RED, `ficha/` ainda tem o desenho das 3 páginas (`pagina-N.svg`, arte do PDF oficial) e o mapa de campos (`campos.json`: onde fica cada campo em cada página). |
 | `src/publico/` | Copiado como está pra raiz do site: ponte do Firebase (`fb.js`), configuração, leitor de PDF local (`livros_local.js` + `lib/`), PWA (`manifest.webmanifest`, `sw.js`), ícones, imagens de exemplo. |
-| `src/fontes/`, `src/imagens/` | Embutidos no CSS pelo build (base64). |
+| `src/fontes/` | O build copia pra `site/` com a impressão digital no nome; o `<head>` pede cedo (preload) e o `sw.js` guarda. |
+| `src/imagens/` | Embutidas no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
 | `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho; o JS da tela (`nucleo/escolha-rpg.js`) inclui pelo build. |
 | `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
@@ -73,7 +74,8 @@ npm run conferir    # falha se a raiz não bater com src/ (o GitHub roda isso a 
 Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
 
 - `{{> caminho}}` — conteúdo de `src/caminho`, como está.
-- `{{base64 caminho}}` — o arquivo em base64 (fonte e imagens embutidas no CSS).
+- `{{base64 caminho}}` — o arquivo em base64 (imagens embutidas no CSS).
+- `{{arquivo caminho}}` — copia o arquivo pra `site/` (as fontes) e vira o nome dele lá, com a impressão digital.
 - `{{svg caminho}}` — o SVG enxuto como `data:` URL (`tools/svg.mjs`). Ícone novo: põe o `.svg` em `src/icones/`
   e uma linha `--ic-<nome>` + `.ic-<nome>` em `icones.css`. No HTML: `<i class="ic ic-<nome>" aria-hidden="true"></i>`;
   no JS: `icone('<nome>')`. Na Comunidade, `btn('＋ Texto')`, `btn('← Texto')`, `btn('Texto ›')` já viram ícone.
@@ -196,7 +198,7 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    começa). Tocar num card marca; Começar entra. Quem volta já encontra o RPG de antes marcado (é só o Começar).
    Os cards são os do desenho (`CARDS_INICIO`): Cyberpunk RED, Dungeons & Dragons, Ordem Paranormal e "Em breve";
    o que não está em `SISTEMAS` aparece e avisa "em breve" (pra ligar um, registra o mesmo id). Fontes Alegreya e
-   Caveat embutidas (`fontes/sk-*.woff`, só os caracteres usados); cores em variáveis (o modo escuro não mexe).
+   Caveat em arquivo próprio (`fontes/sk-*.woff`, só os caracteres usados); cores em variáveis (o modo escuro não mexe).
    A ordem ao abrir é sempre:
    Termos, se faltar aceitar (`termos.js` abre por cima de tudo, até da tela inicial) → escolher o RPG → entrada da
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa

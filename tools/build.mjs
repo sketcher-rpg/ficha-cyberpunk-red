@@ -11,7 +11,8 @@
 //
 // Diretivas usadas em src/pagina.html (e dentro dos arquivos incluídos):
 //   {{> caminho}}          conteúdo do arquivo src/caminho, como está
-//   {{base64 caminho}}     o arquivo em base64 (fonte e imagens embutidas no CSS)
+//   {{base64 caminho}}     o arquivo em base64 (imagens embutidas no CSS)
+//   {{arquivo caminho}}    copia pra site/ (fontes) e vira o nome do arquivo lá, com a impressão digital
 //   {{svg caminho}}        o SVG enxuto como data: URL (ícones do artista, ver tools/svg.mjs)
 //   <style>{{> a.css}}…</style>   cada arquivo vai pra camada dele (@layer) e as telas ganham @scope (tools/camadas.mjs).
 //                          Sai em duas versões, com e sem @scope (navegador sem @scope descarta o bloco inteiro);
@@ -21,7 +22,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { ORDEM, partirEmCamadas, escopar } from './camadas.mjs';
@@ -37,6 +38,7 @@ const saida = args.includes('--saida') ? resolve(args[args.indexOf('--saida') + 
   : conferir ? mkdtempSync(join(tmpdir(), 'sketcher-')) : RAIZ;
 
 const usados = new Set();
+const COPIAS = {}; // arquivos que vão como estão pra site/ ({{arquivo …}})
 function ler(caminho, binario = false) {
   const p = join(SRC, caminho);
   if (!existsSync(p)) throw new Error(`arquivo incluído não existe: src/${caminho}`);
@@ -50,6 +52,12 @@ function expandir(texto, pilha = []) {
     return expandir(ler(caminho), [...pilha, caminho]);
   });
   return comInclusoes.replace(/\{\{base64 ([^}]+)\}\}/g, (_, caminho) => ler(caminho, true).toString('base64'))
+    .replace(/\{\{arquivo ([^}]+)\}\}/g, (_, caminho) => {
+      const dados = ler(caminho, true), ext = extname(caminho);
+      const nome = `${basename(caminho, ext)}-${createHash('sha1').update(dados).digest('hex').slice(0, 10)}${ext}`;
+      COPIAS[`site/${nome}`] = dados;
+      return nome;
+    })
     .replace(/\{\{svg ([^}]+)\}\}/g, (_, caminho) => {
       try { return urlSvg(svgEnxuto(ler(caminho))); } catch (e) { throw new Error(`src/${caminho}: ${e.message}`); }
     });
@@ -90,7 +98,7 @@ const impressao = createHash('sha1').update(html, 'utf8').digest('hex').slice(0,
 html = html.replaceAll('__CPR_BUILD__', impressao);
 
 // ---------- conferências ----------
-const sobras = html.match(/\{\{(?:>|base64|svg) [^}]+\}\}/);
+const sobras = html.match(/\{\{(?:>|base64|arquivo|svg) [^}]+\}\}/);
 if (sobras) throw new Error(`diretiva não resolvida: ${sobras[0]}`);
 for (const [, attrs, codigo] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
   if (/\bsrc=/.test(attrs) || /type="module"/.test(attrs) || !codigo.trim()) continue;
@@ -135,7 +143,7 @@ html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (todo, attrs, codigo
 mkdirSync(saida, { recursive: true });
 rmSync(join(saida, 'site'), { recursive: true, force: true }); // versões velhas saem
 mkdirSync(join(saida, 'site'), { recursive: true });
-for (const [nome, codigo] of Object.entries(ARQUIVOS)) writeFileSync(join(saida, nome), codigo);
+for (const [nome, codigo] of Object.entries({ ...ARQUIVOS, ...COPIAS })) writeFileSync(join(saida, nome), codigo);
 writeFileSync(join(saida, 'index.html'), html);
 cpSync(PUBLICO, saida, { recursive: true });
 writeFileSync(join(saida, '.nojekyll'), '');
