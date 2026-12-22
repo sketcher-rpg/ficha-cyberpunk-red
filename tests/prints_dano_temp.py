@@ -1,4 +1,4 @@
-"""TEMPORÁRIO: prints em tela inteira das janelas Dano e do aviso.
+"""TEMPORÁRIO: prints em tela inteira das janelas Dano e do aviso."""
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import *  # noqa

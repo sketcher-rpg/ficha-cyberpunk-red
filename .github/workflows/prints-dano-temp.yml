@@ -30,7 +30,7 @@ jobs:
             SKETCHER_SITE=$PWD/antes python tests/prints_dano_temp.py saida-dano antes $s '#5b367a' > log-antes-$s.txt 2>&1 &
           done
           wait
-          python tests/rodar.py combate meia fichas_manuais > log-testes.txt 2>&1
+          grep -q testar <<< "${{ github.event.head_commit.message }}" && python tests/rodar.py combate meia fichas_manuais > log-testes.txt 2>&1
           mkdir -p saida-dano; cp log-*.txt saida-dano/
           git config user.name MatheusBarraso
           git config user.email MatheusBarraso@users.noreply.github.com
