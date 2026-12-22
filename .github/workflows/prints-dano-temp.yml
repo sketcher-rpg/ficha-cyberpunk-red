@@ -1,0 +1,39 @@
+name: Prints dano (temporário)
+on:
+  push:
+    branches: [redesign-dano]
+permissions:
+  contents: write
+jobs:
+  prints:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Prints:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: antes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: |
+          set +e
+          for s in pc-escuro celular-escuro pc-claro celular-claro; do
+            python tests/prints_dano_temp.py saida-dano depois $s '#5b367a' > log-$s.txt 2>&1 &
+          done
+          for s in pc-escuro celular-escuro; do
+            SKETCHER_SITE=$PWD/antes python tests/prints_dano_temp.py saida-dano antes $s '#5b367a' > log-antes-$s.txt 2>&1 &
+          done
+          wait
+          grep -q testar <<< "${{ github.event.head_commit.message }}" && python tests/rodar.py combate meia fichas_manuais > log-testes.txt 2>&1
+          mkdir -p saida-dano; cp log-*.txt saida-dano/; cp tests/saida/cb_ataque_*.png saida-dano/
+          git config user.name MatheusBarraso
+          git config user.email MatheusBarraso@users.noreply.github.com
+          git add -f saida-dano
+          git commit -m "Prints: temporário"
+          git push origin HEAD:redesign-dano

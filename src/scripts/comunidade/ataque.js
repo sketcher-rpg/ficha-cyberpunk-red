@@ -108,7 +108,7 @@
       r.arm ? comIcone(h('div', { class: 'cm-dn-linha' },
         h('span', null, h('b', { text: r.nomeArm || 'Armadura' }), r.meia ? `Segura ${r.pbVale}, metade do PB ${r.pb0}` : `Segura ${r.pbVale}`),
         h('strong', { text: r.pb1 !== r.pb0 ? `PB ${r.pb0} → ${r.pb1}` : `PB ${r.pb0}` })), 'escudo')
-        : comIcone(h('div', { class: 'cm-dn-linha' }, h('span', { text: 'A armadura não conta neste golpe' })), 'escudo'),
+        : comIcone(h('div', { class: 'cm-dn-linha' }, h('span', { text: armadurasDe(dados).length ? 'A armadura não conta neste golpe' : 'Sem armadura' })), 'escudo'),
       a.lesao ? comIcone(h('div', { class: 'cm-dn-linha cm-dn-lesao' }, h('span', null, 'Lesão crítica', h('b', { text: a.lesao }))), 'lesao') : null);
   }
   // as tabelas de lesão crítica do livro (pág. 187 corpo, 188 cabeça), lidas do PDF do mestre, se ele carregou
@@ -191,7 +191,7 @@
       if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou contestar.` : `Ataque enviado pra ${alvos.length} players.`); }
     };
     dano.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
-    const conta = h('div', { class: 'cm-dano-conta' });
+    const conta = h('div', { class: 'cm-dano-conta' + (alvos.length > 1 ? ' cm-dano-curta' : '') });
     const pintaConta = () => rc(conta, alvos.map((u) => {
       const d = dadosDe(u), a = ataqueDe(u);
       return painelDano(d, a, contaDano(d, a), nomeCurto(u), alvos.length > 1);
@@ -200,6 +200,10 @@
     pintaLocal(); pintaUsa(); pintaArmas(); pintaLesoes(); pintaConta(); lerLesoes();
     sorteia.hidden = true;
     const foto = (u) => { const d = dadosDe(u); return h('span', { class: 'cm-dano-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(d.NOME || nome(u))); };
+    // com vários alvos os resultados ficam compridos: quem ataca e a lesão vão pra coluna do golpe
+    const varios = alvos.length > 1;
+    const resto = [h('label', { class: 'cm-lbl' }, 'Quem ataca', quem),
+      h('div', { class: 'cm-dano-col', style: 'gap:6px' }, h('div', { class: 'cm-lbl' }, 'Lesão crítica', h('div', { class: 'cm-row cm-dano-lesao' }, lesaoSel, sorteia), lesaoOutra), lesaoDica)];
     const m = modal('Dano', [
       h('div', { class: 'cm-dano-alvo' }, h('span', { class: 'cm-dano-fotos', 'aria-hidden': 'true' }, alvos.slice(0, 4).map(foto)),
         h('span', { class: 'cm-dano-quem' }, h('small', { text: alvos.length > 1 ? `${alvos.length} alvos` : 'Alvo' }), h('b', { text: alvos.map((u) => tituloFicha('player', u)).join(', ') }))),
@@ -209,11 +213,9 @@
             h('label', { class: 'cm-lbl' }, 'Dano', dano),
             h('div', { class: 'cm-lbl' }, 'Onde acertou', segLocal)),
           h('div', { class: 'cm-lbl' }, 'Armadura', segArm),
-          armadura),
+          armadura, varios ? resto : null),
         conta),
-      h('div', { class: 'cm-dano-grade' },
-        h('label', { class: 'cm-lbl' }, 'Quem ataca', quem),
-        h('div', { class: 'cm-dano-col', style: 'gap:6px' }, h('div', { class: 'cm-lbl' }, 'Lesão crítica', h('div', { class: 'cm-row cm-dano-lesao' }, lesaoSel, sorteia), lesaoOutra), lesaoDica)),
+      varios ? null : h('div', { class: 'cm-dano-grade' }, resto),
       h('div', { class: 'cm-sub', text: 'O player vê o ataque na tela e escolhe aceitar o dano ou contestar. Se contestar, você decide se ele conseguiu.' })],
     [btn('Voltar', () => { m.fechar(); abrirAtaque(); }, 'cm-mini'), h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btn('Atacar', enviar, 'cm-mini cm-pri')], 'cm-modal-dano');
     setTimeout(() => dano.focus(), 50);

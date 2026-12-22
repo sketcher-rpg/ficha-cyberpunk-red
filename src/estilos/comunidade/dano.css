@@ -43,9 +43,8 @@
 .cm-modal-dano .cm-modal{width:min(860px,100%)}
 .cm-modal-dano .cm-modal-corpo{gap:16px;padding-top:10px}
 .cm-dano-alvo{display:flex;align-items:center;gap:12px}
-.cm-dano-fotos{display:flex;flex:none}
+.cm-dano-fotos{display:flex;flex:none;gap:4px}
 .cm-dano-foto{width:52px;height:52px;flex:none;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font:800 19px var(--font-titulo);clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%)}
-.cm-dano-foto+.cm-dano-foto{margin-left:-14px}
 .cm-dano-foto img{width:100%;height:100%;object-fit:cover}
 .cm-dano-quem{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .cm-dano-quem small{font:800 11px/1.1 var(--font-titulo);letter-spacing:.14em;text-transform:uppercase;color:var(--tx2)}
@@ -66,10 +65,12 @@
 .cm-dano-arms:empty{display:none}
 .cm-dano-lesao{gap:6px;flex-wrap:nowrap}
 .cm-dano-lesao select{flex:1 1 auto;min-width:0}
+/* a lesão já está no campo dela: não repete em cada alvo */
+.cm-dano-curta .cm-dn-lesao{display:none}
 
 /* aviso do player */
 .cm-modal-ataque .cm-modal-corpo{padding:16px 16px 14px;gap:12px}
-.cm-modal-ataque .cm-modal-pe{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:0;padding-top:2px}
+.cm-modal-ataque .cm-modal-pe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;border-top:0;padding-top:2px}
 .cm-modal-ataque .cm-modal-pe .cm-btn{min-height:50px;justify-content:center}
 
 @media (max-width:640px){
@@ -79,6 +80,8 @@
   .cm-dano-ign .cm-seg-b{padding:8px 4px;white-space:normal}
   /* no mestre, o nome da armadura e a lesão já estão nos campos logo ao lado */
   .cm-dano-conta .cm-dn-linha:not(.cm-dn-lesao) span b,.cm-dano-conta .cm-dn-lesao{display:none}
+  .cm-modal-ataque .cm-modal-pe{grid-template-columns:minmax(0,3fr) minmax(0,4fr)}
+  .cm-modal-ataque .cm-modal-pe .cm-btn{padding:0 6px;font-size:14px;letter-spacing:.06em}
   .cm-dn{padding:12px 12px 14px;gap:12px}
   .cm-at-dano b{font-size:46px}
 }
