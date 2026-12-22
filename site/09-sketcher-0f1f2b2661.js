@@ -2764,7 +2764,7 @@ function abrirEscolhaRpg() { escolhaRpg.abrir(); }
 // aceita. O aceite fica neste navegador (sk-termos) e, com a conta, no documento usuarios/{uid} (fb.js), pra
 // valer de comprovante. As páginas são termos.html e privacidade.html (src/publico). Mudou o texto de um
 // jeito relevante? Suba TERMOS_VERSAO junto com a versão escrita na página que mudou (todo mundo aceita de novo).
-const TERMOS_VERSAO = '2026-12-18';
+const TERMOS_VERSAO = '2026-12-21';
 const TERMOS_KEY = 'sk-termos';
 const termosAceitos = () => {
   try { const t = JSON.parse(localStorage.getItem(TERMOS_KEY) || 'null'); return t && t.v === TERMOS_VERSAO ? t : null; } catch { return null; }
@@ -2783,14 +2783,16 @@ const telaTermos = (() => {
       return e;
     };
     const marca = el('input', { type: 'checkbox', id: 'sk-termos-ok' });
-    const ok = el('button', { type: 'button', class: 'sk-termos-ir', disabled: '' }, 'Aceitar e continuar');
+    const ok = el('button', { type: 'button', class: 'ini-bt roxo sk-termos-ir', disabled: '' }, 'Aceitar e continuar');
     marca.addEventListener('change', () => { ok.disabled = !marca.checked; });
     ok.addEventListener('click', aceitar);
     const link = (href, txt) => el('a', { href, target: '_blank', rel: 'noopener' }, txt);
-    tela = el('div', { id: 'sk-termos', class: 'sk-termos', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-termos-tit' },
-      el('div', { class: 'sk-termos-caixa' },
-        el('div', { class: 'sk-termos-faixa', id: 'sk-termos-tit' }, 'Antes de começar'),
-        el('p', { class: 'sk-termos-oi' }, 'O Sketcher é gratuito e não oficial. Para utilizá-lo, leia e aceite as condições abaixo:'),
+    // visual da marca Sketcher (o mesmo das janelas da conta por e-mail: escolha-rpg.css), não o do Cyberpunk
+    tela = el('div', { id: 'sk-termos', class: 'ini-janela-fundo sk-termos', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-termos-tit' },
+      el('div', { class: 'ini-janela sk-termos-caixa' },
+        el('span', { class: 'ini-rot' }, 'Antes de começar'),
+        el('h2', { class: 'ini-tit', id: 'sk-termos-tit' }, 'Termos e privacidade'),
+        el('p', { class: 'ini-txt sk-termos-oi' }, 'O Sketcher é não oficial e, atualmente, gratuito. Para utilizá-lo, leia e aceite as condições abaixo:'),
         el('ul', { class: 'sk-termos-lista' },
           el('li', null, 'A ficha, as anotações e os livros em PDF são armazenados somente neste aparelho. Recomenda-se o uso do backup disponível no menu.'),
           el('li', null, 'A Comunidade utiliza a sua conta Google. O conteúdo publicado em uma sessão fica visível aos participantes dela.'),
