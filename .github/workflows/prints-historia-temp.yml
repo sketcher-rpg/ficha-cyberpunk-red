@@ -1,0 +1,32 @@
+# TEMPORÁRIO (só neste ramo, não entra na main): prints antes (main) e depois da História.
+name: Prints da História
+on:
+  push:
+    branches: [historia-quadro-prints]
+permissions:
+  contents: write
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - name: Antes (main)
+        run: |
+          git fetch -q --depth=1 origin main && git worktree add -q base-main FETCH_HEAD
+          cp tests/prints_historia.py base-main/tests/
+          (cd base-main && python tests/prints_historia.py ../saida/antes)
+      - name: Depois
+        run: python tests/prints_historia.py saida/depois
+      - name: Guardar num ramo
+        if: always()
+        run: |
+          cd saida
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-historia-${{ github.run_number }}
