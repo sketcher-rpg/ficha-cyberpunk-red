@@ -1,0 +1,34 @@
+name: Prints anotações (temporário)
+on:
+  push:
+    branches: [anotacoes-txt-prints]
+permissions:
+  contents: write
+jobs:
+  prints:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Prints:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: antes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: |
+          set +e
+          mkdir -p saida-prints
+          timeout 400 python tests/prints_anotacoes_temp.py saida-prints depois > saida-prints/log-depois.txt 2>&1 &
+          SKETCHER_SITE=$PWD/antes timeout 400 python tests/prints_anotacoes_temp.py saida-prints antes > saida-prints/log-antes.txt 2>&1 &
+          timeout 400 python tests/teste_anotacoes_txt.py > saida-prints/log-teste.txt 2>&1 &
+          timeout 400 python tests/teste_anotacoes_terminal.py > saida-prints/log-terminal.txt 2>&1 &
+          wait
+          git config user.name MatheusBarraso
+          git config user.email MatheusBarraso@users.noreply.github.com
+          git add -f saida-prints
+          git commit -m "Prints: temporário"
+          git push origin HEAD:anotacoes-txt-prints
