@@ -1,5 +1,6 @@
 # testes
 tests/saida/
+tests/partes/
 tests/visual-base/
 __pycache__/
 # testes das regras do Firestore (emulador)
