@@ -18,18 +18,18 @@
 
 /* etiquetas de margem (STREET / EDGE / DATA do livro), com a régua fina que segue até a borda */
 .cm-faixa{position:relative;background:var(--red);color:#fff;font:800 12.5px var(--font);letter-spacing:.18em;padding:4px 14px 4px 10px;clip-path:none;overflow:visible}
-.cm-faixa::after{content:'';position:absolute;left:100%;bottom:0;width:2400px;height:2px;background:var(--red);pointer-events:none}
-.cm-faixa.cm-faixa-aliado{background:#000}
-.cm-faixa.cm-faixa-mortos{background:#2b2b2b}
-.cm-faixa.cm-faixa-mortos::after{background:#2b2b2b}
+.cm-faixa::after{content:'';position:absolute;left:100%;bottom:0;width:2400px;height:2px;background:var(--linha);pointer-events:none}
+.cm-faixa.cm-faixa-aliado{background:var(--faixa)}
+.cm-faixa.cm-faixa-mortos{background:var(--faixa2)}
+.cm-faixa.cm-faixa-mortos::after{background:var(--faixa2)}
 .cm-lado .cm-faixa::after,.cm-faixa-link::after,#cm-remota .cm-faixa::after{display:none}
 .cm-lado{overflow-x:clip}
 
 /* nota de canto: papel cinza rasgado, como as caixas "… em Ação" do livro */
-.cm-nota{position:relative;background:#d9d9d6;color:#2a2a2a;padding:16px 18px 18px;max-width:640px;
-  background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.18) 0 2px,transparent 2px 7px),repeating-linear-gradient(25deg,rgba(0,0,0,.035) 0 1px,transparent 1px 5px);
+.cm-nota{position:relative;background:var(--e-nota,#d9d9d6);color:var(--e-tx1,#2a2a2a);padding:16px 18px 18px;max-width:640px;
+  background-image:repeating-linear-gradient(115deg,var(--e-nota-fio,rgba(255,255,255,.18)) 0 2px,transparent 2px 7px),repeating-linear-gradient(25deg,rgba(0,0,0,.035) 0 1px,transparent 1px 5px);
   clip-path:polygon(0 6px,4% 1px,9% 5px,15% 0,22% 4px,29% 1px,36% 6px,44% 2px,51% 5px,58% 0,66% 4px,73% 1px,80% 5px,87% 2px,93% 6px,100% 1px,100% calc(100% - 5px),95% 100%,88% calc(100% - 4px),81% calc(100% - 1px),74% calc(100% - 6px),66% 100%,58% calc(100% - 3px),50% calc(100% - 6px),42% calc(100% - 1px),34% calc(100% - 5px),26% 100%,18% calc(100% - 4px),10% calc(100% - 1px),4% calc(100% - 6px),0 100%)}
-.cm-nota b{display:block;font:800 italic 15px var(--font);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;color:#111}
+.cm-nota b{display:block;font:800 italic 15px var(--font);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;color:var(--ink)}
 .cm-nota p{margin:0;font:italic 15px/1.45 var(--font)}
 
 /* tabelas do livro: linhas salmão alternadas e divisórias vermelhas */
@@ -38,34 +38,34 @@
 .cm-rot{background:var(--red)}
 
 /* blocos de ficha: linha de atributos e cabeçalho com régua */
-.cm-fb-stats{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:#222}
+.cm-fb-stats{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:var(--tx1)}
 .cm-fb-stats>span{white-space:nowrap}
 .cm-fb-stats em{font-style:normal;font-weight:800;letter-spacing:.04em}
-.cm-fb-stats i{font-style:normal;color:var(--red)}
-.cm-fb-pe{background:linear-gradient(90deg,var(--salmao),#fff 70%)}
+.cm-fb-stats i{font-style:normal;color:var(--red-tx)}
+.cm-fb-pe{background:linear-gradient(90deg,var(--salmao),var(--cartao) 70%)}
 
 /* pé de página: número grande + régua vermelha com estática */
 .cm-rodape{display:flex;align-items:center;gap:12px;margin-top:10px;grid-column:1 / -1}
-.cm-rodape b{font:900 34px/1 var(--font);letter-spacing:.06em;color:#111}
-.cm-rodape small{font:700 11px var(--font);letter-spacing:.24em;text-transform:uppercase;color:var(--red);white-space:nowrap;max-width:40%;overflow:hidden;text-overflow:ellipsis}
-.cm-estatica{flex:1;height:12px;background:repeating-linear-gradient(90deg,transparent 0 23px,#fff 23px 25px,transparent 25px 31px,#fff 31px 32px,transparent 32px 57px) left top/100% 100%,repeating-linear-gradient(90deg,transparent 0 41px,#fff 41px 44px,transparent 44px 89px) left 3px/100% 6px repeat-x,linear-gradient(var(--red),var(--red)) left top/min(90px,14%) 100% no-repeat,linear-gradient(var(--red),var(--red)) left center/100% 4px no-repeat}
+.cm-rodape b{font:900 34px/1 var(--font);letter-spacing:.06em;color:var(--ink)}
+.cm-rodape small{font:700 11px var(--font);letter-spacing:.24em;text-transform:uppercase;color:var(--red-tx);white-space:nowrap;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+.cm-estatica{flex:1;height:12px;background:repeating-linear-gradient(90deg,transparent 0 23px,var(--paper) 23px 25px,transparent 25px 31px,var(--paper) 31px 32px,transparent 32px 57px) left top/100% 100%,repeating-linear-gradient(90deg,transparent 0 41px,var(--paper) 41px 44px,transparent 44px 89px) left 3px/100% 6px repeat-x,linear-gradient(var(--red),var(--red)) left top/min(90px,14%) 100% no-repeat,linear-gradient(var(--red),var(--red)) left center/100% 4px no-repeat}
 
 /* janelas: título largo com a mesma régua, barra de baixo com estática */
-.cm-modal-tit{background:#fff;color:var(--ink);font:800 18px/1.1 var(--font);letter-spacing:.2em;padding:14px 16px 6px;display:flex;align-items:center;gap:12px}
+.cm-modal-tit{background:var(--janela);color:var(--ink);font:800 18px/1.1 var(--font);letter-spacing:.2em;padding:14px 16px 6px;display:flex;align-items:center;gap:12px}
 .cm-modal-tit::after{content:'';flex:1;min-width:30px;height:14px;background:var(--red);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 16'%3E%3Cpath d='M0 10.5h14l6-7h18q6 0 6 6v6.5' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") right top/40px 14px no-repeat,linear-gradient(#000,#000) left 8px/calc(100% - 38px) 3px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 16'%3E%3Cpath d='M0 10.5h14l6-7h18q6 0 6 6v6.5' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") right top/40px 14px no-repeat,linear-gradient(#000,#000) left 8px/calc(100% - 38px) 3px no-repeat}
 .cm-modal-alerta .cm-modal-tit,.cm-modal-ataque .cm-modal-tit{background:var(--red);color:#fff;padding:12px 16px}
 .cm-modal-alerta .cm-modal-tit::after,.cm-modal-ataque .cm-modal-tit::after{background:#fff}
 .cm-modal::before{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;background-color:var(--red);
-  background-image:repeating-linear-gradient(90deg,transparent 0 19px,#fff 19px 21px,transparent 21px 47px,#fff 47px 48px,transparent 48px 71px);pointer-events:none}
+  background-image:repeating-linear-gradient(90deg,transparent 0 19px,var(--janela) 19px 21px,transparent 21px 47px,var(--janela) 47px 48px,transparent 48px 71px);pointer-events:none}
 .cm-modal-pe{padding-bottom:20px}
 
 /* caixa de fórmula (o livro usa pra "STAT + Habilidade + 1d10 vs. DV") */
-.cm-formula{background:var(--salmao);border:2px solid var(--red);padding:8px 12px;text-align:center;font:600 15px/1.5 var(--font);color:#222}
-.cm-formula b{font-size:18px;color:var(--red)}
+.cm-formula{background:var(--salmao);border:2px solid var(--linha);padding:8px 12px;text-align:center;font:600 15px/1.5 var(--font);color:var(--tx1)}
+.cm-formula b{font-size:18px;color:var(--red-tx)}
 
 /* subtítulos com os triângulos ▶ ◀ do livro */
-.cm-ml-vez-tit b::before,.cm-cb-vezbar .cm-ml-vez-tit b::before{content:'▶ ';color:var(--red);font-size:.8em}
-.cm-ml-vez-tit b::after,.cm-cb-vezbar .cm-ml-vez-tit b::after{content:' ◀';color:var(--red);font-size:.8em}
+.cm-ml-vez-tit b::before,.cm-cb-vezbar .cm-ml-vez-tit b::before{content:'▶ ';color:var(--red-tx);font-size:.8em}
+.cm-ml-vez-tit b::after,.cm-cb-vezbar .cm-ml-vez-tit b::after{content:' ◀';color:var(--red-tx);font-size:.8em}
 
 @media (max-width:640px){
   .cm-h h2{font-size:20px;letter-spacing:.14em}

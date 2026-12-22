@@ -1,0 +1,40 @@
+# TEMPORÁRIO: prints antes (main) e depois (este ramo) do modo escuro. Sai antes de juntar na main.
+name: Prints do tema
+on:
+  push:
+    branches: [escuro-de-verdade]
+permissions:
+  contents: write
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - name: Prints
+        run: |
+          git fetch -q --depth=1 origin main && git worktree add -q base-main FETCH_HEAD
+          S=tests/saida/prints
+          mkdir -p $S
+          SKETCHER_SITE=base-main TEMA=claro  python tests/prints_tema.py $S/claro-antes  > $S/log-claro-antes.txt 2>&1 &
+          TEMA=claro  python tests/prints_tema.py $S/claro-depois > $S/log-claro-depois.txt 2>&1 &
+          wait
+          SKETCHER_SITE=base-main TEMA=escuro python tests/prints_tema.py $S/escuro-antes > $S/log-escuro-antes.txt 2>&1 &
+          OPCAO=a python tests/prints_tema.py $S/escuro-a > $S/log-a.txt 2>&1 &
+          wait
+          OPCAO=b python tests/prints_tema.py $S/escuro-b > $S/log-b.txt 2>&1 &
+          OPCAO=c python tests/prints_tema.py $S/escuro-c > $S/log-c.txt 2>&1 &
+          wait
+          cat $S/log-*.txt
+      - name: Guardar os prints num ramo
+        if: always()
+        run: |
+          cd tests/saida/prints
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-tema

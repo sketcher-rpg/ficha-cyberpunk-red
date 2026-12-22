@@ -13,7 +13,6 @@
 //   {{> caminho}}          conteúdo do arquivo src/caminho, como está
 //   {{base64 caminho}}     o arquivo em base64 (fonte e imagens embutidas no CSS)
 //   {{svg caminho}}        o SVG enxuto como data: URL (ícones do artista, ver tools/svg.mjs)
-//   {{escuro caminho}}     o bloco <style> do modo escuro, gerado de todo o CSS da página + ajustes à mão
 //   <style>{{> a.css}}…</style>   cada arquivo vai pra camada dele (@layer) e as telas ganham @scope (tools/camadas.mjs).
 //                          Sai em duas versões, com e sem @scope (navegador sem @scope descarta o bloco inteiro);
 //                          o <head> escolhe a certa na hora de carregar.
@@ -25,7 +24,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { cssEscuro } from './escuro.mjs';
 import { ORDEM, partirEmCamadas, escopar } from './camadas.mjs';
 import { svgEnxuto, urlSvg } from './svg.mjs';
 import { conferirBarreiras } from './barreiras.mjs';
@@ -64,7 +62,6 @@ let pagina = ler('pagina.html').replace(/<style>((?:\{\{> [^}]+\}\})+)<\/style>/
   blocosCss.push([...incl.matchAll(/\{\{> ([^}]+)\}\}/g)].map((m) => m[1]));
   return `__ESTILOS_${blocosCss.length - 1}__`;
 });
-const trechosDe = { com: [], sem: [] };
 let comScope = 0;
 const faltaFora = [], trechosArq = {};
 const cssBloco = { com: [], sem: [] };
@@ -76,7 +73,6 @@ blocosCss.forEach((arqs, k) => {
         let t = trecho;
         if (v === 'com') { trechosArq[arq] = (trechosArq[arq] || 0) + 1; const [e, n, falta] = escopar(arq, trecho); t = e; comScope += n; faltaFora.push(...falta.map((x) => arq + ' ' + x)); }
         css += `@layer ${camada}{${t}\n}`;
-        trechosDe[v].push([camada, t]);
       }
     }
     cssBloco[v].push(css);
@@ -86,21 +82,15 @@ blocosCss.forEach((arqs, k) => {
 { const cont = {}; for (const x of faltaFora) cont[x] = (cont[x] || 0) + 1;
   const nunca = Object.entries(cont).filter(([x, k]) => k === trechosArq[x.split(' ')[0]]).map(([x]) => x);
   if (nunca.length) throw new Error('FORA_DO_SCOPE não achou a regra: ' + nunca.join(', ')); }
-const estiloCom = (css, v, attrs = '') => `<style data-escopo="${v}"${attrs}>${css}</style>`;
+const estiloCom = (css, v) => `<style data-escopo="${v}">${css}</style>`;
 pagina = pagina.replace(/__ESTILOS_(\d+)__/g, (_, k) => estiloCom(cssBloco.com[k], 'com') + estiloCom(cssBloco.sem[k], 'sem'));
-const escuro = pagina.match(/\{\{escuro ([^}]+)\}\}/);
-if (escuro) {
-  const ajustes = partirEmCamadas(escuro[1], expandir(ler(escuro[1])));
-  pagina = pagina.replace(escuro[0], () => estiloCom(cssEscuro(trechosDe.com, ajustes), 'com', ' id="cpr-escuro-css"')
-    + estiloCom(cssEscuro(trechosDe.sem, ajustes), 'sem', ' id="cpr-escuro-css"'));
-}
 let html = expandir(pagina);
 
 const impressao = createHash('sha1').update(html, 'utf8').digest('hex').slice(0, 12);
 html = html.replaceAll('__CPR_BUILD__', impressao);
 
 // ---------- conferências ----------
-const sobras = html.match(/\{\{(?:>|base64|svg|escuro) [^}]+\}\}/);
+const sobras = html.match(/\{\{(?:>|base64|svg) [^}]+\}\}/);
 if (sobras) throw new Error(`diretiva não resolvida: ${sobras[0]}`);
 for (const [, attrs, codigo] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
   if (/\bsrc=/.test(attrs) || /type="module"/.test(attrs) || !codigo.trim()) continue;
@@ -131,7 +121,7 @@ const nomeDe = (codigo, base, ext) => {
 };
 html = html.replace(/<style([^>]*)>([\s\S]*?)<\/style>/g, (todo, attrs, codigo) =>
   (codigo.length <= PEQUENO && !/data-escopo/.test(attrs) ? todo
-    : `<link rel="stylesheet"${attrs} href="${nomeDe(codigo, (/cpr-escuro-css/.test(attrs) ? 'modo-escuro' : 'estilos') + (/data-escopo="sem"/.test(attrs) ? '-sem-scope' : ''), 'css')}">`));
+    : `<link rel="stylesheet"${attrs} href="${nomeDe(codigo, 'estilos' + (/data-escopo="sem"/.test(attrs) ? '-sem-scope' : ''), 'css')}">`));
 // cada par (com @scope, sem @scope) vira uma escolha feita no <head>: o navegador sem @scope pega a versão sem
 html = html.replace(/<link rel="stylesheet" data-escopo="com"([^>]*)>(?:\s*)<link rel="stylesheet" data-escopo="sem"([^>]*)>/g, (_, com, sem) => {
   const a = `<link rel="stylesheet"${com}>`, b = `<link rel="stylesheet"${sem}>`;

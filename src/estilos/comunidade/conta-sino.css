@@ -32,7 +32,7 @@
 :where(.cm-pop) .cm-conta-id small{font-size:12px;color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :where(.cm-pop) .cm-conta-sec{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
 :where(.cm-pop) .cm-conta-sec+.cm-conta-sec{border-top:1px solid var(--tint3)}
-:where(.cm-pop) .cm-conta-rot{font:800 11px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+:where(.cm-pop) .cm-conta-rot{font:800 11px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red-tx)}
 .cm-seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--red)}
 .cm-seg-b{background:transparent;border:0;padding:9px 6px;font:800 13px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);cursor:pointer}
 .cm-seg-b+.cm-seg-b{border-left:2px solid var(--red)}
@@ -47,7 +47,7 @@
 :where(.cm-pop) .cm-conta-item:nth-child(even){background:var(--salmao)}
 :where(.cm-pop) .cm-conta-item:hover{background:var(--tint2)}
 :where(.cm-pop) .cm-conta-item b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-:where(.cm-pop) .cm-conta-item i{font-style:normal;color:var(--red);font-weight:800}
+:where(.cm-pop) .cm-conta-item i{font-style:normal;color:var(--red-tx);font-weight:800}
 .cm-largo{width:100%;justify-content:center}
 .cm-conta-painel .cm-row{display:flex;gap:8px;flex-wrap:wrap}
 
@@ -86,7 +86,7 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 /* aviso no topo da lista de sessões quando ainda está numa sessão */
 .cm-volta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid var(--red);border-left-width:6px;padding:10px 12px;margin-bottom:12px;background:var(--tint)}
 .cm-volta-txt{display:flex;flex-direction:column;flex:1 1 180px;min-width:0}
-.cm-volta-txt small{font:700 11px var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+.cm-volta-txt small{font:700 11px var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--red-tx)}
 .cm-volta-txt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* meu perfil: a foto escolhida (ou a do Google) e os botões ao lado */
 .cm-perfil-foto{display:flex;align-items:center;gap:14px;flex-wrap:wrap}

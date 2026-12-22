@@ -56,8 +56,8 @@ Decisões do Matheus (28/11/2026):
       das pastas de recurso (moldura, cartão de escolha, cor do site, retrato, neon) e o que é de um sistema foi
       pra `src/sistemas/<id>/`.
 - [ ] CSS: os `:root` que sobraram são variáveis de cada módulo (leitor, cor de destaque, seta, estilo do livro)
-      e ficam onde estão. Falta: diminuir os `!important` (179) e fazer o modo escuro por variáveis em vez de
-      copiar regras — mexe em quase toda tela, então fica pra uma etapa própria, com a comparação visual.
+      e ficam onde estão. O modo escuro virou paleta própria por variáveis (dez/2026), sem copiar regras.
+      Falta: diminuir os `!important` (179), numa etapa própria, com a comparação visual.
 
 ## Etapa 3 — Sketcher
 

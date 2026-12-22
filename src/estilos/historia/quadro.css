@@ -4,7 +4,7 @@
    A tela é sempre escura; as cores neutras ficam em variáveis (--qd-*) pro gerador do modo escuro não inverter.
    O .btool e o .board-hint são da página de Livros e ficam em livros/livros.css. A impressão usa .p5 .board sem .qd. */
 .p5{padding:14px;display:flex;flex-direction:column;gap:8px}
-.p5 .phead{background:#000;color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
+.p5 .phead{background:var(--faixa);color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
   padding:8px 22px 8px 12px;align-self:flex-start;min-width:420px;
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
 .p5 .board-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -47,7 +47,7 @@
 .qd-bt .ic{width:18px;height:18px}
 .qd-refazer{transform:scaleX(-1)}
 .qd-campo{display:flex;align-items:center;gap:6px;font:700 13px var(--font);text-transform:uppercase;color:var(--ink)}
-.qd-campo select{font:700 15px var(--font);height:38px;border:2px solid var(--red);background:#fff;color:var(--ink);padding:0 8px}
+.qd-campo select{font:700 15px var(--font);height:38px;border:2px solid var(--red);background:var(--campo);color:var(--ink);padding:0 8px}
 .qd-zoom{display:flex;gap:4px}
 .qd-zoom .qd-bt{padding:0 10px;min-width:38px}
 #qd-encaixar{min-width:90px;font-family:monospace}

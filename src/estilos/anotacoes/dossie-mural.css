@@ -1,26 +1,26 @@
 /* ============ Anotações (dossiê) e História (mural) ============ */
-.pgsel{font:700 15px var(--font);height:38px;border:3px solid var(--red);background:#fff;color:#111;max-width:280px;padding:0 6px;color-scheme:light}
-.pgtitle{font:700 16px var(--font);height:38px;border:3px solid var(--red);padding:0 10px;width:260px;background:#fff;color:#111}
+.pgsel{font:700 15px var(--font);height:38px;border:3px solid var(--linha);background:var(--campo);color:var(--ink);max-width:280px;padding:0 6px}
+.pgtitle{font:700 16px var(--font);height:38px;border:3px solid var(--linha);padding:0 10px;width:260px;background:var(--campo);color:var(--ink)}
 .pgtitle:focus{outline:none;background:var(--tint)}
 .jn-bg{position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}
-.jn{background:#fff;border:3px solid var(--red);width:min(560px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;font-family:var(--font);box-shadow:0 6px 24px rgba(0,0,0,.5)}
-.jn-hd{display:flex;align-items:center;background:#000;color:#fff;padding:8px 8px 8px 14px;font:700 17px var(--font);letter-spacing:1.5px;text-transform:uppercase}
+.jn{background:var(--janela);border:3px solid var(--linha);width:min(560px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;font-family:var(--font);box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.jn-hd{display:flex;align-items:center;background:var(--faixa);color:#fff;padding:8px 8px 8px 14px;font:700 17px var(--font);letter-spacing:1.5px;text-transform:uppercase}
 .jn-hd span{flex:1}
 .jn-hd button{background:var(--red);border:0;color:#fff;font:700 20px var(--font);width:40px;height:36px}
 .jn-bd{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.jn-op{display:block;text-align:left;border:3px solid var(--red);background:#fff;padding:10px 12px;font-family:var(--font);color:#111}
+.jn-op{display:block;text-align:left;border:3px solid var(--red);background:var(--cartao);padding:10px 12px;font-family:var(--font);color:var(--ink)}
 .jn-op b{display:block;font-size:17px;text-transform:uppercase;letter-spacing:.5px}
-.jn-op small{font-size:14px;color:#555}
+.jn-op small{font-size:14px;color:var(--tx2)}
 .jn-op:active,.jn-op:focus-visible{background:var(--tint)}
-.jn-q{font:700 17px var(--font);height:44px;border:3px solid var(--red);padding:0 10px}
+.jn-q{font:700 17px var(--font);height:44px;border:3px solid var(--linha);padding:0 10px}
 .jn-q:focus{outline:none;background:var(--tint)}
-.jn-res{border-left:5px solid var(--red);background:#f6f6f6;padding:8px 10px;text-align:left;font-family:var(--font);border-top:0;border-right:0;border-bottom:0;color:#111}
-.jn-res b{display:block;font-size:15px;color:var(--red);text-transform:uppercase}
+.jn-res{border-left:5px solid var(--red);background:var(--e-recuo,#f6f6f6);padding:8px 10px;text-align:left;font-family:var(--font);border-top:0;border-right:0;border-bottom:0;color:var(--ink)}
+.jn-res b{display:block;font-size:15px;color:var(--red-tx);text-transform:uppercase}
 .jn-res span{font-size:15px}
-.jn-res mark{background:color-mix(in srgb,var(--red) 30%,#fff);color:#111}
-.jn-vazio{color:#666;font-size:15px;text-align:center;padding:10px}
+.jn-res mark{background:color-mix(in srgb,var(--red) 30%,var(--janela));color:var(--ink)}
+.jn-vazio{color:var(--tx3);font-size:15px;text-align:center;padding:10px}
 /* nota adesiva do mural */
-.btxt.nota .bedit{font-size:24px;font-weight:700;line-height:1.3;background:color-mix(in srgb,var(--red) 16%,#fffdf5);box-shadow:4px 5px 0 rgba(0,0,0,.22);padding:26px 18px 16px;min-height:120px;color:#111}
+.btxt.nota .bedit{font-size:24px;font-weight:700;line-height:1.3;background:color-mix(in srgb,var(--red) 16%,var(--e-nota,#fffdf5));box-shadow:4px 5px 0 rgba(0,0,0,.22);padding:26px 18px 16px;min-height:120px;color:var(--ink)}
 .btxt.nota::before{content:"";position:absolute;top:6px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--red);box-shadow:0 2px 3px rgba(0,0,0,.4);z-index:2;pointer-events:none}
 #bt-cor-lbl{position:relative}
 #bt-cor-lbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}

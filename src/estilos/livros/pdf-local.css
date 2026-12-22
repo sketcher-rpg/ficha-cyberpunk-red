@@ -16,9 +16,9 @@ body.reading .lvdrawer .lv-addrow #lv-rem{flex:1 1 auto}
 .lvbar #lvb-add{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .lvbar #lvb-add[hidden]{display:none}
 @media (max-width:699px){.lvbar .lvb-rot{display:none}}
-#lv-falta{position:sticky;top:74px;z-index:5;margin:74px auto 14px;max-width:440px;background:#fff;color:var(--ink);border:3px solid var(--red);padding:0 0 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;font-size:15px;line-height:1.4}
-#lv-falta b{align-self:stretch;background:#000;color:#fff;font-size:15px;letter-spacing:1px;text-transform:uppercase;padding:6px 12px}
-#lv-falta p{margin:0;padding:0 16px;color:#333}
+#lv-falta{position:sticky;top:74px;z-index:5;margin:74px auto 14px;max-width:440px;background:var(--janela);color:var(--ink);border:3px solid var(--linha);padding:0 0 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;font-size:15px;line-height:1.4}
+#lv-falta b{align-self:stretch;background:var(--faixa);color:#fff;font-size:15px;letter-spacing:1px;text-transform:uppercase;padding:6px 12px}
+#lv-falta p{margin:0;padding:0 16px;color:var(--tx1)}
 #lv-falta[hidden],#lv-msg[hidden]{display:none!important}
 #lv-msg{position:sticky;top:0;z-index:6;background:#111;color:#fff;padding:8px 12px;font-size:14px;text-align:center;border-bottom:2px solid var(--tint,#e0004d)}
 #lv-mesa{width:100%;margin-top:6px}#lv-mesa[hidden]{display:none!important}

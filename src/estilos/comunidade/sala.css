@@ -12,9 +12,9 @@
 .cm-mini-lista .cm-linha-txt small{font-size:12px}
 .cm-mini-lista .cm-vazio{padding:10px;font-size:13px}
 .cm-linha-fixa{cursor:default}
-.cm-linha-fixa:hover{background:#fff}
-.cm-mini-npcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:var(--ln) solid var(--red);border-top:0}
-.cm-mini-npc{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;background:#fff;border:0;font:700 11px var(--font);text-transform:uppercase;color:var(--ink);cursor:pointer;min-width:0}
+.cm-linha-fixa:hover{background:var(--cartao)}
+.cm-mini-npcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:var(--ln) solid var(--linha);border-top:0}
+.cm-mini-npc{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;background:var(--cartao);border:0;font:700 11px var(--font);text-transform:uppercase;color:var(--ink);cursor:pointer;min-width:0}
 .cm-mini-npc:hover{background:var(--tint)}
 .cm-mini-npc span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-mini-npc .cm-av{width:46px;height:46px;flex-basis:46px}

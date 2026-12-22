@@ -1,10 +1,27 @@
-/* ============ base: cores e fonte do site, zerar margens, foco ============ */
+/* ============ base: cores e fonte do site, zerar margens, foco ============
+   As cores neutras das telas saem todas destas variáveis. O modo escuro (tema-escuro.css) só troca o valor delas:
+   regra nova usa a variável, nunca #fff/#000 direto em cima do papel. O que é sempre escuro nos dois modos
+   (terminal das Anotações, Quadro, Criação, menus de vidro) tem as próprias cores. */
 :root{
+  color-scheme:light;
   --red:#cf2b21;
   --red-dark:#a81f17;
   --ink:#0d0d0d;
   --paper:#ffffff;
   --bg:#34363a;
+  /* superfícies, da mais baixa pra mais alta: papel (--paper), campo de escrever, cartão/botão/lista, janela por cima */
+  --campo:#fff;
+  --cartao:#fff;
+  --janela:#fff;
+  --barra:#24262a;            /* barra de cima e as abas */
+  --faixa:#000;               /* faixa de título com texto branco */
+  --faixa2:#2b2b2b;           /* faixa mais apagada: NPC, mortos */
+  --chip:#fff;--chip-tx:#000; /* etiqueta clara em cima de faixa */
+  --contorno:#000;--contorno-tx:#fff; /* aba ligada, botão de perigo e etiqueta de contorno */
+  --tx1:#333;--tx2:#555;--tx3:#666;   /* texto de apoio, do mais forte pro mais fraco */
+  --risco:#c9c9c9;            /* borda neutra */
+  --linha:var(--red);         /* contorno das caixas */
+  --red-tx:var(--red);--red-tx2:var(--red-dark); /* a cor do site quando é letra ou número */
   --tint:color-mix(in srgb,var(--red) 6%,#fff);
   --tint2:color-mix(in srgb,var(--red) 10%,#fff);
   --tint3:color-mix(in srgb,var(--red) 25%,#fff);
