@@ -7,6 +7,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Envio novo no mesmo rascunho cancela a rodada velha dele. Cada rascunho é um grupo, então um não cancela o outro,
+# e as rodadas iniciadas à mão não cancelam nada.
+concurrency:
+  group: site-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   conferir:
     name: Site em dia com src/
@@ -18,24 +24,55 @@ jobs:
           node-version: 22
       - run: node tools/build.mjs --conferir
 
-  testes:
-    name: Testes de ponta a ponta
+  # Os testes vão divididos entre as máquinas de "parte" (mudar a quantidade é só mudar a lista).
+  partes:
+    name: Testes, parte ${{ matrix.parte }}
     needs: conferir
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install playwright pillow
-      - run: python -m playwright install --with-deps chromium
-      - run: python tests/rodar.py
+      # os testes usam o Chrome que já vem na máquina do GitHub (tests/apoio.py); só baixa outro se um dia ele não vier
+      - run: test -x /usr/bin/google-chrome || python -m playwright install --with-deps chromium
+      - run: python tests/rodar.py --parte ${{ matrix.parte }}/${{ strategy.job-total }}
         env:
           TESTES_JUNTOS: '2'
           MOSTRAR: '1'
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: resultado-parte-${{ matrix.parte }}
+          path: tests/partes/
+          overwrite: true
+      - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: capturas-dos-testes
+          name: capturas-dos-testes-${{ matrix.parte }}
           path: tests/saida/
+          overwrite: true
+
+  # O veredito: só passa se as partes juntas rodaram cada teste uma vez e todos passaram.
+  testes:
+    name: Testes de ponta a ponta
+    needs: [conferir, partes]
+    if: ${{ !cancelled() && needs.conferir.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: resultado-parte-*
+          path: tests/partes/
+      - run: python3 tests/juntar.py
+      - name: Alguma parte falhou
+        if: ${{ needs.partes.result != 'success' }}
+        run: exit 1
