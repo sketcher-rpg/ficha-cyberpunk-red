@@ -9,5 +9,8 @@
     "conferir": "node tools/build.mjs --conferir",
     "testes": "python3 tests/rodar.py",
     "visual": "python3 tests/visual.py comparar"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

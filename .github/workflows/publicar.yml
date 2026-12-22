@@ -27,6 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts
       - run: node tools/build.mjs
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -24,7 +24,7 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/imagens/` | Embutidas no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
 | `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho. A moldura, o canto e os ícones entram no JS da tela (`nucleo/escolha-rpg.js`); cada arte vira um arquivo em `site/` e o aparelho baixa só a do tamanho dele (`cabeca/arte.js`), as outras só se a tela mudar de tamanho. |
-| `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
+| `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS), `barreiras.mjs` (confere as barreiras) e `enxugar.mjs` (tira comentários e espaços do JS e do CSS). Só Node e o esbuild. |
 | `tests/` | Testes de ponta a ponta (Playwright) e comparação visual. |
 | `firebase/firestore.rules` | Regras do banco. São publicadas à mão no console do Firebase. |
 | `servidor/` | Servidor da sala ao vivo (Cloudflare Worker + Durable Object, plano grátis): hoje o chat da mesa, sem gastar leitura do Firestore. A Cloudflare publica sozinha a partir do GitHub. Ver `servidor/LEIA-ME.md`. |
@@ -67,6 +67,7 @@ fica em `sk-escuro-tom` / `html[data-escuro]`; no Vinho as superfícies puxam pr
 ## Build
 
 ```
+npm ci              # uma vez: instala o esbuild (única dependência)
 npm run build       # gera o site em montado/ (index.html + site/ + arquivos de src/publico/); os testes usam essa pasta
 npm run conferir    # falha se o site não monta ou se tem CSS sem barreira (o GitHub roda isso a cada envio)
 ```
@@ -86,6 +87,10 @@ Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
   O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS inverte (`filter:invert`).
 - `__CPR_BUILD__` — vira a impressão digital da versão; o site compara com a do servidor e avisa
   quando sai versão nova.
+
+O JS e o CSS saem sem comentários e sem espaços (`tools/enxugar.mjs`), inclusive os `.js` soltos de `src/publico/`. O código
+continua o mesmo: nada de encurtar nomes nem de reescrever contas, pra um erro no console ainda dar pra ler. Sem o esbuild
+instalado o site monta igual, só mais pesado, com um aviso; na publicação ele é obrigatório (`npm ci` falha antes).
 
 O build também confere a sintaxe de todo `<script>` montado e avisa sobre arquivos de `src/` que ninguém inclui.
 

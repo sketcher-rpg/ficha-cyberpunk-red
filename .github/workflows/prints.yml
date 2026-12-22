@@ -59,7 +59,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install playwright pillow
       - run: test -x /usr/bin/google-chrome || python -m playwright install --with-deps chromium
-      - run: for v in antes depois; do (cd $v && node tools/build.mjs); done
+      # versão de antes do esbuild não tem package-lock.json: monta sem ele
+      - run: for v in antes depois; do (cd $v && if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi && node tools/build.mjs); done
       - id: fotos
         env:
           ROTEIRO: ${{ inputs.roteiro }}

@@ -9,7 +9,8 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 - Responda sempre em **português do Brasil**, direto e sem enrolação.
 - O site é **gerado** e não fica no repositório: edite `src/` e faça commit só dele. `node tools/build.mjs` monta em
   `montado/` (fora do git); `--conferir` confere se monta e se o CSS está preso à tela. Quem publica é a ação
-  Publicar, quando algo entra na `main`.
+  Publicar, quando algo entra na `main`. O JS e o CSS saem sem comentários e sem espaços (esbuild): rode `npm ci` uma vez,
+  senão monta igual, só mais pesado.
 - **Publicar só com o "pode publicar" do Matheus**, até mudança pequena: a `main` vai pro site e pro servidor da sala na
   hora. Trabalhe num ramo com PR de rascunho e mostre o resultado antes de pedir.
 - **Testes só no GitHub**: a ação Site roda a bateria em todo PR. Não rode `tests/rodar.py` nem `tests/visual.py`

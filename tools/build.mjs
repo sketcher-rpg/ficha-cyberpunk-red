@@ -8,7 +8,8 @@
 //                                     gerado voltou pra raiz do repositório
 //   node tools/build.mjs --saida DIR  gera em outra pasta
 //
-// Sem dependências: só Node 18+.
+// O JS e o CSS saem sem comentários e sem espaços (tools/enxugar.mjs, com o esbuild do package.json): rode `npm ci` uma vez.
+// Sem ele o site monta igual, só mais pesado, com um aviso.
 //
 // Diretivas usadas em src/pagina.html (e dentro dos arquivos incluídos):
 //   {{> caminho}}          conteúdo do arquivo src/caminho, como está
@@ -29,6 +30,7 @@ import vm from 'node:vm';
 import { ORDEM, partirEmCamadas, escopar } from './camadas.mjs';
 import { svgEnxuto, urlSvg } from './svg.mjs';
 import { conferirBarreiras } from './barreiras.mjs';
+import { enxugar } from './enxugar.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(RAIZ, 'src');
@@ -123,7 +125,8 @@ if (soltos.length) console.warn('aviso: arquivos em src/ que o build não usa:\n
 const ARQUIVOS = {};
 const PEQUENO = 2000; // até isso fica no index.html
 let n = 0;
-const nomeDe = (codigo, base, ext) => {
+const nomeDe = (original, base, ext) => {
+  const codigo = enxugar(original, ext);
   const h = createHash('sha1').update(codigo, 'utf8').digest('hex').slice(0, 10);
   const nome = `site/${String(++n).padStart(2, '0')}-${base}-${h}.${ext}`;
   ARQUIVOS[nome] = codigo;
@@ -148,7 +151,8 @@ html = html.replace(/<script data-arte="(\w+)">([\s\S]*?)<\/script>\n?/g, (_, ta
 });
 html = html.replace('__ARTES__', () => JSON.stringify(artes));
 html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (todo, attrs, codigo) =>
-  (/\bsrc=|type="module"/.test(attrs) || codigo.length <= PEQUENO ? todo : `<script${attrs} src="${nomeDe(codigo, /COMUNIDADE =/.test(codigo.slice(0, 300)) ? 'comunidade' : 'sketcher', 'js')}"></script>`));
+  (/\bsrc=|type=/.test(attrs) ? todo : codigo.length <= PEQUENO ? `<script${attrs}>${enxugar(codigo, 'js')}</script>`
+    : `<script${attrs} src="${nomeDe(codigo, /COMUNIDADE =/.test(codigo.slice(0, 300)) ? 'comunidade' : 'sketcher', 'js')}"></script>`));
 
 // ---------- grava ----------
 if (saida === MONTADO) rmSync(MONTADO, { recursive: true, force: true }); // começa do zero: arquivo apagado de src/publico/ não sobra
@@ -158,6 +162,8 @@ mkdirSync(join(saida, 'site'), { recursive: true });
 for (const [nome, codigo] of Object.entries({ ...ARQUIVOS, ...COPIAS })) writeFileSync(join(saida, nome), codigo);
 writeFileSync(join(saida, 'index.html'), html);
 cpSync(PUBLICO, saida, { recursive: true });
+// os .js soltos de src/publico/ também (os de lib/ já vêm prontos de fora)
+for (const f of readdirSync(PUBLICO)) if (f.endsWith('.js')) writeFileSync(join(saida, f), enxugar(readFileSync(join(PUBLICO, f), 'utf8'), 'js'));
 writeFileSync(join(saida, '.nojekyll'), '');
 
 if (conferir) {

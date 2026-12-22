@@ -1,5 +1,7 @@
 # site gerado (node tools/build.mjs): a ação Publicar monta na hora
 /montado/
+# esbuild (npm ci)
+/node_modules/
 # testes
 tests/saida/
 tests/partes/
