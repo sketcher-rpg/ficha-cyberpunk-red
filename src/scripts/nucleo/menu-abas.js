@@ -6,6 +6,7 @@
 // Os dois levam { detail: { pagina } }.
 function showPage(i) {
   if (paginaSemUso(i)) i = 0;
+  if (i >= PAGINAS_FICHA && document.body.classList.contains('cm-guardada')) i = 0; // ficha guardada aberta: só as páginas da ficha
   dispatchEvent(new CustomEvent('sk:trocando-pagina', { detail: { pagina: i } }));
   document.querySelectorAll('.tab').forEach((t, k) => t.classList.toggle('active', k === i));
   document.querySelectorAll('.sheet').forEach((s, k) => s.classList.toggle('active', k === i));

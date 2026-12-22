@@ -2429,7 +2429,13 @@ body.land .cm-fx-marca{left:58px;bottom:8px}
 /* com os botões de zoom da ficha (celular, nucleo/nitidez.js, .zmc no canto de baixo) a marca sobe pra cima deles */
 body:has(.zmc:not([hidden])) .cm-fx-marca{bottom:74px}
 @media print{.cm-fx-marca{display:none}}
-body.cm-guardada #btn-clear{display:none}
+/* com uma ficha guardada aberta o menu ☰ só tem o que é da ficha: some o RPG, a Comunidade e as páginas
+   que não são da ficha (Anotações, Quadro e Livros mostrariam as do aparelho); nucleo/menu-abas.js barra a troca */
+body.cm-guardada #btn-clear,body.cm-guardada #menu [data-fold="fold-rpg"],body.cm-guardada #fold-rpg,
+body.cm-guardada #menu [data-fold="fold-comu"],body.cm-guardada #fold-comu,
+body.cm-guardada #fold-paginas .tab[data-page="3"],body.cm-guardada #fold-paginas .tab[data-page="4"],body.cm-guardada #fold-paginas .tab[data-page="5"]{display:none}
+/* com o menu aberto a marca sai do caminho (ficava em cima do pé do menu) */
+body:has(#menu.open) .cm-fx-marca{display:none}
 
 }@layer escuro{/* ================= MODO ESCURO =================
    Paleta própria, desenhada pro escuro (não é o claro invertido). Aqui só mudam os valores das variáveis de

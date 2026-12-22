@@ -37,7 +37,10 @@ function baixarArquivo(nome, obj) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+// uma ficha guardada da página Fichas está aberta (comunidade/fichas-guardadas.js): o menu ☰ mexe só nela
+const comGuardada = () => document.body.classList.contains('cm-guardada');
 function salvarBackup(sis = SISTEMA.id) {
+  if (comGuardada()) { const f = collect(); baixarArquivo(nomeArquivo(sis, f, 'ficha'), backupSoFicha(f, sis)); status.textContent = 'Arquivo da ficha guardada baixado'; return; }
   try {
     const b = montarBackup(sis);
     baixarArquivo(nomeArquivo(sis, b.ficha), b);
@@ -133,6 +136,7 @@ async function confirmarTroca(b) {
 async function aplicarBackupTexto(texto, aviso = (t) => { status.textContent = t; }) {
   let b;
   try { b = lerBackup(texto); } catch (e) { aviso(e.message); return false; }
+  if (comGuardada()) return trocarGuardada(b, aviso);
   if (!(await confirmarTroca(b))) return false;
   if (window.__fichaRemota) window.__fichaRemota.sair();
   clearTimeout(saveTimer);
@@ -146,6 +150,19 @@ async function aplicarBackupTexto(texto, aviso = (t) => { status.textContent = t
   aviso('Ficha carregada — reabrindo…');
   try { sessionStorage.setItem('sk-pular-rpg', '1'); } catch { /* ok */ }
   setTimeout(() => location.reload(), 500);
+  return true;
+}
+// com uma ficha guardada aberta, o arquivo troca só a ficha dela (as anotações e o quadro do arquivo ficam de fora)
+async function trocarGuardada(b, aviso) {
+  if (b.sistema !== SISTEMA.id) { aviso(`Esse arquivo é de ${SISTEMAS[b.sistema].nome}. Abra ele pela página Fichas.`); return false; }
+  const atual = collect();
+  const nomeAtual = nomeDaFicha(atual) || 'sem nome', nomeNovo = nomeDaFicha(b.ficha) || 'sem nome';
+  if (Object.values(atual).some((v) => v !== '' && v !== false && v != null)
+    && !(await confirmar(`Trocar esta ficha guardada (${nomeAtual}) pela do arquivo (${nomeNovo})? Só esta cópia muda; a ficha das suas sessões fica igual.`, 'Trocar', 'Cancelar'))) return false;
+  clearTimeout(saveTimer);
+  window.__fichaAplicar(b.ficha);
+  save();
+  aviso(`Ficha guardada trocada pela do arquivo (${nomeNovo}).`);
   return true;
 }
 const LIMITE_ARQUIVO = 30 * 1024 * 1024;
@@ -181,6 +198,7 @@ function escolherTexto(aviso = (t) => { status.textContent = t; }) {
 
 // ----- Google Drive (nucleo/drive.js) -----
 async function salvarNoDrive(sis = SISTEMA.id, aviso = (t) => { status.textContent = t; }) {
+  if (comGuardada()) { const f = collect(); return enviarProDrive(nomeArquivo(sis, f, 'ficha'), backupSoFicha(f, sis), aviso); }
   const b = montarBackup(sis);
   return enviarProDrive(nomeArquivo(sis, b.ficha), b, aviso);
 }
