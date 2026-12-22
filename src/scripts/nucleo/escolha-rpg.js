@@ -244,7 +244,7 @@ const escolhaRpg = (() => {
     const primeira = primeiraVez();
     raiz.classList.remove('sk-escolher');
     fechar();
-    // primeira visita: depois do RPG vêm os Termos (nucleo/termos.js) e a entrada da Comunidade (sessões)
+    // primeira visita: depois do RPG vem a entrada da Comunidade (sessões); os Termos já vieram antes (nucleo/termos.js)
     if (primeira) dispatchEvent(new Event('sk-rpg-escolhido'));
   }
 

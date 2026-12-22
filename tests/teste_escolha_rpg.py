@@ -1,5 +1,5 @@
 """Tela inicial (o portal do Sketcher). É a primeira tela toda vez que o site abre, mesmo com um RPG só: tocar num card
-marca o sistema e "Começar" (ou "Bora jogar?") entra; depois vêm os Termos (se faltar aceitar) e a entrada da Comunidade.
+marca o sistema e "Começar" (ou "Bora jogar?") entra; os Termos (se faltar aceitar) vêm antes de tudo, e depois do RPG vem a entrada da Comunidade.
 Só não pergunta no meio de um caminho (recarga pedida pelo site, link de convite). Continua pelo "Trocar de RPG" (menu ☰,
 menu da conta e entrada). D&D e Ordem Paranormal aparecem como no desenho e avisam que ainda não chegaram. A composição
 troca entre computador, tablet e celular e aumenta ou diminui pra caber; a engrenagem abre as configurações."""
@@ -37,11 +37,13 @@ async def main():
             await pg.goto(endereco); await pg.wait_for_timeout(1500)
             return pg
 
-        # 1) primeira visita: a tela inicial vem primeiro (mesmo com um RPG só); os Termos vêm depois
+        # 1) primeira visita: os Termos vêm primeiro, por cima da tela inicial; aceitos, fica a tela inicial
         ctx = await b.new_context(primeira_visita=True, termos=False, viewport={'width': 1280, 'height': 800}); await ctx.route('**/*', handler)
         pg = await abrir(ctx)
         checar(await pg.evaluate(ABERTA) and await pg.evaluate(NO_TOPO), 'primeira visita abre a tela inicial por cima de tudo')
-        checar(await pg.evaluate("!document.getElementById('sk-termos')"), 'os Termos esperam a escolha do RPG')
+        checar(await pg.locator('#sk-termos').is_visible(), 'os Termos são a primeira coisa, por cima da tela inicial')
+        await pg.check('#sk-termos-ok'); await pg.click('.sk-termos-ir'); await pg.wait_for_timeout(400)
+        checar(await pg.evaluate("!document.getElementById('sk-termos')") and await pg.evaluate(ABERTA), 'aceitos, fica a tela inicial')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         checar(await pg.evaluate(ABERTA), 'e o Esc não fecha')
         cards = await pg.evaluate("[...document.querySelectorAll('#sk-rpg .ini-card')].map(c=>(c.dataset.rpg||'breve')+':'+c.querySelector('.ini-card-nome').textContent)")
@@ -64,14 +66,13 @@ async def main():
         await pg.evaluate("document.querySelector('#sk-rpg .ini-bora').focus()")
         await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab')
         checar(await pg.evaluate("!!document.activeElement.closest('#sk-rpg')"), 'Tab continua dentro da tela')
-        # entrar no RPG aberto só fecha, sem recarregar; aí vêm os Termos e, aceitos, a entrada (Mestre / Player)
+        # entrar no RPG aberto só fecha, sem recarregar; aí vem a entrada (Mestre / Player)
         await pg.evaluate("window.__semRecarga = 1")
         await pg.click('#sk-rpg .ini-comecar'); await pg.wait_for_timeout(400)
         checar(not await pg.evaluate(ABERTA), 'Começar fecha a tela')
         checar(await pg.evaluate("window.__semRecarga === 1"), 'e não recarrega a página')
         checar(await pg.evaluate("localStorage.getItem('sk-sistema')") == 'cpr', 'o Cyberpunk RED fica anotado')
-        checar(await pg.locator('#sk-termos').is_visible(), 'depois do RPG vêm os Termos')
-        await pg.check('#sk-termos-ok'); await pg.click('.sk-termos-ir'); await pg.wait_for_timeout(400)
+        checar(not await pg.evaluate("!!document.getElementById('sk-termos')"), 'os Termos já aceitos não voltam')
         checar(await pg.locator('#comu .sk-escolha.mestre').is_visible(), 'e depois a entrada das sessões (Mestre / Player)')
         # abrindo de novo: a tela inicial vem primeiro, já com o RPG de antes marcado (é só tocar em Começar)
         await pg.reload(); await pg.wait_for_timeout(1500)

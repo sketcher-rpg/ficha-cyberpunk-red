@@ -2739,7 +2739,7 @@ const escolhaRpg = (() => {
     const primeira = primeiraVez();
     raiz.classList.remove('sk-escolher');
     fechar();
-    // primeira visita: depois do RPG vêm os Termos (nucleo/termos.js) e a entrada da Comunidade (sessões)
+    // primeira visita: depois do RPG vem a entrada da Comunidade (sessões); os Termos já vieram antes (nucleo/termos.js)
     if (primeira) dispatchEvent(new Event('sk-rpg-escolhido'));
   }
 
@@ -2823,9 +2823,8 @@ const telaTermos = (() => {
   }
   return { abrir };
 })();
-// primeira visita: a primeira tela é a escolha do RPG; os Termos aparecem logo depois de escolher
-if (document.documentElement.classList.contains('sk-escolher')) addEventListener('sk-rpg-escolhido', () => telaTermos.abrir(), { once: true });
-else telaTermos.abrir();
+// os Termos são a primeira coisa que a pessoa vê: abrem por cima de tudo (inclusive da tela inicial de escolher o RPG)
+telaTermos.abrir();
 /* ================= backup completo (ficha + anotações + quadros) ================= */
 function salvarBackup() {
   try {
