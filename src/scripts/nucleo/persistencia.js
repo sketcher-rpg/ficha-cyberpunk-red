@@ -16,6 +16,7 @@ function collect() {
   return data;
 }
 function save() {
+  if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
   if (window.__fichaRemota) { window.__fichaRemota.salvou(collect()); status.textContent = 'Salvo na ficha do player'; return; }
   try {
     localStorage.setItem(KEY, JSON.stringify(collect()));

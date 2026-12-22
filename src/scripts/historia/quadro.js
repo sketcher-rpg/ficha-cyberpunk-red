@@ -177,6 +177,7 @@ function setupBoard() {
     dado.lim = { ...lim };
   }
   function persist() {
+    if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
     try {
       localStorage.setItem(BOARD_KEY, JSON.stringify(antigas && !rendered ? { cur: 0, pages: antigas } : dado));
       scheduleSave(); // atualiza o status "salvo às…"

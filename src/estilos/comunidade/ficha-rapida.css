@@ -15,7 +15,7 @@
 .cm-fr-m3{fill:var(--fr-luz)}
 .cm-fr-m4{fill:none;stroke:var(--red);stroke-width:4;stroke-dasharray:26 4 6 4 2 4}
 .cm-fr-dentro{position:relative;flex:1;min-width:0;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--red) var(--fr-chao);margin:16px 5px 13px;padding:10px 17px 9px;
-  display:grid;grid-template-columns:214px minmax(0,1fr);gap:16px 24px;grid-template-areas:"topo topo" "vida acao" "atr atr" "pe pe"}
+  display:grid;grid-template-columns:214px minmax(0,1fr);gap:16px 24px;grid-template-areas:"topo topo" "vida acao" "atr atr" "arq arq" "pe pe"}
 .cm-fr-topo{grid-area:topo;display:flex;align-items:center;gap:14px}
 .cm-fr-foto{width:56px;height:56px;flex:none;background:var(--red);color:var(--fr-txt);display:flex;align-items:center;justify-content:center;font:800 22px var(--font-titulo);clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%)}
 .cm-fr-foto img{width:100%;height:100%;object-fit:cover}
@@ -60,15 +60,19 @@
 .cm-fr-atr>div{background:var(--fr-peca);padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .cm-fr-atr span{font:700 12px/1 var(--font-titulo);letter-spacing:.06em;color:var(--fr-luz)}
 .cm-fr-atr b{font:800 21px/1 var(--font-titulo)}
+.cm-fr-arq{grid-area:arq;display:flex;flex-direction:column;gap:8px}
+.cm-fr-arq-bts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cm-fr-fundo .cm-fr-arq-bts .cm-fr-bt{width:auto;height:40px;padding:0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
 .cm-fr-pe{grid-area:pe;display:flex;align-items:center;gap:18px;padding-right:26px}
 .cm-fr-pe p{flex:1;margin:0;font-size:15px;line-height:1.3;color:var(--fr-sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cm-fr-fundo .cm-fr-completa{width:auto;padding:0 18px;border-color:var(--fr-luz);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
 @media (max-width:640px){
-  .cm-fr-dentro{grid-template-columns:minmax(0,1fr);grid-template-areas:"topo" "vida" "atr" "acao" "pe";gap:16px;padding:8px 15px 9px}
+  .cm-fr-dentro{grid-template-columns:minmax(0,1fr);grid-template-areas:"topo" "vida" "atr" "acao" "arq" "pe";gap:16px;padding:8px 15px 9px}
   .cm-fr-quem h2{font-size:24px;white-space:normal;overflow-wrap:anywhere;letter-spacing:.04em}
   .cm-fr-caixas>div{padding:8px 2px 7px;gap:5px}
   .cm-fr-caixas b{font-size:22px}
   .cm-fr-atr{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .cm-fr-arq-bts{grid-template-columns:minmax(0,1fr)}
   .cm-fr-pe{flex-direction:column;align-items:stretch;gap:10px;padding-right:0}
   .cm-fr-fundo .cm-fr-completa{margin-right:30px}
 }

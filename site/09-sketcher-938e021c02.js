@@ -63,6 +63,42 @@ const icone = (nome, extra = '') => {
   return i;
 };
 window.icone = icone;
+
+// ---------- HTML que veio de fora (backup, arquivo do Drive): só o que o editor das anotações escreve ----------
+// Monta num documento à parte (nada roda nem carrega lá) e devolve só tags e atributos de texto. Tag desconhecida vira
+// o texto dela; script, estilo, imagem, iframe, svg e companhia somem inteiros. Usado ao carregar e ao mostrar as anotações.
+const HTML_TAGS_OK = new Set(['DIV', 'P', 'BR', 'B', 'I', 'U', 'S', 'STRIKE', 'STRONG', 'EM', 'SPAN', 'FONT', 'UL', 'OL', 'LI',
+  'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'CODE', 'SUB', 'SUP', 'HR', 'SMALL', 'MARK', 'A',
+  'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH']);
+const HTML_TAGS_FORA = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'FRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'TEMPLATE', 'NOSCRIPT',
+  'IMG', 'VIDEO', 'AUDIO', 'SOURCE', 'PICTURE', 'LINK', 'META', 'BASE', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'CANVAS']);
+const HTML_ATRS_OK = new Set(['style', 'color', 'face', 'size', 'align', 'dir', 'title', 'class', 'colspan', 'rowspan']);
+function limparHtml(html) {
+  if (!html || typeof html !== 'string') return '';
+  if (!/[<&]/.test(html)) return html;
+  const doc = document.implementation.createHTMLDocument('');
+  const caixa = doc.createElement('div');
+  caixa.innerHTML = html; // documento sem janela: nada executa nem baixa
+  (function limpar(no) {
+    for (const f of [...no.childNodes]) {
+      if (f.nodeType === 3) continue;
+      if (f.nodeType !== 1) { f.remove(); continue; }
+      if (HTML_TAGS_FORA.has(f.tagName)) { f.remove(); continue; }
+      limpar(f);
+      if (!HTML_TAGS_OK.has(f.tagName)) { f.replaceWith(...f.childNodes); continue; }
+      for (const a of [...f.attributes]) {
+        const n = a.name.toLowerCase(), v = a.value;
+        if (n === 'href' && f.tagName === 'A' && /^(https?:|mailto:)/i.test(v.trim())) continue;
+        if (!HTML_ATRS_OK.has(n) || (n === 'style' && /url\s*\(|expression|javascript:|@import|behavior/i.test(v))) f.removeAttribute(a.name);
+      }
+      if (f.tagName === 'A') { f.setAttribute('target', '_blank'); f.setAttribute('rel', 'noopener noreferrer'); }
+    }
+  })(caixa);
+  return caixa.innerHTML;
+}
+window.limparHtml = limparHtml;
+// imagem guardada (retrato, anotações, quadro): só as que já vêm dentro do arquivo (data:), nunca um endereço de fora
+const imagemDentro = (s) => typeof s === 'string' && /^data:image\/(png|jpe?g|webp|gif|avif|bmp);base64,[a-z0-9+/=\s]+$/i.test(s);
 /* ================= sistemas de RPG =================
    O Sketcher roda um sistema por vez, escolhido antes de a página carregar (ver cabeca/sistema.js) e
    anotado em <html data-sistema="…">. Trocar de sistema recarrega a página: cada um começa limpo.
@@ -617,6 +653,7 @@ function collect() {
   return data;
 }
 function save() {
+  if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
   if (window.__fichaRemota) { window.__fichaRemota.salvou(collect()); status.textContent = 'Salvo na ficha do player'; return; }
   try {
     localStorage.setItem(KEY, JSON.stringify(collect()));
@@ -2764,7 +2801,7 @@ function abrirEscolhaRpg() { escolhaRpg.abrir(); }
 // aceita. O aceite fica neste navegador (sk-termos) e, com a conta, no documento usuarios/{uid} (fb.js), pra
 // valer de comprovante. As páginas são termos.html e privacidade.html (src/publico). Mudou o texto de um
 // jeito relevante? Suba TERMOS_VERSAO junto com a versão escrita na página que mudou (todo mundo aceita de novo).
-const TERMOS_VERSAO = '2026-12-18';
+const TERMOS_VERSAO = '2026-12-22';
 const TERMOS_KEY = 'sk-termos';
 const termosAceitos = () => {
   try { const t = JSON.parse(localStorage.getItem(TERMOS_KEY) || 'null'); return t && t.v === TERMOS_VERSAO ? t : null; } catch { return null; }
@@ -2825,26 +2862,48 @@ const telaTermos = (() => {
 if (document.documentElement.classList.contains('sk-escolher')) addEventListener('sk-rpg-escolhido', () => telaTermos.abrir(), { once: true });
 else telaTermos.abrir();
 /* ================= backup completo (ficha + anotações + quadros) ================= */
-function salvarBackup() {
+// Um formato só pra tudo: o arquivo baixado, o que vai pro Google Drive e o que a ficha rápida do mestre salva
+// ({ app: 'cpr-ficha', versao, sistema, salvoEm, ficha, notas?, quadro?, tema?, livros? }).
+// Carregar é tudo ou nada: o arquivo é lido e limpo inteiro antes, a pessoa confirma a troca, e se uma gravação
+// falhar no meio (armazenamento cheio) o que estava antes volta.
+
+const nomeDaFicha = (f) => String((f && f.NOME) || '').trim();
+const nomeArquivo = (sis, ficha, resto = 'completa') => {
+  const nome = (nomeDaFicha(ficha) || 'personagem').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 60);
+  return `ficha-${sis === 'cpr' ? '' : sis + '-'}${nome}-${resto}.json`;
+};
+const lerLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+
+// o backup de um sistema; o aberto agora sai da tela (pega o que ainda não foi salvo), os outros do navegador
+function montarBackup(sis = SISTEMA.id) {
+  const aberto = sis === SISTEMA.id;
+  return {
+    app: 'cpr-ficha',
+    versao: 1,
+    sistema: sis,
+    salvoEm: new Date().toISOString(),
+    ficha: aberto ? (window.__fichaRemota ? window.__fichaLocal() : collect()) : (lerLocal(chaveDe(sis, 'ficha')) || {}),
+    notas: aberto && window.__notesData ? window.__notesData() : lerLocal(chaveDe(sis, 'notas')),
+    quadro: aberto && window.__boardData ? window.__boardData() : lerLocal(chaveDe(sis, 'quadro')),
+    tema: localStorage.getItem(THEME_KEY) || null,
+    livros: aberto && window.__livrosData ? window.__livrosData() : lerLocal(chaveDe(sis, 'livros'))
+  };
+}
+// só a ficha (a ficha rápida do mestre: player, NPC ou monstro)
+const backupSoFicha = (dados, sis = SISTEMA.id) => ({ app: 'cpr-ficha', versao: 1, sistema: sis, salvoEm: new Date().toISOString(), ficha: dados || {} });
+
+function baixarArquivo(nome, obj) {
+  const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function salvarBackup(sis = SISTEMA.id) {
   try {
-    const payload = {
-      app: 'cpr-ficha',
-      versao: 1,
-      sistema: SISTEMA.id,
-      salvoEm: new Date().toISOString(),
-      ficha: window.__fichaRemota ? window.__fichaLocal() : collect(),
-      notas: window.__notesData ? window.__notesData() : null,
-      quadro: window.__boardData ? window.__boardData() : null,
-      tema: localStorage.getItem(THEME_KEY) || null,
-      livros: window.__livrosData ? window.__livrosData() : null
-    };
-    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-    const nome = ($('input[data-f="NOME"]').value || 'personagem').trim().replace(/[\\/:*?"<>|]+/g, '-');
-    const a = el('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `ficha-${SISTEMA.id === 'cpr' ? '' : SISTEMA.id + '-'}${nome}-completa.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const b = montarBackup(sis);
+    baixarArquivo(nomeArquivo(sis, b.ficha), b);
     status.textContent = 'Backup completo salvo (ficha + anotações + quadros)';
   } catch (e) {
     console.error(e);
@@ -2852,45 +2911,285 @@ function salvarBackup() {
   }
 }
 
-function carregarBackup(file) {
-  if (window.__fichaRemota) window.__fichaRemota.sair();
-  const rd = new FileReader();
-  rd.onload = () => {
-    try {
-      const d = JSON.parse(rd.result);
-      if (!d || d.app !== 'cpr-ficha' || typeof d.ficha !== 'object' || !d.ficha) throw new Error('inválido');
-      // o backup volta pro sistema de onde saiu (os de antes do Sketcher são do Cyberpunk RED)
-      const sis = SISTEMAS[d.sistema] ? d.sistema : 'cpr';
-      const chave = (nome) => chaveDe(sis, nome);
-      localStorage.setItem(chave('ficha'), JSON.stringify(d.ficha));
-      if (d.notas && Array.isArray(d.notas.pages) && d.notas.pages.length) {
-        localStorage.setItem(chave('notas'), JSON.stringify({ cur: d.notas.cur | 0, pages: d.notas.pages }));
-      }
-      if (d.quadro && d.quadro.v === 2 && d.quadro.tiles && typeof d.quadro.tiles === 'object') {
-        // quadro que cresce (pedaços)
-        const q = d.quadro;
-        localStorage.setItem(chave('quadro'), JSON.stringify({ v: 2, fundo: q.fundo, lim: q.lim, tiles: q.tiles, items: Array.isArray(q.items) ? q.items : [], links: Array.isArray(q.links) ? q.links : [] }));
-      } else if (d.quadro && Array.isArray(d.quadro.pages) && d.quadro.pages.length) {
-        // quadro de páginas (backup antigo): vira áreas lado a lado quando o quadro abrir
-        localStorage.setItem(chave('quadro'), JSON.stringify({ cur: d.quadro.cur | 0, pages: d.quadro.pages }));
-      }
-      if (d.tema) localStorage.setItem(THEME_KEY, d.tema);
-      if (Array.isArray(d.livros)) localStorage.setItem(chave('livros'), JSON.stringify(d.livros));
-      if (sis !== SISTEMA.id) {
-        status.textContent = `Backup do ${SISTEMAS[sis].nome} carregado — abrindo o ${SISTEMAS[sis].nome}…`;
-        setTimeout(() => trocarSistema(sis), 500);
-        return;
-      }
-      status.textContent = 'Backup carregado — reabrindo a ficha…';
-      setTimeout(() => location.reload(), 500);
-    } catch (e) {
-      console.error(e);
-      status.textContent = 'Esse arquivo não é um backup válido da ficha';
-    }
+// ----- ler e limpar um arquivo que veio de fora -----
+const ehObjeto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+function limparFicha(f) {
+  const out = {};
+  for (const [k, v] of Object.entries(f)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (k === '__img') { if (imagemDentro(v)) out[k] = v; continue; }
+    if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) out[k] = v;
+    else if (typeof v === 'object') out[k] = JSON.parse(JSON.stringify(v)); // dado da ficha (vai pra campos, nunca vira HTML)
+  }
+  return out;
+}
+function limparNotas(n) {
+  if (!ehObjeto(n) || !Array.isArray(n.pages) || !n.pages.length) return null;
+  const pages = n.pages.filter(ehObjeto).slice(0, 500).map((p) => ({
+    title: String(p.title || '').slice(0, 200),
+    html: limparHtml(String(p.html || '')),
+    imgs: (Array.isArray(p.imgs) ? p.imgs : []).filter((im) => ehObjeto(im) && imagemDentro(im.src))
+      .map((im) => ({ ...im, x: +im.x || 0, y: +im.y || 0, w: +im.w || 0 }))
+  }));
+  return pages.length ? { cur: Math.min(n.cur | 0, pages.length - 1), pages } : null;
+}
+const itemOk = (it) => ehObjeto(it) && (it.t !== 'img' || imagemDentro(it.src)) && (it.src === undefined || imagemDentro(it.src));
+function limparQuadro(q) {
+  if (!ehObjeto(q)) return null;
+  if (q.v === 2 && ehObjeto(q.tiles)) {
+    const tiles = {};
+    for (const [k, v] of Object.entries(q.tiles)) if (/^-?\d+,-?\d+$/.test(k) && imagemDentro(v)) tiles[k] = v;
+    return { v: 2, fundo: String(q.fundo || 'grade').slice(0, 30), lim: ehObjeto(q.lim) ? q.lim : undefined, tiles,
+      items: Array.isArray(q.items) ? q.items.filter(itemOk) : [], links: Array.isArray(q.links) ? q.links.filter(ehObjeto) : [] };
+  }
+  if (Array.isArray(q.pages) && q.pages.length) {
+    // quadro de páginas (backup antigo): vira áreas lado a lado quando o quadro abrir
+    const pages = q.pages.filter(ehObjeto).map((p) => ({ ...p, items: Array.isArray(p.items) ? p.items.filter(itemOk) : [] }));
+    return { cur: q.cur | 0, pages };
+  }
+  return null;
+}
+// texto do arquivo -> backup pronto pra gravar (ou erro com a frase pra pessoa)
+function lerBackup(texto) {
+  let d;
+  try { d = JSON.parse(texto); } catch { throw new Error('Esse arquivo não é uma ficha do Sketcher.'); }
+  if (!ehObjeto(d) || d.app !== 'cpr-ficha' || !ehObjeto(d.ficha)) throw new Error('Esse arquivo não é uma ficha do Sketcher.');
+  // o backup volta pro sistema de onde saiu (os de antes do Sketcher são do Cyberpunk RED)
+  const sis = SISTEMAS[d.sistema] ? d.sistema : 'cpr';
+  return {
+    sistema: sis,
+    ficha: limparFicha(d.ficha),
+    notas: limparNotas(d.notas),
+    quadro: limparQuadro(d.quadro),
+    tema: typeof d.tema === 'string' && /^#[0-9a-f]{3,8}$|^[a-z-]{1,30}$/i.test(d.tema) ? d.tema : null,
+    livros: Array.isArray(d.livros) ? d.livros.filter(ehObjeto) : null,
+    soFicha: !d.notas && !d.quadro && !d.livros
   };
+}
+// grava tudo ou nada (se uma gravação falha, o que estava antes volta)
+function gravarBackup(b) {
+  const chave = (nome) => chaveDe(b.sistema, nome);
+  const novos = [[chave('ficha'), JSON.stringify(b.ficha)]];
+  if (b.notas) novos.push([chave('notas'), JSON.stringify(b.notas)]);
+  if (b.quadro) novos.push([chave('quadro'), JSON.stringify(b.quadro)]);
+  if (b.livros) novos.push([chave('livros'), JSON.stringify(b.livros)]);
+  if (b.tema) novos.push([THEME_KEY, b.tema]);
+  const antes = novos.map(([k]) => [k, localStorage.getItem(k)]);
+  try {
+    for (const [k, v] of novos) localStorage.setItem(k, v);
+  } catch (e) {
+    for (const [k, v] of antes) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* ok */ } }
+    throw new Error('Não coube no armazenamento deste navegador. Nada foi trocado.');
+  }
+}
+// pergunta antes de trocar a ficha que já existe neste aparelho
+async function confirmarTroca(b) {
+  const atual = lerLocal(chaveDe(b.sistema, 'ficha'));
+  const temAtual = atual && Object.values(atual).some((v) => v !== '' && v !== false && v != null);
+  if (!temAtual) return true;
+  const nomeAtual = nomeDaFicha(atual) || 'sem nome', nomeNovo = nomeDaFicha(b.ficha) || 'sem nome';
+  const oque = b.soFicha ? 'a ficha' : 'a ficha, as anotações e o quadro';
+  return confirmar(`Trocar ${oque} de ${SISTEMAS[b.sistema].nome} deste aparelho (${nomeAtual}) pela do arquivo (${nomeNovo})? A atual sai daqui, então baixe ela antes se quiser guardar.`, 'Trocar', 'Cancelar');
+}
+// texto do arquivo -> confirma -> grava -> reabre. Devolve true se trocou
+// depois de gravar, nada da tela salva por cima até recarregar (persistencia.js olha window.__gravandoBackup)
+async function aplicarBackupTexto(texto, aviso = (t) => { status.textContent = t; }) {
+  let b;
+  try { b = lerBackup(texto); } catch (e) { aviso(e.message); return false; }
+  if (!(await confirmarTroca(b))) return false;
+  if (window.__fichaRemota) window.__fichaRemota.sair();
+  clearTimeout(saveTimer);
+  try { gravarBackup(b); } catch (e) { aviso(e.message); return false; }
+  window.__gravandoBackup = true;
+  if (b.sistema !== SISTEMA.id) {
+    aviso(`Ficha do ${SISTEMAS[b.sistema].nome} carregada — abrindo o ${SISTEMAS[b.sistema].nome}…`);
+    setTimeout(() => trocarSistema(b.sistema), 500);
+    return true;
+  }
+  aviso('Ficha carregada — reabrindo…');
+  try { sessionStorage.setItem('sk-pular-rpg', '1'); } catch { /* ok */ }
+  setTimeout(() => location.reload(), 500);
+  return true;
+}
+const LIMITE_ARQUIVO = 30 * 1024 * 1024;
+function carregarBackup(file, aviso = (t) => { status.textContent = t; }) {
+  if (file.size > LIMITE_ARQUIVO) { aviso('Arquivo grande demais pra ser uma ficha.'); return; }
+  const rd = new FileReader();
+  rd.onload = () => aplicarBackupTexto(String(rd.result), aviso);
   rd.readAsText(file);
 }
+// escolher um arquivo do aparelho e carregar
+function escolherArquivo(aviso) {
+  const i = el('input'); i.type = 'file'; i.accept = '.json,application/json';
+  i.addEventListener('change', () => { const f = i.files && i.files[0]; if (f) carregarBackup(f, aviso); });
+  i.click();
+}
 
+// ----- Google Drive (nucleo/drive.js) -----
+async function salvarNoDrive(sis = SISTEMA.id, aviso = (t) => { status.textContent = t; }) {
+  const b = montarBackup(sis);
+  return enviarProDrive(nomeArquivo(sis, b.ficha), b, aviso);
+}
+async function enviarProDrive(nome, obj, aviso) {
+  try {
+    aviso('Abrindo o Google Drive…');
+    const r = await driveSketcher.salvar(nome, obj);
+    if (r) aviso(`Salvo no seu Google Drive, na pasta Sketcher: ${r.nome}`);
+    else aviso('');
+    return r;
+  } catch (e) { aviso(e.message || 'Não deu pra salvar no Drive.'); return null; }
+}
+async function carregarDoDrive(aviso = (t) => { status.textContent = t; }) {
+  try {
+    const texto = await driveSketcher.abrir();
+    if (texto != null) return aplicarBackupTexto(texto, aviso);
+  } catch (e) { aviso(e.message || 'Não deu pra abrir o Drive.'); }
+  return false;
+}
+window.__backup = { montarBackup, backupSoFicha, nomeArquivo, nomeDaFicha, baixarArquivo, salvarBackup, lerBackup, aplicarBackupTexto, escolherArquivo, salvarNoDrive, enviarProDrive, carregarDoDrive, lerLocal };
+/* ================= Google Drive: salvar e abrir fichas no Drive da própria pessoa ================= */
+// Nada passa pelo Sketcher: o navegador fala direto com o Google. Permissão "drive.file": o site só enxerga os arquivos
+// que ele mesmo criou (a pasta Sketcher e o que vai nela) e os que a pessoa escolher na janela do Drive (Google Picker).
+// Configuração no firebase-config.js: driveClientId (cliente OAuth "Aplicativo da Web"), e opcionais driveApiKey
+// (padrão: a apiKey do Firebase, com a Google Picker API liberada) e driveAppId (padrão: o número do projeto,
+// messagingSenderId). Sem driveClientId os botões avisam que o Drive ainda não foi ligado. Passo a passo: docs/FIREBASE.md.
+// Os scripts do Google só são baixados quando a pessoa encosta num botão do Drive (preparar()).
+const driveSketcher = (() => {
+  const cfg = () => window.FIREBASE_CONFIG || {};
+  const ESCOPO = 'https://www.googleapis.com/auth/drive.file';
+  const PASTA = 'Sketcher', PASTA_KEY = 'sk-drive-pasta';
+  const API = 'https://www.googleapis.com/drive/v3', UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
+  const LIMITE = 30 * 1024 * 1024;
+  let token = null, expira = 0, cliente = null, espera = null;
+  const scripts = {};
+
+  const configurado = () => !!cfg().driveClientId;
+  const naoLigado = () => new Error('O Google Drive ainda não foi ligado no Sketcher.');
+  function script(src) {
+    return scripts[src] || (scripts[src] = new Promise((ok, erro) => {
+      const s = document.createElement('script');
+      s.src = src; s.async = true; s.onload = ok;
+      s.onerror = () => { delete scripts[src]; s.remove(); erro(new Error('Não deu pra falar com o Google. Confira a internet e tente de novo.')); };
+      document.head.append(s);
+    }));
+  }
+  let pronto = null;
+  function preparar() {
+    if (!configurado()) return Promise.resolve();
+    if (!pronto) {
+      pronto = Promise.all([
+        script('https://accounts.google.com/gsi/client'),
+        script('https://apis.google.com/js/api.js').then(() => new Promise((ok) => window.gapi.load('picker', ok)))
+      ]).catch((e) => { pronto = null; throw e; });
+    }
+    return pronto;
+  }
+
+  // ----- permissão (janela do Google; a primeira vez pergunta, depois só confirma) -----
+  function pedirToken() {
+    if (token && Date.now() < expira - 60000) return Promise.resolve(token);
+    return new Promise((ok, erro) => {
+      espera = { ok, erro };
+      if (!cliente) {
+        cliente = window.google.accounts.oauth2.initTokenClient({
+          client_id: cfg().driveClientId, scope: ESCOPO,
+          callback: (r) => {
+            const e = espera; espera = null; if (!e) return;
+            if (r.error || !window.google.accounts.oauth2.hasGrantedAllScopes(r, ESCOPO)) {
+              e.erro(new Error(r.error === 'access_denied' || !r.error ? 'Sem a sua permissão o Sketcher não consegue usar o Drive.' : 'O Google recusou o acesso ao Drive.'));
+              return;
+            }
+            token = r.access_token; expira = Date.now() + (+r.expires_in || 3600) * 1000; e.ok(token);
+          },
+          error_callback: (x) => {
+            const e = espera; espera = null; if (!e) return;
+            if (x && x.type === 'popup_closed') { e.ok(null); return; } // fechou a janela: desistiu
+            e.erro(new Error(x && x.type === 'popup_failed_to_open' ? 'O navegador bloqueou a janela do Google. Toque de novo.' : 'Não deu pra abrir a janela do Google.'));
+          }
+        });
+      }
+      cliente.requestAccessToken({ prompt: '' });
+    });
+  }
+  async function api(url, opcoes = {}) {
+    const r = await fetch(url, { ...opcoes, headers: { ...(opcoes.headers || {}), Authorization: 'Bearer ' + token } });
+    if (r.status === 401) { token = null; throw new Error('A permissão do Drive venceu. Tente de novo.'); }
+    if (!r.ok) throw new Error(r.status === 403 ? 'O Google não deixou mexer nesse arquivo.' : r.status === 404 ? 'O arquivo não está mais no Drive.' : 'O Drive não respondeu. Tente de novo.');
+    return r;
+  }
+  const aspas = (t) => String(t).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const buscar = async (q) => (await (await api(`${API}/files?q=${encodeURIComponent(q)}&fields=files(id,name)&spaces=drive&pageSize=10`)).json()).files || [];
+
+  // a pasta Sketcher no Meu Drive (criada pelo site na primeira vez)
+  async function pasta() {
+    let id = null;
+    try { id = localStorage.getItem(PASTA_KEY); } catch { /* ok */ }
+    if (id) {
+      try { const f = await (await api(`${API}/files/${encodeURIComponent(id)}?fields=id,trashed`)).json(); if (f && !f.trashed) return id; } catch { /* sumiu: procura ou cria */ }
+    }
+    const achou = await buscar(`name='${PASTA}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    if (achou.length) id = achou[0].id;
+    else {
+      const r = await api(`${API}/files?fields=id`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: PASTA, mimeType: 'application/vnd.google-apps.folder' }) });
+      id = (await r.json()).id;
+    }
+    try { localStorage.setItem(PASTA_KEY, id); } catch { /* ok */ }
+    return id;
+  }
+
+  // grava o arquivo na pasta Sketcher; se já tem um com o mesmo nome lá, atualiza ele (não cria cópia)
+  async function salvar(nome, obj) {
+    if (!configurado()) throw naoLigado();
+    await preparar();
+    if (!(await pedirToken())) return null;
+    const dir = await pasta();
+    const [velho] = await buscar(`name='${aspas(nome)}' and '${aspas(dir)}' in parents and trashed=false`);
+    const meta = velho ? { name: nome } : { name: nome, mimeType: 'application/json', parents: [dir] };
+    const corpo = new FormData();
+    corpo.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+    corpo.append('file', new Blob([JSON.stringify(obj)], { type: 'application/json' }));
+    const url = velho ? `${UPLOAD}/files/${encodeURIComponent(velho.id)}?uploadType=multipart&fields=id,name,webViewLink`
+      : `${UPLOAD}/files?uploadType=multipart&fields=id,name,webViewLink`;
+    const f = await (await api(url, { method: velho ? 'PATCH' : 'POST', body: corpo })).json();
+    return { id: f.id, nome: f.name || nome, link: f.webViewLink || '' };
+  }
+
+  // abre a janela do Drive pra pessoa escolher um .json e devolve o texto dele (null se desistiu)
+  async function abrir() {
+    if (!configurado()) throw naoLigado();
+    await preparar();
+    if (!(await pedirToken())) return null;
+    const P = window.google.picker;
+    const id = await new Promise((ok) => {
+      const vista = new P.DocsView(P.ViewId.DOCS).setMimeTypes('application/json').setIncludeFolders(true).setMode(P.DocsViewMode.LIST);
+      const janela = new P.PickerBuilder()
+        .setAppId(String(cfg().driveAppId || cfg().messagingSenderId || ''))
+        .setOAuthToken(token)
+        .setDeveloperKey(cfg().driveApiKey || cfg().apiKey)
+        .setLocale('pt-BR')
+        .setTitle('Escolha a ficha (.json)')
+        .addView(vista)
+        .setCallback((d) => {
+          if (d.action === P.Action.PICKED) ok(d.docs && d.docs[0] && d.docs[0].id);
+          else if (d.action === P.Action.CANCEL) ok(null);
+        })
+        .build();
+      janela.setVisible(true);
+      // a janela do Google tem z-index baixo: passa por cima da Comunidade e do menu (estilo na própria janela)
+      const subir = () => document.querySelectorAll('.picker-dialog-bg, .picker-dialog').forEach((e) => { e.style.zIndex = e.classList.contains('picker-dialog') ? '2147483001' : '2147483000'; });
+      subir(); setTimeout(subir, 50); setTimeout(subir, 400);
+    });
+    if (!id) return null;
+    const meta = await (await api(`${API}/files/${encodeURIComponent(id)}?fields=size,name`)).json();
+    if (+meta.size > LIMITE) throw new Error('Esse arquivo é grande demais pra ser uma ficha.');
+    return (await api(`${API}/files/${encodeURIComponent(id)}?alt=media`)).text();
+  }
+
+  return { configurado, preparar, salvar, abrir };
+})();
+window.__drive = driveSketcher;
+// botão do Drive: encostar já começa a baixar o Google (a janela de permissão precisa abrir logo depois do toque)
+const prepararDrive = (b) => { const p = () => { driveSketcher.preparar().catch(() => {}); }; b.addEventListener('pointerdown', p); b.addEventListener('focus', p); return b; };
 /* ================= retrato ================= */
 function setupPortrait() {
   const box = $('#portrait'), file = $('#portrait-file'), img = $('#portrait-img');
@@ -3185,6 +3484,8 @@ $('#backup-file').addEventListener('change', (e) => {
   if (f) { openMenu(false); carregarBackup(f); }
   e.target.value = '';
 });
+prepararDrive($('#btn-drive-salvar')).addEventListener('click', () => { openMenu(false); salvarNoDrive(); });
+prepararDrive($('#btn-drive-abrir')).addEventListener('click', () => { openMenu(false); carregarDoDrive(); });
 $('#btn-clear').addEventListener('click', async () => {
   if (window.__fichaRemota) return; // o botão some enquanto o mestre edita a ficha de um player
   if (!(await confirmar('Apagar TODA a ficha salva neste navegador? Isso não tem volta.'))) return;
@@ -3492,6 +3793,7 @@ function setupBoard() {
     dado.lim = { ...lim };
   }
   function persist() {
+    if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
     try {
       localStorage.setItem(BOARD_KEY, JSON.stringify(antigas && !rendered ? { cur: 0, pages: antigas } : dado));
       scheduleSave(); // atualiza o status "salvo às…"
@@ -4526,6 +4828,7 @@ function setupNotes() {
     };
   }
   function persist() {
+    if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify({ cur: nCur, pages: nPages }));
       scheduleSave(); // atualiza o status "salvo às…"
@@ -4554,7 +4857,7 @@ function setupNotes() {
   function renderPage(i) {
     nCur = Math.max(0, Math.min(i, nPages.length - 1));
     const pg = nPages[nCur] || { html: '', imgs: [] };
-    edit.innerHTML = pg.html || '';
+    edit.innerHTML = limparHtml(pg.html);
     emBlocos();
     pad.querySelectorAll('.nimg').forEach(w => w.remove());
     for (const im of (pg.imgs || [])) addImg(im.src, im);
@@ -4637,7 +4940,7 @@ function setupNotes() {
     box.append(q, res);
     const j = janela('Buscar nas anotações', box);
     const tmp = document.createElement('div');
-    const textos = nPages.map((p) => { tmp.innerHTML = p.html || ''; return `${p.title || ''}
+    const textos = nPages.map((p) => { tmp.innerHTML = limparHtml(p.html); return `${p.title || ''}
 ${tmp.innerText || tmp.textContent || ''}`; });
     const busca = () => {
       const termo = semAcento(q.value.trim());
@@ -8284,7 +8587,7 @@ function buildPrintPages() {
     sheet.append(el('div', 'phead', (notes.length > 1 ? `Anotações (${i + 1}/${notes.length})` : 'Anotações') + (pg.title ? ` — ${pg.title}` : '')));
     const pad2 = el('div', 'notepad');
     const ed = el('div', 'npedit');
-    ed.innerHTML = pg.html || '';
+    ed.innerHTML = limparHtml(pg.html);
     pad2.append(ed);
     for (const im of (pg.imgs || [])) {
       const w = el('div', 'bimg');
