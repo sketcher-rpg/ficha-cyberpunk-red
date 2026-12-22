@@ -44,6 +44,7 @@ function setupNotes() {
     };
   }
   function persist() {
+    if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify({ cur: nCur, pages: nPages }));
       scheduleSave(); // atualiza o status "salvo às…"
@@ -72,7 +73,7 @@ function setupNotes() {
   function renderPage(i) {
     nCur = Math.max(0, Math.min(i, nPages.length - 1));
     const pg = nPages[nCur] || { html: '', imgs: [] };
-    edit.innerHTML = pg.html || '';
+    edit.innerHTML = limparHtml(pg.html);
     emBlocos();
     pad.querySelectorAll('.nimg').forEach(w => w.remove());
     for (const im of (pg.imgs || [])) addImg(im.src, im);
@@ -155,7 +156,7 @@ function setupNotes() {
     box.append(q, res);
     const j = janela('Buscar nas anotações', box);
     const tmp = document.createElement('div');
-    const textos = nPages.map((p) => { tmp.innerHTML = p.html || ''; return `${p.title || ''}
+    const textos = nPages.map((p) => { tmp.innerHTML = limparHtml(p.html); return `${p.title || ''}
 ${tmp.innerText || tmp.textContent || ''}`; });
     const busca = () => {
       const termo = semAcento(q.value.trim());

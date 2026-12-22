@@ -151,6 +151,29 @@ Sem isso, qualquer script que pegue a configuração do site consegue ler e grav
    em App Check → APIs → **Cloud Firestore** → **Aplicar** (enforce). A partir daí, pedido de fora é recusado.
 O app do Windows e o do Android abrem o próprio site, então continuam funcionando.
 
+## Google Drive (salvar e carregar fichas)
+
+A página **Fichas** (entrada da Comunidade, 03), o menu ☰ → Ficha e a ficha rápida do mestre salvam a ficha no Google
+Drive da própria pessoa e carregam de lá. O navegador fala direto com o Google: nada passa pelo Sketcher. A permissão
+é a `drive.file` (o site só vê a pasta **Sketcher** que ele cria e os arquivos que a pessoa escolhe na janela do Drive),
+que o Google não exige verificação pesada. Código: `src/scripts/nucleo/drive.js`. Tudo no console do Google Cloud,
+projeto **ficha-cpr** (o mesmo do Firebase):
+
+1. **Ligar as duas APIs.** APIs e serviços → Biblioteca → procure **Google Drive API** → Ativar. Depois **Google Picker API** → Ativar.
+2. **Liberar a chave do site pra janela do Drive.** APIs e serviços → Credenciais → em Chaves de API, abra a
+   **Browser key (auto created by Firebase)**. Se em "Restrições de API" ela estiver em "Restringir chave", marque
+   também a **Google Picker API** e salve. (Se estiver em "Não restringir", não precisa mexer.)
+3. **Cliente OAuth.** Ainda em Credenciais, em IDs do cliente OAuth 2.0, abra o **Web client (auto created by Google Service)**
+   (o mesmo do login com Google). Em **Origens JavaScript autorizadas**, confira que estão `https://sketcher-rpg.github.io`
+   (e o domínio próprio, quando tiver) e salve. Copie o **ID do cliente** (termina em `.apps.googleusercontent.com`).
+4. **Tela de consentimento.** Google Auth Platform → Acesso a dados → Adicionar ou remover escopos → marque
+   `.../auth/drive.file` ("Ver, editar, criar e excluir apenas os arquivos do Google Drive que você usa com este app") → Atualizar → Salvar.
+5. Cole o ID do cliente em `driveClientId` no `src/publico/firebase-config.js` (não é segredo) e publique.
+
+Sem o `driveClientId`, os botões do Drive aparecem mas avisam que ele ainda não foi ligado. O formato do arquivo é o do
+backup (`app: 'cpr-ficha'`); a ficha rápida salva só a ficha (`ficha`, sem anotações). Carregar sempre limpa o HTML das
+anotações, aceita só imagens de dentro do arquivo, pergunta antes de trocar a ficha deste aparelho e grava tudo ou nada.
+
 ## Cota de leituras
 
 O plano grátis tem 50 mil leituras por dia. O site guarda uma **cópia local do banco** no navegador

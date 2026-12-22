@@ -282,6 +282,7 @@
       if (!S.aberto) return null;
       if (S.sess && !S.verLobby) return 'sala:' + S.sec;
       const p = S.lob.papel || '';
+      if (S.lob.fichas) return 'fichas';
       if (S.me && S.lob.editarPerfil) return 'perfil:' + p;
       return p ? 'lobby:' + p : 'entrada';
     },
@@ -290,6 +291,8 @@
       if (l.startsWith('sala:')) { if (S.sess) abrir(l.slice(5)); return; }
       // entrada, sessões e perfil: a lista (a sessão atual, se tiver, continua ligada por baixo)
       if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
+      if (l === 'fichas') { if (S.lob.papel) trocarPapel(null); S.lob.editarPerfil = false; irFichas(true); return; }
+      if (S.lob.fichas) { S.lob.fichas = false; if (l === 'entrada' && !S.lob.papel) { atualizarLobby(); pintarTopo(); return; } }
       const papel = l === 'entrada' ? null : l.slice(l.indexOf(':') + 1) || null;
       S.lob.editarPerfil = l.startsWith('perfil:');
       if ((S.lob.papel || null) !== papel) trocarPapel(papel); else atualizarLobby();
@@ -2633,7 +2636,7 @@
       papel.textContent = S.mestre ? 'Mestre' : (S.escreve ? 'Player' : 'Leitor');
     } else {
       sm.textContent = 'Comunidade';
-      c.textContent = S.lob.papel ? 'Sessões' : 'Entrar';
+      c.textContent = S.lob.fichas ? 'Fichas' : S.lob.papel ? 'Sessões' : 'Entrar';
       papel.textContent = S.lob.papel === 'mestre' ? 'Mestre' : S.lob.papel === 'player' ? 'Player' : '';
     }
     papel.hidden = !papel.textContent;
@@ -2951,6 +2954,7 @@
   const voltarAqui = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
   function atualizarLobby() {
     const L = S.ui.lob; if (!L) return;
+    if (S.lob.fichas) { rc(L, telaFichas()); return; } // "Fichas": as fichas deste aparelho, sem sessão nem conta
     if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
     if (!S.lob.papel) { rc(L, telaEscolha()); return; }
     if (!S.me) {
@@ -2960,10 +2964,10 @@
     rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
     resolverNomes();
   }
-  function trocarPapel(p) { sairRemota(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
+  function trocarPapel(p) { S.lob.fichas = false; sairRemota(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
   function telaEscolha() {
     // entrada da Comunidade no estilo do livro (igual à sala): nome grande, régua com degrau, etiquetas de margem
-    // e uma lista numerada (01 Mestre, 02 Player e, por último, 03 Continuar a última sessão)
+    // e uma lista numerada (01 Mestre, 02 Player, 03 Fichas e, por último, 04 Continuar a última sessão)
     const linha = (cls, n, tit, sub, onclick) => h('button', { type: 'button', class: `cm-esc-op ${cls}`, onclick },
       h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: n }),
       h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'cm-esc-sub' }, sub)),
@@ -2971,7 +2975,7 @@
     const cartao = (cls, tit, sub, p) => linha(`sk-escolha ${cls}`, p === 'mestre' ? '01' : '02', tit, S.lob.ultimo === p ? [sub, h('em', { text: ' · última vez' })] : sub, () => trocarPapel(p));
     let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
-      ? linha('cm-continuar', '03', 'Continuar', [h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
+      ? linha('cm-continuar', '04', 'Continuar', [h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
         u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? ' · ' + SISTEMAS[u.sistema].nome : '', u.ts ? ' · ' + quando(u.ts) : ''],
       () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null))
       : null;
@@ -2989,9 +2993,49 @@
         h('div', { class: 'sk-esc-grid cm-esc-lista' },
           cartao('mestre', 'Mestre', 'Cria a sessão e cuida da mesa', 'mestre'),
           cartao('player', 'Player', 'Entra com o código do mestre', 'player')),
+        h('div', { class: 'cm-faixa', text: 'Sem sessão' }),
+        h('div', { class: 'cm-esc-lista' }, linha('cm-fichas-op', '03', 'Fichas', 'Ver, baixar e guardar no Google Drive', () => irFichas(true))),
         cont ? h('div', { class: 'cm-esc-cont' }, h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)) : null),
       h('aside', { class: 'cm-esc-lado', 'aria-label': 'Suas sessões' }, ladoSessoes()));
   }
+  // ----- FICHAS: as fichas guardadas neste aparelho (uma por RPG), sem entrar em sessão nem precisar de conta -----
+  function irFichas(sim) { S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
+  const B = () => window.__backup;
+  function fichasDoAparelho() {
+    return Object.keys(SISTEMAS).map((sis) => ({ sis, f: B().lerLocal(chaveDe(sis, 'ficha')) }))
+      .filter(({ f }) => f && Object.entries(f).some(([k, v]) => k !== '__layout' && v !== '' && v !== false && v != null));
+  }
+  function telaFichas() {
+    const st = h('div', { class: 'cm-sub cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' });
+    const aviso = (t) => { S.lob.fxMsg = t || ''; st.textContent = S.lob.fxMsg; };
+    const drive = (txt, fn, cls = 'cm-mini') => prepararDrive(btn(txt, fn, cls));
+    const lista = fichasDoAparelho();
+    const cartao = ({ sis, f }) => {
+      const nomeF = B().nomeDaFicha(f) || 'Sem nome';
+      const papelF = [f.PAPEL, f.NIVEL].filter(Boolean).join(' ');
+      return h('div', { class: 'cm-sessao cm-fx-ficha' },
+        h('span', { class: 'cm-fx-foto', 'aria-hidden': 'true' }, typeof f.__img === 'string' && f.__img.startsWith('data:image/') ? h('img', { src: f.__img, alt: '' }) : iniciais(nomeF)),
+        h('div', { class: 'cm-sessao-info' }, h('b', { class: 'cm-sessao-nome', text: nomeF }),
+          h('span', { class: 'cm-sub', text: [SISTEMAS[sis].nome, papelF, 'neste aparelho'].filter(Boolean).join(' · ') })),
+        h('div', { class: 'cm-row cm-fx-acoes' },
+          btn('Abrir ficha', () => { if (sis !== SISTEMA.id) { trocarSistema(sis); return; } irFichas(false); fechar(); showPage(0); }, 'cm-mini cm-pri'),
+          btn('Baixar', () => { B().salvarBackup(sis); aviso(`Arquivo de ${nomeF} baixado.`); }, 'cm-mini'),
+          drive('Salvar no Drive', () => B().salvarNoDrive(sis, aviso))));
+    };
+    return [
+      h('div', { class: 'cm-row' }, btn('← Entrar', () => irFichas(false), 'cm-mini')),
+      h('div', { class: 'cm-h' }, h('h2', { text: 'Suas fichas' })),
+      h('div', { class: 'cm-txt', text: 'Ficam guardadas neste aparelho, fora de qualquer sessão. Pra levar pra outro lugar, baixe o arquivo ou salve no seu Google Drive.' }),
+      lista.length ? h('div', { class: 'cm-lista' }, lista.map(cartao))
+        : h('div', { class: 'cm-caixa cm-fx-vazia' }, h('div', { class: 'cm-vazio', text: 'Nenhuma ficha neste aparelho ainda.' }),
+          h('div', { class: 'cm-row' }, btn('Criar ficha', () => { irFichas(false); fechar(); showPage(0); }, 'cm-mini cm-pri'))),
+      h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Trazer uma ficha' }),
+        h('div', { class: 'cm-txt', text: 'De um arquivo baixado antes ou do seu Google Drive. Se já tiver uma ficha do mesmo RPG aqui, o site pergunta antes de trocar.' }),
+        h('div', { class: 'cm-row' }, btn('Carregar arquivo', () => B().escolherArquivo(aviso), 'cm-mini'), drive('Carregar do Drive', () => B().carregarDoDrive(aviso)))),
+      st,
+    ];
+  }
+
   // painel da direita (PC): as sessões em que a pessoa está, pra entrar direto
   function ladoSessoes() {
     const lista = S.me ? minhasSessoes() : [];
@@ -5368,6 +5412,34 @@
     mudou();
   }
 
+  // ----- arquivo: baixar, salvar no Google Drive e trocar pela ficha de um arquivo do Drive -----
+  function arquivoRapida(acao) {
+    const reg = registroDe(FR.tipo, FR.id); if (!reg) return;
+    const B = window.__backup, d = reg.dados || {}, nomeF = d.NOME || tituloFicha(FR.tipo, FR.id);
+    const nomeArq = B.nomeArquivo(SISTEMA.id, { NOME: nomeF }, 'ficha');
+    if (acao === 'baixar') { B.baixarArquivo(nomeArq, B.backupSoFicha(d)); toast('Ficha', `Arquivo de ${nomeF} baixado.`); return; }
+    if (acao === 'salvar') { B.enviarProDrive(nomeArq, B.backupSoFicha(d), (t) => { if (t && !/^Abrindo/.test(t)) toast('Google Drive', t); }); return; }
+    carregarRapida();
+  }
+  async function carregarRapida() {
+    const { tipo, id } = FR;
+    let texto;
+    try { texto = await driveSketcher.abrir(); } catch (e) { toast('Google Drive', e.message || 'Não deu pra abrir o Drive.'); return; }
+    if (texto == null) return;
+    let b;
+    try { b = window.__backup.lerBackup(texto); } catch (e) { toast('Ficha', e.message); return; }
+    if (b.sistema !== SISTEMA.id) { toast('Ficha', `Essa ficha é de ${SISTEMAS[b.sistema].nome}, e a sessão é de ${SISTEMA.nome}.`); return; }
+    let reg = registroDe(tipo, id);
+    if (!reg || !S.sess || !S.mestre) return;
+    const atual = (reg.dados && reg.dados.NOME) || tituloFicha(tipo, id), novoNome = b.ficha.NOME || 'sem nome';
+    if (!(await confirmar(`Trocar a ficha de ${atual} pela do arquivo (${novoNome})?${tipo === 'player' ? ' O player vê a ficha nova na hora.' : ''}`, 'Trocar', 'Cancelar'))) return;
+    reg = registroDe(tipo, id);
+    if (!reg || !S.sess || !S.mestre) return;
+    const { id: _i, ...resto } = reg, dados = b.ficha;
+    const novo = { ...resto, dados, ts: agora(), por: S.me, nome: dados.NOME || '' };
+    if (await salvar(() => refFicha(tipo, id).set(novo))) { Object.assign(reg, { dados, ts: novo.ts, por: novo.por }); toast('Ficha', 'Ficha trocada pela do arquivo.'); mudou(); }
+  }
+
   // ----- desenho -----
   function pintarRapida() {
     if (!FR.el) return;
@@ -5405,6 +5477,10 @@
           rot('Melhores perícias', r.pericias.length > TOPO ? `${TOPO} de ${r.pericias.length}` : null),
           r.pericias.length ? h('div', { class: 'cm-fr-per' }, r.pericias.slice(0, TOPO).map((p) => h('div', {}, h('span', { text: p.nome }), h('b', { text: p.total })))) : h('p', { class: 'cm-fr-vazio', text: 'Nenhuma perícia na ficha.' })),
         h('div', { class: 'cm-fr-atr' }, r.atributos.map(([t, x]) => h('div', {}, h('span', { text: t }), h('b', { text: v(x) })))),
+        h('div', { class: 'cm-fr-arq' }, rot('Arquivo'), h('div', { class: 'cm-fr-arq-bts' },
+          bt('baixar', 'Baixar a ficha em arquivo', 'Baixar', () => arquivoRapida('baixar')),
+          prepararDrive(bt('drive-salvar', 'Salvar a ficha no Google Drive', 'Salvar no Drive', () => arquivoRapida('salvar'))),
+          prepararDrive(bt('drive-abrir', 'Trocar pela ficha de um arquivo do Google Drive', 'Carregar do Drive', () => arquivoRapida('carregar'))))),
         h('div', { class: 'cm-fr-pe' }, h('p', { text: r.extra.join(', ') }), h('button', { type: 'button', class: 'cm-fr-bt cm-fr-completa', 'data-fr': 'completa', onclick: completaRapida, text: 'Ficha completa' })));
       if (foco) { const b = dentro.querySelector(`[data-fr="${foco}"]:not(:disabled)`); (b || FR.el.querySelector('.cm-fr')).focus({ preventScroll: true }); }
     }

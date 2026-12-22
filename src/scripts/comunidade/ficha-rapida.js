@@ -65,6 +65,34 @@
     mudou();
   }
 
+  // ----- arquivo: baixar, salvar no Google Drive e trocar pela ficha de um arquivo do Drive -----
+  function arquivoRapida(acao) {
+    const reg = registroDe(FR.tipo, FR.id); if (!reg) return;
+    const B = window.__backup, d = reg.dados || {}, nomeF = d.NOME || tituloFicha(FR.tipo, FR.id);
+    const nomeArq = B.nomeArquivo(SISTEMA.id, { NOME: nomeF }, 'ficha');
+    if (acao === 'baixar') { B.baixarArquivo(nomeArq, B.backupSoFicha(d)); toast('Ficha', `Arquivo de ${nomeF} baixado.`); return; }
+    if (acao === 'salvar') { B.enviarProDrive(nomeArq, B.backupSoFicha(d), (t) => { if (t && !/^Abrindo/.test(t)) toast('Google Drive', t); }); return; }
+    carregarRapida();
+  }
+  async function carregarRapida() {
+    const { tipo, id } = FR;
+    let texto;
+    try { texto = await driveSketcher.abrir(); } catch (e) { toast('Google Drive', e.message || 'Não deu pra abrir o Drive.'); return; }
+    if (texto == null) return;
+    let b;
+    try { b = window.__backup.lerBackup(texto); } catch (e) { toast('Ficha', e.message); return; }
+    if (b.sistema !== SISTEMA.id) { toast('Ficha', `Essa ficha é de ${SISTEMAS[b.sistema].nome}, e a sessão é de ${SISTEMA.nome}.`); return; }
+    let reg = registroDe(tipo, id);
+    if (!reg || !S.sess || !S.mestre) return;
+    const atual = (reg.dados && reg.dados.NOME) || tituloFicha(tipo, id), novoNome = b.ficha.NOME || 'sem nome';
+    if (!(await confirmar(`Trocar a ficha de ${atual} pela do arquivo (${novoNome})?${tipo === 'player' ? ' O player vê a ficha nova na hora.' : ''}`, 'Trocar', 'Cancelar'))) return;
+    reg = registroDe(tipo, id);
+    if (!reg || !S.sess || !S.mestre) return;
+    const { id: _i, ...resto } = reg, dados = b.ficha;
+    const novo = { ...resto, dados, ts: agora(), por: S.me, nome: dados.NOME || '' };
+    if (await salvar(() => refFicha(tipo, id).set(novo))) { Object.assign(reg, { dados, ts: novo.ts, por: novo.por }); toast('Ficha', 'Ficha trocada pela do arquivo.'); mudou(); }
+  }
+
   // ----- desenho -----
   function pintarRapida() {
     if (!FR.el) return;
@@ -102,6 +130,10 @@
           rot('Melhores perícias', r.pericias.length > TOPO ? `${TOPO} de ${r.pericias.length}` : null),
           r.pericias.length ? h('div', { class: 'cm-fr-per' }, r.pericias.slice(0, TOPO).map((p) => h('div', {}, h('span', { text: p.nome }), h('b', { text: p.total })))) : h('p', { class: 'cm-fr-vazio', text: 'Nenhuma perícia na ficha.' })),
         h('div', { class: 'cm-fr-atr' }, r.atributos.map(([t, x]) => h('div', {}, h('span', { text: t }), h('b', { text: v(x) })))),
+        h('div', { class: 'cm-fr-arq' }, rot('Arquivo'), h('div', { class: 'cm-fr-arq-bts' },
+          bt('baixar', 'Baixar a ficha em arquivo', 'Baixar', () => arquivoRapida('baixar')),
+          prepararDrive(bt('drive-salvar', 'Salvar a ficha no Google Drive', 'Salvar no Drive', () => arquivoRapida('salvar'))),
+          prepararDrive(bt('drive-abrir', 'Trocar pela ficha de um arquivo do Google Drive', 'Carregar do Drive', () => arquivoRapida('carregar'))))),
         h('div', { class: 'cm-fr-pe' }, h('p', { text: r.extra.join(', ') }), h('button', { type: 'button', class: 'cm-fr-bt cm-fr-completa', 'data-fr': 'completa', onclick: completaRapida, text: 'Ficha completa' })));
       if (foco) { const b = dentro.querySelector(`[data-fr="${foco}"]:not(:disabled)`); (b || FR.el.querySelector('.cm-fr')).focus({ preventScroll: true }); }
     }
