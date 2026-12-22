@@ -183,7 +183,7 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    o que não está em `SISTEMAS` aparece e avisa "em breve" (pra ligar um, registra o mesmo id). Fontes Alegreya e
    Caveat embutidas (`fontes/sk-*.woff`, só os caracteres usados); cores em variáveis (o modo escuro não mexe).
    A ordem ao abrir é sempre:
-   escolher o RPG → Termos, se faltar aceitar (`termos.js` espera o evento `sk-rpg-escolhido`) → entrada da
+   Termos, se faltar aceitar (`termos.js` abre por cima de tudo, até da tela inicial) → escolher o RPG → entrada da
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa
    sessão de outro RPG (`sk-entrar`) e recarga pedida pelo site (`sk-pular-rpg` no sessionStorage, vale uma vez;
    os testes usam o mesmo pra pular a tela).
