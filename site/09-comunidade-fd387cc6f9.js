@@ -3114,7 +3114,7 @@
       h('aside', { class: 'cm-esc-lado', 'aria-label': 'Suas sessões' }, ladoSessoes()));
   }
   // ----- FICHAS: cópias guardadas neste aparelho (fichas-guardadas.js), fora das sessões e sem precisar de conta -----
-  function irFichas(sim) { if (sim) sairGuardada(true); S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
+  function irFichas(sim) { if (sim) { sairGuardada(true); fecharRapida(false); } S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
   const B = () => window.__backup;
   function telaFichas() {
     const st = h('div', { class: 'cm-sub cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' });
