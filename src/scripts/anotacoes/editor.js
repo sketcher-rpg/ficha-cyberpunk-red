@@ -43,14 +43,16 @@ function setupNotes() {
       }))
     };
   }
+  // devolve se coube (o terminal avisa na barra de baixo quando não coube)
   function persist() {
-    if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
+    if (window.__gravandoBackup) return true; // um arquivo acabou de ser carregado: a página vai recarregar com ele
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify({ cur: nCur, pages: nPages }));
       scheduleSave(); // atualiza o status "salvo às…"
-    } catch { status.textContent = 'Anotações grandes demais pro armazenamento do navegador'; }
+      return true;
+    } catch { status.textContent = 'Anotações grandes demais pro armazenamento do navegador'; return false; }
   }
-  function saveNotes() { snapshot(); persist(); T().salvo(); }
+  function saveNotes() { snapshot(); T().salvo(persist()); }
   const T = () => window.__tm || { trocar: (f) => f(), apagar: (f) => f(), salvo() { }, marcar() { }, status() { }, ligar() { } };
 
   // cada linha solta (texto direto no editor, ou separada por <br>) vira um <div>: é o parágrafo que o CSS numera
@@ -87,7 +89,8 @@ function setupNotes() {
       const b = el('button', `tm-aba${k === nCur ? ' on' : ''}`);
       b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === nCur));
       b.title = `${arq(k)} · ${p.title || 'Sem título'}`;
-      b.append(el('b', '', arq(k)), el('span', '', p.title || 'sem título'));
+      const tt = el('span'); tt.textContent = p.title || 'sem título'; // texto puro: o título pode vir do nome de um arquivo
+      b.append(el('b', '', arq(k)), tt);
       b.addEventListener('click', () => gotoPage(k));
       return b;
     }));
@@ -146,6 +149,59 @@ function setupNotes() {
       inserirNoTexto(modeloHTML(m));
     }, true);
   });
+  // ---------- carregar .txt: cada arquivo vira uma página, com o nome dele no título ----------
+  // Sem limite de tamanho: o que manda é o espaço do navegador. Grava antes de mostrar; se não couber, nada muda.
+  const FOLGA = 100000; // letras que têm que sobrar livres, pra ficha continuar salvando depois
+  function lerTxt(buf) {
+    const b = new Uint8Array(buf);
+    let t;
+    if (b[0] === 0xff && b[1] === 0xfe) t = new TextDecoder('utf-16le').decode(b);
+    else if (b[0] === 0xfe && b[1] === 0xff) t = new TextDecoder('utf-16be').decode(b);
+    else { try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); } } // Bloco de Notas antigo
+    if (t.includes('\0')) throw new Error('não é um arquivo de texto');
+    if (!t.trim()) throw new Error('está vazio');
+    return t;
+  }
+  // texto puro → um <div> por linha; nada do arquivo vira HTML, e os espaços do começo e os repetidos continuam
+  const txtHTML = (t) => t.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').map((l) => {
+    const s = l.replace(/\t/g, '    ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/^ | (?= )/g, '&nbsp;');
+    return `<div>${s.trim() ? s : '<br>'}</div>`;
+  }).join('');
+  const paginaVazia = (p) => !(p.title || '').trim() && !(p.imgs || []).length && !/[^\s]/.test((p.html || '').replace(/<[^>]*>|&nbsp;/g, ''));
+  function gravarCom(novas) {
+    snapshot();
+    // a página aberta em branco é aproveitada; senão, entram no fim
+    const pages = paginaVazia(nPages[nCur]) ? [...nPages.slice(0, nCur), ...novas, ...nPages.slice(nCur + 1)] : [...nPages, ...novas];
+    return { pages, cur: pages.indexOf(novas[0]) };
+  }
+  function avisoTxt(linhas) {
+    const box = el('div', 'jn-vazio');
+    for (const l of linhas) { const d = el('div'); d.textContent = l; box.append(d); }
+    janela('Abrir .txt', box);
+  }
+  $('#nt-txt').addEventListener('click', () => $('#notes-txt').click());
+  $('#notes-txt').addEventListener('change', async (e) => {
+    const arquivos = [...e.target.files];
+    e.target.value = '';
+    const novas = [], erros = [];
+    for (const f of arquivos) {
+      try { novas.push({ html: txtHTML(lerTxt(await f.arrayBuffer())), imgs: [], title: f.name.replace(/\.txt$/i, '').trim().slice(0, 60) }); }
+      catch (x) { erros.push(`${f.name}: ${/^(não é|está)/.test(x.message) ? x.message : 'não deu pra ler'}.`); }
+    }
+    if (novas.length && !window.__gravandoBackup) {
+      const antes = localStorage.getItem(NOTES_KEY), teste = `${NOTES_KEY}-folga`;
+      try {
+        localStorage.setItem(NOTES_KEY, JSON.stringify(gravarCom(novas)));
+        localStorage.setItem(teste, 'x'.repeat(FOLGA));
+        T().trocar(() => { const r = gravarCom(novas); nPages = r.pages; renderPage(r.cur); });
+      } catch {
+        if (antes === null) localStorage.removeItem(NOTES_KEY); else localStorage.setItem(NOTES_KEY, antes);
+        erros.push(novas.length > 1 ? 'Os arquivos não cabem no espaço que sobrou neste navegador. Nenhum entrou, e suas anotações continuam como estavam.'
+          : 'O arquivo não cabe no espaço que sobrou neste navegador. Ele não entrou, e suas anotações continuam como estavam.');
+      } finally { localStorage.removeItem(teste); }
+    }
+    if (erros.length) avisoTxt(erros);
+  });
   // busca em todas as páginas (sem acento, sem maiúscula)
   const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   $('#nt-busca').addEventListener('click', () => {
@@ -168,11 +224,13 @@ ${tmp.innerText || tmp.textContent || ''}`; });
         if (at < 0) return;
         n++;
         const b = el('button', 'jn-res'); b.type = 'button';
-        b.append(el('b', '', `Página ${k + 1} · ${nPages[k].title || 'Sem título'}`));
+        const tt = el('b'); tt.textContent = `Página ${k + 1} · ${nPages[k].title || 'Sem título'}`;
+        b.append(tt);
         const ini = Math.max(0, at - 40), fim = Math.min(t.length, at + termo.length + 60);
         const sp = el('span');
         sp.append((ini ? '…' : '') + t.slice(ini, at).replace(/\s+/g, ' '));
-        sp.append(el('mark', '', t.slice(at, at + termo.length)));
+        const mk = el('mark'); mk.textContent = t.slice(at, at + termo.length);
+        sp.append(mk);
         sp.append(t.slice(at + termo.length, fim).replace(/\s+/g, ' ') + (fim < t.length ? '…' : ''));
         b.append(sp);
         b.addEventListener('click', () => { j.fechar(); gotoPage(k, () => T().marcar(q.value.trim())); });
@@ -208,7 +266,8 @@ ${tmp.innerText || tmp.textContent || ''}`; });
   $('#nt-clearfmt').addEventListener('click', () => { document.execCommand('removeFormat', false, null); scheduleNotesSave(); });
   edit.addEventListener('input', () => {
     // a primeira linha digitada numa página vazia entra solta: vira parágrafo sem tirar o cursor do lugar
-    if ([...edit.childNodes].some((n) => n.nodeType === 3 && n.textContent)) {
+    // (com cor na caneta, ela entra dentro de um <span> solto)
+    if ([...edit.childNodes].some((n) => n.textContent && (n.nodeType === 3 || !BLOCO.test(n.tagName)))) {
       const s = document.getSelection(), no = s.anchorNode, pos = s.anchorOffset;
       emBlocos();
       if (no && edit.contains(no)) { try { s.collapse(no, pos); } catch { /* ok */ } }

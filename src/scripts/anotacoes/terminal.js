@@ -3,7 +3,8 @@
    - ligar(): ao entrar na página, a linha de cima varre e o texto se decifra (caracteres embaralhados que assentam);
    - trocar(fazer, depois): troca de aba com um glitch rápido e o texto novo se decifrando;
    - apagar(fazer): as letras da página caem e somem; depois liga a página que ficou;
-   - salvo(): "salvo 16:39" pisca na barra de baixo e, de vez em quando, uma varredura desce pela tela;
+   - salvo(coube): "salvo 16:39" pisca na barra de baixo e, de vez em quando, uma varredura desce pela tela; se não
+     coube no navegador, a barra diz que não salvou;
    - marcar(termo): depois da busca, as palavras achadas ganham uma mira amarela que some sozinha;
    - status(arq, palavras): a barra de baixo.
    Ao digitar, cada letra nova acende em ciano e esfria (uma cópia por cima: o texto de verdade não é mexido).
@@ -120,8 +121,10 @@
 
   // ---------- salvar ----------
   let ultimaVarredura = 0;
-  function salvo() {
+  function salvo(coube = true) {
     const st = $('#tm-st-salvo'), d = new Date();
+    st.classList.toggle('erro', !coube);
+    if (!coube) { st.textContent = 'não salvou: sem espaço no navegador'; return; }
     st.textContent = `salvo ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     if (calmo() || !pad.offsetParent) return;
     st.classList.remove('pisca'); void st.offsetWidth; st.classList.add('pisca');

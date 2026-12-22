@@ -42,11 +42,11 @@
 </script>
 <script src="firebase-config.js"></script>
 <script>window.__fbPartida()</script>
-<meta name="cpr-build" content="221f45540a96">
+<meta name="cpr-build" content="58af369d4999">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = '221f45540a96', avisou = false;
+  var atual = '58af369d4999', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -71,8 +71,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
 <script>/* CSS com @scope ou sem (navegador antigo; "sk-sem-scope" força a versão sem, pros testes): tools/camadas.mjs */window.__skSemScope=!window.CSSScopeRule;try{if(localStorage.getItem("sk-sem-scope")==="1")window.__skSemScope=true}catch(e){}</script>
-<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/02-estilos-sem-scope-483384ff87.css">':'<link rel="stylesheet" href="site/01-estilos-88124a8586.css">')</script><noscript><link rel="stylesheet" href="site/01-estilos-88124a8586.css"></noscript>
-<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/04-estilos-sem-scope-012d8751f7.css">':'<link rel="stylesheet" href="site/03-estilos-4b8f66ac19.css">')</script><noscript><link rel="stylesheet" href="site/03-estilos-4b8f66ac19.css"></noscript>
+<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/02-estilos-sem-scope-4d4d716bc5.css">':'<link rel="stylesheet" href="site/01-estilos-225e69002e.css">')</script><noscript><link rel="stylesheet" href="site/01-estilos-225e69002e.css"></noscript>
+<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/04-estilos-sem-scope-0597c51a9d.css">':'<link rel="stylesheet" href="site/03-estilos-98b8948e78.css">')</script><noscript><link rel="stylesheet" href="site/03-estilos-98b8948e78.css"></noscript>
 <script src="site/06-sketcher-6165ea7054.js"></script>
 </head>
 <body>
@@ -171,9 +171,11 @@
         <div class="tm-cab">
           <span class="tm-prompt" aria-hidden="true">&gt;</span>
           <input class="nt-titulo" id="np-title" type="text" maxlength="60" placeholder="título da página" aria-label="Título da página das anotações">
+          <div class="tm-caneta"><span class="tm-pen-nome" aria-hidden="true">caneta</span><div class="tm-pen" id="tm-pen" role="group" aria-label="Cor da caneta"></div></div>
           <div class="tm-acoes" role="toolbar" aria-label="Ferramentas das anotações">
             <button class="tm-bt" id="nt-data" type="button" title="Escrever a data de hoje"><i class="ic ic-calendario" aria-hidden="true"></i><span>Data</span></button>
             <button class="tm-bt" id="nt-modelo" type="button" title="Inserir um modelo: sessão, gig, contato, lugar"><i class="ic ic-mais" aria-hidden="true"></i><span>Modelo</span></button>
+            <button class="tm-bt tm-txt" id="nt-txt" type="button" title="Carregar um arquivo .txt numa página nova" aria-label="Carregar arquivo .txt"><span><span>Abrir </span>.txt</span></button>
             <button class="tm-bt" id="nt-busca" type="button" title="Buscar em todas as páginas (Ctrl+F)"><i class="ic ic-busca" aria-hidden="true"></i><span>Buscar</span></button>
             <button class="tm-bt" id="nt-img" type="button" title="Enviar imagem"><i class="ic ic-imagem" aria-hidden="true"></i><span>Imagem</span></button>
             <button class="tm-bt tm-perigo" id="np-del" type="button" title="Apagar página" aria-label="Apagar página"><i class="ic ic-lixeira" aria-hidden="true"></i><span>Apagar</span></button>
@@ -182,6 +184,11 @@
         <div class="notepad" id="notepad"><div class="npedit" id="npedit" contenteditable="true" spellcheck="false" aria-label="Anotações gerais" data-ph="escreve aqui tudo que precisar lembrar…"></div></div>
         <div class="tm-status" id="tm-status" aria-live="off"><span id="tm-st-arq">ARQ-01</span><span id="tm-st-pal">0 palavras</span><span id="tm-st-salvo"></span><span class="tm-st-dica">Ctrl+F busca · selecione o texto pra formatar</span></div>
         <div class="tm-fx" aria-hidden="true"><div class="tm-luz"></div><div class="tm-crt"></div><div class="tm-scan"></div><div class="tm-linha"></div></div>
+        <div class="tm-roda" id="tm-roda" role="group" aria-label="Círculo cromático" hidden>
+          <div class="tm-disco" role="slider" tabindex="0" aria-label="Cor (setas: matiz e saturação)" aria-valuemin="0" aria-valuemax="360"></div>
+          <div class="tm-brilho" role="slider" tabindex="0" aria-label="Brilho" aria-valuemin="0" aria-valuemax="100"></div>
+          <div class="tm-amostra"><i aria-hidden="true"></i><span></span></div>
+        </div>
         <div class="tm-fmt" id="tm-fmt" role="toolbar" aria-label="Formatação do texto selecionado" hidden>
           <button class="tm-fb fmt" data-cmd="bold" type="button" title="Negrito (Ctrl+B)"><b>B</b></button>
           <button class="tm-fb fmt" data-cmd="italic" type="button" title="Itálico (Ctrl+I)"><i>I</i></button>
@@ -352,6 +359,7 @@
 <input type="file" id="portrait-file" accept="image/*" hidden>
 <input type="file" id="board-file" accept="image/*" hidden>
 <input type="file" id="notes-file" accept="image/*" hidden>
+<input type="file" id="notes-txt" accept=".txt,text/plain" multiple hidden>
 <input type="file" id="backup-file" accept="application/json,.json" hidden>
 <script>
 // livros: as páginas são desenhadas na hora a partir dos PDFs (letra nítida em qualquer zoom).
@@ -391,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/07-sketcher-07a3c09e16.js"></script>
+<script src="site/07-sketcher-ce93940e9d.js"></script>
 <script src="site/08-sketcher-d29e208a27.js"></script>
 <script src="site/09-comunidade-b184c4ed75.js"></script>
 </body>

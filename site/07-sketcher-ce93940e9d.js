@@ -4604,7 +4604,8 @@ function escolherModelo(titulo, cb, semBranco) {
    - ligar(): ao entrar na página, a linha de cima varre e o texto se decifra (caracteres embaralhados que assentam);
    - trocar(fazer, depois): troca de aba com um glitch rápido e o texto novo se decifrando;
    - apagar(fazer): as letras da página caem e somem; depois liga a página que ficou;
-   - salvo(): "salvo 16:39" pisca na barra de baixo e, de vez em quando, uma varredura desce pela tela;
+   - salvo(coube): "salvo 16:39" pisca na barra de baixo e, de vez em quando, uma varredura desce pela tela; se não
+     coube no navegador, a barra diz que não salvou;
    - marcar(termo): depois da busca, as palavras achadas ganham uma mira amarela que some sozinha;
    - status(arq, palavras): a barra de baixo.
    Ao digitar, cada letra nova acende em ciano e esfria (uma cópia por cima: o texto de verdade não é mexido).
@@ -4721,8 +4722,10 @@ function escolherModelo(titulo, cb, semBranco) {
 
   // ---------- salvar ----------
   let ultimaVarredura = 0;
-  function salvo() {
+  function salvo(coube = true) {
     const st = $('#tm-st-salvo'), d = new Date();
+    st.classList.toggle('erro', !coube);
+    if (!coube) { st.textContent = 'não salvou: sem espaço no navegador'; return; }
     st.textContent = `salvo ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     if (calmo() || !pad.offsetParent) return;
     st.classList.remove('pisca'); void st.offsetWidth; st.classList.add('pisca');
@@ -4876,14 +4879,16 @@ function setupNotes() {
       }))
     };
   }
+  // devolve se coube (o terminal avisa na barra de baixo quando não coube)
   function persist() {
-    if (window.__gravandoBackup) return; // um arquivo acabou de ser carregado: a página vai recarregar com ele
+    if (window.__gravandoBackup) return true; // um arquivo acabou de ser carregado: a página vai recarregar com ele
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify({ cur: nCur, pages: nPages }));
       scheduleSave(); // atualiza o status "salvo às…"
-    } catch { status.textContent = 'Anotações grandes demais pro armazenamento do navegador'; }
+      return true;
+    } catch { status.textContent = 'Anotações grandes demais pro armazenamento do navegador'; return false; }
   }
-  function saveNotes() { snapshot(); persist(); T().salvo(); }
+  function saveNotes() { snapshot(); T().salvo(persist()); }
   const T = () => window.__tm || { trocar: (f) => f(), apagar: (f) => f(), salvo() { }, marcar() { }, status() { }, ligar() { } };
 
   // cada linha solta (texto direto no editor, ou separada por <br>) vira um <div>: é o parágrafo que o CSS numera
@@ -4920,7 +4925,8 @@ function setupNotes() {
       const b = el('button', `tm-aba${k === nCur ? ' on' : ''}`);
       b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === nCur));
       b.title = `${arq(k)} · ${p.title || 'Sem título'}`;
-      b.append(el('b', '', arq(k)), el('span', '', p.title || 'sem título'));
+      const tt = el('span'); tt.textContent = p.title || 'sem título'; // texto puro: o título pode vir do nome de um arquivo
+      b.append(el('b', '', arq(k)), tt);
       b.addEventListener('click', () => gotoPage(k));
       return b;
     }));
@@ -4979,6 +4985,59 @@ function setupNotes() {
       inserirNoTexto(modeloHTML(m));
     }, true);
   });
+  // ---------- carregar .txt: cada arquivo vira uma página, com o nome dele no título ----------
+  // Sem limite de tamanho: o que manda é o espaço do navegador. Grava antes de mostrar; se não couber, nada muda.
+  const FOLGA = 100000; // letras que têm que sobrar livres, pra ficha continuar salvando depois
+  function lerTxt(buf) {
+    const b = new Uint8Array(buf);
+    let t;
+    if (b[0] === 0xff && b[1] === 0xfe) t = new TextDecoder('utf-16le').decode(b);
+    else if (b[0] === 0xfe && b[1] === 0xff) t = new TextDecoder('utf-16be').decode(b);
+    else { try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); } } // Bloco de Notas antigo
+    if (t.includes('\0')) throw new Error('não é um arquivo de texto');
+    if (!t.trim()) throw new Error('está vazio');
+    return t;
+  }
+  // texto puro → um <div> por linha; nada do arquivo vira HTML, e os espaços do começo e os repetidos continuam
+  const txtHTML = (t) => t.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').map((l) => {
+    const s = l.replace(/\t/g, '    ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/^ | (?= )/g, '&nbsp;');
+    return `<div>${s.trim() ? s : '<br>'}</div>`;
+  }).join('');
+  const paginaVazia = (p) => !(p.title || '').trim() && !(p.imgs || []).length && !/[^\s]/.test((p.html || '').replace(/<[^>]*>|&nbsp;/g, ''));
+  function gravarCom(novas) {
+    snapshot();
+    // a página aberta em branco é aproveitada; senão, entram no fim
+    const pages = paginaVazia(nPages[nCur]) ? [...nPages.slice(0, nCur), ...novas, ...nPages.slice(nCur + 1)] : [...nPages, ...novas];
+    return { pages, cur: pages.indexOf(novas[0]) };
+  }
+  function avisoTxt(linhas) {
+    const box = el('div', 'jn-vazio');
+    for (const l of linhas) { const d = el('div'); d.textContent = l; box.append(d); }
+    janela('Abrir .txt', box);
+  }
+  $('#nt-txt').addEventListener('click', () => $('#notes-txt').click());
+  $('#notes-txt').addEventListener('change', async (e) => {
+    const arquivos = [...e.target.files];
+    e.target.value = '';
+    const novas = [], erros = [];
+    for (const f of arquivos) {
+      try { novas.push({ html: txtHTML(lerTxt(await f.arrayBuffer())), imgs: [], title: f.name.replace(/\.txt$/i, '').trim().slice(0, 60) }); }
+      catch (x) { erros.push(`${f.name}: ${/^(não é|está)/.test(x.message) ? x.message : 'não deu pra ler'}.`); }
+    }
+    if (novas.length && !window.__gravandoBackup) {
+      const antes = localStorage.getItem(NOTES_KEY), teste = `${NOTES_KEY}-folga`;
+      try {
+        localStorage.setItem(NOTES_KEY, JSON.stringify(gravarCom(novas)));
+        localStorage.setItem(teste, 'x'.repeat(FOLGA));
+        T().trocar(() => { const r = gravarCom(novas); nPages = r.pages; renderPage(r.cur); });
+      } catch {
+        if (antes === null) localStorage.removeItem(NOTES_KEY); else localStorage.setItem(NOTES_KEY, antes);
+        erros.push(novas.length > 1 ? 'Os arquivos não cabem no espaço que sobrou neste navegador. Nenhum entrou, e suas anotações continuam como estavam.'
+          : 'O arquivo não cabe no espaço que sobrou neste navegador. Ele não entrou, e suas anotações continuam como estavam.');
+      } finally { localStorage.removeItem(teste); }
+    }
+    if (erros.length) avisoTxt(erros);
+  });
   // busca em todas as páginas (sem acento, sem maiúscula)
   const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   $('#nt-busca').addEventListener('click', () => {
@@ -5001,11 +5060,13 @@ ${tmp.innerText || tmp.textContent || ''}`; });
         if (at < 0) return;
         n++;
         const b = el('button', 'jn-res'); b.type = 'button';
-        b.append(el('b', '', `Página ${k + 1} · ${nPages[k].title || 'Sem título'}`));
+        const tt = el('b'); tt.textContent = `Página ${k + 1} · ${nPages[k].title || 'Sem título'}`;
+        b.append(tt);
         const ini = Math.max(0, at - 40), fim = Math.min(t.length, at + termo.length + 60);
         const sp = el('span');
         sp.append((ini ? '…' : '') + t.slice(ini, at).replace(/\s+/g, ' '));
-        sp.append(el('mark', '', t.slice(at, at + termo.length)));
+        const mk = el('mark'); mk.textContent = t.slice(at, at + termo.length);
+        sp.append(mk);
         sp.append(t.slice(at + termo.length, fim).replace(/\s+/g, ' ') + (fim < t.length ? '…' : ''));
         b.append(sp);
         b.addEventListener('click', () => { j.fechar(); gotoPage(k, () => T().marcar(q.value.trim())); });
@@ -5041,7 +5102,8 @@ ${tmp.innerText || tmp.textContent || ''}`; });
   $('#nt-clearfmt').addEventListener('click', () => { document.execCommand('removeFormat', false, null); scheduleNotesSave(); });
   edit.addEventListener('input', () => {
     // a primeira linha digitada numa página vazia entra solta: vira parágrafo sem tirar o cursor do lugar
-    if ([...edit.childNodes].some((n) => n.nodeType === 3 && n.textContent)) {
+    // (com cor na caneta, ela entra dentro de um <span> solto)
+    if ([...edit.childNodes].some((n) => n.textContent && (n.nodeType === 3 || !BLOCO.test(n.tagName)))) {
       const s = document.getSelection(), no = s.anchorNode, pos = s.anchorOffset;
       emBlocos();
       if (no && edit.contains(no)) { try { s.collapse(no, pos); } catch { /* ok */ } }
@@ -5153,6 +5215,165 @@ ${tmp.innerText || tmp.textContent || ''}`; });
 
 setupNotes();
 
+/* ================= anotações: a cor da caneta =================
+   A fileira de cores do terminal (#tm-pen), sempre à vista. A cor marcada é a que escreve: vale pro que for digitado
+   dali em diante, em qualquer linha ou página, até trocar (fica em 'sk-caneta', neste navegador). Com texto
+   selecionado, tocar numa cor pinta só o selecionado e a caneta continua como estava.
+   O último botão abre o círculo cromático: ângulo = matiz, distância do meio = saturação, e a barra embaixo é o brilho.
+   A cor entra no texto como style="color: rgb(…)" (execCommand), então salva, vai no backup e passa pelo limparHtml. */
+(() => {
+  const edit = $('#npedit'), fila = $('#tm-pen'), roda = $('#tm-roda');
+  if (!edit || !fila || !roda) return;
+  const GUARDA = 'sk-caneta';
+  // o terminal é escuro no claro e no escuro: todas as prontas são claras
+  const CORES = [['normal', 'Normal', 'var(--tm-tx)'], ['ficha', 'Cor da ficha', 'var(--hud)'], ['#4de1ff', 'Ciano'], ['#7aa8ff', 'Azul'],
+    ['#7cff6b', 'Verde'], ['#ffd23f', 'Amarelo'], ['#ff9b4a', 'Laranja'], ['#ff7ac8', 'Rosa'], ['#c39bff', 'Roxo']];
+  const pronta = (v) => CORES.some(([c]) => c === v);
+  let caneta = 'normal';
+  try { const g = localStorage.getItem(GUARDA); if (pronta(g) || /^#[0-9a-f]{6}$/.test(g || '')) caneta = g; } catch { /* ok */ }
+
+  // ---------- contas de cor ----------
+  const px = document.createElement('canvas'); px.width = px.height = 1;
+  const ctx = px.getContext('2d', { willReadFrequently: true });
+  const lidas = {};
+  // qualquer cor do CSS (inclusive oklch) → [r, g, b]
+  function rgbDe(css) {
+    if (!lidas[css]) { ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); lidas[css] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); }
+    return lidas[css];
+  }
+  const hexDe = (rgb) => `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+  const perto = (a, b) => a.every((n, i) => Math.abs(n - b[i]) <= 3);
+  function hsvRgb(h, s, v) { return [5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); }); }
+  function rgbHsv([r, g, b]) {
+    const M = Math.max(r, g, b), d = M - Math.min(r, g, b);
+    const h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, M ? d / M : 0, M / 255];
+  }
+
+  // ---------- a fileira ----------
+  const botoes = CORES.map(([v, nome, css]) => {
+    const b = el('button', 'tm-pc'); b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome); b.dataset.cor = v;
+    b.style.setProperty('--c', css || v);
+    b.addEventListener('click', () => { abrirRoda(false); escolher(v); });
+    return b;
+  });
+  const bRoda = el('button', 'tm-pc tm-pc-roda'); bRoda.type = 'button'; bRoda.title = 'Escolher no círculo cromático';
+  bRoda.setAttribute('aria-label', 'Escolher no círculo cromático'); bRoda.setAttribute('aria-expanded', 'false');
+  bRoda.append(el('i'));
+  bRoda.addEventListener('click', () => abrirRoda(roda.hidden));
+  fila.append(...botoes, bRoda);
+  // tocar na fileira não tira o cursor (nem a seleção) do texto
+  fila.addEventListener('pointerdown', (e) => e.preventDefault());
+
+  // a cor de verdade: a normal e a da ficha saem do CSS (a da ficha acompanha a cor do site)
+  const corDa = (v) => rgbDe(pronta(v) ? getComputedStyle(botoes[CORES.findIndex(([c]) => c === v)]).backgroundColor : v);
+  function mostrar() {
+    for (const b of botoes) { const on = b.dataset.cor === caneta; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+    const livre = !pronta(caneta);
+    bRoda.classList.toggle('on', livre); bRoda.setAttribute('aria-pressed', String(livre));
+    if (livre) bRoda.style.setProperty('--c', caneta);
+  }
+
+  // ---------- escrever com a cor ----------
+  const noTexto = () => {
+    const s = document.getSelection();
+    return document.activeElement === edit && s.rangeCount && edit.contains(s.anchorNode) && edit.contains(s.focusNode) ? s : null;
+  };
+  const pintar = (v) => document.execCommand('foreColor', false, hexDe(corDa(v)));
+  function escolher(v) {
+    const s = noTexto();
+    if (s && !s.isCollapsed) { pintar(v); return; }
+    caneta = v;
+    try { localStorage.setItem(GUARDA, v); } catch { /* sem espaço: vale só até recarregar */ }
+    mostrar();
+    if (s) pintar(v);
+  }
+  // o cursor está no meio de uma palavra: é correção, a letra nova fica da cor da palavra
+  function noMeio(s) {
+    const n = s.anchorNode, o = s.anchorOffset, letra = /[\p{L}\p{N}]/u;
+    return n.nodeType === 3 && o > 0 && letra.test(n.data[o - 1]) && letra.test(n.data[o] || '');
+  }
+  function corEscrita(no) {
+    for (let e = no.nodeType === 1 ? no : no.parentElement; e && e !== edit; e = e.parentElement) if (e.style.color || e.hasAttribute('color')) return true;
+    return false;
+  }
+  // o cursor mudou de lugar: o navegador esquece a cor escolhida, então ela é posta de novo
+  let digitando = false, compondo = false;
+  function firmar() {
+    const s = noTexto();
+    if (!s || !s.isCollapsed || compondo || noMeio(s)) return;
+    if (caneta === 'normal' && !corEscrita(s.anchorNode)) return; // texto comum não precisa de cor escrita nele
+    if (!perto(rgbDe(document.queryCommandValue('foreColor') || '#000'), corDa(caneta))) pintar(caneta);
+  }
+  edit.addEventListener('compositionstart', () => { compondo = true; });
+  edit.addEventListener('compositionend', () => { compondo = false; });
+  edit.addEventListener('input', (e) => { digitando = /^(insertText|insertCompositionText|delete)/.test(e.inputType || ''); });
+  for (const t of ['keydown', 'pointerdown']) edit.addEventListener(t, () => { digitando = false; }, true);
+  document.addEventListener('selectionchange', () => {
+    // quem mexeu no cursor foi a digitação: a letra seguinte continua na mesma cor (menos se a linha ficou vazia)
+    if (digitando) { digitando = false; const n = document.getSelection().anchorNode; if (n && n.nodeType === 3 && n.data) return; }
+    firmar();
+  });
+  edit.addEventListener('focus', () => setTimeout(firmar, 0));
+
+  // ---------- o círculo cromático ----------
+  const disco = roda.querySelector('.tm-disco'), brilho = roda.querySelector('.tm-brilho'), amostra = roda.querySelector('.tm-amostra');
+  let hsv = [190, 0.7, 1];
+  function desenhar() {
+    const [h, s, v] = hsv, a = h * Math.PI / 180, cor = hexDe(hsvRgb(h, s, v));
+    disco.style.setProperty('--px', `${50 + Math.sin(a) * s * 50}%`); disco.style.setProperty('--py', `${50 - Math.cos(a) * s * 50}%`);
+    disco.style.setProperty('--escuro', String(1 - v));
+    brilho.style.setProperty('--px', `${v * 100}%`); brilho.style.setProperty('--cheia', hexDe(hsvRgb(h, s, 1)));
+    amostra.style.setProperty('--c', cor); amostra.lastElementChild.textContent = cor;
+    disco.setAttribute('aria-valuenow', String(Math.round(h))); disco.setAttribute('aria-valuetext', cor);
+    brilho.setAttribute('aria-valuenow', String(Math.round(v * 100)));
+    return cor;
+  }
+  function abrirRoda(sim) {
+    if (sim === !roda.hidden) return;
+    roda.hidden = !sim;
+    bRoda.setAttribute('aria-expanded', String(sim));
+    if (!sim) return;
+    if (!pronta(caneta)) hsv = rgbHsv(rgbDe(caneta));
+    desenhar();
+    // logo abaixo da fileira, com a borda direita na do botão (no celular o CSS encosta nos dois lados)
+    const t = roda.offsetParent, tr = t.getBoundingClientRect(), r = bRoda.getBoundingClientRect(), k = tr.width / t.offsetWidth;
+    roda.style.top = `${Math.max(8, Math.min((r.bottom - tr.top) / k + 10, t.offsetHeight - roda.offsetHeight - 10))}px`;
+    roda.style.left = `${Math.max(10, Math.min((r.right - tr.left) / k - roda.offsetWidth, t.offsetWidth - roda.offsetWidth - 10))}px`;
+  }
+  // arrastar no disco ou na barra: mostra na hora, e a cor vale ao soltar
+  function arrastar(alvo, ler) {
+    alvo.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      e.preventDefault(); // o cursor fica no texto
+      alvo.setPointerCapture(e.pointerId);
+      const mv = (ev) => { const r = alvo.getBoundingClientRect(); ler((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height); desenhar(); };
+      const fim = () => { for (const [t, f] of [['pointermove', mv], ['pointerup', up], ['pointercancel', fim]]) alvo.removeEventListener(t, f); };
+      const up = (ev) => { mv(ev); fim(); escolher(desenhar()); };
+      alvo.addEventListener('pointermove', mv); alvo.addEventListener('pointerup', up); alvo.addEventListener('pointercancel', fim);
+      mv(e);
+    });
+  }
+  arrastar(disco, (x, y) => {
+    const dx = x * 2 - 1, dy = y * 2 - 1;
+    hsv[0] = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360; hsv[1] = Math.min(1, Math.hypot(dx, dy));
+  });
+  arrastar(brilho, (x) => { hsv[2] = Math.max(0, Math.min(1, x)); });
+  // pelo teclado: setas no disco (matiz e saturação) e na barra (brilho)
+  const teclas = (alvo, i, passo, j, passo2) => alvo.addEventListener('keydown', (e) => {
+    const d = { ArrowRight: [i, passo], ArrowLeft: [i, -passo], ArrowUp: [j, passo2], ArrowDown: [j, -passo2] }[e.key];
+    if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    hsv[d[0]] = d[0] ? Math.max(0, Math.min(1, hsv[d[0]] + d[1])) : (hsv[0] + d[1] + 360) % 360;
+    escolher(desenhar());
+  });
+  teclas(disco, 0, 5, 1, 0.05); teclas(brilho, 2, 0.05, 2, 0.05);
+  document.addEventListener('pointerdown', (e) => { if (!roda.hidden && !roda.contains(e.target) && !fila.contains(e.target)) abrirRoda(false); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !roda.hidden) { e.stopPropagation(); abrirRoda(false); } }, true);
+  addEventListener('sk:pagina', () => abrirRoda(false));
+
+  mostrar();
+})();
 /* ================= leitor de livros: barra e painel que somem e se montam em cubos =================
    efeitoCubos(el, some, op): o elemento é dividido numa grade de quadradinhos (quase quadrados). Sumindo, numa
    varredura (com um pouco de sorte) cada quadradinho sai do elemento e vira um cubo que voa e some; montando,
@@ -8625,6 +8846,14 @@ function npcsDoEncontro(texto, npcs) {
   window.__criacaoRapida = { abrir, fechar, pintar, estado: () => est, paginaNoPdf, livroEscolhido, dados, tabelaDoLivro };
 })();
 /* ================= impressão: materializa todas as páginas ================= */
+// as cores da caneta das anotações são claras (o terminal é escuro): no papel, escurecem até dar pra ler no branco
+function corNoPapel(cor) {
+  let c = (cor.match(/^rgba?\(([^)]+)\)/) || [, ''])[1].split(/[\s,/]+/).slice(0, 3).map(Number);
+  if (c.length < 3 || c.some(Number.isNaN)) return cor;
+  const luz = () => { const [r, g, b] = c.map((n) => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  while (1.05 / (luz() + 0.05) < 4.5) c = c.map((n) => n * 0.92);
+  return `rgb(${c.map(Math.round).join(', ')})`;
+}
 function buildPrintPages() {
   const root = el('div'); root.id = 'print-root';
   const notes = window.__notesPages ? window.__notesPages() : [];
@@ -8633,10 +8862,12 @@ function buildPrintPages() {
   notes.forEach((pg, i) => {
     const sc = el('div', 'scaler print-pg');
     const sheet = el('section', 'sheet p4');
-    sheet.append(el('div', 'phead', (notes.length > 1 ? `Anotações (${i + 1}/${notes.length})` : 'Anotações') + (pg.title ? ` — ${pg.title}` : '')));
+    const cab = el('div', 'phead'); cab.textContent = (notes.length > 1 ? `Anotações (${i + 1}/${notes.length})` : 'Anotações') + (pg.title ? ` — ${pg.title}` : '');
+    sheet.append(cab);
     const pad2 = el('div', 'notepad');
     const ed = el('div', 'npedit');
     ed.innerHTML = limparHtml(pg.html);
+    ed.querySelectorAll('[style]').forEach((e) => { if (e.style.color) e.style.color = corNoPapel(e.style.color); });
     pad2.append(ed);
     for (const im of (pg.imgs || [])) {
       const w = el('div', 'bimg');
