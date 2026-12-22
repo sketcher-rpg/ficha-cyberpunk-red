@@ -29,7 +29,7 @@ async def main():
     await ponte.iniciar()
     async with async_playwright() as p:
         b = await lancar(p)
-        erros, avisos, gravou = [], [], []
+        erros, gravou = [], []
 
         async def aparelho(banco=None, ficha=None):
             ctx = await b.new_context(viewport={'width': 1300, 'height': 860})
@@ -43,7 +43,6 @@ async def main():
         async def nova(ctx, u):
             pg = await ctx.new_page()
             pg.on('pageerror', lambda e: erros.append(u + ' ' + str(e)))
-            pg.on('console', lambda m: avisos.append(f'{u} {m.type}: {m.text}'[:300]) if m.type in ('error', 'warning') else None)
             await pg.route_web_socket('wss://sala.test/**', ponte.rota(pg, u))
             await pg.goto(f'https://ficha.test/index.html#u={u}&login=1')
             await pg.wait_for_timeout(1300)
@@ -79,7 +78,12 @@ async def main():
         await escrever(p1, 'NOME', 'Kira Navalha')
         await escrever(p1, 'NOTAS 1', 'pistola do PC'); await p1.wait_for_timeout(2500)
         checar(await gm.evaluate(NO_MESTRE, 'NOME') == 'Kira Navalha', 'a ficha do PC chega no mestre')
-        banco = await p1.evaluate("localStorage.getItem('fakefs')")
+        banco = json.loads(await p1.evaluate("localStorage.getItem('fakefs')"))
+        # o banco falso é um texto só pra todas as abas: a do mestre, gravando junto, pode apagar o pedido do player que
+        # acabou de entrar (no Firestore isso não acontece). A cópia dele dentro da sessão tem o mesmo conteúdo
+        espelho = next(k for k in banco if k.startswith('mestres/gm/sessoes/') and k.endswith('/pedidos/p1'))
+        banco['pedidos/p1'] = {'itens': {espelho.split('/')[3]: banco[espelho]}, 'ts': 1}
+        banco = json.dumps(banco)
 
         # o mesmo player abre a conta no celular, com a ficha vazia: era aqui que a do mestre sumia
         gravou.clear()
@@ -90,12 +94,6 @@ async def main():
         checar(v == 'Kira Navalha', f'o celular vazio não apaga a ficha que o mestre vê: {v!r}')
         v = await c1.evaluate(CAMPO, 'NOME')
         checar(v == 'Kira Navalha', f'o celular vazio recebe a ficha: {v!r}')
-        if v != 'Kira Navalha':  # pra achar a causa sem navegador à mão
-            print('     conexões:', ponte.abertas, 'fechadas:', ponte.fechadas, 'avisos:', avisos)
-            print('     estado:', await c1.evaluate("""() => { const L = __comuEstado.lob, F = window.__FAKE || {};
-              return JSON.stringify({ me: __comuEstado.me, papel: L.papel, pedidos: L.meusPedidos, sess: L.sessDe, membro: L.meuMembro, sinc: __cmFichasSync(), salas: __cmSala.conexoes(), remota: !!window.__fichaRemota,
-                negados: F.negados, chaves: Object.keys(F.store || {}).slice(0, 40), guardado: Object.keys(localStorage) }); }"""))
-            print('     tela:', (await c1.evaluate("document.querySelector('#comu').innerText"))[:500].replace('\n', ' | '))
         checar(await p1.evaluate(CAMPO, 'NOME') == 'Kira Navalha', 'a ficha do PC continua inteira')
         checar(len(gravou) == 0, f'abrir o celular não grava nada no servidor: {len(gravou)}')
 
