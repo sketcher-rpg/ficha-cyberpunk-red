@@ -182,12 +182,14 @@
           S.mestre ? h('button', { type: 'button', class: 'cm-qzb cm-qzcheia', 'aria-pressed': String(!!S.qCheia), 'aria-label': S.qCheia ? 'Sair da tela cheia' : 'Tela cheia', title: S.qCheia ? 'Sair da tela cheia (Esc)' : 'Tela cheia', onclick: () => qCheia(!S.qCheia) }, icoQ('cheia')) : null);
       };
       S.ui.qPintarBarra = pintarBarraQ;
+      // o quadro vazio, no celular: o recado do quadro (pintarQuadro) é largo demais e saía cortado, então este fica na tela
+      S.ui.qVazioCel = h('div', { class: 'cm-qvazio-cel', hidden: true }, h('b', { text: 'A história começa aqui' }), h('span'));
       S.ui.qVista = h('div', { class: 'cm-qvista', tabindex: '0', 'aria-label': 'Quadro da história' });
       // a tábua tem o tamanho de agora; o mundo, dentro dela, anda pra que o ponto (0, 0) não saia do lugar quando cresce
       S.ui.qMundo = h('div', { class: 'cm-qmundo' });
       S.ui.qTabua = h('div', { class: 'cm-qtabua', style: `width:${QW}px;height:${QH}px` }, h('div', { class: 'cm-qbase' }), S.ui.qMundo);
       S.ui.qVista.append(S.ui.qTabua);
-      S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), h('div', { class: 'cm-qlado' }, S.ui.qDoca, S.ui.qOpc), S.ui.qSelB, S.ui.qZoomB, S.ui.qMira);
+      S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), h('div', { class: 'cm-qlado' }, S.ui.qDoca, S.ui.qOpc), S.ui.qSelB, S.ui.qZoomB, S.ui.qMira, S.ui.qVazioCel);
       w.append(S.ui.qCena);
       qEventos(S.ui.qVista);
       // lugares da cidade: NPCs e missões continuam ligados a eles
@@ -320,6 +322,10 @@
     if (!S.ui.qGrade) S.ui.qGrade = h('div', { class: 'cm-qgrade', 'aria-hidden': 'true' });
     S.ui.qGrade.dataset.des = c.des || 'grade';
     const its = [...(S.d.quadro || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    if (S.ui.qVazioCel) {
+      S.ui.qVazioCel.hidden = !!its.length || S.qFerr !== 'mover'; // com uma ferramenta na mão, sai da frente
+      S.ui.qVazioCel.lastChild.textContent = S.escreve && S.mestre ? 'Escreva, desenhe ou ponha uma imagem com as ferramentas aqui embaixo.' : S.escreve ? 'Quando o mestre escrever, aparece aqui. Você pode marcar pontos e usar o laser.' : 'Quando a mesa escrever, aparece aqui.';
+    }
     const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto'), marcas = its.filter((i) => i.tipo === 'marca');
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'cm-qtracos');

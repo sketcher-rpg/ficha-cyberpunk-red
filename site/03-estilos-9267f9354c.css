@@ -128,8 +128,13 @@ body.comu-on #backdrop{z-index:275}
 .cm-tab.on{color:#fff;border-bottom-color:var(--red)}
 /* interruptor Mestre: no fim da barra, troca as abas da mesa pelas ferramentas do mestre */
 .cm-tabs-fim{flex:1 0 10px}
-.cm-tabs{scroll-padding-inline-end:170px;padding-right:0}
-.cm-interruptor{flex:0 0 auto;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px 14px;cursor:pointer;position:sticky;right:0;background:var(--barra);box-shadow:-12px 0 10px -4px var(--barra)}
+.cm-tabs{scroll-padding-inline-end:calc(var(--cm-int,170px) + 10px);padding-right:0}
+/* abas que não couberam: a beirada do lado que tem mais fica esmaecida (as classes vêm de beiradaAbas, em painel.js) */
+.cm-tabs::before,.cm-tabs::after{content:"";position:sticky;z-index:1;flex:0 0 28px;pointer-events:none;opacity:0;transition:opacity .15s}
+.cm-tabs::before{left:0;margin-right:-28px;background:linear-gradient(to right,var(--barra),transparent)}
+.cm-tabs::after{right:var(--cm-int,0px);margin-left:-28px;background:linear-gradient(to left,var(--barra),transparent)}
+.cm-tabs.cm-mais-e::before,.cm-tabs.cm-mais-d::after{opacity:1}
+.cm-interruptor{flex:0 0 auto;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:4px solid transparent;color:#bdbdbd;font:700 14px var(--font);letter-spacing:1px;text-transform:uppercase;padding:8px 14px 6px 14px;cursor:pointer;position:sticky;right:0;background:var(--barra)}
 .cm-interruptor:hover,.cm-interruptor.on{color:#fff}
 .cm-interruptor[hidden]{display:none}
 .cm-int-trilho{position:relative;width:42px;height:22px;background:#000;border:2px solid #6a6a6a;box-sizing:border-box;clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));transition:border-color .15s}
@@ -315,6 +320,10 @@ body.comu-on #backdrop{z-index:275}
 :where(.cm-toasts):where(:scope) .cm-toast>div{display:flex;flex-direction:column;width:100%}
 :where(.cm-toasts):where(:scope) .cm-toast b{background:var(--red);color:#fff;text-transform:uppercase;font-size:11px;letter-spacing:1px;padding:3px 10px}
 :where(.cm-toasts):where(:scope) .cm-toast>div>span{padding:7px 10px 9px;line-height:1.35;display:block}}
+/* celular: no alto, embaixo da barra (a medida vem de porAvisos, em avisos.js); no pé da tela cobriam o Enviar do chat */
+@media (max-width:640px),(max-height:520px) and (pointer:coarse){@scope (#comu,#cm-conta-painel,#cm-remota,#cm-aba-lado,.cm-toasts,.cm-pop,.toolbar,#lvbar){
+  .cm-toasts:where(:scope){top:calc(var(--cm-av-topo,0px) + 8px);bottom:auto}}
+}
 @keyframes cmEntra{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 
 /* menu principal */
@@ -363,8 +372,11 @@ html.cm-gate .cm-tabs{display:none}
 @media (max-width:640px){
   .cm-bar{padding:6px 8px;gap:8px}
   .cm-cidade{font-size:16px}
-  .cm-tabs{padding:0 0 0 6px}
-  .cm-tab{padding:8px 10px 6px;font-size:13px}
+  /* as cinco abas do player cabem na largura; pro mestre, o que passar rola */
+  .cm-tabs{padding:0}
+  .cm-tab{flex:1 0 auto;justify-content:center;padding:8px 6px 6px;font-size:13px;letter-spacing:.5px}
+  .cm-tabs-fim{flex:0 0 0}
+  .cm-interruptor{padding:8px 8px 6px 6px;font-size:13px;letter-spacing:.5px;gap:8px}
   .cm-body{padding:10px 6px 40px}
   .cm-wrap{padding:20px 14px 24px}@scope (#comu,#cm-conta-painel,#cm-remota,#cm-aba-lado,.cm-toasts,.cm-pop,.toolbar,#lvbar){
   #comu:where(:scope){--corte:10px}}
@@ -1255,6 +1267,7 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qvazio{position:absolute;width:max-content;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;pointer-events:none;
   padding:40px 70px;border:4px solid var(--q-grade);background:color-mix(in srgb,var(--q-fundo) 82%,transparent)}
 .cm-qvazio b{font:800 78px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+.cm-qvazio-cel{display:none}
 .cm-qvazio span{font:600 34px var(--font);color:color-mix(in srgb,var(--q-grade) 70%,#fff)}
 /* doca de ferramentas (esquerda) */
 .cm-qlado{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:8;display:flex;align-items:center;gap:8px;pointer-events:none}
@@ -1333,14 +1346,50 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qlacobox{position:absolute;z-index:7;border:4px dashed #4de1ff;background:rgba(77,225,255,.06);cursor:move}
 @media (prefers-reduced-motion:reduce){.cm-qlk{animation:none}}
 .cm-qlug{margin-top:18px;align-items:center}
-@media (max-width:640px){.cm-qcena{aspect-ratio:auto;height:68vh}.cm-qlado{left:6px}.cm-qdb{width:40px;height:40px}.cm-qdl{display:none}
-  /* no celular a segunda coluna abre no Mais (os três pontos), pra não engolir o quadro */
-  .cm-qmaisb{display:flex}.cm-qcol2:not(.aberta){display:none}}
-
 /* a História usa a tela inteira (a largura vem da sala, em sala.css) e o quadro vai até o fim da janela */
 @media (min-width:900px){.cm-qcena{aspect-ratio:auto;height:calc(100vh - 190px);max-height:none;min-height:420px}}
 /* tela cheia: só o quadro, por cima da barra da Comunidade (Esc ou o mesmo botão sai) */
 .cm-qcena.cm-qcheia{position:fixed;inset:0;z-index:70;width:auto;height:auto;max-height:none;min-height:0;aspect-ratio:auto;border:0;clip-path:none}
+/* celular (em pé e deitado): as ferramentas viram uma barra embaixo do quadro, em vez de uma coluna por cima dele.
+   A cena é uma grade de duas linhas: o quadro (com o zoom e as ações por cima) e a barra. */
+@media (max-width:640px),(max-height:520px) and (pointer:coarse){
+  .cm-qcena{aspect-ratio:auto;height:68vh;min-height:360px;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+  .cm-qvista,.cm-qvinheta,.cm-qselb,.cm-qzoomb,.cm-qvazio-cel{grid-area:1/1/2/2}
+  .cm-qzoomb{right:8px;bottom:8px}
+  .cm-qlado{grid-area:2/1/3/2;position:relative;left:auto;top:auto;transform:none;flex-direction:column-reverse;align-items:stretch;gap:0;min-width:0}
+  .cm-qdoca{flex-direction:column;padding:4px 6px;border:0;border-top:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:none}
+  .cm-qcol{flex-direction:row;gap:2px}
+  .cm-qdb{flex:1 1 0;width:auto;min-width:0;height:38px}
+  .cm-qdl{display:none}
+  /* a segunda fileira abre no Mais (os três pontos), em cima da primeira */
+  .cm-qmaisb{display:flex}
+  .cm-qcol2{order:-1}
+  .cm-qcol2:not(.aberta){display:none}
+  /* cores e tamanhos: em cima da barra, na largura toda */
+  .cm-qopc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:0;border-top:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
+  .cm-qcores{display:flex;flex:1 1 100%;gap:5px}
+  .cm-qcor{flex:1 1 0;width:auto;min-width:0}
+  .cm-qtams{flex:1 1 0;flex-direction:row}
+  .cm-qtam{flex:1 1 0}
+  /* quadro vazio: o recado que cabe na tela, no lugar do que fica no meio do quadro */
+  .cm-qmundo>.cm-qvazio{display:none}
+  .cm-qvazio-cel:not([hidden]){position:absolute;inset:0;margin:auto;width:min(270px,84%);height:fit-content;z-index:5;display:flex;flex-direction:column;gap:6px;padding:14px 16px;text-align:center;pointer-events:none;
+    border:1px solid var(--q-grade);background:color-mix(in srgb,var(--q-fundo) 82%,transparent)}
+  .cm-qvazio-cel b{font:800 20px/1.2 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
+  .cm-qvazio-cel span{font:600 14px/1.35 var(--font);color:color-mix(in srgb,var(--q-grade) 70%,#fff)}
+  .cm-qcena.cm-qcheia{padding-bottom:env(safe-area-inset-bottom,0px)}
+}
+/* deitado sobra largura e falta altura: todas as ferramentas numa fileira só, e o quadro na altura da tela */
+@media (max-height:520px) and (pointer:coarse) and (min-width:641px){
+  .cm-qcena{height:max(216px,calc(100vh - 176px));min-height:0}
+  .cm-qdoca{flex-direction:row}
+  .cm-qcol{flex:7 1 0}
+  .cm-qcol2,.cm-qcol2:not(.aberta){display:flex;order:0}
+  .cm-qmaisb{display:none}
+  .cm-qopc{flex-wrap:nowrap}
+  .cm-qcores{flex:2 1 0}
+  .cm-qvazio-cel:not([hidden]){width:min(540px,72%);margin:10px auto auto;gap:4px;padding:8px 16px}
+}
 
 }@layer telas{/* =================================================================
    MODO AJUDA: a ficha escurece e só o campo aberto fica aceso
