@@ -3440,7 +3440,7 @@
     rc(vaga, conteudoVagaFx(listaFx()));
     // a barra é mais alta que o título: a ficha que a pessoa está segurando não pode fugir do dedo
     if (alvo) corpo.scrollTop += alvo.getBoundingClientRect().top - antes;
-    if (foco && !vaga.contains(document.activeElement)) { const b = vaga.querySelector('.cm-fx-desmarcar') || raiz.querySelector('.cm-fx-todas, .cm-fx-pts'); if (b) b.focus({ preventScroll: true }); }
+    if (foco && !vaga.contains(document.activeElement)) { const b = vaga.querySelector('.cm-fx-desmarcar, .cm-fx-todas') || raiz.querySelector('.cm-fx-pts'); if (b) b.focus({ preventScroll: true }); }
     const n = FX.marc.size;
     raiz.querySelector('.cm-fx-fala').textContent = n ? `${contaFx(n)} marcada${n === 1 ? '' : 's'}` : 'Nenhuma ficha marcada';
   }
