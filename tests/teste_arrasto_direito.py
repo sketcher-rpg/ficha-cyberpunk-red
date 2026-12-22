@@ -74,6 +74,7 @@ async def main():
         conferir(volta[:2] == antes[:2], f'volta pro lugar arrastando ao contrário {volta} {antes}')
 
         # em cima de um campo: o menu do navegador (copiar/colar) continua
+        await m.wait_for_timeout(500)  # logo depois de um arrasto o site barra o menu por 400 ms (nitidez.js)
         await m.evaluate("__menu.length=0")
         x, y = await m.evaluate(CAMPO)
         await m.mouse.click(x, y, button='right'); await m.wait_for_timeout(100)

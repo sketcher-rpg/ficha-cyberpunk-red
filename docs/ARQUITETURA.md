@@ -364,3 +364,7 @@ python3 tests/visual.py comparar  # depois de mexer: mostra o que mudou na tela
 Os testes usam um Firebase falso (`tests/fake_firebase.js`) com as mesmas regras de acesso, então
 mestre e players rodam em abas do mesmo navegador de teste. Os navegadores de teste já começam com o
 Cyberpunk RED escolhido; pra testar a primeira visita, `b.new_context(primeira_visita=True)`.
+
+No GitHub (`.github/workflows/site.yml`) os testes rodam nos rascunhos, divididos em 4 máquinas
+(`rodar.py --parte 1/4`…). `tests/juntar.py` confere que cada teste rodou uma vez e dá o resultado no check
+"Testes de ponta a ponta". Envio novo no mesmo rascunho cancela a rodada velha.
