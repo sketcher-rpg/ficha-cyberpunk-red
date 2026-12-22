@@ -37,7 +37,8 @@
     const r = contaDano(window.__fichaLocal ? window.__fichaLocal() : {}, a);
     const m = modal(`${a.de} ataca você`, [
       a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
-      h('div', { class: 'cm-at-dano' }, h('small', { text: a.local === 'cabeca' ? 'Dano na cabeça' : 'Dano' }), h('b', { text: String(a.dano) })),
+      h('div', { class: 'cm-at-dano' }, h('small', { text: a.local === 'cabeca' ? 'Dano na cabeça' : 'Dano' }), h('b', { text: String(a.dano) }),
+        h('span', { class: 'cm-at-final' }, h('i', { 'aria-hidden': 'true', text: '→' }), h('small', { text: 'Final' }), h('b', { text: String(r.passa) }))),
       h('div', { class: 'cm-formula', text: textoConta(r, a.lesao) }),
       h('div', { class: 'cm-sub', text: 'Aceite o dano ou conteste. Se contestar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu.' })],
     [btn('Contestar', async () => {
