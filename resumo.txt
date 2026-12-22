@@ -1,0 +1,6 @@
+só depois  pc-claro-FALHOU.png
+igual  pc-claro-ficha.png
+depois: FALHOU (pc-claro) na linha 4 do roteiro: TimeoutError: Page.click: Timeout 2000ms exceeded.
+depois: Call log:
+depois:   - waiting for locator(".nao-existe")
+antes 0360739db4d39863a00a16e51dddfbe28622fb1c, depois a3ef550370ef50d4f95e0fd6cb9f2f11187b08c8
