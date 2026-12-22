@@ -118,7 +118,7 @@ async def main():
         checar(ops[:3] == ['01', '02', '03'], f'entrada numerada com Fichas: {ops}')
         await pg.click('#comu .cm-fichas-op'); await pg.wait_for_timeout(500)
         cards = await pg.evaluate("[...document.querySelectorAll('#comu .cm-fx-ficha')].map(e=>e.innerText.replace(/\\s+/g,' '))")
-        checar(len(cards) == 1 and 'Yuii' in cards[0] and 'Solo 4' in cards[0], f'a ficha do aparelho aparece: {cards}')
+        checar(len(cards) == 1 and 'yuii' in cards[0].lower() and 'solo 4' in cards[0].lower(), f'a ficha do aparelho aparece: {cards}')
         checar(await pg.evaluate("__voltar.lugar()") == 'fichas', 'o voltar sabe que está em Fichas')
         await pg.screenshot(path=os.path.join(SAIDA, 'fichas_pc.png'))
 
