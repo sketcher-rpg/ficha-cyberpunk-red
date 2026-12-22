@@ -13,6 +13,7 @@
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
     if (!S.db && !S.semConta) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
     pintarTopo();
+    if (telaBarrada()) { wrap.append(...avisoBloqueio(), rodape('00', 'Comunidade')); return; }
     if (noLobby()) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; }
     // sala: conteúdo da seção + coluna de resumo ao lado (no PC)
     const principal = h('div', { class: 'cm-principal' });
@@ -47,7 +48,7 @@
   }
   let pendente = false;
   function atualizar() {
-    if (!S.aberto || !wrap) return;
+    if (!S.aberto || !wrap || telaBarrada()) return;
     const a = document.activeElement;
     if (a && wrap.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('[data-vivo]')) { pendente = true; return; }
     if (noLobby()) { atualizarLobby(); return; }

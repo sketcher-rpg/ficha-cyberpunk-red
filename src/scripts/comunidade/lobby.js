@@ -129,6 +129,8 @@
   // painel da direita (PC): as sessões em que a pessoa está, pra entrar direto
   function ladoSessoes() {
     const lista = S.me ? minhasSessoes() : [];
+    if (S.barrado) return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa', text: 'Suas sessões' }),
+      h('div', { class: 'cm-esc-lista' }, h('div', { class: 'cm-sf-vazio', text: 'A verificação do Google (reCAPTCHA) não carregou, e sem ela as sessões não aparecem. Desligue o bloqueador neste site e tente de novo.' })), h('div', { class: 'cm-row', style: 'margin-top:14px' }, btn('Tentar de novo', tentarDeNovo, 'cm-pri')));
     const carregando = !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus');
     return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa' }, 'Suas sessões', h('span', { class: 'cm-sf-conta', text: String(lista.length).padStart(2, '0') })),
       h('div', { class: 'cm-esc-lista' }, lista.length ? lista.slice(0, 6).map((x) => h('button', { type: 'button', class: 'cm-esc-op cm-ss-op', onclick: () => entrarComo(x.p, x.gm, x.sid, x.dados) },
