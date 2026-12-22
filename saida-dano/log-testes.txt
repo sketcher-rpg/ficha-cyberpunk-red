@@ -1,0 +1,5 @@
+✓ combate (102s)
+✓ fichas_manuais (39s)
+✓ meia_armadura (101s)
+
+3 de 3 passaram
