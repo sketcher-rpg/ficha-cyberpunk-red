@@ -82,22 +82,24 @@
     rc(vaga, conteudoVagaFx(listaFx()));
     // a barra é mais alta que o título: a ficha que a pessoa está segurando não pode fugir do dedo
     if (alvo) corpo.scrollTop += alvo.getBoundingClientRect().top - antes;
-    if (foco && !vaga.contains(document.activeElement)) { const b = raiz.querySelector('.cm-fx-abre, .cm-fx-pts'); if (b) b.focus({ preventScroll: true }); }
+    if (foco && !vaga.contains(document.activeElement)) { const b = vaga.querySelector('.cm-fx-desmarcar, .cm-fx-todas') || raiz.querySelector('.cm-fx-pts'); if (b) b.focus({ preventScroll: true }); }
     const n = FX.marc.size;
     raiz.querySelector('.cm-fx-fala').textContent = n ? `${contaFx(n)} marcada${n === 1 ? '' : 's'}` : 'Nenhuma ficha marcada';
   }
   const desmarcarFx = () => { FX.marc.clear(); pintarMarcasFx(); };
+  const todasFx = () => h('button', { type: 'button', class: 'cm-fx-todas', text: 'Marcar todas', onclick: () => { listaFx().forEach((x) => FX.marc.add(x.id)); pintarMarcasFx(); } });
   // no lugar do título: a barra de ações das marcadas
   function conteudoVagaFx(lista) {
     const xs = lista.filter((x) => FX.marc.has(x.id)), um = xs.length === 1 ? xs[0] : null;
-    if (!xs.length) return lista.length > 1 ? [faixaFx('Outras fichas', lista.length - 1, h('small', { text: 'Segure pra marcar' }))] : [];
+    if (!xs.length) return lista.length > 1 ? [faixaFx('Outras fichas', lista.length - 1, [h('small', { class: 'cm-fx-dica', text: 'Segure pra marcar' }), todasFx()])] : [];
     return [h('div', { class: 'cm-fx-barra', role: 'group', 'aria-label': 'Fichas marcadas' },
-      h('span', { class: 'cm-fx-quais' }, um ? [h('b', { text: nomeFx(um) }), ' ' + quandoFx(um)] : [h('b', { text: contaFx(xs.length) }), ' marcadas']),
+      h('span', { class: 'cm-fx-quais' }, um ? [h('b', { text: nomeFx(um) }), ' ', h('span', { text: quandoFx(um) })] : [h('b', { text: contaFx(xs.length) }), ' marcadas']),
       um ? btn('Abrir', () => abrirGuardada(um.id), 'cm-pri') : null,
       um ? btn('Usar nas sessões', () => usarFx(um)) : null,
       btn('Baixar', () => baixarFx(xs)),
       prepararDrive(btn('Salvar no Drive', () => driveFx(xs))),
       btn('Apagar', () => apagarFx(xs)),
+      xs.length < lista.length ? todasFx() : null,
       h('button', { type: 'button', class: 'cm-fx-desmarcar', onclick: desmarcarFx, text: 'Desmarcar' }))];
   }
 
