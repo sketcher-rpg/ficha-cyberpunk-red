@@ -6,6 +6,7 @@
   clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .cm-dn small{font:800 11px/1.1 var(--font-titulo);letter-spacing:.14em;text-transform:uppercase;color:var(--dn-sub)}
 .cm-dn-nome{font:800 17px/1.1 var(--font-titulo);letter-spacing:.04em;overflow-wrap:anywhere}
+@supports (color:oklch(from red l c h)){.cm-dn{--dn-cor:oklch(from var(--red) max(l,.68) c h)}}
 /* rolado → o que segurou → final, sempre numa linha só */
 .cm-at-dano{display:flex;align-items:stretch;gap:10px}
 .cm-dn-num{display:flex;flex-direction:column;justify-content:space-between;gap:8px;flex:none}
@@ -28,7 +29,7 @@
 .cm-dn-barra i.on{background:var(--dn-luz)}
 .cm-dn-barra i.sai{background:var(--dn-perigo);animation:cmDnSai 1.1s steps(2,jump-none) infinite}
 .cm-dn-zero .cm-dn-vida b{color:var(--dn-perigo)}
-@keyframes cmDnSai{to{opacity:.35}}
+@keyframes cmDnSai{to{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.cm-dn-barra i.sai{animation:none}}
 .cm-dn-linha{display:flex;align-items:center;gap:10px;background:var(--dn-peca);padding:9px 12px;font-size:14px;line-height:1.25}
 .cm-dn-linha svg{width:18px;height:20px;flex:none;color:var(--dn-luz)}
@@ -59,8 +60,8 @@
 .cm-dano-local{height:88px;box-sizing:border-box}
 .cm-dano-local .cm-seg-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:4px}
 .cm-dano-local svg{width:28px;height:32px}
-.cm-seg.cm-dano-ign{grid-template-columns:repeat(3,1fr)}
-.cm-dano-ign .cm-seg-b{padding:10px 4px;font-size:12px;letter-spacing:.06em;line-height:1.2}
+.cm-seg.cm-dano-ign{grid-template-columns:repeat(3,auto)}
+.cm-dano-ign .cm-seg-b{padding:12px 4px;font-size:12px;letter-spacing:.05em;line-height:1.2;white-space:nowrap}
 .cm-dano-arms{display:flex;flex-direction:column;gap:10px}
 .cm-dano-arms:empty{display:none}
 .cm-dano-lesao{gap:6px;flex-wrap:nowrap}
@@ -74,6 +75,10 @@
 @media (max-width:640px){
   .cm-dano-grade{grid-template-columns:minmax(0,1fr)}
   .cm-dano-golpe{grid-template-columns:104px minmax(0,1fr);gap:12px}
-  .cm-dn{padding:12px 12px 14px}
+  .cm-seg.cm-dano-ign{grid-template-columns:repeat(3,1fr)}
+  .cm-dano-ign .cm-seg-b{padding:8px 4px;white-space:normal}
+  /* no mestre, o nome da armadura e a lesão já estão nos campos logo ao lado */
+  .cm-dano-conta .cm-dn-linha:not(.cm-dn-lesao) span b,.cm-dano-conta .cm-dn-lesao{display:none}
+  .cm-dn{padding:12px 12px 14px;gap:12px}
   .cm-at-dano b{font-size:46px}
 }
