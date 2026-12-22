@@ -141,6 +141,10 @@ async def main():
         som = await gm.evaluate("getComputedStyle(document.querySelector('.cm-q-imagem img')).boxShadow")
         checar('rgb(0, 0, 0)' in som and '5px' in som, f'a imagem tem a bordinha preta: {som}')
 
+        meio = await gm.evaluate("""(()=>{const c=(s)=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+          const a=c('.cm-q-imagem'),b=c('.cm-qvista');return [Math.round(Math.abs(a[0]-b[0])),Math.round(Math.abs(a[1]-b[1]))]})()""")
+        checar(max(meio) < 25, f'a imagem nasce no meio do que está na tela: {meio}')
+
         # ---------- desenho do fundo ----------
         await gm.click('.cm-qzfundo'); await gm.wait_for_timeout(300)
         await gm.click('.jn .cm-qdes:has-text("Hexágonos")'); await gm.click('.jn button:has-text("Salvar")'); await gm.wait_for_timeout(500)

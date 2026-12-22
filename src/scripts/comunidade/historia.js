@@ -108,9 +108,9 @@
         await salvar(async () => {
           let iw = 800, ih = 600; try { const b = await createImageBitmap(f); iw = b.width; ih = b.height; } catch { /* ok */ }
           const id = await enviarImagem(f, 1800);
-          const v = S.ui.qVista, z = S.qz || 0.4;
+          const v = S.ui.qVista, z = S.qz || 0.4, l = qLim();
           const w0 = Math.min(1000, iw), h0 = Math.round(w0 * ih / iw);
-          const cx = v ? (v.scrollLeft + v.clientWidth / 2) / z : QW / 2, cy = v ? (v.scrollTop + v.clientHeight / 2) / z : QH / 2;
+          const cx = v ? l.x0 + (v.scrollLeft + v.clientWidth / 2) / z : QW / 2, cy = v ? l.y0 + (v.scrollTop + v.clientHeight / 2) / z : QH / 2; // o meio do que está na tela
           await qPor({ tipo: 'imagem', img: id, x: Math.round(cx - w0 / 2), y: Math.round(cy - h0 / 2), w: w0, h: h0, autor: S.me, ts: agora() });
         });
         S.qFerr = 'mover'; pintarBarraQ();
