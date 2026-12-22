@@ -1,0 +1,30 @@
+ok    o arquivo vira uma página com o nome dele, e a antiga continua: ['Antiga', 'Diário da Kira']
+ok    texto puro, linha por linha: ['Ação no cais', '', '\xa0 recuo & <b>não é negrito</b>', '<img src=x onerror="window.__furou=1">']
+ok    nada do arquivo vira HTML
+ok    acento certo no ANSI e no UTF-16, um arquivo por página: ['<div>Ação às três</div>', '<div>Coração</div>']
+ok    a anotação que já existia não mudou
+ok    o nome do arquivo também é só texto
+ok    vazio e não-texto avisam e não entram: vazio.txt: está vazio.foto.txt: não é um arquivo de texto.
+ok    um texto de 20 mil linhas entra inteiro
+ok    o que não cabe avisa e as anotações ficam iguais: O arquivo não cabe no espaço que sobrou neste navegador. Ele não entrou, e suas anotações continuam como estavam.
+ok    o teste de espaço não deixa sobra
+ok    recarregar mantém as páginas carregadas
+FALHA navegador cheio: a barra avisa em vez de dizer salvo: salvo 08:15
+ok    a página em branco é aproveitada
+ok    na cor normal o texto fica sem estilo, como antes
+ok    escolher a cor vale pro que vem depois, e na linha de baixo: [['um ', 'rgb(223, 230, 238)'], ['doistres', 'rgb(77, 225, 255)']]
+ok    mudar o cursor de lugar mantém a cor da caneta: [['zero ', 'rgb(255, 210, 63)'], ['um ', 'rgb(223, 230, 238)'], ['doistres', 'rgb(77, 225, 255)']]
+ok    corrigir no meio da palavra continua na cor dela: [['zero ', 'rgb(255, 210, 63)'], ['um ', 'rgb(223, 230, 238)'], ['doistrRRes', 'rgb(77, 225, 255)']]
+ok    voltar pra normal no fim de um texto colorido: [['zero ', 'rgb(255, 210, 63)'], ['um ', 'rgb(223, 230, 238)'], ['doistrRRes', 'rgb(77, 225, 255)'], [' fim', 'rgb(223, 230, 238)']]
+ok    com seleção pinta só o selecionado e a caneta não muda: [['zero ', 'rgb(255, 210, 63)'], ['um ', 'rgb(223, 230, 238)'], ['dois', 'rgb(77, 225, 255)'], ['trRRes fim', 'rgb(255, 122, 200)']]
+ok    o círculo dá a cor de onde solta e a barra escurece: #80ff00 → #408000
+ok    Esc fecha o círculo e o cursor continua no texto
+ok    a cor livre escreve: [' livre', 'rgb(64, 128, 0)']
+ok    as cores passam pela limpeza do backup
+ok    recarregar mantém as cores do texto
+ok    a caneta continua na cor livre depois de recarregar
+ok    na impressão as cores claras escurecem: ['rgb(131, 108, 32)', 'rgb(43, 126, 142)', 'rgb(168, 80, 132)', 'rgb(64, 128, 0)']
+ok    em pé: cores, círculo e botão .txt cabem na tela: {'larg': 360, 'cores': True, 'roda': True, 'disco': True, 'menor': 20, 'txt': True}
+FALHA deitado: cores, círculo e botão .txt cabem na tela: {'larg': 852, 'cores': True, 'roda': True, 'disco': True, 'menor': 29, 'txt': False}
+ok    sem erros na página: []
+FALHOU: 2

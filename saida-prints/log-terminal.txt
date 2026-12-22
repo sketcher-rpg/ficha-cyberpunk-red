@@ -1,0 +1,28 @@
+ok    abas ARQ-01 e ARQ-02 com os títulos: ['ARQ-01Sessão 4', 'ARQ-02Kira']
+ok    o texto solto vira parágrafos (numerados): ['DIV', 'DIV', 'DIV', 'DIV']
+ok    o texto preto das anotações antigas aparece claro: rgb(223, 230, 238)
+ok    barra de baixo: ARQ-01 · 11 palavras
+ok    a animação de ligar terminou e não deixou cópia por cima
+ok    no meio da troca, a cópia se decifra por cima e o texto de verdade já é o novo: {'f': True, 'ftxt': 'Net[+</0$ ]$ [\\0*[{', 'real': 'Netrunner de Watson', 'gl': True}
+ok    termina limpo, na página nova: [False, 'Kira', 'ARQ-02']
+ok    a primeira linha digitada vira parágrafo e o cursor continua no lugar: ['DIV:abcd', 'DIV:linha 2']
+ok    a letra digitada acende (3)
+ok    "salvo hh:mm" na barra de baixo: salvo 08:15
+ok    as letras acesas somem sozinhas
+ok    sem seleção, a barra de formatação fica escondida
+ok    selecionar mostra a formatação logo acima do texto: {'vis': True, 'acima': True, 'perto': True}
+ok    o B da barra deixa em negrito
+ok    tirar a seleção esconde a barra
+ok    Ctrl+F abre a busca
+ok    escolher o resultado vai pra página e marca a palavra: ['ARQ-01', 1]
+ok    a mira some sozinha
+ok    apagar faz as letras caírem (57)
+ok    a página some e a de antes liga: [2, False, 'Netrunner de Watson']
+ok    recarregar mantém as páginas: ['ARQ-01', 'ARQ-02']
+ok    com "menos movimento", troca na hora sem animação: ['dois', False, False]
+ok    no celular nada estoura pro lado: 390
+ok    no celular a formatação fica presa embaixo, dentro da tela
+ok    as abas ficam numa linha só: 45px
+ok    a página cabe na altura da tela
+ok    sem erros na página: []
+TUDO OK

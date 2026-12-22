@@ -1,0 +1,8 @@
+pc claro 1-tela
+pc escuro 1-tela
+pc-grande claro 1-tela
+pc-grande escuro 1-tela
+celular claro 1-tela
+celular escuro 1-tela
+deitado claro 1-tela
+deitado escuro 1-tela
