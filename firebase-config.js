@@ -14,5 +14,5 @@ window.FIREBASE_CONFIG = {
   // Google Drive (salvar e carregar fichas): o ID do cliente OAuth "Aplicativo da Web" (público, não é segredo), ver
   // docs/FIREBASE.md. Vazio = os botões do Drive avisam que ele ainda não foi ligado. A chave da janela do Drive é a apiKey
   // acima (precisa da Google Picker API liberada); dá pra usar outra em driveApiKey.
-  driveClientId: ""
+  driveClientId: "885815130735-7ao2p6flo3rm94chvc0iru4biehaq52e.apps.googleusercontent.com"
 };
