@@ -7,5 +7,5 @@ ok   as ferramentas ficam fora do quadro: {'cobre': False, 'cabe': True, 'larg':
 ok   o recado do quadro vazio cabe inteiro na tela
 ok   com o Mais e as cores abertos, ainda sobra quadro e o recado sai da frente: {'cobre': False, 'cabe': True, 'larg': True, 'alt': 296.1875, 'zoom': True, 'vazio': None}
 ok   o player também vê o quadro livre: {'cobre': False, 'cabe': True, 'larg': True, 'alt': 442.6875, 'zoom': True, 'vazio': True}
-ok   deitado, as 14 ferramentas ficam numa fileira embaixo: 14 {'cobre': False, 'cabe': True, 'larg': True, 'alt': 189.5, 'zoom': True, 'vazio': False}
+ok   deitado, as 14 ferramentas ficam numa fileira embaixo: 14 {'cobre': False, 'cabe': True, 'larg': True, 'alt': 155.5, 'zoom': True, 'vazio': True}
 erros: []
