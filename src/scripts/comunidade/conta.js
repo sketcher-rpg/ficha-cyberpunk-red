@@ -31,6 +31,7 @@
     if (S.sess && S.sess.id === sid) { abrir(); return; }
     if (S.sess) sairSala();
     if (S.lob.papel !== p) trocarPapel(p); else liberarFicha();
+    if (S.barrado) { abrir(); return; } // o aviso do bloqueador fica no lugar da sala
     if (p === 'mestre' && S.lob.acessoMestre !== true) { abrir(); return; }
     entrarSala(gm, sid, dados);
   }

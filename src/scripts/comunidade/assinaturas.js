@@ -10,10 +10,14 @@
       if (acabou) return;
       un = q.onSnapshot((snap) => {
         // qualquer resposta (do servidor ou da memória do aparelho) já conta como carregado
-        clearTimeout(t); S.carregou.add(chave); S.lento = false; tent = 0;
-        fn(snap); mudou();
+        clearTimeout(t); S.carregou.add(chave); S.lento = false;
+        // a memória do aparelho responde mesmo com o servidor recusando: só a resposta dele zera as tentativas
+        if (!(snap.metadata && snap.metadata.fromCache)) { tent = 0; if (snap.metadata) S.recusado = false; }
+        fn(snap); mudou(); conferirBloqueio();
       }, (e) => {
-        clearTimeout(t); S.carregou.add(chave); S.lento = false; console.warn('comunidade', chave, e && e.code); mudou();
+        clearTimeout(t); S.carregou.add(chave); S.lento = false; console.warn('comunidade', chave, e && e.code);
+        if (e && e.code === 'invalid_argument') S.recusado = true;
+        mudou(); conferirBloqueio();
         un = null;
         if (!acabou && tent < RELIGAR_S.length) tRe = setTimeout(ligar, RELIGAR_S[tent++] * 1000);
       });
@@ -64,7 +68,7 @@
     tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); pintarRapida(); });
   }
   function pintarTopo() {
-    avisoLento.hidden = !(S.lento && S.aberto);
+    avisoLento.hidden = !(S.lento && S.aberto && !S.barrado);
     const c = painel.querySelector('.cm-cidade'), sm = painel.querySelector('.cm-tit small');
     painel.classList.toggle('cm-l-mestre', noLobby() && S.lob.papel === 'mestre');
     painel.classList.toggle('cm-l-player', noLobby() && S.lob.papel === 'player');

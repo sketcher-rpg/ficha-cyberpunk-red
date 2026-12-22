@@ -3,15 +3,17 @@
 // digital do conteúdo: o navegador guarda e só baixa de novo o que mudou). Os pequenos do <head>, que
 // precisam rodar antes de a página aparecer (modo escuro, RPG escolhido), ficam no index.html.
 //
-//   node tools/build.mjs              gera o site na raiz do repositório (é de lá que o GitHub Pages serve)
-//   node tools/build.mjs --conferir   não grava nada: falha se o site na raiz não bate com src/
+//   node tools/build.mjs              gera o site em montado/ (fora do git: quem publica é a ação Publicar, que monta na hora)
+//   node tools/build.mjs --conferir   não grava nada: falha se o site não monta, se tem CSS sem barreira ou se o site
+//                                     gerado voltou pra raiz do repositório
 //   node tools/build.mjs --saida DIR  gera em outra pasta
 //
 // Sem dependências: só Node 18+.
 //
 // Diretivas usadas em src/pagina.html (e dentro dos arquivos incluídos):
 //   {{> caminho}}          conteúdo do arquivo src/caminho, como está
-//   {{base64 caminho}}     o arquivo em base64 (fonte e imagens embutidas no CSS)
+//   {{base64 caminho}}     o arquivo em base64 (imagens embutidas no CSS)
+//   {{arquivo caminho}}    copia pra site/ (fontes) e vira o nome do arquivo lá, com a impressão digital
 //   {{svg caminho}}        o SVG enxuto como data: URL (ícones do artista, ver tools/svg.mjs)
 //   <style>{{> a.css}}…</style>   cada arquivo vai pra camada dele (@layer) e as telas ganham @scope (tools/camadas.mjs).
 //                          Sai em duas versões, com e sem @scope (navegador sem @scope descarta o bloco inteiro);
@@ -21,7 +23,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { ORDEM, partirEmCamadas, escopar } from './camadas.mjs';
@@ -33,10 +35,12 @@ const SRC = join(RAIZ, 'src');
 const PUBLICO = join(SRC, 'publico');
 const args = process.argv.slice(2);
 const conferir = args.includes('--conferir');
+const MONTADO = join(RAIZ, 'montado');
 const saida = args.includes('--saida') ? resolve(args[args.indexOf('--saida') + 1])
-  : conferir ? mkdtempSync(join(tmpdir(), 'sketcher-')) : RAIZ;
+  : conferir ? mkdtempSync(join(tmpdir(), 'sketcher-')) : MONTADO;
 
 const usados = new Set();
+const COPIAS = {}; // arquivos que vão como estão pra site/ ({{arquivo …}})
 function ler(caminho, binario = false) {
   const p = join(SRC, caminho);
   if (!existsSync(p)) throw new Error(`arquivo incluído não existe: src/${caminho}`);
@@ -50,6 +54,12 @@ function expandir(texto, pilha = []) {
     return expandir(ler(caminho), [...pilha, caminho]);
   });
   return comInclusoes.replace(/\{\{base64 ([^}]+)\}\}/g, (_, caminho) => ler(caminho, true).toString('base64'))
+    .replace(/\{\{arquivo ([^}]+)\}\}/g, (_, caminho) => {
+      const dados = ler(caminho, true), ext = extname(caminho);
+      const nome = `${basename(caminho, ext)}-${createHash('sha1').update(dados).digest('hex').slice(0, 10)}${ext}`;
+      COPIAS[`site/${nome}`] = dados;
+      return nome;
+    })
     .replace(/\{\{svg ([^}]+)\}\}/g, (_, caminho) => {
       try { return urlSvg(svgEnxuto(ler(caminho))); } catch (e) { throw new Error(`src/${caminho}: ${e.message}`); }
     });
@@ -90,7 +100,7 @@ const impressao = createHash('sha1').update(html, 'utf8').digest('hex').slice(0,
 html = html.replaceAll('__CPR_BUILD__', impressao);
 
 // ---------- conferências ----------
-const sobras = html.match(/\{\{(?:>|base64|svg) [^}]+\}\}/);
+const sobras = html.match(/\{\{(?:>|base64|arquivo|svg) [^}]+\}\}/);
 if (sobras) throw new Error(`diretiva não resolvida: ${sobras[0]}`);
 for (const [, attrs, codigo] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
   if (/\bsrc=/.test(attrs) || /type="module"/.test(attrs) || !codigo.trim()) continue;
@@ -128,14 +138,24 @@ html = html.replace(/<link rel="stylesheet" data-escopo="com"([^>]*)>(?:\s*)<lin
   return `<script>document.write(window.__skSemScope?'${b}':'${a}')</script><noscript>${a}</noscript>`;
 });
 if (/data-escopo/.test(html)) throw new Error('sobrou CSS com/sem @scope sem par');
+// a arte da tela inicial (<script data-arte="pc">): um arquivo por tamanho de tela, sem entrar na página. Os nomes vão pro
+// __ARTES__ do <head> (scripts/cabeca/arte.js), que baixa só o do aparelho.
+const artes = {};
+html = html.replace(/<script data-arte="(\w+)">([\s\S]*?)<\/script>\n?/g, (_, tam, codigo) => {
+  artes[tam] = `site/arte-${tam}-${createHash('sha1').update(codigo, 'utf8').digest('hex').slice(0, 10)}.js`;
+  ARQUIVOS[artes[tam]] = codigo;
+  return '';
+});
+html = html.replace('__ARTES__', () => JSON.stringify(artes));
 html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (todo, attrs, codigo) =>
   (/\bsrc=|type="module"/.test(attrs) || codigo.length <= PEQUENO ? todo : `<script${attrs} src="${nomeDe(codigo, /COMUNIDADE =/.test(codigo.slice(0, 300)) ? 'comunidade' : 'sketcher', 'js')}"></script>`));
 
 // ---------- grava ----------
+if (saida === MONTADO) rmSync(MONTADO, { recursive: true, force: true }); // começa do zero: arquivo apagado de src/publico/ não sobra
 mkdirSync(saida, { recursive: true });
 rmSync(join(saida, 'site'), { recursive: true, force: true }); // versões velhas saem
 mkdirSync(join(saida, 'site'), { recursive: true });
-for (const [nome, codigo] of Object.entries(ARQUIVOS)) writeFileSync(join(saida, nome), codigo);
+for (const [nome, codigo] of Object.entries({ ...ARQUIVOS, ...COPIAS })) writeFileSync(join(saida, nome), codigo);
 writeFileSync(join(saida, 'index.html'), html);
 cpSync(PUBLICO, saida, { recursive: true });
 writeFileSync(join(saida, '.nojekyll'), '');
@@ -146,21 +166,14 @@ if (conferir) {
     console.error('Regra de CSS sem barreira (não está presa à tela dela; ver tools/barreiras.mjs):\n  ' + vazam.join('\n  '));
     process.exit(1);
   }
-  const diferentes = [];
-  (function comparar(dir) {
-    for (const n of readdirSync(dir)) {
-      const p = join(dir, n), rel = relative(saida, p);
-      if (statSync(p).isDirectory()) { comparar(p); continue; }
-      const noRepo = join(RAIZ, rel);
-      if (!existsSync(noRepo) || !readFileSync(noRepo).equals(readFileSync(p))) diferentes.push(rel);
-    }
-  })(saida);
+  // o site gerado não mora mais no repositório: um ramo antigo pode trazer a cópia de volta sem querer
+  const naRaiz = readdirSync(saida).filter((x) => existsSync(join(RAIZ, x)));
   rmSync(saida, { recursive: true, force: true });
-  if (diferentes.length) {
-    console.error('O site na raiz está desatualizado em relação a src/. Rode `npm run build` e envie de novo:\n  ' + diferentes.join('\n  '));
+  if (naRaiz.length) {
+    console.error('O site gerado voltou pra raiz do repositório. Ele é montado na hora de publicar; tire com:\n  git rm -r ' + naRaiz.join(' '));
     process.exit(1);
   }
-  console.log('site em dia com src/ ✓');
+  console.log('o site monta ✓');
 } else {
   const kb = (t) => (t.length / 1024).toFixed(0);
   console.log(`${comScope} regras das telas com @scope`);

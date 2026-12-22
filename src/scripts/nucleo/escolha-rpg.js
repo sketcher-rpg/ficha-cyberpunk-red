@@ -11,10 +11,11 @@
 document.title = `Sketcher · ${SISTEMA.nome}`;
 for (const id of ['marca-rpg', 'btn-rpg-nome']) { const e = document.getElementById(id); if (e) e.textContent = SISTEMA.nome; }
 
+// a arte de cada tamanho fica fora daqui, em window.__skArte.svg: só a deste aparelho vem na abertura (cabeca/arte.js)
 const ARTE_INICIO = {
-  pc: { W: 1440, H: 924, arte: `{{> inicio/arte-pc.svg}}`, moldura: `{{> inicio/moldura-pc.svg}}` },
-  tab: { W: 820, H: 1159, arte: `{{> inicio/arte-tab.svg}}`, moldura: `{{> inicio/moldura-tab.svg}}` },
-  cel: { W: 390, H: 1509, arte: `{{> inicio/arte-cel.svg}}`, moldura: `{{> inicio/moldura-cel.svg}}` },
+  pc: { W: 1440, H: 924, moldura: `{{> inicio/moldura-pc.svg}}` },
+  tab: { W: 820, H: 1159, moldura: `{{> inicio/moldura-tab.svg}}` },
+  cel: { W: 390, H: 1509, moldura: `{{> inicio/moldura-cel.svg}}` },
 };
 // os sistemas do desenho, na ordem dele (o que não está em SISTEMAS aparece como "chegando")
 const CARDS_INICIO = [
@@ -106,22 +107,37 @@ const escolhaRpg = (() => {
     new ResizeObserver(() => ajustar()).observe(tela);
   }
 
+  // a arte de outro tamanho (girou o celular, mudou a janela) só é baixada quando precisa
+  const ARTE = window.__skArte, baixando = {};
+  function baixarArte(m) {
+    if (baixando[m]) return;
+    baixando[m] = true;
+    const s = el('script', { src: ARTE.arquivos[m] });
+    const fim = () => { baixando[m] = false; s.remove(); if (ARTE.svg[m]) ajustar(); };
+    s.onload = s.onerror = fim;
+    document.head.append(s);
+  }
+  addEventListener('online', () => ajustar()); // ficou sem a arte por falta de internet: tenta de novo
+
   // escolhe a composição (computador, tablet ou celular) e o zoom pra caber na tela
   function ajustar() {
     if (!tela || tela.hidden) return;
     const vw = tela.clientWidth, vh = tela.clientHeight;
-    const m = vw >= 1100 ? 'pc' : vw >= 600 ? 'tab' : 'cel';
+    const ideal = vw >= 1100 ? 'pc' : vw >= 600 ? 'tab' : 'cel';
+    if (!ARTE.svg[ideal]) baixarArte(ideal);
+    // enquanto a arte certa não chega (ou sem internet), fica a composição da que já tem, inteira e ajustada na tela
+    const m = [ideal, modo, ...Object.keys(ARTE_INICIO)].find((x) => ARTE.svg[x]) || ideal;
     const { W, H } = ARTE_INICIO[m];
     // celular: ocupa a largura; maiores: cabe na largura e, sobrando altura, cresce até caber em pé
     const z = m === 'cel' ? vw / W : Math.min(vw / W, Math.max(vh / H, 1));
-    if (m !== modo) {
+    if (m !== modo || (ARTE.svg[m] && !palco.querySelector('.ini-arte'))) {
       modo = m;
       tela.dataset.modo = m;
       const pagina = tela.querySelector('.ini-pagina');
       pagina.querySelector('.ini-moldura')?.remove();
       pagina.prepend(svg(ARTE_INICIO[m].moldura));
       palco.querySelector('.ini-arte')?.remove();
-      palco.prepend(svg(ARTE_INICIO[m].arte));
+      if (ARTE.svg[m]) palco.prepend(svg(ARTE.svg[m]));
     }
     tela.style.setProperty('--ini-z', String(Math.round(z * 10000) / 10000));
     tela.querySelector('.ini-pagina').style.height = Math.max(vh, Math.ceil(H * z)) + 'px';

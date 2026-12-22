@@ -37,14 +37,20 @@ if (!cfg || !cfg.apiKey || /COLE/i.test(cfg.apiKey)) {
     // O script do reCAPTCHA é baixado antes, por nós, com prazo (recaptchaCarregou): se o navegador bloqueia o google.com
     // (prevenção de rastreamento do Edge, bloqueador de anúncio), o App Check esperaria pra sempre por ele, e o login do
     // Google nunca abriria a janela (o Firebase pede o sinal do App Check antes de abrir). Sem o script, fica sem App Check.
+    // __cmSinal conta pra Comunidade se o sinal veio: 'ok', 'falta' ou 'travado' (comunidade/bloqueio.js mostra o aviso)
     let tokenAppCheck = async () => null;
+    const sinal = (v) => { if (window.__cmSinal === v) return; window.__cmSinal = v; dispatchEvent(new Event('cm-sinal')); };
     if (cfg.appCheckSiteKey && await recaptchaCarregou()) {
       try {
         const C = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app-check.js`);
         const ac = C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
-        tokenAppCheck = async () => { try { return (await C.getToken(ac, false)).token || null; } catch { return null; } };
-      } catch (e) { console.warn('App Check não carregou', e); }
-    }
+        tokenAppCheck = async () => {
+          try { const t = (await C.getToken(ac, false)).token || null; sinal(t ? 'ok' : 'falta'); return t; } catch { sinal('falta'); return null; }
+        };
+        // o script veio, mas a parte dele que faz a conferência foi bloqueada: o pedido do sinal nunca termina
+        setTimeout(() => { if (!window.__cmSinal) sinal('travado'); }, 12000);
+      } catch (e) { console.warn('App Check não carregou', e); sinal('falta'); }
+    } else if (cfg.appCheckSiteKey) sinal('falta');
     const auth = A.getAuth(app);
     // cópia local do banco (IndexedDB, várias abas): recarregar a página não relê tudo do servidor, e a cota
     // grátis de leituras rende muito mais. Ao sair da conta a cópia é apagada (computador compartilhado).

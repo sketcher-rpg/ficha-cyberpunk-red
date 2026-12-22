@@ -3,9 +3,9 @@
    com o desenho em SVG por baixo (src/inicio/arte-*.svg) e os cards, a dica, o botão Começar e a conta por cima, nas
    coordenadas do desenho. A composição aumenta ou diminui inteira (zoom) pra caber na tela; a moldura e o fundo
    acompanham a página toda. Visual próprio, igual nos dois modos: as cores ficam em variáveis pro gerador do modo
-   escuro não mexer. Fontes: Alegreya e Caveat (OFL, Google Fonts), embutidas pra funcionar offline. */
-@font-face{font-family:"Sk Alegreya";src:url("data:font/woff;base64,{{base64 fontes/sk-alegreya.woff}}") format("woff");font-weight:400 800;font-style:normal;font-display:swap}
-@font-face{font-family:"Sk Caveat";src:url("data:font/woff;base64,{{base64 fontes/sk-caveat.woff}}") format("woff");font-weight:700;font-style:normal;font-display:swap}
+   escuro não mexer. Fontes: Alegreya e Caveat (OFL, Google Fonts), em arquivo próprio. */
+@font-face{font-family:"Sk Alegreya";src:url("{{arquivo fontes/sk-alegreya.woff}}") format("woff");font-weight:400 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Sk Caveat";src:url("{{arquivo fontes/sk-caveat.woff}}") format("woff");font-weight:700;font-style:normal;font-display:swap}
 
 #sk-rpg,#sk-conta-email,#cpr-nova,#sk-termos{--zb:1;--ini-fundo:#24132B;--ini-tinta:#2D1930;--ini-claro:#FBE0AE;--ini-ouro:#EDC584;--ini-rot:#633051;
   --ini-perg:#E2BA83;--ini-perg-borda:#7D4A33;--ini-sombra-perg:rgba(20,13,24,.75);--ini-foco:#6E3A77;--ini-foco2:#FFE0A0;
