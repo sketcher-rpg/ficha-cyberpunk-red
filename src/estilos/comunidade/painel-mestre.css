@@ -73,14 +73,6 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-modal-alerta .cm-modal,.cm-modal-ataque .cm-modal{width:min(560px,100%)}
 .cm-modal-alerta .cm-modal-tit,.cm-modal-ataque .cm-modal-tit{background:var(--red);font-size:20px}
 .cm-modal-alerta .cm-modal-pe .cm-btn{min-width:140px;font-size:16px}
-/* numa linha só: no celular, quem quebra é o rótulo ("Dano na cabeça"), e o final fica sempre na frente do rolado */
-.cm-at-dano{display:flex;align-items:baseline;align-items:last baseline;gap:12px}
-.cm-at-dano small{font:700 13px var(--font);letter-spacing:1.5px;text-transform:uppercase;color:var(--tx2)}
-.cm-at-dano b{font:700 54px/1 var(--font);color:var(--red-tx)}
-/* o dano final: o que sai dos PV depois da armadura, logo na frente do dano rolado */
-.cm-at-final{display:inline-flex;flex:none;align-items:baseline;gap:10px}
-.cm-at-final i{font:700 30px/1 var(--font);color:var(--tx2)}
-.cm-at-dano .cm-at-final b{color:var(--ink)}
 .cm-ordem{display:flex;flex-direction:column;gap:8px}
 .cm-ordem-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .cm-ordem-lista li{display:flex;align-items:center;gap:6px;border:1px solid var(--linha);padding:4px 6px}
