@@ -1,0 +1,444 @@
+{
+ "01-entrada-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "SPAN.cm-sf-conta | 00": [
+   3.5,
+   12.5,
+   "apagado"
+  ]
+ },
+ "02-suas-sessoes-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "03-nova-sessao-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "04-player-codigo-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "10-ficha-1-pc": {
+  "EM | Cyberpunk RED": [
+   2.9,
+   19,
+   ""
+  ],
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "SPAN.ph | Clique para enviar a imagem do personage": [
+   1,
+   17,
+   "apagado"
+  ]
+ },
+ "11-ficha-2-pc": {
+  "EM | Cyberpunk RED": [
+   2.9,
+   19,
+   ""
+  ],
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "12-ficha-3-pc": {
+  "EM | Cyberpunk RED": [
+   2.9,
+   19,
+   ""
+  ],
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "13-anotacoes-pc": {
+  "EM | Cyberpunk RED": [
+   2.9,
+   19,
+   ""
+  ],
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "B | ARQ-01": [
+   4.31,
+   16,
+   ""
+  ],
+  "SPAN.tm-prompt | >": [
+   1,
+   26,
+   ""
+  ],
+  "SPAN | Data": [
+   2.94,
+   15,
+   ""
+  ],
+  "SPAN | Modelo": [
+   2.94,
+   15,
+   ""
+  ],
+  "SPAN | Buscar": [
+   2.94,
+   15,
+   ""
+  ],
+  "SPAN | Imagem": [
+   2.94,
+   15,
+   ""
+  ],
+  "SPAN | Apagar": [
+   1,
+   15,
+   "apagado"
+  ],
+  "SPAN | ARQ-01": [
+   1,
+   17,
+   ""
+  ],
+  "SPAN | 0 palavras": [
+   1.02,
+   17,
+   ""
+  ],
+  "SPAN.tm-st-dica | Ctrl+F busca · selecione o texto pra for": [
+   1.02,
+   17,
+   ""
+  ]
+ },
+ "14-quadro-pc": {
+  "EM | Cyberpunk RED": [
+   2.9,
+   19,
+   ""
+  ],
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "BUTTON.qd-bt qd-t on | Caneta": [
+   3.16,
+   15,
+   ""
+  ],
+  "SPAN | Desfazer": [
+   2.88,
+   15,
+   "apagado"
+  ],
+  "SPAN | Refazer": [
+   2.88,
+   15,
+   "apagado"
+  ]
+ },
+ "15-livros-pc": {},
+ "16-menu-pc": {
+  "SPAN.chev | ▾": [
+   1.21,
+   0,
+   ""
+  ]
+ },
+ "20-sala-chat-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "21-sala-historia-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "22-sala-npcs-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "23-sala-missoes-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "24-sala-perfis-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "DIV.cm-npc-big | MM": [
+   2.94,
+   34,
+   ""
+  ]
+ },
+ "25-npc-aberto-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "30-ferramentas-fichas-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "DIV.cm-fb-foto | KV": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | DB": [
+   2.94,
+   18,
+   ""
+  ],
+  "I | •": [
+   3.19,
+   12,
+   ""
+  ],
+  "DIV.cm-fb-foto | P": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | V": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | SO": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | TZ": [
+   2.94,
+   18,
+   ""
+  ],
+  "SPAN | Nova ficha de NPC": [
+   3.19,
+   13,
+   ""
+  ],
+  "DIV.cm-fb-foto | CD": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | DD": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | N": [
+   2.94,
+   18,
+   ""
+  ]
+ },
+ "31-combate-escolher-pc": {
+  "SPAN.cm-ml-tag cm-ml-npc | NPC": [
+   4.48,
+   10,
+   ""
+  ]
+ },
+ "32-combate-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "DIV.cm-fb-foto | KV": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | DB": [
+   2.94,
+   18,
+   ""
+  ],
+  "I | •": [
+   3.19,
+   12,
+   ""
+  ],
+  "DIV.cm-fb-foto | P": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | V": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | CD": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | DD": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | N": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | SO": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-fb-foto | TZ": [
+   2.94,
+   18,
+   ""
+  ],
+  "SPAN | Adicionar aliado": [
+   3.19,
+   13,
+   ""
+  ]
+ },
+ "33-geradores-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "34-netrun-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "35-escolha-ficha-pc": {
+  "EM | Cyberpunk RED": [
+   2.9,
+   19,
+   ""
+  ],
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "SMALL.cm-sf-kicker | Mestre · Noites de Cromo": [
+   3.23,
+   13,
+   ""
+  ],
+  "SPAN.cm-sf-conta | 04": [
+   3.5,
+   12.5,
+   "apagado"
+  ],
+  "DIV.cm-av cm-esc-n | KV": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-av cm-esc-n | V": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-av cm-esc-n | P": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-av cm-esc-n | DB": [
+   2.94,
+   18,
+   ""
+  ],
+  "SPAN.cm-sf-conta | 06": [
+   3.5,
+   12.5,
+   "apagado"
+  ],
+  "DIV.cm-av cm-esc-n | SO": [
+   2.94,
+   18,
+   ""
+  ],
+  "DIV.cm-av cm-esc-n | TZ": [
+   2.94,
+   18,
+   ""
+  ]
+ },
+ "36-sino-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "37-conta-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "37b-conta-aparencia-pc": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "38-confirmar-pc": {}
+}
