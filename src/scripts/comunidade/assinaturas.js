@@ -83,7 +83,7 @@
       papel.textContent = S.mestre ? 'Mestre' : (S.escreve ? 'Player' : 'Leitor');
     } else {
       sm.textContent = 'Comunidade';
-      c.textContent = S.lob.papel ? 'Sessões' : 'Entrar';
+      c.textContent = S.lob.fichas ? 'Fichas' : S.lob.papel ? 'Sessões' : 'Entrar';
       papel.textContent = S.lob.papel === 'mestre' ? 'Mestre' : S.lob.papel === 'player' ? 'Player' : '';
     }
     papel.hidden = !papel.textContent;

@@ -117,6 +117,7 @@
       if (!S.aberto) return null;
       if (S.sess && !S.verLobby) return 'sala:' + S.sec;
       const p = S.lob.papel || '';
+      if (S.lob.fichas) return 'fichas';
       if (S.me && S.lob.editarPerfil) return 'perfil:' + p;
       return p ? 'lobby:' + p : 'entrada';
     },
@@ -125,6 +126,8 @@
       if (l.startsWith('sala:')) { if (S.sess) abrir(l.slice(5)); return; }
       // entrada, sessões e perfil: a lista (a sessão atual, se tiver, continua ligada por baixo)
       if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
+      if (l === 'fichas') { if (S.lob.papel) trocarPapel(null); S.lob.editarPerfil = false; irFichas(true); return; }
+      if (S.lob.fichas) { S.lob.fichas = false; if (l === 'entrada' && !S.lob.papel) { atualizarLobby(); pintarTopo(); return; } }
       const papel = l === 'entrada' ? null : l.slice(l.indexOf(':') + 1) || null;
       S.lob.editarPerfil = l.startsWith('perfil:');
       if ((S.lob.papel || null) !== papel) trocarPapel(papel); else atualizarLobby();

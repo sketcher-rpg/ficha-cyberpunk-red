@@ -62,7 +62,7 @@ async def main():
             h1 = await txt(p2, 'h1')
             corpo = await p2.evaluate('document.body.innerText')
             # a versão do aceite (TERMOS_VERSAO) é a da página que mudou por último; a outra mostra a versão dela
-            versao = TERMOS_VERSAO in corpo if pag == 'termos.html' else 'Versão ' in corpo
+            versao = TERMOS_VERSAO in corpo if pag == 'privacidade.html' else 'Versão ' in corpo
             checar(h1 == titulo and versao and 'matheus95533@gmail.com' in corpo, f'{pag}: título, versão e contato')
             if pag == 'termos.html':
                 checar('Homebrew Content Policy of R. Talsorian Games' in corpo, 'aviso da R. Talsorian nos Termos')

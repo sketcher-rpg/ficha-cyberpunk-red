@@ -79,6 +79,8 @@ $('#backup-file').addEventListener('change', (e) => {
   if (f) { openMenu(false); carregarBackup(f); }
   e.target.value = '';
 });
+prepararDrive($('#btn-drive-salvar')).addEventListener('click', () => { openMenu(false); salvarNoDrive(); });
+prepararDrive($('#btn-drive-abrir')).addEventListener('click', () => { openMenu(false); carregarDoDrive(); });
 $('#btn-clear').addEventListener('click', async () => {
   if (window.__fichaRemota) return; // o botão some enquanto o mestre edita a ficha de um player
   if (!(await confirmar('Apagar TODA a ficha salva neste navegador? Isso não tem volta.'))) return;
