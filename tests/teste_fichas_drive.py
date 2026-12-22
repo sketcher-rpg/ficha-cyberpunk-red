@@ -164,6 +164,28 @@ async def main():
         checar(await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value") == 'Malandro', 'a tela mostra a ficha guardada')
         checar(await pg.locator('.cm-fx-marca').is_visible(), 'marca no canto com a ficha guardada')
         await pg.screenshot(path=os.path.join(SAIDA, 'ficha_guardada_pc.png'))
+
+        # menu ☰ com a ficha guardada aberta: só o que é da ficha, e o grupo Ficha mexe na cópia
+        await pg.evaluate("openMenu(true)"); await pg.wait_for_timeout(900)
+        vis = await pg.evaluate("""(() => { const v = (s) => { const e = document.querySelector(s); return !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); };
+          return { comu: v('#fold-comu'), rpg: v('#btn-rpg'), anot: v('#fold-paginas .tab[data-page="3"]'), livros: v('#fold-paginas .tab[data-page="5"]'),
+                   pers: v('#fold-paginas .tab[data-page="0"]'), cyber: v('#fold-paginas .tab[data-page="2"]'), backup: v('#btn-savebak'), marca: v('.cm-fx-marca') }; })()""")
+        checar(vis == {'comu': False, 'rpg': False, 'anot': False, 'livros': False, 'pers': True, 'cyber': True, 'backup': True, 'marca': False}, f'menu só com o que é da ficha: {vis}')
+        await pg.screenshot(path=os.path.join(SAIDA, 'ficha_guardada_menu_pc.png'))
+        await pg.evaluate("openMenu(false)"); await pg.wait_for_timeout(400)
+        await pg.evaluate("showPage(3)"); await pg.wait_for_timeout(300)
+        checar(await pg.evaluate("[...document.querySelectorAll('.sheet')].findIndex(x=>x.classList.contains('active'))") == 0, 'não dá pra ir pras Anotações com a ficha guardada')
+        async with pg.expect_download() as d:
+            await pg.evaluate("salvarBackup()")
+        dl = await d.value
+        checar(dl.suggested_filename == 'ficha-Malandro-ficha.json' and json.load(open(await dl.path(), encoding='utf-8'))['ficha'].get('NOME') == 'Malandro', f'backup do menu baixa a ficha guardada: {dl.suggested_filename}')
+        await pg.evaluate("""void aplicarBackupTexto(JSON.stringify({app:'cpr-ficha',sistema:'cpr',ficha:{NOME:'Do Arquivo'}}))"""); await pg.wait_for_timeout(500)
+        checar('Só esta cópia muda' in (await txt(pg, '.cfm p') or ''), 'carregar backup pergunta antes de trocar a cópia')
+        await pg.click('.cfm .ok'); await pg.wait_for_timeout(900)
+        checar(await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value") == 'Do Arquivo' and await pg.evaluate("document.body.classList.contains('cm-guardada')"), 'o arquivo entrou na ficha guardada aberta')
+        guard = await pg.evaluate("JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1'))")
+        checar(any(g['dados'].get('NOME') == 'Do Arquivo' for g in guard), 'a cópia guardou a ficha do arquivo')
+        checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'carregar backup na cópia não mexe na ficha das sessões')
         await pg.evaluate("(()=>{const f=document.querySelector('[data-f=\"NOME\"]');f.value='Malandro Jr';f.dispatchEvent(new Event('input',{bubbles:true}))})()")
         await pg.wait_for_timeout(900)
         guard = await pg.evaluate("JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1'))")
