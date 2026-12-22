@@ -125,9 +125,9 @@ async def main():
         await p1.bring_to_front()
         await p1.evaluate("__comuLugar.ir('fichas')"); await p1.wait_for_timeout(1200)
         linha = p1.locator('#comu .cm-fx-origem', has_text='Mesa das fichas')
-        checar(await linha.count() == 1, 'a sessão aparece em Trazer das sessões')
+        checar(await linha.count() == 1, 'a sessão aparece em Trazer uma ficha')
         if await linha.count():
-            await linha.locator('button').click(); await p1.wait_for_timeout(2500)
+            await linha.click(); await p1.wait_for_timeout(2500)
         nomes = await p1.evaluate("(JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1'))||[]).map(g=>g.dados.NOME)")
         checar(nomes.count('Kira Navalha Jr.') >= 2, f'a ficha da sessão entrou na lista: {nomes}')
         checar(not erros, f'sem erro de página: {erros}')

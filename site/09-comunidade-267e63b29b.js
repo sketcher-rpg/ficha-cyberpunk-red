@@ -2896,7 +2896,7 @@
     if (p.papel === 'mestre') await conferirAcessoMestre();
     entrarComo(p.papel, p.gm, p.sid, null);
   }
-  // ----- FICHAS GUARDADAS: cópias de ficha neste aparelho, fora de qualquer sessão (página Fichas, lobby.js) -----
+  // ----- FICHAS GUARDADAS: cópias de ficha neste aparelho, fora de qualquer sessão (página Fichas, pagina-fichas.js) -----
   // Ficam numa chave própria (FX_KEY), separadas da ficha do aparelho que vai pras sessões (cpr-ficha-v1):
   // mexer numa cópia não muda a ficha das sessões, e o contrário também não. Nada disso vai pro servidor.
   // Abrir uma cópia usa o mesmo caminho da ficha que o mestre abre (window.__fichaRemota): o que se digita vai pra cópia.
@@ -2934,9 +2934,9 @@
     x.dados = dados || {}; x.salvoEm = fxAgora();
     fxGravar(l);
   }
-  function fxApagar(id) {
-    if (FXG.id === id) sairGuardada(true);
-    fxGravar(fichasGuardadas().filter((e) => e.id !== id));
+  function fxApagar(...ids) {
+    if (ids.includes(FXG.id)) sairGuardada(true);
+    fxGravar(fichasGuardadas().filter((e) => !ids.includes(e.id)));
   }
 
   // marca no canto enquanto uma cópia está aberta; clicar volta pra lista
@@ -3106,7 +3106,7 @@
   const voltarAqui = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
   function atualizarLobby() {
     const L = S.ui.lob; if (!L) return;
-    if (S.lob.fichas) { rc(L, telaFichas()); return; } // "Fichas": as fichas deste aparelho, sem sessão nem conta
+    if (S.lob.fichas) { rc(L, telaFichas()); return; } // "Fichas" (pagina-fichas.js): as fichas deste aparelho, sem sessão nem conta
     if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
     if (!S.lob.papel) { rc(L, telaEscolha()); return; }
     if (!S.me) {
@@ -3150,83 +3150,6 @@
         cont ? h('div', { class: 'cm-esc-cont' }, h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)) : null),
       h('aside', { class: 'cm-esc-lado', 'aria-label': 'Suas sessões' }, ladoSessoes()));
   }
-  // ----- FICHAS: cópias guardadas neste aparelho (fichas-guardadas.js), fora das sessões e sem precisar de conta -----
-  function irFichas(sim) { if (sim) { sairGuardada(true); fecharRapida(false); } S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
-  const B = () => window.__backup;
-  function telaFichas() {
-    const st = h('div', { class: 'cm-sub cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' });
-    const aviso = (t) => { S.lob.fxMsg = t || ''; st.textContent = S.lob.fxMsg; };
-    const refazer = (t) => { aviso(t); atualizarLobby(); };
-    const drive = (txt, fn, cls = 'cm-mini') => prepararDrive(btn(txt, fn, cls));
-    const tenta = (fn) => { try { return fn(); } catch (e) { aviso(e.message); return null; } };
-    const lista = fichasGuardadas().slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
-    const quando = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : 'mexida em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
-    const arquivoDe = (x) => [B().nomeArquivo(x.sistema, x.dados, 'ficha'), B().backupSoFicha(x.dados, x.sistema)];
-    const nova = () => { const x = tenta(() => fxAdicionar(SISTEMA.id, {})); if (x) abrirGuardada(x.id); };
-    // um arquivo (do aparelho ou do Drive) entra como ficha nova na lista: não troca nada
-    const trazer = (texto) => {
-      if (texto == null) return;
-      let b;
-      try { b = B().lerBackup(texto); } catch (e) { aviso(e.message); return; }
-      if (tenta(() => fxAdicionar(b.sistema, b.ficha))) refazer(`${B().nomeDaFicha(b.ficha) || 'A ficha'} entrou na lista.`);
-    };
-    const cartao = (x) => {
-      const f = x.dados, nomeF = B().nomeDaFicha(f) || 'Sem nome';
-      const papelF = [f.PAPEL, f.NIVEL].filter(Boolean).join(' ');
-      return h('div', { class: 'cm-sessao cm-fx-ficha' },
-        h('span', { class: 'cm-fx-foto', 'aria-hidden': 'true' }, typeof f.__img === 'string' && f.__img.startsWith('data:image/') ? h('img', { src: f.__img, alt: '' }) : iniciais(nomeF)),
-        h('div', { class: 'cm-sessao-info' }, h('b', { class: 'cm-sessao-nome', text: nomeF }),
-          h('span', { class: 'cm-sub', text: [SISTEMAS[x.sistema].nome, papelF, quando(x.salvoEm)].filter(Boolean).join(' · ') })),
-        h('div', { class: 'cm-row cm-fx-acoes' },
-          btn('Abrir', () => abrirGuardada(x.id), 'cm-mini cm-pri'),
-          btn('Usar nas sessões', async () => {
-            let n = null;
-            try { n = await usarNasSessoes(x); } catch (e) { aviso(e.message); return; }
-            if (n) refazer(`${n} agora é sua ficha nas sessões.`);
-          }, 'cm-mini'),
-          btn('Baixar', () => { B().baixarArquivo(...arquivoDe(x)); aviso(`Arquivo de ${nomeF} baixado.`); }, 'cm-mini'),
-          drive('Salvar no Drive', () => B().enviarProDrive(...arquivoDe(x), aviso)),
-          btn('Apagar', async () => {
-            if (!(await confirmar(`Apagar a ficha guardada “${nomeF}”? A ficha das suas sessões não muda.`, 'Apagar', 'Cancelar'))) return;
-            if (tenta(() => { fxApagar(x.id); return true; })) refazer(`${nomeF} saiu da lista.`);
-          }, 'cm-mini')));
-    };
-    // de onde trazer uma ficha das sessões: a deste aparelho (é a que vai pras sessões) e a de cada sessão como player
-    const doAparelho = B().montarBackup(SISTEMA.id).ficha;
-    const linhaSess = (titulo, sub, fn) => h('div', { class: 'cm-fx-origem' },
-      h('div', { class: 'cm-fx-origem-txt' }, h('b', { text: titulo }), h('span', { class: 'cm-sub', text: sub })),
-      btn('Copiar pra lista', fn, 'cm-mini'));
-    const sess = sessoesDePlayer();
-    const origens = [
-      fxVazia(doAparelho) ? null : linhaSess(B().nomeDaFicha(doAparelho) || 'Sem nome', 'Sua ficha nas sessões, como está neste aparelho',
-        () => { if (tenta(() => fxAdicionar(SISTEMA.id, doAparelho))) refazer('Cópia guardada na lista.'); }),
-      ...sess.map((x) => linhaSess(x.nome, 'Sua ficha nesta sessão, como o mestre vê', async () => {
-        aviso(`Buscando sua ficha em ${x.nome}…`);
-        let n = null;
-        try { n = await trazerDaSessao(x); } catch (e) { aviso(e && e.message ? e.message : 'Não deu pra buscar a ficha dessa sessão.'); return; }
-        if (n) refazer(`${n} entrou na lista (cópia de ${x.nome}).`); else aviso(`Você ainda não tem ficha em ${x.nome}.`);
-      })),
-    ].filter(Boolean);
-    const semSess = !S.me ? 'Entre na sua conta pra trazer a ficha que está numa sessão.' : !sess.length ? 'Você ainda não joga em nenhuma sessão como player.' : '';
-    return [
-      h('div', { class: 'cm-row' }, btn('← Entrar', () => irFichas(false), 'cm-mini')),
-      h('div', { class: 'cm-h' }, h('h2', { text: 'Suas fichas' }), lista.length ? btn('＋ Criar ficha', nova, 'cm-mini cm-pri') : null),
-      h('div', { class: 'cm-txt', text: 'Fichas guardadas neste aparelho, sem ligação com nenhuma sessão. Pode criar, abrir e mexer à vontade: a ficha das suas sessões só muda se você escolher “Usar nas sessões”.' }),
-      lista.length ? h('div', { class: 'cm-lista' }, lista.map(cartao))
-        : h('div', { class: 'cm-caixa cm-fx-vazia' }, h('div', { class: 'cm-vazio', text: 'Nenhuma ficha guardada ainda.' }),
-          h('div', { class: 'cm-row' }, btn('＋ Criar ficha', nova, 'cm-mini cm-pri'))),
-      h('div', { class: 'cm-caixa cm-fx-sessoes' }, h('div', { class: 'cm-faixa', text: 'Trazer das sessões' }),
-        h('div', { class: 'cm-txt', text: 'Copia pra lista a ficha que você usa como player. A da sessão continua lá do jeito que está.' }),
-        origens.length ? h('div', { class: 'cm-fx-origens' }, origens) : null,
-        semSess ? h('div', { class: 'cm-sub', text: semSess }) : null),
-      h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Trazer de um arquivo' }),
-        h('div', { class: 'cm-txt', text: 'De um arquivo baixado antes ou do seu Google Drive. Entra na lista como ficha nova, sem trocar nenhuma.' }),
-        h('div', { class: 'cm-row' }, btn('Carregar arquivo', async () => trazer(await B().escolherTexto(aviso)), 'cm-mini'),
-          drive('Carregar do Drive', async () => trazer(await B().textoDoDrive(aviso))))),
-      st,
-    ];
-  }
-
   // painel da direita (PC): as sessões em que a pessoa está, pra entrar direto
   function ladoSessoes() {
     const lista = S.me ? minhasSessoes() : [];
@@ -3431,6 +3354,224 @@
     const atual = { ...S.lob.meusPedidos };
     if (atual[sid]) atual[sid] = { ...atual[sid], cancelado: true, ts: agora() };
     if (await salvar(async () => { if (atual[sid] && atual[sid].gm) { try { await espelhar(atual[sid].gm, sid, atual[sid]); } catch { /* sessão apagada */ } } await S.db.doc('pedidos/' + S.me).set({ itens: atual, ts: agora() }); })) { S.lob.meusPedidos = atual; atualizarLobby(); }
+  }
+
+  // ----- PÁGINA FICHAS: as cópias guardadas neste aparelho (fichas-guardadas.js), fora das sessões e sem precisar de conta -----
+  // A última ficha mexida é a capa; as outras vêm embaixo e, no fim, de onde trazer mais uma.
+  // Segurar uma ficha (dedo ou mouse) marca ela, que muda de cor. Com alguma marcada, um toque marca ou desmarca as
+  // outras e a barra de ações entra no lugar do título "Outras fichas". Pelo teclado, "Marcar" está no menu ⋮ de cada uma.
+  const FX = { marc: new Set(), menu: null, seg: null, engolir: false, toque: false, tMsg: 0 };
+  const FX_SEGURAR = 450, FX_FOLGA = 10; // quanto tempo segura (ms) e quanto o dedo pode tremer (px) sem virar rolagem
+  const B = () => window.__backup;
+  function irFichas(sim) { if (sim) { sairGuardada(true); fecharRapida(false); } FX.marc.clear(); FX.menu = null; S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
+  // recado do que aconteceu, preso embaixo da tela; some sozinho
+  function avisoFx(t) {
+    S.lob.fxMsg = t || '';
+    const st = corpo.querySelector('.cm-fx-status'); if (st) st.textContent = S.lob.fxMsg;
+    clearTimeout(FX.tMsg);
+    if (t) FX.tMsg = setTimeout(() => avisoFx(''), 9000);
+  }
+  const refazerFx = (t) => { avisoFx(t); atualizarLobby(); };
+  const tentaFx = (fn) => { try { return fn(); } catch (e) { avisoFx(e.message); return null; } };
+  const nomeFx = (x) => B().nomeDaFicha(x.dados) || 'Sem nome';
+  const quandoFx = (x) => { const d = new Date(x.salvoEm); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+  const papelFx = (x) => [x.sistema !== SISTEMA.id ? SISTEMAS[x.sistema].nome : '', [x.dados.PAPEL, x.dados.NIVEL].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  // a mais nova primeiro
+  const listaFx = () => fichasGuardadas().slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+  const contaFx = (n) => `${n} ficha${n === 1 ? '' : 's'}`;
+
+  // ----- o que dá pra fazer com uma ficha ou com as marcadas -----
+  // fichas com o mesmo nome no mesmo pedido: da segunda em diante o arquivo ganha um número, senão uma ficaria por cima da outra
+  function arquivosFx(xs) {
+    const usados = {};
+    return xs.map((x) => {
+      const nome = B().nomeArquivo(x.sistema, x.dados, 'ficha'), n = usados[nome] = (usados[nome] || 0) + 1;
+      return [n > 1 ? B().nomeArquivo(x.sistema, x.dados, 'ficha-' + n) : nome, B().backupSoFicha(x.dados, x.sistema)];
+    });
+  }
+  async function baixarFx(xs) {
+    for (const [i, a] of arquivosFx(xs).entries()) {
+      if (i) await new Promise((ok) => setTimeout(ok, 250)); // o navegador engole downloads disparados juntos
+      B().baixarArquivo(...a);
+    }
+    avisoFx(xs.length === 1 ? `Arquivo de ${nomeFx(xs[0])} baixado.` : `${xs.length} arquivos baixados.`);
+  }
+  async function driveFx(xs) {
+    let n = 0;
+    for (const a of arquivosFx(xs)) {
+      if (!(await B().enviarProDrive(...a, avisoFx))) break; // desistiu ou deu erro: o motivo já está no recado
+      n++;
+    }
+    if (xs.length === 1) return;
+    if (n === xs.length) avisoFx(`${n} fichas salvas no seu Google Drive, na pasta Sketcher.`);
+    else if (n) avisoFx([S.lob.fxMsg, `Só ${n} de ${xs.length} fichas foram salvas no Drive.`].filter(Boolean).join(' '));
+  }
+  async function apagarFx(xs) {
+    const quais = xs.slice(0, 6).map((x) => `${nomeFx(x)} (${quandoFx(x)})`), resto = xs.length - quais.length;
+    const msg = xs.length === 1 ? `Apagar a ficha guardada “${nomeFx(xs[0])}”? A ficha das suas sessões não muda.`
+      : `Apagar ${xs.length} fichas guardadas? ${resto ? quais.join(', ') + ` e mais ${resto}` : quais.slice(0, -1).join(', ') + ' e ' + quais[quais.length - 1]}. A ficha das suas sessões não muda.`;
+    if (!(await confirmar(msg, xs.length === 1 ? 'Apagar' : `Apagar ${xs.length}`, 'Cancelar'))) return;
+    if (!tentaFx(() => { fxApagar(...xs.map((x) => x.id)); return true; })) return;
+    xs.forEach((x) => FX.marc.delete(x.id));
+    refazerFx(xs.length === 1 ? `${nomeFx(xs[0])} saiu da lista.` : `${xs.length} fichas saíram da lista.`);
+  }
+  async function usarFx(x) {
+    let n = null;
+    try { n = await usarNasSessoes(x); } catch (e) { avisoFx(e.message); return; }
+    if (n) { FX.marc.clear(); refazerFx(`${n} agora é sua ficha nas sessões.`); }
+  }
+
+  // ----- marcar -----
+  function marcarFx(id) {
+    if (!FX.marc.delete(id)) FX.marc.add(id);
+    pintarMarcasFx(id);
+  }
+  // muda só as cores e a barra (sem refazer a página: o dedo ainda está em cima da ficha)
+  function pintarMarcasFx(ref) {
+    const raiz = corpo.querySelector('.cm-fx'); if (!raiz) return;
+    const fichas = [...raiz.querySelectorAll('[data-fx]')], alvo = fichas.find((e) => e.dataset.fx === ref);
+    const antes = alvo ? alvo.getBoundingClientRect().top : 0;
+    const vaga = raiz.querySelector('.cm-fx-vaga'), foco = vaga.contains(document.activeElement);
+    for (const e of fichas) {
+      const sim = FX.marc.has(e.dataset.fx), abre = e.querySelector('.cm-fx-abre');
+      e.classList.toggle('cm-fx-on', sim);
+      if (abre) { if (FX.marc.size) abre.setAttribute('aria-pressed', String(sim)); else abre.removeAttribute('aria-pressed'); }
+    }
+    rc(vaga, conteudoVagaFx(listaFx()));
+    // a barra é mais alta que o título: a ficha que a pessoa está segurando não pode fugir do dedo
+    if (alvo) corpo.scrollTop += alvo.getBoundingClientRect().top - antes;
+    if (foco && !vaga.contains(document.activeElement)) { const b = raiz.querySelector('.cm-fx-abre, .cm-fx-pts'); if (b) b.focus({ preventScroll: true }); }
+    const n = FX.marc.size;
+    raiz.querySelector('.cm-fx-fala').textContent = n ? `${contaFx(n)} marcada${n === 1 ? '' : 's'}` : 'Nenhuma ficha marcada';
+  }
+  const desmarcarFx = () => { FX.marc.clear(); pintarMarcasFx(); };
+  // no lugar do título: a barra de ações das marcadas
+  function conteudoVagaFx(lista) {
+    const xs = lista.filter((x) => FX.marc.has(x.id)), um = xs.length === 1 ? xs[0] : null;
+    if (!xs.length) return lista.length > 1 ? [faixaFx('Outras fichas', lista.length - 1, h('small', { text: 'Segure pra marcar' }))] : [];
+    return [h('div', { class: 'cm-fx-barra', role: 'group', 'aria-label': 'Fichas marcadas' },
+      h('span', { class: 'cm-fx-quais' }, um ? [h('b', { text: nomeFx(um) }), ' ' + quandoFx(um)] : [h('b', { text: contaFx(xs.length) }), ' marcadas']),
+      um ? btn('Abrir', () => abrirGuardada(um.id), 'cm-pri') : null,
+      um ? btn('Usar nas sessões', () => usarFx(um)) : null,
+      btn('Baixar', () => baixarFx(xs)),
+      prepararDrive(btn('Salvar no Drive', () => driveFx(xs))),
+      btn('Apagar', () => apagarFx(xs)),
+      h('button', { type: 'button', class: 'cm-fx-desmarcar', onclick: desmarcarFx, text: 'Desmarcar' }))];
+  }
+
+  // ----- segurar: vale pra dedo, caneta e botão esquerdo do mouse -----
+  const soltarFx = () => { if (FX.seg) { clearTimeout(FX.seg.t); FX.seg = null; } };
+  corpo.addEventListener('scroll', soltarFx, { passive: true }); // rolou: não era pra marcar
+  function ouvirSegurar(raiz) {
+    raiz.addEventListener('pointerdown', (e) => {
+      soltarFx(); // um segundo dedo (zoom de pinça) também cancela
+      FX.engolir = false; FX.toque = e.pointerType !== 'mouse';
+      const f = e.target.closest('[data-fx]'), b = e.target.closest('button, .cm-fx-menu');
+      if (!f || !e.isPrimary || e.button || (b && !b.classList.contains('cm-fx-abre'))) return;
+      const id = f.dataset.fx;
+      FX.seg = { x: e.clientX, y: e.clientY, t: setTimeout(() => { FX.seg = null; FX.engolir = true; fecharMenuFx(); marcarFx(id); }, FX_SEGURAR) };
+    });
+    raiz.addEventListener('pointermove', (e) => { if (FX.seg && Math.hypot(e.clientX - FX.seg.x, e.clientY - FX.seg.y) > FX_FOLGA) soltarFx(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) raiz.addEventListener(ev, soltarFx);
+    // o clique que vem ao soltar já foi usado pra marcar (o do teclado, detail 0, passa sempre)
+    raiz.addEventListener('click', (e) => { if (FX.engolir && e.detail) { FX.engolir = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    // segurar o dedo não abre o menu do navegador; o botão direito do mouse continua abrindo
+    raiz.addEventListener('contextmenu', (e) => { if (FX.toque && e.target.closest('[data-fx]')) e.preventDefault(); });
+    raiz.addEventListener('dragstart', (e) => e.preventDefault());
+  }
+
+  // ----- menu ⋮ de cada ficha -----
+  function fecharMenuFx(focar) {
+    const m = corpo.querySelector('.cm-fx-menu'); FX.menu = null;
+    if (!m) return false;
+    const b = m.parentNode.querySelector('.cm-fx-pts'); m.remove();
+    b.setAttribute('aria-expanded', 'false'); if (focar) b.focus();
+    return true;
+  }
+  function abrirMenuFx(x, capa, bt) {
+    fecharMenuFx(); FX.menu = x.id;
+    const item = (t, fn, cls = '') => h('button', { type: 'button', class: cls, text: t, onclick: () => { fecharMenuFx(true); fn(); } });
+    const m = h('div', { class: 'cm-fx-menu', role: 'group', 'aria-label': `Ações de ${nomeFx(x)}` },
+      h('p', null, h('b', { text: nomeFx(x) }), ' ' + quandoFx(x)),
+      capa ? null : [item('Abrir', () => abrirGuardada(x.id)), item('Usar nas sessões', () => usarFx(x))],
+      item('Baixar', () => baixarFx([x])),
+      prepararDrive(item('Salvar no Drive', () => driveFx([x]))),
+      item(FX.marc.has(x.id) ? 'Desmarcar' : 'Marcar', () => marcarFx(x.id)),
+      item('Apagar', () => apagarFx([x]), 'cm-fx-sep'));
+    bt.after(m); bt.setAttribute('aria-expanded', 'true');
+    if (!capa && m.getBoundingClientRect().bottom > corpo.getBoundingClientRect().bottom) m.classList.add('cm-fx-cima');
+    m.querySelector('button').focus({ preventScroll: true });
+  }
+  const pontosFx = (x, capa) => {
+    const b = h('button', { type: 'button', class: 'cm-fx-pts', 'aria-label': `Mais ações de ${nomeFx(x)}`, 'aria-expanded': 'false', onclick: () => { if (FX.menu === x.id) fecharMenuFx(true); else abrirMenuFx(x, capa, b); } }, h('i'), h('i'), h('i'));
+    return h('span', { class: 'cm-fx-mais' }, b);
+  };
+  document.addEventListener('pointerdown', (e) => { if (FX.menu && !e.target.closest('.cm-fx-mais')) fecharMenuFx(); });
+  aoEsc(58, () => fecharMenuFx(true));
+  aoEsc(47, () => { if (!S.aberto || !FX.marc.size || !corpo.querySelector('.cm-fx-barra')) return false; desmarcarFx(); return true; });
+
+  // ----- peças -----
+  const fotoFx = (x, cls = '') => {
+    const f = x.dados.__img, tem = typeof f === 'string' && f.startsWith('data:image/');
+    return h('span', { class: `cm-fx-foto ${cls}${tem ? '' : ' cm-fx-sem'}`, 'aria-hidden': 'true' }, tem ? h('img', { src: f, alt: '', draggable: 'false' }) : h('b', { text: iniciais(nomeFx(x)) }));
+  };
+  const faixaFx = (t, n, fim) => h('div', { class: 'cm-fx-faixa' }, h('h3', { text: t }), n == null ? null : h('i', { text: String(n).padStart(2, '0') }), fim || null);
+  // nome grande na capa: o tamanho cai com o comprimento, pra caber em duas linhas
+  const tamanhoFx = (n) => (n.length <= 8 ? 1 : n.length <= 14 && Math.max(...n.split(/\s+/).map((p) => p.length)) <= 12 ? 2 : 3);
+
+  function telaFichas() {
+    const lista = listaFx(), ult = lista[0];
+    for (const id of FX.marc) if (!lista.some((x) => x.id === id)) FX.marc.delete(id);
+    const nova = () => { const x = tentaFx(() => fxAdicionar(SISTEMA.id, {})); if (x) abrirGuardada(x.id); };
+    // um arquivo (do aparelho ou do Drive) entra como ficha nova na lista: não troca nada
+    const trazer = (texto) => {
+      if (texto == null) return;
+      let b;
+      try { b = B().lerBackup(texto); } catch (e) { avisoFx(e.message); return; }
+      if (tentaFx(() => fxAdicionar(b.sistema, b.ficha))) refazerFx(`${B().nomeDaFicha(b.ficha) || 'A ficha'} entrou na lista.`);
+    };
+    const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: 'Entrar' }));
+    const capa = !ult
+      ? h('section', { class: 'cm-fx-capa cm-fx-vazia' }, h('div', { class: 'cm-fx-topo' }, entrar),
+        h('div', { class: 'cm-fx-tit' }, h('h2', { class: 'cm-fx-t2', text: 'Sua primeira ficha' }), h('p', { text: 'Começa em branco, sem sessão nenhuma' }),
+          h('div', { class: 'cm-fx-acoes' }, btn('＋ Criar ficha', nova, 'cm-pri'))))
+      : h('section', { class: 'cm-fx-capa cm-fx-ficha' + (FX.marc.has(ult.id) ? ' cm-fx-on' : ''), 'data-fx': ult.id, onclick: (e) => { if (FX.marc.size && !e.target.closest('button, .cm-fx-menu')) marcarFx(ult.id); } },
+        fotoFx(ult), h('div', { class: 'cm-fx-veu' }),
+        h('div', { class: 'cm-fx-topo' }, entrar, btn('＋ Criar ficha', nova)),
+        h('div', { class: 'cm-fx-tit' }, h('small', { text: `Última que você mexeu, ${quandoFx(ult)}` }), h('h2', { class: 'cm-fx-t' + tamanhoFx(nomeFx(ult)), text: nomeFx(ult) }), h('p', { text: papelFx(ult) }),
+          h('div', { class: 'cm-fx-acoes' }, btn('Abrir ficha', () => abrirGuardada(ult.id), 'cm-pri'), btn('Usar nas sessões', () => usarFx(ult)), pontosFx(ult, true))));
+    const cartao = (x) => h('article', { class: 'cm-fx-card cm-fx-ficha' + (FX.marc.has(x.id) ? ' cm-fx-on' : ''), 'data-fx': x.id },
+      h('button', { type: 'button', class: 'cm-fx-abre', 'aria-pressed': FX.marc.size ? String(FX.marc.has(x.id)) : null, onclick: () => { if (FX.marc.size) marcarFx(x.id); else abrirGuardada(x.id); } },
+        fotoFx(x), h('span', { class: 'cm-fx-txt' }, h('b', { text: nomeFx(x) }), papelFx(x) ? h('small', { text: papelFx(x) }) : null, h('small', { text: quandoFx(x) }))),
+      pontosFx(x));
+
+    // de onde trazer: a ficha das sessões (a deste aparelho e a de cada sessão como player), um arquivo e o Drive
+    const doAparelho = B().montarBackup(SISTEMA.id).ficha, sess = sessoesDePlayer();
+    const origem = (tit, sub, acao, fn) => h('button', { type: 'button', class: 'cm-fx-origem', onclick: fn },
+      h('span', { class: 'cm-fx-txt' }, h('b', { text: tit }), h('small', { text: sub })), h('em', { text: acao }));
+    const origens = [
+      fxVazia(doAparelho) ? null : origem(B().nomeDaFicha(doAparelho) || 'Sem nome', 'Sua ficha nas sessões, neste aparelho', 'Copiar',
+        () => { if (tentaFx(() => fxAdicionar(SISTEMA.id, doAparelho))) refazerFx('Cópia guardada na lista.'); }),
+      ...sess.map((x) => origem(x.nome, 'Sua ficha nesta sessão, como o mestre vê', 'Copiar', async () => {
+        avisoFx(`Buscando sua ficha em ${x.nome}…`);
+        let n = null;
+        try { n = await trazerDaSessao(x); } catch (e) { avisoFx(e && e.message ? e.message : 'Não deu pra buscar a ficha dessa sessão.'); return; }
+        if (n) refazerFx(`${n} entrou na lista (cópia de ${x.nome}).`); else avisoFx(`Você ainda não tem ficha em ${x.nome}.`);
+      })),
+      origem('Arquivo', 'Uma ficha que você baixou antes', 'Carregar', async () => trazer(await B().escolherTexto(avisoFx))),
+      prepararDrive(origem('Google Drive', 'Uma ficha salva no seu Drive', 'Carregar', async () => trazer(await B().textoDoDrive(avisoFx)))),
+    ].filter(Boolean);
+    const semSess = !S.me ? 'Entre na sua conta pra trazer a ficha que está numa sessão.' : !sess.length ? 'Você ainda não joga em nenhuma sessão como player.' : '';
+
+    const raiz = h('div', { class: 'cm-fx' }, capa,
+      h('div', { class: 'cm-fx-parte' }, h('div', { class: 'cm-fx-vaga' }, conteudoVagaFx(lista)),
+        lista.length > 1 ? h('div', { class: 'cm-fx-grade' }, lista.slice(1).map(cartao)) : null),
+      h('div', { class: 'cm-fx-parte' }, faixaFx('Trazer uma ficha'), h('div', { class: 'cm-fx-origens' }, origens), semSess ? h('div', { class: 'cm-sub', text: semSess }) : null),
+      h('div', { class: 'cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' }),
+      h('div', { class: 'cm-fx-fala', role: 'status', 'aria-live': 'polite' }));
+    ouvirSegurar(raiz);
+    FX.menu = null; // a página foi refeita: o menu que estava aberto foi junto
+    return raiz;
   }
 
   // ----- cidade de exemplo pra uma sessão nova -----

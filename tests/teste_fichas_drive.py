@@ -97,6 +97,12 @@ MAU = {'app': 'cpr-ficha', 'versao': 1, 'sistema': 'cpr', 'ficha': {'NOME': 'Mal
                                      'imgs': [{'src': 'https://mau.example/y.png', 'x': 1, 'y': 1, 'w': 10}, {'src': 'data:image/png;base64,iVBORw0KGgo=', 'x': 2, 'y': 2, 'w': 20}]}]}}
 
 
+# na página Fichas: abre o menu ⋮ da ficha com esse nome e toca na ação
+async def pelo_menu(pg, nome, acao):
+    await pg.locator('#comu .cm-fx-ficha', has_text=nome).first.locator('.cm-fx-pts').click()
+    await pg.locator(f'#comu .cm-fx-menu button:text-is("{acao}")').click()
+
+
 async def contexto(b, drive, com_drive=True, **kw):
     ctx = await b.new_context(viewport={'width': 1400, 'height': 900}, accept_downloads=True, **kw)
     await ctx.route('**/*', handler)
@@ -128,7 +134,7 @@ async def main():
 
         # baixar
         async with pg.expect_download() as d:
-            await pg.click('#comu .cm-fx-ficha button:has-text("Baixar")')
+            await pelo_menu(pg, 'Yuii', 'Baixar')
         dl = await d.value
         checar(dl.suggested_filename == 'ficha-Yuii-ficha.json', f'nome do arquivo: {dl.suggested_filename}')
         conteudo = json.load(open(await dl.path(), encoding='utf-8'))
@@ -136,7 +142,7 @@ async def main():
 
         # salvar no Drive duas vezes: uma pasta Sketcher e um arquivo só
         for _ in range(2):
-            await pg.click('#comu .cm-fx-ficha button:has-text("Salvar no Drive")'); await pg.wait_for_timeout(800)
+            await pelo_menu(pg, 'Yuii', 'Salvar no Drive'); await pg.wait_for_timeout(800)
         st = await txt(pg, '#comu .cm-fx-status')
         pastas = [i for i, a in drive.arqs.items() if a.get('mime') == 'application/vnd.google-apps.folder']
         fichas = [a for a in drive.arqs.values() if a['name'] == 'ficha-Yuii-ficha.json']
@@ -148,7 +154,7 @@ async def main():
         # carregar do Drive na página Fichas: entra como ficha nova, limpa, e a do aparelho não muda
         mau = drive.novo(name='mau.json', mime='application/json', parents=[], conteudo=json.dumps(MAU))
         await pg.evaluate(f"window.__pickerEscolhe={mau!r}")
-        await pg.click('#comu button:has-text("Carregar do Drive")'); await pg.wait_for_timeout(700)
+        await pg.click('#comu .cm-fx-origem:has-text("Google Drive")'); await pg.wait_for_timeout(700)
         checar(await pg.locator('.cfm').count() == 0 or not await pg.locator('.cfm').first.is_visible(), 'trazer pra lista não pergunta (não troca nada)')
         checar(await pg.evaluate("window.__picker && window.__picker.app") == '123', 'janela do Drive com o número do projeto')
         cards = await pg.evaluate("[...document.querySelectorAll('#comu .cm-fx-ficha')].map(e=>e.innerText.toLowerCase())")
@@ -159,7 +165,7 @@ async def main():
         checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'a ficha do aparelho (sessões) não muda')
 
         # abrir a ficha guardada: mexer nela muda só a cópia
-        await pg.locator('#comu .cm-fx-ficha', has_text='Malandro').locator('button:has-text("Abrir")').click(); await pg.wait_for_timeout(800)
+        await pg.locator('#comu .cm-fx-ficha', has_text='Malandro').locator('button:has-text("Abrir ficha")').click(); await pg.wait_for_timeout(800)
         checar(await pg.evaluate("document.body.classList.contains('cm-guardada') && !document.body.classList.contains('comu-on')"), 'abriu a ficha guardada fora da Comunidade')
         checar(await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value") == 'Malandro', 'a tela mostra a ficha guardada')
         checar(await pg.locator('.cm-fx-marca').is_visible(), 'marca no canto com a ficha guardada')
@@ -195,7 +201,7 @@ async def main():
         checar(await pg.evaluate("__voltar.lugar()") == 'fichas' and not await pg.evaluate("document.body.classList.contains('cm-guardada')"), 'a marca volta pra lista')
         checar(await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value") == 'Yuii', 'voltar pra lista devolve a ficha do aparelho na tela')
         # apagar uma ficha guardada pergunta
-        await pg.locator('#comu .cm-fx-ficha', has_text='Malandro Jr').locator('button:has-text("Apagar")').click(); await pg.wait_for_timeout(400)
+        await pelo_menu(pg, 'Malandro Jr', 'Apagar'); await pg.wait_for_timeout(400)
         await pg.click('.cfm .ok'); await pg.wait_for_timeout(500)
         checar(await pg.locator('#comu .cm-fx-ficha').count() == 1, 'apagou a ficha guardada')
 
@@ -249,7 +255,7 @@ async def main():
         await pg.goto('https://ficha.test/index.html#u=p1'); await pg.wait_for_timeout(1500)
         await pg.click('#comu .cm-fichas-op'); await pg.wait_for_timeout(400)
         checar(await pg.locator('#comu .cm-fx-vazia').count() == 1, 'sem ficha: página vazia com Criar ficha')
-        await pg.click('#comu button:has-text("Carregar do Drive")'); await pg.wait_for_timeout(500)
+        await pg.click('#comu .cm-fx-origem:has-text("Google Drive")'); await pg.wait_for_timeout(500)
         checar('ainda não foi ligado' in (await txt(pg, '#comu .cm-fx-status') or ''), 'sem configuração, avisa')
         await ctx.close()
 
@@ -279,7 +285,7 @@ async def main():
         checar('Trocado' in nomes and 'Sargento Okada' not in nomes, f'NPC trocado: {nomes}')
         # com a sessão aberta como mestre: Fichas › Criar ficha abre fora da sessão, sem a escolha de fichas por cima
         await gm.evaluate("__comuLugar.ir('fichas')"); await gm.wait_for_timeout(600)
-        await gm.click('#comu .cm-fx-vazia button'); await gm.wait_for_timeout(900)
+        await gm.click('#comu .cm-fx-vazia button:has-text("Criar ficha")'); await gm.wait_for_timeout(900)
         est = await gm.evaluate("({sess: !!__comuEstado.sess, papel: __comuEstado.lob.papel || null, coberta: document.body.classList.contains('cm-semficha'), guardada: document.body.classList.contains('cm-guardada')})")
         checar(est == {'sess': False, 'papel': None, 'coberta': False, 'guardada': True}, f'ficha nova abre fora da sessão: {est}')
         conta = await txt(gm, '.cm-conta-papel')
