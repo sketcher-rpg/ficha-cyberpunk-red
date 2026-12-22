@@ -174,6 +174,13 @@ describe('quem entra na mesa', () => {
     await assertFails(setDoc(ped('s1', 'trocado'), { codigo: 'VELH-1111', ts: 1, cancelado: false }));
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'mestres/gm/sessoes/s1/pedidos/trocado'), { codigo: 'VELH-1111' }));
   });
+  test('convite da sessão: estado de hoje', async () => {
+    const s = (await assertSucceeds(getDoc(doc(conta('trocado'), 'mestres/gm/sessoes/s1')))).data();
+    const ped = doc(conta('trocado'), 'mestres/gm/sessoes/s1/pedidos/trocado');
+    await assertSucceeds(setDoc(ped, { codigo: s.codigo, ts: 1 }));
+    await assertSucceeds(getDoc(doc(conta('trocado'), 'mestres/gm/sessoes/s1/locais/l1')));
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'mestres/gm/sessoes/s1/pedidos/trocado'), { codigo: 'VELH-1111' }));
+  });
   test('NPC oculto: só o mestre lê; o player lista só os visíveis', async () => {
     const npcs = (db) => collection(db, 'mestres/gm/sessoes/s1/npcs');
     await assertFails(getDoc(doc(p1(), 'mestres/gm/sessoes/s1/npcs/traidor')));
