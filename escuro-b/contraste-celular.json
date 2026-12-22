@@ -1,0 +1,207 @@
+{
+ "01-entrada-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "02-suas-sessoes-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "03-nova-sessao-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "04-player-codigo-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "10-ficha-1-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "SPAN.ph | Clique para enviar a imagem do personage": [
+   1,
+   17,
+   "apagado"
+  ]
+ },
+ "11-ficha-2-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "12-ficha-3-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "13-anotacoes-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "B | ARQ-01": [
+   4.31,
+   13,
+   ""
+  ],
+  "SPAN.tm-prompt | >": [
+   1,
+   17,
+   ""
+  ],
+  "SPAN | ARQ-01": [
+   1,
+   11,
+   ""
+  ],
+  "SPAN | 0 palavras": [
+   1.02,
+   11,
+   ""
+  ]
+ },
+ "14-quadro-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "15-livros-celular": {},
+ "16-menu-celular": {
+  "SPAN.chev | ▾": [
+   1.21,
+   0,
+   ""
+  ]
+ },
+ "20-sala-chat-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "21-sala-historia-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "22-sala-npcs-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "23-sala-missoes-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "24-sala-perfis-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "25-npc-aberto-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "30-ferramentas-fichas-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "31-combate-escolher-celular": {
+  "SPAN.cm-ml-tag cm-ml-npc | NPC": [
+   4.48,
+   10,
+   ""
+  ]
+ },
+ "32-combate-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "33-geradores-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "34-netrun-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "35-escolha-ficha-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ],
+  "SPAN.cm-sf-conta | 04": [
+   3.5,
+   12.5,
+   "apagado"
+  ],
+  "SPAN.cm-sf-conta | 06": [
+   3.5,
+   12.5,
+   "apagado"
+  ]
+ },
+ "36-sino-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "37-conta-celular": {
+  "I.cm-conta-seta | ▾": [
+   1.16,
+   0,
+   "apagado"
+  ]
+ },
+ "38-confirmar-celular": {}
+}
