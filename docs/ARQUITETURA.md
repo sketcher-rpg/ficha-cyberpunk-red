@@ -350,7 +350,9 @@ CRÍTICAS. A lista de lesões vem das tabelas das págs. 187/188 do PDF do mestr
 
 - `usuarios`, `perfis`, `pedidos` — conta e perfil público de cada pessoa.
 - `chaves/{uid}` — contas com acesso de mestre (criado só no console do Firebase; ver `FIREBASE.md`).
-- `convites/{código}` — código da sessão → sessão.
+- `convites/{código}` — código da sessão → sessão. O código fica só com o mestre
+  (`data/users/{gm}/s-{sid}/convite/atual`) e na lista particular de quem digitou (`pedidos/{uid}`); a sessão e a cópia do
+  pedido levam o `codigoId`, que muda a cada código novo. Sessão antiga passa pra esse formato ao renovar o código.
 - `mestres/{gm}/sessoes/{sid}` — a sessão (só o mestre grava), com `membros`, `pedidos` e o conteúdo
   do mestre (NPCs, missões, locais…).
 - `sessoes/{sid}/…` — o que a mesa escreve: `quadro` (História), `chat` (Chat da mesa: `{autor, texto, ts}`,

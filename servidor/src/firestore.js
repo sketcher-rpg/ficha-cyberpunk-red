@@ -45,9 +45,12 @@ async function lerDoc(projeto, token, caminho, buscar) {
 const idOk = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
 
 // entrada direta: o pedido vale com o código de agora, feito antes de ele vencer. Código trocado não abre mais: quem
-// já tinha entrado com ele está nos membros (o site do mestre registra antes de trocar)
+// já tinha entrado com ele está nos membros (o site do mestre registra antes de trocar). A sessão e o pedido levam o
+// número do convite (codigoId), que as regras do banco só deixam gravar com o código certo; sessão antiga, que ainda
+// não renovou, tem o próprio código
 export function pedidoVale(sess, pedido, gravadoEm) {
-  if (!pedido || pedido.cancelado === true || !sess.codigo || pedido.codigo !== sess.codigo) return false;
+  if (!pedido || pedido.cancelado === true) return false;
+  if (sess.codigo ? pedido.codigo !== sess.codigo : !sess.codigoId || pedido.codigoId !== sess.codigoId) return false;
   return !sess.codigoExpira || gravadoEm <= sess.codigoExpira;
 }
 

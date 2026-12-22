@@ -49,6 +49,19 @@ before(async () => {
     await p('mestres/gm/sessoes/s1/locais/l1', { nome: 'Bar' });
     // s3: entrada direta com o código vencido
     await p('mestres/gm/sessoes/s3', { gm: 'gm', aprovacao: 'automatica', codigo: CODIGO, codigoExpira: Date.now() - 1000, codigosAceitos: [CODIGO] });
+    // s4: formato novo (a sessão leva só o número do convite); s5: igual, com o código vencido
+    await p('mestres/gm/sessoes/s4', { gm: 'gm', aprovacao: 'automatica', codigo: null, codigosAceitos: null, codigoId: 'n2', codigoExpira: Date.now() + 3600e3 });
+    await p('sessoes/s4', { gm: 'gm' });
+    await p('data/users/gm/s-s4/convite/atual', { codigo: 'NOVO-4444', codigoId: 'n2' });
+    await p('convites/NOVO-4444', { gm: 'gm', sid: 's4', codigoId: 'n2' });
+    await p('convites/VELH-4444', { gm: 'gm', sid: 's4', codigoId: 'n1' });
+    await p('mestres/gm/sessoes/s4/membros/p1', { estado: 'aprovado' });
+    await p('mestres/gm/sessoes/s4/membros/rem', { estado: 'removido' });
+    await p('mestres/gm/sessoes/s4/pedidos/rem', { codigoId: 'n2' });
+    await p('mestres/gm/sessoes/s4/pedidos/antes', { codigoId: 'n1' });
+    await p('mestres/gm/sessoes/s4/locais/l1', { nome: 'Bar' });
+    await p('mestres/gm/sessoes/s5', { gm: 'gm', aprovacao: 'automatica', codigoId: 'n2', codigoExpira: Date.now() - 1000 });
+    await p('convites/VENC-5555', { gm: 'gm', sid: 's5', codigoId: 'n2' });
     await p('sessoes/s1/chat/c1', { autor: 'p1', texto: 'oi', ts: 1 });
     await p('sessoes/s1/chat/c2', { autor: 'gm', texto: 'bem-vindos', ts: 2 });
     await p('sessoes/s1/quadro/q1', { autor: 'p1', tipo: 'marca', x: 1 });
@@ -173,6 +186,46 @@ describe('quem entra na mesa', () => {
     await assertSucceeds(setDoc(ped('s1', 'trocado'), { codigo: 'VELH-1111', ts: 1, cancelado: true }));
     await assertFails(setDoc(ped('s1', 'trocado'), { codigo: 'VELH-1111', ts: 1, cancelado: false }));
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'mestres/gm/sessoes/s1/pedidos/trocado'), { codigo: 'VELH-1111' }));
+  });
+  test('convite no formato novo: entra quem digitou o código que vale agora', async () => {
+    const lista = (uid, codigo, sid = 's4') => setDoc(doc(conta(uid), 'pedidos/' + uid), { itens: { [sid]: { gm: 'gm', codigo, codigoId: 'n2', ts: 1 } }, ts: 1 });
+    const ped = (uid, sid = 's4') => doc(conta(uid), `mestres/gm/sessoes/${sid}/pedidos/${uid}`);
+    const abre = (uid) => getDoc(doc(conta(uid), 'mestres/gm/sessoes/s4/locais/l1'));
+    // sem a lista particular, com o código trocado, com o de outra sessão ou com um texto qualquer: não
+    await assertFails(setDoc(ped('z1'), { codigoId: 'n2', ts: 1 }));
+    for (const c of ['VELH-4444', 'WXYZ-0001', 'ERRADO', 'NOVO-4444/x/y', null]) {
+      await assertSucceeds(lista('z1', c));
+      await assertFails(setDoc(ped('z1'), { codigoId: 'n2', ts: 1 }));
+    }
+    await assertFails(abre('z1'));
+    // com o código certo: sim, desde que o pedido não leve o código nem outro número de convite
+    await assertSucceeds(lista('z1', 'NOVO-4444'));
+    await assertFails(setDoc(ped('z1'), { codigoId: 'n1', ts: 1 }));
+    await assertFails(setDoc(ped('z1'), { codigoId: 'n2', codigo: 'NOVO-4444', ts: 1 }));
+    await assertFails(setDoc(ped('z1'), { codigo: null, ts: 1 }));
+    await assertSucceeds(setDoc(ped('z1'), { gm: 'gm', codigoId: 'n2', nome: 'Mesa 4', ts: 1 }));
+    await assertSucceeds(abre('z1'));
+    // cancelado sai, e pra voltar precisa do código de novo
+    await assertSucceeds(setDoc(ped('z1'), { codigoId: 'n2', ts: 2, cancelado: true }));
+    await assertFails(abre('z1'));
+    await assertSucceeds(deleteDoc(doc(conta('z1'), 'pedidos/z1')));
+    await assertFails(setDoc(ped('z1'), { codigoId: 'n2', ts: 3 }));
+    // vencido não entra; pedido de um convite anterior não abre; quem o mestre registrou continua
+    await assertSucceeds(lista('z2', 'VENC-5555', 's5'));
+    await assertFails(setDoc(ped('z2', 's5'), { codigoId: 'n2', ts: 1 }));
+    await assertFails(abre('antes'));
+    await assertSucceeds(abre('p1'));
+    await assertFails(abre('rem'));
+  });
+  test('sessão antiga: o pedido não leva número de convite', async () => {
+    await assertFails(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { codigo: CODIGO, codigoId: 'n9', ts: 1 }));
+  });
+  test('o código guardado do mestre e a lista particular do player: só o dono lê', async () => {
+    const c = await assertSucceeds(getDoc(doc(gm(), 'data/users/gm/s-s4/convite/atual')));
+    if (c.data().codigo !== 'NOVO-4444') throw new Error('código do mestre');
+    for (const db of [p1(), auto(), x()]) await assertFails(getDoc(doc(db, 'data/users/gm/s-s4/convite/atual')));
+    await assertSucceeds(setDoc(doc(p1(), 'pedidos/p1'), { itens: { s4: { gm: 'gm', codigo: 'NOVO-4444' } }, ts: 1 }));
+    for (const db of [gm(), x()]) await assertFails(getDoc(doc(db, 'pedidos/p1')));
   });
   test('NPC oculto: só o mestre lê; o player lista só os visíveis', async () => {
     const npcs = (db) => collection(db, 'mestres/gm/sessoes/s1/npcs');
