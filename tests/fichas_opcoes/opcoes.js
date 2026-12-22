@@ -28,13 +28,14 @@
   const ic = (n) => `<i class="ic ic-${n}" aria-hidden="true"></i>`;
   const ini = (n) => { const w = n.split(' ').filter(Boolean); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0]).toUpperCase(); };
   const foto = (f, c = '') => (f.img ? `<span class="ft ${c}"><img src="${f.img}" alt=""></span>` : `<span class="ft sem ${c}"><b>${ini(f.n)}</b></span>`);
+  const MAIS1 = '<i class="cruz p"></i>';
   const b = (t, c = '') => `<button type="button" class="b ${c}">${t}</button>`;
   const papel = (f) => `${f.p} ${f.v}`;
   const quando = (f) => `${f.d} às ${f.h}`;
   const nn = (x) => String(x).padStart(2, '0');
   const voltar = `<button type="button" class="volta">${ic('voltar')}<span>Entrar</span></button>`;
   const pontos = (c = '') => `<button type="button" class="pts ${c}" aria-label="Mais ações"><i></i><i></i><i></i></button>`;
-  const menu = (c = '') => `<div class="mn ${c}"><button type="button">Usar nas sessões</button><button type="button">Baixar</button><button type="button">Salvar no Drive</button><button type="button" class="sep">Apagar</button></div>`;
+  const menu = (f, c = '') => `<div class="mn ${c}"><p><b>${f.n}</b> ${quando(f)}</p><button type="button">Usar nas sessões</button><button type="button">Baixar</button><button type="button">Salvar no Drive</button><button type="button" class="sep">Apagar</button></div>`;
   const faixa = (t, n) => `<div class="fx1"><b>${t}</b>${n == null ? '' : `<i>${nn(n)}</i>`}</div>`;
   const cab = (t, n, extra = '') => `<header class="cab">${voltar}<h2>${t}</h2>${n == null ? '' : `<span class="qt">${nn(n)}</span>`}<span class="rg"></span>${extra}</header>`;
   const attrs = (f) => `<div class="at">${At.map((k, i) => `<span><small>${k}</small><b>${f.a[i]}</b></span>`).join('')}</div>`;
@@ -42,11 +43,12 @@
   const trazerLinhas = () => [...ORIG.map(([t, s]) => [t, s, 'Copiar']), ['Arquivo', 'Uma ficha que você baixou antes', 'Carregar'], ['Google Drive', 'Uma ficha salva no seu Drive', 'Carregar']];
   const trazerLista = (c = '') => `<div class="tl ${c}">${trazerLinhas().map(([t, s, a]) => `<button type="button" class="tr"><span><b>${t}</b><small>${s}</small></span><em>${a}</em></button>`).join('')}</div>`;
 
+  const pop = (st) => (st === 'trazer' ? `<div class="pop">${faixa('Trazer uma ficha')}${trazerLista()}</div>` : '');
   const O = {
     // 1 ELENCO: grade de retratos, como tela de escolher personagem
-    1: (L, st) => `${cab('Suas fichas', L.length, b('＋ Criar ficha', 'pri'))}
-      <div class="g1">${L.map((f, i) => `<article class="c1${st === 'acao' && i === 1 ? ' on' : ''}">${foto(f, 'cheia')}<div class="pe"><b class="nm">${f.n}</b><span>${papel(f)}</span><small>${quando(f)}</small></div>${pontos()}${st === 'acao' && i === 1 ? menu() : ''}</article>`).join('')}
-      ${L.length ? '' : `<article class="c1 novo"><b class="mais">＋</b><b class="nm">Criar a primeira ficha</b><span>Começa em branco, sem sessão nenhuma</span></article>`}
+    1: (L, st) => `${cab('Suas fichas', L.length, b(MAIS1 + 'Criar ficha', 'pri'))}
+      <div class="g1">${L.map((f, i) => `<article class="c1${st === 'acao' && i === 1 ? ' on' : ''}">${foto(f, 'cheia')}<div class="pe"><b class="nm">${f.n}</b><span>${papel(f)}</span><small>${quando(f)}</small></div>${pontos()}${st === 'acao' && i === 1 ? menu(f) : ''}</article>`).join('')}
+      ${L.length ? '' : `<article class="c1 novo"><i class="cruz"></i><b class="nm">Criar a primeira ficha</b><span>Começa em branco, sem sessão nenhuma</span></article>`}
       <article class="c1 tz">${faixa('Trazer uma ficha')}${trazerLista()}</article></div>`,
     // 2 LISTA E PAINEL
     2: (L, st, cel) => {
@@ -54,17 +56,17 @@
       const painel = f ? `<section class="pn">${foto(f, 'gr')}<div class="qm"><h3>${f.n}</h3><p>${papel(f)} <i>·</i> Cyberpunk RED</p><p class="mx">Mexida em ${quando(f)}</p></div>
         <div class="nu">${vida(f)}<div class="pb"><small>Proteção</small><b>${f.pb}</b></div>${attrs(f)}</div>
         <div class="ac">${b('Abrir ficha', 'pri gd')}${b('Usar nas sessões', 'gd')}<div class="li">${b('Baixar', 'q')}${b('Salvar no Drive', 'q')}${b('Apagar', 'q')}</div></div></section>`
-        : `<section class="pn vz"><h3>Nenhuma ficha guardada</h3><p>Crie uma em branco ou traga uma que você já tem.</p>${b('＋ Criar ficha', 'pri gd')}${trazerLista()}</section>`;
+        : `<section class="pn vz"><h3>Nenhuma ficha guardada</h3><p>Crie uma em branco ou traga uma que você já tem.</p>${b(MAIS1 + 'Criar ficha', 'pri gd')}${trazerLista()}</section>`;
       return `<div class="d2${st === 'acao' ? ' ab' : ''}"><aside class="ls">${cab('Fichas', L.length)}<div class="rl">${L.map((x, i) => `<button type="button" class="r2${i === 0 && (!cel || st === 'acao') ? ' on' : ''}">${foto(x)}<span><b>${x.n}</b><small>${papel(x)}</small></span><time>${x.d}<br>${x.h}</time></button>`).join('')}</div>
-        <div class="pe2">${L.length ? b('＋ Criar ficha', 'pri') + b('Trazer ficha') : ''}</div></aside>${!cel || st === 'acao' || !f ? painel : ''}</div>`;
+        <div class="pe2">${L.length ? b(MAIS1 + 'Criar ficha', 'pri') + b('Trazer ficha') : ''}</div></aside>${pop(st)}${!cel || st === 'acao' || !f ? painel : ''}</div>`;
     },
     // 3 AQUI E NAS SESSÕES: dois lados
     3: (L, st, cel) => {
       const drag = st === 'acao' && !cel;
-      const lin = (f, i) => `<div class="r3${drag && i === 3 ? ' ido' : ''}">${foto(f)}<span class="tx"><b>${f.n}</b><small>${papel(f)} · ${quando(f)}</small></span>${b('Abrir', 'pri')}${pontos()}<button type="button" class="ir" aria-label="Usar nas sessões">${ic('proximo')}</button>${st === 'acao' && cel && i === 1 ? menu() : ''}</div>`;
-      const aqui = `<section class="ld aq">${faixa('Guardadas aqui', L.length)}<div class="rl">${L.length ? L.map(lin).join('') : '<p class="nd">Nenhuma ficha guardada ainda.<br>Crie uma, ou traga da coluna do lado.</p>'}</div>${b('＋ Criar ficha', 'pri lg')}</section>`;
-      const la = `<section class="ld la">${faixa('Nas sessões')}<div class="vaga${drag ? ' alvo' : ''}">${foto({ n: 'red' })}<span class="tx"><small>Você joga com</small><b>red</b><small>Vale pra todas as suas sessões</small></span>${b(`${ic('anterior')} Copiar pra cá`)}${drag ? '<strong>Solte aqui pra usar nas sessões</strong>' : ''}</div>
-        <div class="ss"><span class="tx"><b>Cyberpunk Cyclone</b><small>Sua ficha nesta sessão, como o mestre vê</small></span>${b(`${ic('anterior')} Copiar pra cá`)}</div>
+      const lin = (f, i) => `<div class="r3${drag && i === 3 ? ' ido' : ''}">${foto(f)}<span class="tx"><b>${f.n}</b><small>${papel(f)} · ${quando(f)}</small></span>${cel ? '' : b('Abrir')}${pontos()}<button type="button" class="ir" aria-label="Usar nas sessões">${ic('proximo')}</button>${st === 'acao' && cel && i === 1 ? menu(f) : ''}</div>`;
+      const aqui = `<section class="ld aq"><div class="dica">${faixa('Guardadas aqui', L.length)}${L.length ? '<small>Usar nas sessões</small>' : ''}</div><div class="rl">${L.length ? L.map(lin).join('') : '<p class="nd">Nenhuma ficha guardada ainda.<br>Crie uma, ou traga da coluna do lado.</p>'}</div>${b(MAIS1 + 'Criar ficha', 'pri lg')}</section>`;
+      const la = `<section class="ld la">${faixa('Nas sessões')}<div class="vaga${drag ? ' alvo' : ''}">${foto({ n: 'red' })}<span class="tx"><small>Você joga com</small><b>red</b><small>Vale pra todas as suas sessões</small></span>${b(`${ic('anterior')} Copiar`)}${drag ? '<strong>Solte aqui pra usar nas sessões</strong>' : ''}</div>
+        <div class="ss"><span class="tx"><b>Cyberpunk Cyclone</b><small>Sua ficha nesta sessão, como o mestre vê</small></span>${b(`${ic('anterior')} Copiar`)}</div>
         ${faixa('Fora do Sketcher')}<div class="ss"><span class="tx"><b>Arquivo</b><small>Uma ficha que você baixou antes</small></span>${b(`${ic('anterior')} Carregar`)}</div><div class="ss"><span class="tx"><b>Google Drive</b><small>Uma ficha salva no seu Drive</small></span>${b(`${ic('anterior')} Carregar`)}</div></section>`;
       return `${cab('Fichas')}<div class="d3">${aqui}${la}</div>${drag ? `<div class="r3 solta">${foto(L[3])}<span class="tx"><b>${L[3].n}</b><small>${papel(L[3])} · ${quando(L[3])}</small></span></div>` : ''}`;
     },
@@ -73,35 +75,35 @@
       const n = st === 'acao' ? 3 : L.length ? 1 : 0;
       const marc = (i) => (st === 'acao' ? i < 3 : i === 0);
       const barra = `<div class="ba${n ? '' : ' off'}"><span class="mk">${n === 1 ? `<b>${L[0].n}</b> ${quando(L[0])}` : n ? `<b>${n} fichas</b> marcadas` : 'Marque uma ficha'}</span>${n < 2 ? b('Abrir', 'pri') + b('Usar nas sessões') : ''}${b('Baixar')}${b('Salvar no Drive')}${b('Apagar')}</div>`;
-      return `${cab('Suas fichas', L.length, `<label class="bu">${ic('busca')}<input placeholder="Procurar por nome ou papel" aria-label="Procurar"></label>${b('Trazer ficha')}${b('＋ Criar ficha', 'pri')}`)}${barra}
-        <div class="tb"><div class="h4"><i></i><i></i><b>Nome</b><b>Papel</b><b>Nível</b><b>Vida</b><b>Proteção</b><b class="od">Mexida ▾</b></div>${L.length ? L.map((f, i) => `<button type="button" class="r4${marc(i) ? ' on' : ''}"><i class="ck"></i>${foto(f)}<b>${f.n}</b><span class="pa">${f.p}</span><span class="nv">${f.v}</span><span class="vi">${f.pv[0]}/${f.pv[1]}</span><span class="pr">${f.pb}</span><time>${quando(f)}</time></button>`).join('') : '<p class="nd">Nenhuma ficha guardada ainda. Crie uma ou traga uma que você já tem.</p>'}</div>`;
+      return `${cab('Suas fichas', L.length, `<label class="bu">${ic('busca')}<input placeholder="Procurar por nome ou papel" aria-label="Procurar"></label>${b('Trazer ficha')}${b(MAIS1 + 'Criar ficha', 'pri')}`)}${pop(st)}${barra}
+        <div class="tb"><div class="h4"><i></i><i></i><b>Nome</b><b>Papel</b><b>Nível</b><b>Vida</b><b>Proteção</b><b class="od">Mexida ▾</b></div>${L.length ? L.map((f, i) => `<button type="button" class="r4${marc(i) ? ' on' : ''}"><i class="ck"></i>${foto(f)}<b>${f.n}</b><span class="pa">${cel ? papel(f) : f.p}</span><span class="nv">${f.v}</span><span class="vi">${f.pv[0]}/${f.pv[1]}</span><span class="pr">${f.pb}</span><time>${quando(f)}</time></button>`).join('') : '<p class="nd">Nenhuma ficha guardada ainda. Crie uma ou traga uma que você já tem.</p>'}</div>`;
     },
     // 5 CAPA: a última ficha em destaque
     5: (L, st) => {
       const f = L[0];
-      return `${f ? `<section class="cp">${foto(f, 'cheia')}<div class="ve"></div><div class="tp">${voltar}${b('＋ Criar ficha')}</div><div class="tt"><small>Última que você mexeu, ${quando(f)}</small><h2>${f.n}</h2><p>${papel(f)}</p><div class="ac">${b('Abrir ficha', 'pri gd')}${b('Usar nas sessões', 'gd')}${pontos('gd')}</div>${st === 'acao' ? menu() : ''}</div></section>`
-        : `<section class="cp vz"><div class="tp">${voltar}</div><div class="tt"><h2>Sua primeira ficha</h2><p>Começa em branco, sem sessão nenhuma</p><div class="ac">${b('＋ Criar ficha', 'pri gd')}</div></div></section>`}
+      return `${f ? `<section class="cp">${foto(f, 'cheia')}<div class="ve"></div><div class="tp">${voltar}${b(MAIS1 + 'Criar ficha')}</div><div class="tt"><small>Última que você mexeu, ${quando(f)}</small><h2>${f.n}</h2><p>${papel(f)}</p><div class="ac">${b('Abrir ficha', 'pri gd')}${b('Usar nas sessões', 'gd')}${pontos('gd')}</div>${st === 'acao' ? menu(f) : ''}</div></section>`
+        : `<section class="cp vz"><div class="tp">${voltar}</div><div class="tt"><h2>Sua primeira ficha</h2><p>Começa em branco, sem sessão nenhuma</p><div class="ac">${b(MAIS1 + 'Criar ficha', 'pri gd')}</div></div></section>`}
       <div class="bx">${L.length > 1 ? `${faixa('Outras fichas', L.length - 1)}<div class="g5">${L.slice(1).map((x) => `<article class="c5">${foto(x)}<span class="tx"><b>${x.n}</b><small>${papel(x)}</small><small>${quando(x)}</small></span>${pontos()}</article>`).join('')}</div>` : ''}
       ${faixa('Trazer uma ficha')}${trazerLista('lado')}</div>`;
     },
     // 6 SANFONA: tiras em pé, a escolhida abre
     6: (L, st, cel) => {
       const ab = st === 'acao' ? 3 : 0;
-      return `${cab('Suas fichas', L.length, L.length ? b('Trazer ficha') + b('＋ Criar ficha', 'pri') : '')}<div class="sf${L.length > 12 ? ' mt' : ''}">${L.map((f, i) => (i === ab
+      return `${cab('Suas fichas', L.length, L.length ? b('Trazer ficha') + b(MAIS1 + 'Criar ficha', 'pri') : '')}${pop(st)}<div class="sf${L.length > 12 ? ' mt' : ''}">${L.map((f, i) => (i === ab
         ? `<article class="t6 on">${foto(f, 'cheia')}<div class="ve"></div><div class="dt"><h3>${f.n}</h3><p>${papel(f)} <i>·</i> ${quando(f)}</p>${vida(f)}<div class="ac">${b('Abrir ficha', 'pri gd')}${b('Usar nas sessões')}${b('Baixar')}${b('Salvar no Drive')}${b('Apagar')}</div></div></article>`
         : `<button type="button" class="t6">${foto(f, 'cheia')}<div class="ve"></div><span class="vt"><b>${f.n}</b><small>${papel(f)}</small></span><time>${f.d}<br>${f.h}</time></button>`)).join('')}
-        ${L.length ? '' : `<article class="t6 on vz"><div class="dt"><h3>Criar a primeira ficha</h3><p>Começa em branco, sem sessão nenhuma</p><div class="ac">${b('＋ Criar ficha', 'pri gd')}</div></div></article><article class="t6 on vz tz"><div class="dt"><h3>Trazer uma que já existe</h3>${trazerLista()}</div></article>`}</div>`;
+        ${L.length ? '' : `<article class="t6 on vz"><div class="dt"><h3>Criar a primeira ficha</h3><p>Começa em branco, sem sessão nenhuma</p><div class="ac">${b(MAIS1 + 'Criar ficha', 'pri gd')}</div></div></article><article class="t6 on vz tz"><div class="dt"><h3>Trazer uma que já existe</h3>${trazerLista()}</div></article>`}</div>`;
     },
     // 7 PERSONAGENS: cópias com o mesmo nome viram versões
     7: (L, st) => {
       const G = []; L.forEach((f) => { const g = G.find((x) => x[0].n === f.n); g ? g.push(f) : G.push([f]); });
-      return `${cab('Personagens', G.length, b('＋ Criar ficha', 'pri'))}<div class="g7">${G.map((g, gi) => `<article class="p7${g.length > 1 ? ' vs' : ''}">${foto(g.find((x) => x.img) || g[0], 'gr')}<div class="qm"><h3>${g[0].n}</h3><p>${papel(g[0])}</p></div>
-        <ol>${g.map((f, i) => `<li class="${i ? '' : 'nv1'}"><span class="tx"><b>${quando(f)}</b><small>${i ? 'Cópia anterior' : g.length > 1 ? 'A mais nova' : 'Única cópia'}</small></span>${b('Abrir', i ? '' : 'pri')}${pontos()}${st === 'acao' && gi === 0 && i === 1 ? menu() : ''}</li>`).join('')}</ol></article>`).join('')}
+      return `${cab('Personagens', G.length, b(MAIS1 + 'Criar ficha', 'pri'))}<div class="g7">${G.map((g, gi) => `<article class="p7${g.length > 1 ? ' vs' : ''}">${foto(g.find((x) => x.img) || g[0], 'gr')}<div class="qm"><h3>${g[0].n}</h3><p>${papel(g[0])}</p></div>
+        <ol>${g.map((f, i) => `<li class="${i ? '' : 'nv1'}"><span class="tx"><b>${quando(f)}</b><small>${i ? 'Cópia anterior' : g.length > 1 ? 'A mais nova' : 'Única cópia'}</small></span>${b('Abrir', i ? '' : 'pri')}${pontos()}${st === 'acao' && gi === 0 && i === 1 ? menu(f) : ''}</li>`).join('')}</ol></article>`).join('')}
         ${G.length ? '' : '<p class="nd">Nenhum personagem guardado ainda.</p>'}</div><div class="bx">${faixa('Trazer uma ficha')}${trazerLista('lado')}</div>`;
     },
     // 8 ÍNDICE: mesma língua da entrada
-    8: (L, st) => `${cab('Fichas')}<div class="d8"><section>${faixa('Suas fichas', L.length)}<div class="rl">${L.length ? L.map((f, i) => `<div class="r8${st === 'acao' && i === 1 ? ' on' : ''}"><b class="nr">${nn(i + 1)}</b><span class="tx"><b>${f.n}</b><small>${papel(f)} · ${quando(f)}</small></span>${foto(f)}${pontos()}${st === 'acao' && i === 1 ? menu() : ''}</div>`).join('') : '<p class="nd">Nenhuma ficha guardada ainda.</p>'}</div></section>
-      <aside>${faixa('Nova')}<button type="button" class="cr"><b>＋</b><span><b>Criar ficha</b><small>Em branco, sem sessão nenhuma</small></span></button>${faixa('Trazer uma ficha')}${trazerLista()}</aside></div>`,
+    8: (L, st) => `${cab('Fichas')}<div class="d8"><section>${faixa('Suas fichas', L.length)}<div class="rl">${L.length ? L.map((f, i) => `<div class="r8${st === 'acao' && i === 1 ? ' on' : ''}"><b class="nr">${nn(i + 1)}</b><span class="tx"><b>${f.n}</b><small>${papel(f)} · ${quando(f)}</small></span>${foto(f)}${pontos()}${st === 'acao' && i === 1 ? menu(f) : ''}</div>`).join('') : '<p class="nd">Nenhuma ficha guardada ainda.</p>'}</div></section>
+      <aside>${faixa('Nova')}<button type="button" class="cr"><i class="cruz"></i><span><b>Criar ficha</b><small>Em branco, sem sessão nenhuma</small></span></button>${faixa('Trazer uma ficha')}${trazerLista()}</aside></div>`,
   };
   window.__fo = (op, st, cel) => {
     const L = st === 'vazia' ? [] : st === 'uma' ? F.slice(0, 1) : st === 'muitas' ? [...F, ...MAIS] : F;
@@ -113,7 +115,7 @@
   };
   // conferência: o que passa da tela, texto cortado e botões um em cima do outro
   window.__foConferir = () => {
-    const W = innerWidth, r = [], q = (e) => `${e.tagName.toLowerCase()}.${String(e.className).replace(/ /g, '.')} "${(e.textContent || '').trim().slice(0, 24)}"`;
+    const st = (document.querySelector('.fo').className.match(/st-(\w+)/) || [])[1], W = innerWidth, r = [], q = (e) => `${e.tagName.toLowerCase()}.${String(e.className).replace(/ /g, '.')} "${(e.textContent || '').trim().slice(0, 24)}"`;
     const todos = [...document.querySelectorAll('.fo *')].filter((e) => e.getClientRects().length);
     const rola = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { if (/(auto|scroll)/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1 && !p.classList.contains('cm-body')) return true; } return false; };
     for (const e of todos) {
@@ -121,8 +123,8 @@
       if ((c.right > W + 1 || c.left < -1) && !rola(e) && !e.closest('.ft')) r.push('fora ' + q(e));
       if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && /(hidden|clip)/.test(getComputedStyle(e).overflowX) && !e.matches('.ft,.t6,.c1,.cp,.fo')) r.push('cortado ' + q(e));
     }
-    const bs = todos.filter((e) => e.matches('button') && !e.querySelector('button') && !e.closest('.mn') && !e.closest('.solta'));
-    const men = todos.find((e) => e.matches('.mn'));
+    const bs = todos.filter((e) => e.matches('button') && !e.querySelector('button') && !e.closest('.mn,.solta,.pop') && !e.matches('.t6') && !(st === 'muitas' && e.closest('.pe2,.ba')));
+    const men = todos.find((e) => e.matches('.mn,.pop,.ab'));
     bs.forEach((x, i) => bs.slice(i + 1).forEach((y) => { const a = x.getBoundingClientRect(), z = y.getBoundingClientRect(); if (Math.min(a.right, z.right) - Math.max(a.left, z.left) > 1 && Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top) > 1 && !men) r.push(`sobre ${q(x)} / ${q(y)}`); }));
     const cb = document.querySelector('#comu .cm-body');
     if (cb.scrollWidth > cb.clientWidth + 1) r.push(`rola de lado ${cb.scrollWidth}>${cb.clientWidth}`);

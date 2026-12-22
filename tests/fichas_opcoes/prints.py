@@ -27,7 +27,7 @@ async def main():
                 await pg.click('#comu .cm-fichas-op'); await pg.wait_for_timeout(700)
                 await pg.add_style_tag(content=CSS); await pg.add_script_tag(content=JS)
                 for op in OPS:
-                    for st in (('cheio', 'acao', 'vazia', 'uma', 'muitas') if tema == 'escuro' else ('cheio',)):
+                    for st in (('cheio', 'acao', 'vazia', 'uma', 'muitas') + (('trazer',) if op in (2, 4, 6) else ()) if tema == 'escuro' else ('cheio',)):
                         await pg.set_viewport_size({'width': w, 'height': h})
                         await pg.evaluate('([o,s,c])=>__fo(o,s,c)', [op, st, cel]); await pg.wait_for_timeout(150)
                         alt = await pg.evaluate("(()=>{const b=document.querySelector('#comu .cm-body');return b.scrollHeight-b.clientHeight})()")
