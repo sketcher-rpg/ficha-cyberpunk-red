@@ -35,7 +35,8 @@ BOTAO = '#cm-conta-painel button:has-text("Abrir fichas")'
 async def painel(pg):
     """abre o menu da conta pelo botão que estiver à vista"""
     for b in await pg.locator('.cm-conta').all():
-        if await b.is_visible():
+        # a barra da ficha continua por baixo da Comunidade: vale o botão que está por cima de tudo
+        if await b.is_visible() and await b.evaluate("(e) => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!x && e.contains(x); }"):
             await b.click(); await pg.wait_for_timeout(1300)
             return await pg.evaluate(BLOCO)
     raise AssertionError('nenhum botão da conta à vista')
@@ -61,7 +62,7 @@ async def sem_sessao(b, erros):
     for conta in ('#u=p1&login=1', '#u=p1'):
         ctx, pg = await nova(conta=conta)
         d = await painel(pg)
-        checar(d['nome'] == 'Nenhuma ficha ainda' and d['cabe'], f'{conta}: sem ficha, texto curto: {d}')
+        checar(d['nome'] == 'Nenhuma ainda' and d['cabe'], f'{conta}: sem ficha, texto curto: {d}')
         checar(await pg.evaluate(f"localStorage.getItem('{CHAVE}')") is None, f'{conta}: abrir o menu não cria a lista')
         checar(await ir(pg) == NAS_FICHAS, f'{conta}: vai pra página Fichas pela entrada')
         checar(await pg.evaluate("document.getElementById('cm-conta-painel').hidden"), f'{conta}: o menu fecha')
@@ -71,7 +72,7 @@ async def sem_sessao(b, erros):
     d = await painel(pg)
     i = d['ordem'].index('RPG')
     checar(d['ordem'][i:i + 3] == ['RPG', 'Suas fichas', 'Aparência'], f'fica logo abaixo de RPG: {d["ordem"]}')
-    checar(d['nome'] == 'Yuii' and d['sub'].endswith('3 fichas'), f'mostra a última mexida e quantas tem: {d}')
+    checar(d['nome'] == 'Yuii' and '3\u00a0fichas' in d['sub'], f'mostra a última mexida e quantas tem: {d}')
     checar(await ir(pg) == NAS_FICHAS, 'pela entrada')
 
     # já na página Fichas, com uma marcada: o botão só fecha o menu

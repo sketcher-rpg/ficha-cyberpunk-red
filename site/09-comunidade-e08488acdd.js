@@ -3394,8 +3394,8 @@
   // "Suas fichas" no menu da conta (destaque.js): a última que a pessoa mexeu e quantas tem. Só olha, não cria a lista
   function resumoFx() {
     const l = novasPrimeiroFx(fxLer() || fxDoAparelho());
-    return l.length ? { nome: nomeFx(l[0]), sub: `Última que você mexeu · ${contaFx(l.length)}` }
-      : { nome: 'Nenhuma ficha ainda', sub: 'Dá pra criar uma sem sessão nenhuma' };
+    return l.length ? { nome: nomeFx(l[0]), sub: `Última mexida. Você tem ${contaFx(l.length).replace(' ', '\u00a0')}` }
+      : { nome: 'Nenhuma ainda', sub: 'Dá pra criar uma sem sessão' };
   }
 
   // ----- o que dá pra fazer com uma ficha ou com as marcadas -----
