@@ -297,6 +297,110 @@ test('conteúdo do mestre: quem entra primeiro traz do Firestore (cidade, lugare
   const { conectar } = await montar({ colecoes });
   const p1 = await conectar('p1');
   const ids = p1.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).map((x) => x.c + '/' + x.id).sort();
-  assert.deepEqual(ids, ['aceites/ex-m1_p1', 'conteudo/mapa', 'fichas/p1', 'locais/ex-bar', 'missoes/ex-m1', 'npcs/ex-kira'].filter((x) => x !== 'fichas/p1'));
+  // os NPCs esperam o mestre: o player não lista os ocultos no Firestore
+  assert.deepEqual(ids, ['aceites/ex-m1_p1', 'conteudo/mapa', 'locais/ex-bar', 'missoes/ex-m1']);
   assert.equal(p1.recebidas[0].importados.conteudo, true);
+});
+
+test('NPCs do Firestore: vêm com o mestre; o oculto não chega em nenhuma conexão de player', async () => {
+  const colecoes = {
+    'mestres/gm/sessoes/s1/npcs': [{ id: 'ex-kira', nome: 'Kira Volt', oculto: false, ts: 2 }, { id: 'traidor', nome: 'Traidor', bio: 'trabalha pra Arasaka', oculto: true, ts: 3 }],
+  };
+  const { sala, conectar, falar } = await montar({ colecoes });
+  const p1 = await conectar('p1');
+  assert.ok(!JSON.stringify(p1.recebidas).includes('Kira'));
+  const gm = await conectar('gm');
+  assert.deepEqual(gm.recebidas.filter((x) => x.t === 'docs').flatMap((x) => x.itens).filter((x) => x.c === 'npcs').map((x) => x.id).sort(), ['ex-kira', 'traidor']);
+  // quem já estava na sala recebe o visível na hora
+  assert.deepEqual(p1.recebidas.filter((x) => x.t === 'doc' && x.c === 'npcs').map((x) => x.id), ['ex-kira']);
+  await falar(gm, { t: 'doc', op: 'update', c: 'npcs', id: 'traidor', d: { bio: 'segredo novo' } });
+  const p2 = await conectar('p2');
+  for (const w of [p1, p2]) assert.ok(!/traidor|Arasaka|segredo novo/i.test(JSON.stringify(w.recebidas)));
+  // o que o mestre apagou não volta do Firestore quando ele entra de novo
+  await falar(gm, { t: 'doc', op: 'delete', c: 'npcs', id: 'ex-kira' });
+  await conectar('gm');
+  assert.deepEqual(sala.logica.banco.docsDe('npcs').map((x) => x.id), ['traidor']);
+});
+
+test('sala que já tinha importado tudo antes desta versão não traz os NPCs de novo', async () => {
+  const colecoes = { 'mestres/gm/sessoes/s1/npcs': [{ id: 'apagado', nome: 'Apagado pelo mestre', ts: 2 }] };
+  const { sala, conectar } = await montar({ colecoes });
+  sala.logica.marcarConteudo();
+  await conectar('gm');
+  assert.equal(sala.logica.banco.docsDe('npcs').length, 0);
+});
+
+test('Firestore falha ao trazer os NPCs: o mestre traz na próxima vez, nada se perde', async () => {
+  const colecoes = { 'mestres/gm/sessoes/s1/npcs': [{ id: 'n1', nome: 'Rogue', ts: 2 }] };
+  const { sala, conectar } = await montar({ colecoes });
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs, colecoes, negar: ['mestres/gm/sessoes/s1/npcs'] });
+  await conectar('gm');
+  assert.equal(sala.logica.banco.docsDe('npcs').length, 0);
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs, colecoes });
+  await conectar('gm');
+  assert.deepEqual(sala.logica.banco.docsDe('npcs').map((x) => x.id), ['n1']);
+});
+
+const envelhecer = (ws, ms) => { const at = JSON.parse(ws.att); at.desde -= ms; ws.att = JSON.stringify(at); };
+
+test('conexão que não se identifica cai em 30 segundos; quem entrou fica', async () => {
+  const { ctx, sala, conectar, falar } = await montar();
+  const p1 = await conectar('p1'), muda = await conectar(), nova = await conectar();
+  assert.ok(await ctx.storage.getAlarm() > Date.now(), 'a faxina fica marcada');
+  envelhecer(muda, 31e3); envelhecer(p1, 3600e3);
+  await ctx.storage.deleteAlarm(); await sala.alarm();
+  assert.equal(muda.fechou.codigo, 4001);
+  assert.equal(nova.fechou, null);
+  assert.equal(p1.fechou, null);
+  assert.ok(await ctx.storage.getAlarm() > Date.now(), 'ainda tem uma esperando: marca de novo');
+  // a que se identifica a tempo entra normalmente
+  await falar(nova, { t: 'oi', token: await token(k, { sub: 'p2' }) });
+  assert.equal(nova.recebidas[0].t, 'ok');
+  await ctx.storage.deleteAlarm(); await sala.alarm();
+  assert.equal(await ctx.storage.getAlarm(), null, 'sem ninguém esperando, a sala dorme');
+});
+
+test('conexões paradas não enchem a sala: a mais velha dá lugar e quem é da mesa entra', async () => {
+  const { ctx, conectar } = await montar();
+  const paradas = [];
+  for (let i = 0; i < 320; i++) { paradas.push(await conectar()); envelhecer(paradas.at(-1), 1000 - i); }
+  assert.equal(ctx.getWebSockets().length, 50);
+  assert.equal(paradas[0].fechou.codigo, 4001);
+  assert.equal(paradas.at(-1).fechou, null);
+  const p1 = await conectar('p1');
+  assert.equal(p1.recebidas[0].t, 'ok');
+});
+
+test('a sala cheia conta só quem entrou, e solta quem não renova o login', async () => {
+  const { sala, ctx, conectar } = await montar();
+  const dentro = [];
+  for (let i = 0; i < 300; i++) { const w = await conectar(); w.att = JSON.stringify({ sid: 's1', uid: 'u' + i, mestre: false, conf: Date.now() }); dentro.push(w); }
+  const pedir = () => sala.fetch(new Request('https://x/sala/s1', { headers: { Upgrade: 'websocket' } }));
+  assert.equal((await pedir()).status, 503);
+  const at = JSON.parse(dentro[0].att); at.conf = Date.now() - 66 * 60e3; dentro[0].att = JSON.stringify(at);
+  assert.equal((await pedir()).status, 101);
+  assert.equal(dentro[0].fechou.codigo, 4001);
+  assert.equal(ctx.getWebSockets().length, 300);
+});
+
+test('Firestore lento: quem já mandou o "oi" não cai na faxina', async () => {
+  const { sala, conectar } = await montar();
+  const p1 = await conectar();
+  const rapido = globalThis.fetch;
+  let soltar; const trava = new Promise((r) => { soltar = r; });
+  globalThis.fetch = async (...a) => { if (String(a[0]).includes('/documents/')) await trava; return rapido(...a); };
+  const entrando = sala.webSocketMessage(p1, JSON.stringify({ t: 'oi', token: await token(k, { sub: 'p1' }) }));
+  await new Promise((r) => setTimeout(r, 20));
+  envelhecer(p1, 40e3); await sala.alarm();
+  assert.equal(p1.fechou, null);
+  soltar(); await entrando;
+  assert.equal(p1.recebidas[0].t, 'ok');
+});
+
+test('código de convite trocado pelo mestre não abre a sala', async () => {
+  const d2 = { ...docs, 'mestres/gm/sessoes/s1': { gm: 'gm', aprovacao: 'automatica', codigo: 'NOVO-2222', codigosAceitos: ['VELH-1111', 'NOVO-2222'] },
+    'mestres/gm/sessoes/s1/pedidos/x1': { codigo: 'VELH-1111', ts: 1 }, 'mestres/gm/sessoes/s1/pedidos/x2': { codigo: 'NOVO-2222', ts: 1 } };
+  const { conectar } = await montar({ docs: d2 });
+  assert.equal((await conectar('x1')).fechou.codigo, 4003);
+  assert.equal((await conectar('x2')).recebidas[0].t, 'ok');
 });

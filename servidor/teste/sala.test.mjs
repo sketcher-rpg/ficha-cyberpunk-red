@@ -338,6 +338,40 @@ test('documentos: importa uma vez sem passar por cima do que já chegou; excluir
   assert.equal(r.alguns.filter((x) => x.pode(p1)).length, 0);
 });
 
+test('NPC oculto: só o mestre recebe; ocultar tira da tela de quem via, mostrar manda de novo', () => {
+  const s = nova();
+  const npcs = (q) => docsDe(s, q).filter((x) => x.c === 'npcs').map((x) => x.id);
+  // nasce oculto: nada vai pro player, nem ao vivo nem ao entrar
+  let r = doc(s, gm, 'set', 'npcs', 'n1', { nome: 'Informante', bio: 'segredo: é da Arasaka', oculto: true });
+  assert.equal(para(r, p1).length, 0);
+  assert.equal(para(r, gm).length, 1);
+  assert.deepEqual(npcs(p1), []);
+  assert.deepEqual(npcs(gm), ['n1']);
+  r = doc(s, gm, 'update', 'npcs', 'n1', { bio: 'outro segredo' });
+  assert.equal(para(r, p1).length, 0, 'editar um oculto também não avisa');
+  // o mestre mostra: chega inteiro
+  r = doc(s, gm, 'update', 'npcs', 'n1', { oculto: false });
+  assert.deepEqual(para(r, p1).map((m) => m.d && m.d.nome), ['Informante']);
+  assert.deepEqual(npcs(p1), ['n1']);
+  // oculta de novo, mudando a biografia junto: o player recebe só "apagado"; o mestre, o documento
+  r = doc(s, gm, 'update', 'npcs', 'n1', { oculto: true, bio: 'terceiro segredo' });
+  assert.deepEqual(para(r, p1), [{ t: 'doc', c: 'npcs', id: 'n1', d: null }]);
+  assert.deepEqual(para(r, gm).map((m) => m.d.bio), ['terceiro segredo']);
+  assert.deepEqual(npcs(p1), []);
+  // apagar um oculto não conta pro player que ele existia
+  r = doc(s, gm, 'delete', 'npcs', 'n1');
+  assert.equal(para(r, p1).length, 0);
+  assert.equal(para(r, gm).length, 1);
+});
+
+test('ataque que muda de alvo some de quem era o alvo', () => {
+  const s = nova();
+  doc(s, gm, 'set', 'ataques', 'a1', { alvo: 'p1', de: 'Gangue', estado: 'pendente' });
+  const r = doc(s, gm, 'update', 'ataques', 'a1', { alvo: 'p2' });
+  assert.deepEqual(para(r, p1), [{ t: 'doc', c: 'ataques', id: 'a1', d: null }]);
+  assert.deepEqual(para(r, p2).map((m) => m.d.alvo), ['p2']);
+});
+
 test('conteúdo do mestre: a mesa lê, só o mestre grava; a missão aceita é do player', () => {
   const s = nova();
   for (const c of ['conteudo', 'locais', 'npcs', 'missoes', 'reputacao']) {

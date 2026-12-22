@@ -41,10 +41,11 @@ export const COLS = {
   // livros que o mestre compartilhou com a mesa (o PDF fica no servidor de arquivos; aqui, nome, páginas e o id dele)
   livros: { ler: () => true, gravar: so, max: 100 },
   // o conteúdo do mestre (etapa 5): a cidade (conteudo/mapa), lugares, NPCs, missões e a reputação dos players; a
-  // mesa lê, o mestre grava
+  // mesa lê (menos o NPC oculto), o mestre grava
   conteudo: { ler: () => true, gravar: so, max: 20 },
   locais: { ler: () => true, gravar: so, max: 500 },
-  npcs: { ler: () => true, gravar: so, max: 500 },
+  // NPC oculto não sai do servidor: só o mestre recebe
+  npcs: { ler: (q, id, d) => q.mestre || !(d && d.oculto), gravar: so, max: 500 },
   missoes: { ler: () => true, gravar: so, max: 500 },
   reputacao: { ler: () => true, gravar: so, max: 500 },
   // a missão que o player aceitou: o id é "<missão>_<uid>", o autor é ele; apaga o dele (ou o mestre, qualquer um)
@@ -216,10 +217,12 @@ export class SalaLogica {
     return n;
   }
 
-  // ler: pode(quem) de cada mudança vai junto, pra mandar só a quem pode ver
+  // ler: pode(quem) de cada mudança vai junto, pra mandar só a quem pode ver. Quem via e deixou de poder ver (o mestre
+  // ocultou o NPC) recebe como apagado, sem o conteúdo novo
   mudancaDoc(c, id, d, antes) {
-    const regra = COLS[c];
-    return { msg: { t: 'doc', c, id, d: d === undefined ? null : d }, pode: (q) => regra.ler(q, id, d || antes) };
+    const regra = COLS[c], l = [{ msg: { t: 'doc', c, id, d: d || null }, pode: (q) => regra.ler(q, id, d || antes) }];
+    if (d && antes) l.push({ msg: { t: 'doc', c, id, d: null }, pode: (q) => !regra.ler(q, id, d) && regra.ler(q, id, antes) });
+    return l;
   }
 
   // set (troca o documento todo; novo: true = não pode existir), merge (junta, cria se não existir), update (junta,
@@ -248,7 +251,7 @@ export class SalaLogica {
     const sai = [];
     if (regra.guarda && !antes) {
       const l = this.banco.docsDe(d.c).sort((a, b) => (a.d.ts || a.ts) - (b.d.ts || b.ts));
-      for (const x of l.slice(0, Math.max(0, l.length - regra.guarda))) { this.banco.docApagar(d.c, x.id); sai.push(this.mudancaDoc(d.c, x.id, null, x.d)); }
+      for (const x of l.slice(0, Math.max(0, l.length - regra.guarda))) { this.banco.docApagar(d.c, x.id); sai.push(...this.mudancaDoc(d.c, x.id, null, x.d)); }
     }
     return { feito: true, mudou: this.mudancaDoc(d.c, d.id, novo, antes), sai };
   }
@@ -377,7 +380,7 @@ export class SalaLogica {
       case 'doc': {
         const r = this.gravarDoc(quem, d);
         if (r.erro) return erro(r.erro, ref);
-        if (r.mudou) alguns.push(r.mudou);
+        if (r.mudou) alguns.push(...r.mudou);
         if (r.sai) alguns.push(...r.sai);
         if (ref) este.push({ t: 'feito', ref });
         break;
@@ -410,8 +413,8 @@ export class SalaLogica {
     }
     for (const id of qs) this.banco.quadroApagar(id);
     const alguns = [], ficha = this.banco.docPegar('fichas', uid);
-    if (ficha) { this.banco.docApagar('fichas', uid); alguns.push(this.mudancaDoc('fichas', uid, null, ficha)); }
-    for (const x of this.banco.docsDe('aceites')) if (x.d && x.d.autor === uid) { this.banco.docApagar('aceites', x.id); alguns.push(this.mudancaDoc('aceites', x.id, null, x.d)); }
+    if (ficha) { this.banco.docApagar('fichas', uid); alguns.push(...this.mudancaDoc('fichas', uid, null, ficha)); }
+    for (const x of this.banco.docsDe('aceites')) if (x.d && x.d.autor === uid) { this.banco.docApagar('aceites', x.id); alguns.push(...this.mudancaDoc('aceites', x.id, null, x.d)); }
     return { todos: [...ids.map((id) => ({ t: 'chat-', id })), ...reacs, ...qs.map((id) => ({ t: 'quadro-', id }))], alguns };
   }
 }

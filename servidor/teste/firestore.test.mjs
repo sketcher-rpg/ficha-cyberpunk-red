@@ -6,7 +6,7 @@ import { donoDoToken } from '../src/token.js';
 
 const base = (extra = {}, sess = {}) => ({
   'sessoes/s1': { gm: 'gm' },
-  'mestres/gm/sessoes/s1': { gm: 'gm', nome: 'Mesa', aprovacao: 'manual', codigosAceitos: ['AAAA-1111'], ...sess },
+  'mestres/gm/sessoes/s1': { gm: 'gm', nome: 'Mesa', aprovacao: 'manual', codigo: 'AAAA-1111', codigosAceitos: ['AAAA-1111'], ...sess },
   'chaves/gm': { ok: true },
   ...extra,
 });
@@ -25,12 +25,30 @@ test('player aprovado entra; removido, recusado e quem não pediu não', async (
   assert.equal((await ac('p1', base())).ok, false);
 });
 
-test('entrada direta: pedido com código aceito', async () => {
+test('entrada direta: pedido com o código de agora', async () => {
   const auto = (pedido) => base({ 'mestres/gm/sessoes/s1/pedidos/p1': pedido }, { aprovacao: 'automatica' });
   assert.equal((await ac('p1', auto({ codigo: 'AAAA-1111' }))).ok, true);
   assert.equal((await ac('p1', auto({ codigo: 'BBBB-2222' }))).ok, false);
   assert.equal((await ac('p1', auto({ codigo: 'AAAA-1111', cancelado: true }))).ok, false);
   assert.equal((await ac('p1', base({ 'mestres/gm/sessoes/s1/pedidos/p1': { codigo: 'AAAA-1111' } }))).ok, false);
+});
+
+test('entrada direta: código trocado ou vencido não abre a mesa; quem entrou antes continua', async () => {
+  const ped = 'mestres/gm/sessoes/s1/pedidos/p1', velho = { codigo: 'AAAA-1111', ts: 1 };
+  const entra = (sess, pedido, hora) => conferirAcesso('ficha-cpr', 'tk', 's1', 'p1', fetchFalso({ docs: base({ [ped]: pedido }, { aprovacao: 'automatica', ...sess }), horas: { [ped]: hora } }));
+  // o mestre renovou: o código velho não vale, mesmo na lista antiga de aceitos
+  const trocado = { codigo: 'BBBB-2222', codigosAceitos: ['AAAA-1111', 'BBBB-2222'] };
+  assert.equal((await entra(trocado, velho)).ok, false);
+  assert.equal((await entra(trocado, { codigo: 'BBBB-2222' })).ok, true);
+  // registrado como membro antes da troca: continua dentro
+  assert.equal((await ac('p1', base({ [ped]: velho, 'mestres/gm/sessoes/s1/membros/p1': { estado: 'aprovado' } }, { aprovacao: 'automatica', ...trocado }))).ok, true);
+  // vencido: vale a hora em que o Google gravou o pedido, não a que o navegador diz (ts)
+  const expira = { codigoExpira: 1000000 };
+  assert.equal((await entra(expira, velho, 999999)).ok, true);
+  assert.equal((await entra(expira, velho, 1000001)).ok, false);
+  assert.equal((await entra({ codigoExpira: null }, velho, 1000001)).ok, true);
+  // sessão sem código e pedido sem código não combinam
+  assert.equal((await entra({ codigo: '' }, { codigo: '' })).ok, false);
 });
 
 test('sessão encerrada só pro mestre; sessão que não existe pra ninguém', async () => {
