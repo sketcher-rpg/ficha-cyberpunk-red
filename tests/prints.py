@@ -10,7 +10,8 @@ O roteiro é o corpo de uma função Python assíncrona que recebe `s` e roda ig
     s.fase ('antes'/'depois'), s.tela, s.tema, s.cel      pra quando o passo só existe numa delas
 
 Tudo de tests/apoio.py também está à mão (IR_FICHA, buscar, txt...). TELAS e TEMAS escolhem o que fotografar.
-Sai um PNG por print, com o antes e o depois lado a lado, e resumo.txt com o que mudou, o que ficou igual e os erros.
+Sai um PNG por print, com o antes e o depois lado a lado, e resumo.txt com o que mudou, o que ficou igual e os erros. O brilho sorteado dos botões também conta como mudança, então
+uma diferença pequena pode ser só ele: olhe o print.
 """
 import asyncio
 import os
@@ -106,6 +107,8 @@ async def fotografar(fase, arvore, saida):
             await p1.wait_for_timeout(900)
             await p1.evaluate("(d)=>{window.__fichaAplicar({...window.__fichaLocal(),...d},Object.keys(d));if(typeof save==='function')save()}", {'NOME': personagem})
             await p1.wait_for_timeout(2500)
+            for pg in (gm, p1):  # os avisos da entrada saem da frente (aparecem em momentos diferentes a cada vez)
+                await pg.evaluate("document.querySelectorAll('.cm-toast').forEach((t)=>t.remove())")
             return gm, p1
 
         async def foto(self, pg, nome, espera=700):
@@ -131,7 +134,7 @@ async def fotografar(fase, arvore, saida):
             except Exception as e:  # noqa: BLE001 (uma tela que falha não derruba as outras)
                 linhas = [f.lineno - 1 for f in traceback.extract_tb(e.__traceback__) if f.filename == 'roteiro']
                 onde = f' na linha {linhas[-1]} do roteiro' if linhas else ''
-                avisos.append(f'FALHOU ({tela}-{tema}){onde}: {type(e).__name__}: {str(e)[:400]}')
+                avisos.append(f'FALHOU ({tela}-{tema}){onde}: {type(e).__name__}: {(str(e).splitlines() or [''])[0][:300]}')
                 if s.ultima:
                     try:
                         await s.ultima.screenshot(path=os.path.join(saida, f'{tela}-{tema}-FALHOU.png'))

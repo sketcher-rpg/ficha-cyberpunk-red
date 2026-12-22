@@ -15,6 +15,8 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
   localmente (os comandos em `docs/ARQUITETURA.md` são só referência); volte com o resultado do GitHub.
 - **Mudança só de posição, layout ou cor numa tela**: mostre prints de antes e depois, sempre da tela inteira, nunca um
   recorte. Não precisa esperar a bateria inteira.
+- **Prints**: `tools/prints.sh <ramo> <roteiro.py> <pasta>` pede à ação Prints e baixa o antes e depois lado a lado.
+  O roteiro fica fora do repositório (como escrever: `tests/prints.py`). Não crie ramo nem workflow só pra prints.
 - **Mudança de lógica** (salvamento, login…) **ou em algo usado por várias telas**: a bateria inteira tem que passar no
   GitHub antes de pedir pra publicar.
 - Commits como `MatheusBarraso <MatheusBarraso@users.noreply.github.com>`.
