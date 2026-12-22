@@ -76,7 +76,7 @@ async def no_pc(b):
     checar('Segure pra marcar' in (await txt(pg, '#comu .cm-fx-vaga') or ''), 'a dica de segurar aparece')
 
     # o que não é segurar
-    await segurar_mouse(pg, 'g1', mexe=40)
+    await segurar_mouse(pg, 'g1', mexe=330)
     checar(await pg.evaluate(MARCADAS) == [] and await pg.evaluate('__voltar.lugar()') == 'fichas', 'arrastar o mouse não marca')
     await segurar_mouse(pg, 'g1', botao='right')
     checar(await pg.evaluate(MARCADAS) == [], 'botão direito não marca')

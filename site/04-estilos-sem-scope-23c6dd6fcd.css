@@ -2415,8 +2415,8 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-fx h2,.cm-fx h3,.cm-fx p{margin:0}
 .cm-fx i,.cm-fx em{font-style:normal}
 /* os botões daqui já foram desenhados no tamanho padrão (125%): só acompanham quem escolheu outro tamanho */
-.cm-fx .cm-btn,.cm-fx-pts,.cm-fx-volta,.cm-fx-menu button,.cm-fx-desmarcar{zoom:calc(var(--zb) / 1.25)}
-.cm-fx .cm-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-width:2px;font-size:13.5px;line-height:1;letter-spacing:.09em}
+.cm-fx .cm-btn,.cm-fx .cm-fx-pts,.cm-fx .cm-fx-volta,.cm-fx .cm-fx-menu button,.cm-fx .cm-fx-desmarcar{zoom:calc(var(--zb) / 1.25)}
+.cm-fx .cm-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-width:2px;font-family:var(--font-titulo);font-size:13.5px;line-height:1;letter-spacing:.09em}
 .cm-fx-acoes .cm-btn{min-height:56px;padding:0 26px;font-size:16px}
 .cm-fx-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 .cm-fx-volta{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 0;border:0;background:none;color:inherit;font:700 14px/1 var(--font-titulo);letter-spacing:.08em;text-transform:uppercase}
@@ -2444,9 +2444,9 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-fx-tit>small{font-size:17px;color:#d5d3ce}
 .cm-fx-tit>p{font-size:24px;line-height:1.3}
 .cm-fx-tit>p:empty{display:none}
-.cm-fx .cm-fx-tit>h2{max-width:52%;font:800 min(132px,8.25vw)/.88 var(--font-titulo);letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere;margin-left:-.04em;
+.cm-fx .cm-fx-tit>h2{max-width:52%;font:800 min(132px,8.25vw)/.88 var(--font-titulo);letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.04em;padding:.16em .04em .1em;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(84px,5.2vw);line-height:.95}
+.cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(84px,5.25vw);line-height:.95}
 .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(60px,3.8vw);line-height:1}
 /* a capa é escura nos dois modos */
 .cm-fx-capa .ic{filter:invert(1)}
@@ -2496,7 +2496,8 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 .cm-fx-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .cm-fx-card{position:relative;display:flex;align-items:center;min-width:0;background:var(--cartao);border:2px solid var(--linha)}
 .cm-fx-card:has(.cm-fx-menu){z-index:5}
-.cm-fx-abre{zoom:1;flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 0 10px 10px;border:0;background:none;color:inherit;font-family:var(--font);text-align:left}
+.cm-fx .cm-fx-abre,.cm-fx .cm-fx-origem{zoom:1}
+.cm-fx-abre{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 0 10px 10px;border:0;background:none;color:inherit;font-family:var(--font);text-align:left}
 .cm-fx-card .cm-fx-foto{width:64px;height:78px}
 @media (hover:hover){.cm-fx-card:not(.cm-fx-on):hover{background:var(--tint)}}
 /* segurar pra marcar: nada de selecionar texto, arrastar a foto ou abrir o menu do aparelho */
@@ -2514,7 +2515,7 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 
 /* ---------- trazer uma ficha ---------- */
 .cm-fx-origens{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.cm-fx-origem{zoom:1;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:12px 14px;border:2px solid var(--linha);background:var(--cartao);color:var(--ink);font-family:var(--font);text-align:left}
+.cm-fx-origem{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:12px 14px;border:2px solid var(--linha);background:var(--cartao);color:var(--ink);font-family:var(--font);text-align:left}
 .cm-fx-origem .cm-fx-txt{flex:none;max-width:100%}
 .cm-fx-origem b{font-size:16px}
 .cm-fx-origem small{font-size:14px}

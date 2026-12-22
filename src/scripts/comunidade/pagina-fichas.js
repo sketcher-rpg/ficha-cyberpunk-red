@@ -141,7 +141,10 @@
       item(FX.marc.has(x.id) ? 'Desmarcar' : 'Marcar', () => marcarFx(x.id)),
       item('Apagar', () => apagarFx([x]), 'cm-fx-sep'));
     bt.after(m); bt.setAttribute('aria-expanded', 'true');
-    if (!capa && m.getBoundingClientRect().bottom > corpo.getBoundingClientRect().bottom) m.classList.add('cm-fx-cima');
+    if (!capa && m.getBoundingClientRect().bottom > corpo.getBoundingClientRect().bottom) {
+      m.classList.add('cm-fx-cima');
+      if (m.getBoundingClientRect().top < corpo.getBoundingClientRect().top) { m.classList.remove('cm-fx-cima'); m.scrollIntoView({ block: 'nearest' }); } // tela baixa: desce até caber
+    }
     m.querySelector('button').focus({ preventScroll: true });
   }
   const pontosFx = (x, capa) => {
@@ -208,7 +211,7 @@
     const raiz = h('div', { class: 'cm-fx' }, capa,
       h('div', { class: 'cm-fx-parte' }, h('div', { class: 'cm-fx-vaga' }, conteudoVagaFx(lista)),
         lista.length > 1 ? h('div', { class: 'cm-fx-grade' }, lista.slice(1).map(cartao)) : null),
-      h('div', { class: 'cm-fx-parte' }, faixaFx('Trazer uma ficha'), h('div', { class: 'cm-fx-origens' }, origens), semSess ? h('div', { class: 'cm-sub', text: semSess }) : null),
+      h('div', { class: 'cm-fx-parte' }, faixaFx('Trazer uma ficha', null, semSess ? h('small', { text: semSess }) : null), h('div', { class: 'cm-fx-origens' }, origens)),
       h('div', { class: 'cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' }),
       h('div', { class: 'cm-fx-fala', role: 'status', 'aria-live': 'polite' }));
     ouvirSegurar(raiz);
