@@ -1,7 +1,7 @@
 # Arquitetura
 
-O site é uma página só (`index.html`), servida pelo GitHub Pages a partir da raiz deste repositório.
-O `index.html` da raiz e a pasta `site/` são **gerados**: o código de verdade fica em `src/` e o build monta tudo.
+O site é uma página só (`index.html`), servida pelo GitHub Pages. O `index.html` e a pasta `site/` são **gerados** e
+não ficam no repositório: o código está em `src/`, e a ação Publicar monta tudo quando algo entra na `main`.
 O CSS e o JavaScript grandes saem em arquivos próprios em `site/` (`01-estilos-<impressão>.css`,
 `06-comunidade-<impressão>.js`…): o nome muda quando o conteúdo muda, então o navegador e o service worker
 guardam cada um até a versão seguinte. Os scripts pequenos do `<head>` (modo escuro, RPG escolhido) ficam
@@ -66,9 +66,13 @@ fica em `sk-escuro-tom` / `html[data-escuro]`; no Vinho as superfícies puxam pr
 ## Build
 
 ```
-npm run build       # gera o site na raiz (index.html + site/ + arquivos de src/publico/)
-npm run conferir    # falha se a raiz não bater com src/ (o GitHub roda isso a cada envio)
+npm run build       # gera o site em montado/ (index.html + site/ + arquivos de src/publico/); os testes usam essa pasta
+npm run conferir    # falha se o site não monta ou se tem CSS sem barreira (o GitHub roda isso a cada envio)
 ```
+
+`montado/` está no `.gitignore`: nunca vai no commit, então duas tarefas ao mesmo tempo não batem nos arquivos gerados.
+Quem publica é `.github/workflows/publicar.yml` (Settings → Pages → Source precisa estar em **GitHub Actions**). Se a
+montagem falhar, o site fica na versão anterior.
 
 Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
 

@@ -1,7 +1,7 @@
 name: Site
 
 # Os testes rodam só nos rascunhos (PR). Quando algo entra na main não repetem:
-# a publicação no Pages é separada e não espera por eles.
+# a publicação (publicar.yml) é separada e não espera por eles.
 # Pra rodar na main mesmo assim: Actions → Site → Run workflow.
 on:
   pull_request:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   conferir:
-    name: Site em dia com src/
+    name: O site monta
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +39,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/build.mjs
       - run: pip install playwright pillow
       # os testes usam o Chrome que já vem na máquina do GitHub (tests/apoio.py); só baixa outro se um dia ele não vier
       - run: test -x /usr/bin/google-chrome || python -m playwright install --with-deps chromium
