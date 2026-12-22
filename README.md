@@ -11,11 +11,12 @@ entram depois. Começou como a Ficha Cyberpunk RED.
 
 ## Antes de mexer
 
-O `index.html` da raiz é **gerado** — não edite ele. O código fica em [`src/`](src/) e o build monta o site:
+O site é **gerado** e não fica no repositório. O código fica em [`src/`](src/); quando algo entra na `main`, a ação
+[Publicar](.github/workflows/publicar.yml) monta e põe no ar. Pra montar no seu computador (sai em `montado/`):
 
 ```
-npm run build      # gera index.html + arquivos públicos na raiz
-npm run conferir   # confere se a raiz está em dia com src/
+npm run build      # gera o site em montado/
+npm run conferir   # confere se o site monta e se o CSS de cada tela está preso a ela
 ```
 
 Testes (precisa de `pip install playwright pillow` e um Chrome):

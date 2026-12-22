@@ -1,6 +1,6 @@
 # Sketcher — versão GitHub + Firebase
 
-Esta pasta é o site inteiro: ficha, anotações, história, leitor de livros e Comunidade (Mestre/Player).
+Este repositório é o site inteiro: ficha, anotações, história, leitor de livros e Comunidade (Mestre/Player).
 Ele fica de graça no **GitHub Pages**, e a Comunidade guarda os dados no **Firebase** (também grátis).
 Qualquer pessoa entra com a **conta Google** ou com **e-mail e senha** e escolhe ser Mestre ou Player.
 
@@ -12,14 +12,14 @@ São uns 15 minutos, uma vez só. Siga na ordem.
 
 | Arquivo | Pra quê |
 |---|---|
-| `index.html` | o site |
-| `firebase-config.js` | **você cola aqui** a configuração do seu Firebase (passo 4) |
+| `src/` | o site; o GitHub monta o `index.html` a partir daqui na hora de publicar |
+| `src/publico/firebase-config.js` | **você cola aqui** a configuração do seu Firebase (passo 4) |
 | `firestore.rules` | regras de segurança: **você cola no Firebase** (passo 3) |
 | `teste/`, `firebase.json`, `package.json` | testes das regras no emulador do Firestore (não vão pro Firebase) |
-| `fb.js` | liga a Comunidade ao Firebase (não precisa mexer) |
-| `livros_local.js` | leitor de livros: o mestre carrega os PDFs e compartilha com a mesa (não precisa mexer) |
-| `lib/` | leitor de PDF (pdf.js) |
-| `exemplo/` | imagens da cidade de exemplo |
+| `src/publico/fb.js` | liga a Comunidade ao Firebase (não precisa mexer) |
+| `src/publico/livros_local.js` | leitor de livros: o mestre carrega os PDFs e compartilha com a mesa (não precisa mexer) |
+| `src/publico/lib/` | leitor de PDF (pdf.js) |
+| `src/publico/exemplo/` | imagens da cidade de exemplo |
 
 ---
 
@@ -50,13 +50,13 @@ O plano que já vem (Spark) é gratuito e não pede cartão.
 
 > As regras é que garantem a segurança: só o mestre administra a própria sessão, quem não entrou na sessão não lê nada dela, e ninguém escreve no nome de outra pessoa. Sem elas a Comunidade não funciona.
 
-## Passo 4 — Pegar a configuração e colar no `firebase-config.js`
+## Passo 4 — Pegar a configuração e colar no `src/publico/firebase-config.js`
 
 1. Clique na engrenagem ⚙️ ao lado de **Visão geral do projeto** → **Configurações do projeto**.
 2. Lá embaixo, em **Seus apps**, clique no ícone **`</>`** (Web).
 3. Dê um apelido (ex.: `ficha`) → **não** marque Firebase Hosting → **Registrar app**.
 4. Vai aparecer um código com `const firebaseConfig = { apiKey: "...", authDomain: "...", ... }`.
-5. Abra o `firebase-config.js` desta pasta (Bloco de Notas serve) e troque cada `COLE_AQUI` pelo valor correspondente. Fica assim:
+5. Abra o `src/publico/firebase-config.js` (Bloco de Notas serve) e troque cada `COLE_AQUI` pelo valor correspondente. Fica assim:
 
 ```js
 window.FIREBASE_CONFIG = {
@@ -78,11 +78,10 @@ Esses valores **não são senha** (eles aparecem pra qualquer um que abrir o sit
    - Nome: `sketcher` (ou o que quiser)
    - Deixe **Public** → **Create repository**.
 3. Na página do repositório: **uploading an existing file**.
-4. Arraste **todo o conteúdo desta pasta** (os arquivos **e** as pastas `lib` e `exemplo`) → **Commit changes**.
-5. No repositório: **Settings → Pages**.
-   - Em **Source**: **Deploy from a branch**
-   - Branch: **main** e pasta **/ (root)** → **Save**.
-6. Espere 1–2 minutos e recarregue essa tela: aparece o link, tipo
+4. Arraste **todo o conteúdo deste repositório** (inclusive a pasta `.github`) → **Commit changes**.
+5. No repositório: **Settings → Pages** → em **Source**, escolha **GitHub Actions**.
+6. Aba **Actions** → **Publicar** → **Run workflow** (depois disso, cada mudança na `main` publica sozinha).
+7. Espere 1–2 minutos e recarregue essa tela: aparece o link, tipo
    `https://SEU-USUARIO.github.io/sketcher/`
 
 ## Passo 6 — Autorizar o endereço do site no Firebase

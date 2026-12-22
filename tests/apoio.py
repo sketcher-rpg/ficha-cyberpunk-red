@@ -13,7 +13,9 @@ from playwright.async_api import async_playwright  # noqa: F401 (usado pelos tes
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
-ROOT = os.environ.get('SKETCHER_SITE', RAIZ)          # pasta com o site gerado (index.html)
+ROOT = os.environ.get('SKETCHER_SITE', os.path.join(RAIZ, 'montado'))  # pasta com o site gerado (index.html)
+if not os.path.isfile(os.path.join(ROOT, 'index.html')):
+    sys.exit('FALHOU: o site não está montado. Rode antes: node tools/build.mjs')
 FAKE = open(os.path.join(AQUI, 'fake_firebase.js'), encoding='utf-8').read()
 TERMOS_VERSAO = re.search(r"TERMOS_VERSAO = '([^']+)'", open(os.path.join(RAIZ, 'src', 'scripts', 'nucleo', 'termos.js'), encoding='utf-8').read()).group(1)
 SAIDA = os.path.join(AQUI, 'saida')                     # capturas de tela dos testes

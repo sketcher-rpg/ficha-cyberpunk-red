@@ -1,7 +1,7 @@
 # Arquitetura
 
-O site é uma página só (`index.html`), servida pelo GitHub Pages a partir da raiz deste repositório.
-O `index.html` da raiz e a pasta `site/` são **gerados**: o código de verdade fica em `src/` e o build monta tudo.
+O site é uma página só (`index.html`), servida pelo GitHub Pages. O `index.html` e a pasta `site/` são **gerados** e
+não ficam no repositório: o código está em `src/`, e a ação Publicar monta tudo quando algo entra na `main`.
 O CSS e o JavaScript grandes saem em arquivos próprios em `site/` (`01-estilos-<impressão>.css`,
 `06-comunidade-<impressão>.js`…): o nome muda quando o conteúdo muda, então o navegador e o service worker
 guardam cada um até a versão seguinte. Os scripts pequenos do `<head>` (modo escuro, RPG escolhido) ficam
@@ -22,7 +22,7 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/publico/` | Copiado como está pra raiz do site: ponte do Firebase (`fb.js`), configuração, leitor de PDF local (`livros_local.js` + `lib/`), PWA (`manifest.webmanifest`, `sw.js`), ícones, imagens de exemplo. |
 | `src/fontes/`, `src/imagens/` | Embutidos no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
-| `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho; o JS da tela (`nucleo/escolha-rpg.js`) inclui pelo build. |
+| `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho. A moldura, o canto e os ícones entram no JS da tela (`nucleo/escolha-rpg.js`); cada arte vira um arquivo em `site/` e o aparelho baixa só a do tamanho dele (`cabeca/arte.js`), as outras só se a tela mudar de tamanho. |
 | `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
 | `tests/` | Testes de ponta a ponta (Playwright) e comparação visual. |
 | `firebase/firestore.rules` | Regras do banco. São publicadas à mão no console do Firebase. |
@@ -66,9 +66,13 @@ fica em `sk-escuro-tom` / `html[data-escuro]`; no Vinho as superfícies puxam pr
 ## Build
 
 ```
-npm run build       # gera o site na raiz (index.html + site/ + arquivos de src/publico/)
-npm run conferir    # falha se a raiz não bater com src/ (o GitHub roda isso a cada envio)
+npm run build       # gera o site em montado/ (index.html + site/ + arquivos de src/publico/); os testes usam essa pasta
+npm run conferir    # falha se o site não monta ou se tem CSS sem barreira (o GitHub roda isso a cada envio)
 ```
+
+`montado/` está no `.gitignore`: nunca vai no commit, então duas tarefas ao mesmo tempo não batem nos arquivos gerados.
+Quem publica é `.github/workflows/publicar.yml` (Settings → Pages → Source precisa estar em **GitHub Actions**). Se a
+montagem falhar, o site fica na versão anterior.
 
 Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
 
@@ -148,6 +152,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `{ detail: { pagina } }`. Quem precisa reagir escuta o evento — não embrulhe a função.
 - **Tecla Esc**: quem abre algo por cima registra `aoEsc(prioridade, fechar)` (ver `nucleo/esc.js`); um Esc
   fecha só a camada aberta de maior prioridade. Janelas modais tratam o próprio Esc e marcam o evento.
+- **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
+  que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
+  as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
   a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,

@@ -2,13 +2,14 @@
 
 Projeto do Matheus: **Sketcher**, plataforma de RPG no navegador (começou como Ficha Cyberpunk RED).
 Sistemas hoje: **Cyberpunk RED** (ficha igual ao PDF oficial). O Sistema livre foi apagado em dez/2026; outros virão.
-Site: https://sketcher-rpg.github.io/ficha-cyberpunk-red/ — GitHub Pages servindo a raiz do `main`.
+Site: https://sketcher-rpg.github.io/ficha-cyberpunk-red/ — GitHub Pages, montado pela ação Publicar a partir da `main`.
 Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr`).
 
 ## Regras de trabalho
 - Responda sempre em **português do Brasil**, direto e sem enrolação.
-- O `index.html` e a pasta `site/` da raiz são **gerados**: nunca edite eles. Edite `src/` e rode `node tools/build.mjs`
-  (`--conferir` confere se a raiz está em dia). Commit junto o `src/` e a raiz gerada (inclusive arquivos apagados de `site/`).
+- O site é **gerado** e não fica no repositório: edite `src/` e faça commit só dele. `node tools/build.mjs` monta em
+  `montado/` (fora do git); `--conferir` confere se monta e se o CSS está preso à tela. Quem publica é a ação
+  Publicar, quando algo entra na `main`.
 - **Publicar só com o "pode publicar" do Matheus**, até mudança pequena: a `main` vai pro site e pro servidor da sala na
   hora. Trabalhe num ramo com PR de rascunho e mostre o resultado antes de pedir.
 - **Testes só no GitHub**: a ação Site roda a bateria em todo PR. Não rode `tests/rodar.py` nem `tests/visual.py`
