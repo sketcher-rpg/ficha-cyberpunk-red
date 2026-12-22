@@ -60,6 +60,8 @@ branco também no escuro. As variáveis `--e-*` só existem no escuro e aparecem
 tem as próprias cores. A impressão sai sempre no claro.
 Quem nunca escolheu tema segue o do aparelho (`prefers-color-scheme`), inclusive se ele mudar com o site aberto; a chave
 "Modo escuro" do menu da conta grava a escolha em `cpr-escuro`, e daí em diante vale ela (script no `<head>` de `pagina.html`).
+O escuro tem três tons: Grafite (o principal), Preto e Vinho. A escolha aparece embaixo da chave quando o escuro está ligado e
+fica em `sk-escuro-tom` / `html[data-escuro]`; no Vinho as superfícies puxam pra cor do site.
 
 ## Build
 
@@ -305,7 +307,7 @@ Sketcher são do Cyberpunk RED.
 **No navegador** (por aparelho): RPG escolhido `sk-sistema`; do Cyberpunk RED, ficha `cpr-ficha-v1`,
 anotações `cpr-notas-v2`, quadro `cpr-quadro-v2`, livros/marcações `cpr-livros-v1` (as chaves de antes do
 Sketcher); dos outros sistemas, `sk-<id>-ficha`, `sk-<id>-notas`, `sk-<id>-quadro`, `sk-<id>-livros`;
-aparência `cpr-tema-v2`/`cpr-escuro`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
+aparência `cpr-tema-v2`/`cpr-escuro`/`sk-escuro-tom`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
 do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde saiu).
 As anotações (`scripts/anotacoes/editor.js` + `terminal.js`, o terminal) guardam `{cur, pages:[{html, imgs, title, tipo}]}`;
 cada linha do texto é um `<div>` (o CSS numera); as animações são cópias por cima e nunca mexem no texto salvo.

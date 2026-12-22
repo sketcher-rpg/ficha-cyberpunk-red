@@ -15,15 +15,7 @@ from apoio import handler, lancar, async_playwright, IR_FICHA  # noqa: E402
 os.makedirs(DEST, exist_ok=True)
 ESCURO = os.environ.get('TEMA', 'escuro') == 'escuro'
 OPCAO = os.environ.get('OPCAO', 'a')
-CSS = {
-    'a': '',
-    'b': """@media screen{html.cpr-escuro{--bg:#000;--e-leitura:#000;--paper:#070708;--campo:#000;--cartao:#111215;--janela:#191a1e;--barra:#0c0c0e;--faixa:#26282e;--faixa2:#3d4048;
-      --risco:#34363d;--e-risco:#26282e;--e-recuo:#0c0d0f;--e-faixa:#000;--linha:color-mix(in srgb,var(--red) 82%,var(--paper))}}""",
-    'c': """@media screen{html.cpr-escuro{--bg:color-mix(in srgb,var(--red) 7%,#0b0a0b);--paper:color-mix(in srgb,var(--red) 10%,#121113);--campo:color-mix(in srgb,var(--red) 6%,#0d0c0e);
-      --cartao:color-mix(in srgb,var(--red) 15%,#19181a);--janela:color-mix(in srgb,var(--red) 19%,#201f22);--barra:color-mix(in srgb,var(--red) 17%,#151416);
-      --faixa:color-mix(in srgb,var(--red) 36%,#232123);--faixa2:color-mix(in srgb,var(--red) 18%,#454245);--risco:color-mix(in srgb,var(--red) 26%,#3b393c);--e-risco:color-mix(in srgb,var(--red) 20%,#2b292c);
-      --e-recuo:color-mix(in srgb,var(--red) 11%,#151416);--e-faixa:color-mix(in srgb,var(--red) 5%,#0a090a);--linha:color-mix(in srgb,var(--red) 74%,var(--paper))}}""",
-}[OPCAO]
+TOM = {'a': 'grafite', 'b': 'preto', 'c': 'vinho'}[OPCAO]
 UA_CEL = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'
 TELAS = [('pc', {'width': 1400, 'height': 900}, False), ('celular', {'width': 393, 'height': 852}, True)]
 CONTRASTE = r"""() => {
@@ -56,8 +48,8 @@ async def rodada(b, nome, tela, cel):
     ctx = await b.new_context(viewport=tela, is_mobile=cel, has_touch=cel, user_agent=UA_CEL if cel else None, device_scale_factor=2 if cel else 1, reduced_motion='reduce')
     await ctx.route('**/*', handler)
     await ctx.add_init_script("try{localStorage.setItem('cpr-escuro','%s')}catch(e){}" % ('1' if ESCURO else '0'))
-    if CSS and ESCURO:
-        await ctx.add_init_script("addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=%s;document.head.append(s)})" % json.dumps(CSS))
+    if ESCURO and TOM != 'grafite':
+        await ctx.add_init_script("try{localStorage.setItem('sk-escuro-tom','%s')}catch(e){}" % TOM)
     erros, contraste = [], {}
 
     async def nova(u):
@@ -162,6 +154,10 @@ async def rodada(b, nome, tela, cel):
     async def conta():
         await p1.keyboard.press('Escape'); await p1.wait_for_timeout(300); await p1.click('#comu .cm-conta', timeout=3000)
     await passo('37-conta', p1, conta)
+
+    async def aparencia():
+        await p1.evaluate("(()=>{const p=document.querySelector('.cm-conta-painel');const c=p.querySelector('.cm-switch');p.scrollTop+=c.getBoundingClientRect().top-p.getBoundingClientRect().top-60})()")
+    await passo('37b-conta-aparencia', p1, aparencia)
 
     async def confirmar():
         await p1.keyboard.press('Escape'); await p1.evaluate("window.confirmar && void confirmar('Apagar esta página de anotações? Não dá pra desfazer.')")

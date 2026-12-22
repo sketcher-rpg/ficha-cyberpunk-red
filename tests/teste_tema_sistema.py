@@ -45,6 +45,33 @@ async def main():
             await pg.emulate_media(media='print')
             checar(await pg.evaluate(COR, '--cartao') == 'rgb(255, 255, 255)', 'na impressão as cores são as do claro')
             await ctx.close()
+        # os três tons do escuro, no menu da conta: Grafite é o principal; a escolha aparece só no escuro e fica salva
+        ctx = await b.new_context(viewport={'width': 1300, 'height': 850}, color_scheme='dark')
+        await ctx.route('**/*', handler)
+        pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        TOM = "document.documentElement.dataset.escuro || 'grafite'"
+        LIGADO = "(document.querySelector('.cm-tons .cm-seg-b.on') || {}).textContent || null"
+
+        async def abrir_conta():
+            await pg.goto('https://ficha.test/index.html#u=p1&login=1'); await pg.reload(); await pg.wait_for_timeout(1500)
+            await pg.locator('#comu .cm-conta:visible').first.click(); await pg.wait_for_timeout(700)
+
+        await abrir_conta()
+        checar(await pg.evaluate(TOM) == 'grafite' and await pg.evaluate(LIGADO) == 'Grafite', 'sem escolha, o tom é o Grafite')
+        papel = {'grafite': await pg.evaluate(COR, '--paper')}
+        for tom, nome in (('preto', 'Preto'), ('vinho', 'Vinho')):
+            await pg.click(f'.cm-tons [data-tom="{tom}"]'); await pg.wait_for_timeout(200)
+            papel[tom] = await pg.evaluate(COR, '--paper')
+            await abrir_conta()
+            checar(await pg.evaluate(TOM) == tom and await pg.evaluate(LIGADO) == nome and await pg.evaluate(COR, '--paper') == papel[tom], f'{nome}: continua depois de recarregar')
+        checar(len(set(papel.values())) == 3, f'os três tons são diferentes: {papel}')
+        await pg.click('.cm-conta-painel .cm-switch'); await pg.wait_for_timeout(300)
+        checar(await pg.locator('.cm-tons').count() == 0 and await pg.evaluate(COR, '--paper') == 'rgb(255, 255, 255)', 'no claro a escolha some e o tom não vale')
+        await pg.click('.cm-conta-painel .cm-switch'); await pg.wait_for_timeout(300)
+        checar(await pg.evaluate(LIGADO) == 'Vinho', 'ligou o escuro de novo: volta no tom que estava')
+        await pg.click('.cm-tons [data-tom="grafite"]'); await pg.wait_for_timeout(200)
+        checar(await pg.evaluate(TOM) == 'grafite' and await pg.evaluate("localStorage.getItem('sk-escuro-tom')") is None, 'dá pra voltar pro Grafite')
+        await ctx.close()
         print('erros:', errs)
         await b.close()
 

@@ -4,6 +4,8 @@
    Quanto mais perto da pessoa, mais clara a superfície: fundo < campo < papel < cartão < janela.
    As linhas das caixas ficam na cor do site mais baixa, pra cor cheia sobrar pro que se aperta; letra e número
    na cor do site ficam mais claros, pra dar leitura.
+   São três tons: o Grafite (principal, o primeiro bloco), o Preto e o Vinho, que só trocam superfícies e linhas. A pessoa
+   escolhe no menu da conta (scripts/comunidade/conta.js); fica em html[data-escuro] e na chave sk-escuro-tom.
    As variáveis --e-* só existem aqui: nas telas elas aparecem com o valor do claro do lado, var(--e-recuo,#efefef). */
 @media screen{
   html.cpr-escuro{color-scheme:dark;
@@ -21,6 +23,20 @@
     --dark-text:color-mix(in srgb,var(--red) 55%,#fff)}
   /* o vermelho da letra continua vermelho (só mais claro), em vez de virar rosa */
   @supports (color:oklch(from red l c h)){html.cpr-escuro{--red-tx:oklch(from var(--red) max(l,.68) c h)}}
+
+  /* Preto: fundo preto de verdade, com as linhas mais fortes */
+  html.cpr-escuro[data-escuro="preto"]{
+    --bg:#000;--paper:#070708;--campo:#000;--cartao:#111215;--janela:#191a1e;--barra:#0c0c0e;--faixa:#26282e;--faixa2:#3d4048;
+    --risco:#34363d;--e-risco:#26282e;--e-recuo:#0c0d0f;--e-faixa:#000;--e-leitura:#000;
+    --linha:color-mix(in srgb,var(--red) 82%,var(--paper))}
+  /* Vinho: as superfícies puxam pra cor do site (muda junto quando a pessoa troca a cor) */
+  html.cpr-escuro[data-escuro="vinho"]{
+    --bg:color-mix(in srgb,var(--red) 7%,#0b0a0b);--paper:color-mix(in srgb,var(--red) 10%,#121113);--campo:color-mix(in srgb,var(--red) 6%,#0d0c0e);
+    --cartao:color-mix(in srgb,var(--red) 15%,#19181a);--janela:color-mix(in srgb,var(--red) 19%,#201f22);--barra:color-mix(in srgb,var(--red) 17%,#151416);
+    --faixa:color-mix(in srgb,var(--red) 36%,#232123);--faixa2:color-mix(in srgb,var(--red) 18%,#454245);
+    --risco:color-mix(in srgb,var(--red) 26%,#3b393c);--e-risco:color-mix(in srgb,var(--red) 20%,#2b292c);
+    --e-recuo:color-mix(in srgb,var(--red) 11%,#151416);--e-faixa:color-mix(in srgb,var(--red) 5%,#0a090a);--e-leitura:var(--bg);
+    --linha:color-mix(in srgb,var(--red) 74%,var(--paper))}
 
   /* ficha (páginas 1 a 3): o mesmo desenho do PDF, com o papel escuro, as linhas na cor do site mais baixa e as
      faixas de título na cor do site escurecida, com o texto claro */
