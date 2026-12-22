@@ -88,9 +88,11 @@ async def rodada(b, tela, escuro, cel=False):
     await pg.evaluate("__comuLugar.ir('lobby:mestre')"); await pg.wait_for_timeout(500)
     await pg.click('button:has-text("Nova sessão")'); await pg.fill('label:has-text("Nome da campanha") input', 'Largura')
     await pg.click('#comu button:has-text("Criar sessão")'); await pg.wait_for_timeout(2500)
-    await pg.locator('#comu button').filter(has_text='Gerenciar').first.click(); await pg.wait_for_timeout(800)
+    await conferir(pg, f'{suf} sessão criada')
+    await pg.evaluate("(() => { const s = __comuEstado.lob.minhas[0]; if (s) { __comuEstado.lob.ger = s.id; } })()")
+    await pg.evaluate("__comuLugar.ir('lobby:mestre')"); await pg.wait_for_timeout(700)
     await conferir(pg, f'{suf} gerenciar sessão')
-    await pg.evaluate("__comuLugar.ir('lobby:mestre')"); await pg.wait_for_timeout(500)
+    await pg.evaluate("__comuEstado.lob.ger = null; __comuLugar.ir('entrada'); __comuLugar.ir('lobby:mestre')"); await pg.wait_for_timeout(700)
     await pg.locator('#comu button').filter(has_text='sala').first.click(); await pg.wait_for_timeout(1500)
     for sec in ('historia', 'npcs', 'chat', 'missoes', 'ferramentas'):
         await pg.evaluate(f"__comuAbrir('{sec}')"); await pg.wait_for_timeout(700)
