@@ -9,7 +9,7 @@ entra sozinho numa delas. Cada parte guarda o resultado em tests/partes/, e test
 
 Um teste passa quando: termina sem erro, não mostra Traceback, não escreve FALHOU e todas as
 linhas de erros da página ("errors [...]", "erros: [...]") vêm vazias.
-Precisa de: pip install playwright (e um Chrome/Chromium). O site testado é o da raiz do repositório
+Precisa de: pip install playwright (e um Chrome/Chromium). O site testado é o de montado/
 (gere antes com `npm run build`) ou o da pasta em SKETCHER_SITE.
 """
 import concurrent.futures as cf
