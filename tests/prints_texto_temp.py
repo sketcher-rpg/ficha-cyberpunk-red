@@ -18,7 +18,7 @@ async def main():
     cel = NOME == 'celular'
     async with async_playwright() as p:
         b = await lancar(p)
-        ctx = await b.new_context(viewport={'width': 393, 'height': 852} if cel else {'width': 1400, 'height': 900}, is_mobile=cel, has_touch=cel, device_scale_factor=2 if cel else 1)
+        ctx = await b.new_context(viewport={'width': 360, 'height': 780} if cel else {'width': 1400, 'height': 900}, is_mobile=cel, has_touch=cel, device_scale_factor=2 if cel else 1)
         await ctx.route('**/*', handler)
 
         async def nova(u):
