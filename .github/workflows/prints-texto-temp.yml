@@ -1,0 +1,34 @@
+name: Prints texto (temporário)
+on:
+  push:
+    branches: [nao-aceitar-e-demon]
+permissions:
+  contents: write
+jobs:
+  prints:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Prints:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: antes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: |
+          set +e
+          for s in pc celular; do
+            python tests/prints_texto_temp.py saida-texto depois $s > log-depois-$s.txt 2>&1 &
+            SKETCHER_SITE=$PWD/antes python tests/prints_texto_temp.py saida-texto antes $s > log-antes-$s.txt 2>&1 &
+          done
+          wait
+          mkdir -p saida-texto; cp log-*.txt saida-texto/
+          git config user.name MatheusBarraso
+          git config user.email MatheusBarraso@users.noreply.github.com
+          git add -f saida-texto
+          git commit -m "Prints: temporário"
+          git push origin HEAD:nao-aceitar-e-demon
