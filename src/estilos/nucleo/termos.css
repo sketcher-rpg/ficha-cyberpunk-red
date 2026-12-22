@@ -1,16 +1,14 @@
 /* ===== aceite dos Termos de Uso e da Política de Privacidade (scripts/nucleo/termos.js) ===== */
-.sk-termos{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--bg) 92%,transparent);overflow:auto}
+/* Fica fora do jogo, então usa a marca Sketcher: a janela de pergaminho sobre o roxo (.ini-janela-fundo, .ini-janela,
+   .ini-rot, .ini-tit e .ini-bt.roxo, em escolha-rpg.css). Aqui só o que é desta janela; cores pelas variáveis --ini-*. */
 html.sk-termos-aberto,html.sk-termos-aberto body{overflow:hidden}
-.sk-termos-caixa{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--paper);color:var(--ink);border:3px solid var(--red);padding:0 22px 22px;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
-.sk-termos-faixa{display:inline-block;margin:0 0 14px -22px;padding:8px 34px 8px 22px;background:#0d0d0d;color:#fff;font-family:var(--font-titulo,var(--font));font-weight:800;font-size:18px;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
-.sk-termos-oi{margin:0 0 8px;font-weight:700;font-size:16px}
-.sk-termos-lista{margin:0 0 12px;padding-left:20px;font-size:15px;line-height:1.45}
+.sk-termos .sk-termos-caixa{width:min(520px,100%)}
+.sk-termos .sk-termos-oi{margin:8px 0 6px;font-weight:700}
+.sk-termos-lista{margin:0 0 12px;padding-left:20px;font-size:13.5px;line-height:19px;color:var(--ini-tinta)}
 .sk-termos-lista li{margin:4px 0}
-.sk-termos-links{margin:0 0 14px;font-size:15px}
-.sk-termos-links a{color:var(--red);font-weight:700}
-html.cpr-escuro .sk-termos-links a{color:color-mix(in srgb,var(--red) 55%,#fff)}
-.sk-termos-marca{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:10px;border:2px solid var(--red);cursor:pointer;font-size:15px;line-height:1.4}
-.sk-termos-marca input{flex:0 0 auto;width:20px;height:20px;margin:1px 0 0;accent-color:var(--red)}
-.sk-termos-ir{display:block;width:100%;padding:12px;border:0;background:var(--red);color:#fff;font-family:var(--font-titulo,var(--font));font-weight:800;font-size:16px;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
-.sk-termos-ir:hover:not(:disabled){background:var(--red-dark)}
-.sk-termos-ir:disabled{opacity:.45;cursor:not-allowed}
+.sk-termos-links{margin:0 0 12px;font-size:13.5px;line-height:19px;color:var(--ini-tinta)}
+.sk-termos-links a{color:var(--ini-link);font-weight:700}
+.sk-termos-marca{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:10px 12px;border:1px solid var(--ini-linha);border-radius:6px;
+  cursor:pointer;font-size:13.5px;line-height:19px;color:var(--ini-tinta)}
+.sk-termos-marca input{flex:0 0 auto;width:20px;height:20px;margin:0;accent-color:var(--ini-bt-roxo)}
+.sk-termos .sk-termos-ir{width:100%;height:43px;font-size:14px;padding-bottom:2px}
