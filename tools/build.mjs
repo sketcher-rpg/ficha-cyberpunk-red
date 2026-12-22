@@ -3,8 +3,9 @@
 // digital do conteúdo: o navegador guarda e só baixa de novo o que mudou). Os pequenos do <head>, que
 // precisam rodar antes de a página aparecer (modo escuro, RPG escolhido), ficam no index.html.
 //
-//   node tools/build.mjs              gera o site na raiz do repositório (é de lá que o GitHub Pages serve)
-//   node tools/build.mjs --conferir   não grava nada: falha se o site na raiz não bate com src/
+//   node tools/build.mjs              gera o site em montado/ (fora do git: quem publica é a ação Publicar, que monta na hora)
+//   node tools/build.mjs --conferir   não grava nada: falha se o site não monta, se tem CSS sem barreira ou se o site
+//                                     gerado voltou pra raiz do repositório
 //   node tools/build.mjs --saida DIR  gera em outra pasta
 //
 // Sem dependências: só Node 18+.
@@ -33,8 +34,9 @@ const SRC = join(RAIZ, 'src');
 const PUBLICO = join(SRC, 'publico');
 const args = process.argv.slice(2);
 const conferir = args.includes('--conferir');
+const MONTADO = join(RAIZ, 'montado');
 const saida = args.includes('--saida') ? resolve(args[args.indexOf('--saida') + 1])
-  : conferir ? mkdtempSync(join(tmpdir(), 'sketcher-')) : RAIZ;
+  : conferir ? mkdtempSync(join(tmpdir(), 'sketcher-')) : MONTADO;
 
 const usados = new Set();
 function ler(caminho, binario = false) {
@@ -132,6 +134,7 @@ html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (todo, attrs, codigo
   (/\bsrc=|type="module"/.test(attrs) || codigo.length <= PEQUENO ? todo : `<script${attrs} src="${nomeDe(codigo, /COMUNIDADE =/.test(codigo.slice(0, 300)) ? 'comunidade' : 'sketcher', 'js')}"></script>`));
 
 // ---------- grava ----------
+if (saida === MONTADO) rmSync(MONTADO, { recursive: true, force: true }); // começa do zero: arquivo apagado de src/publico/ não sobra
 mkdirSync(saida, { recursive: true });
 rmSync(join(saida, 'site'), { recursive: true, force: true }); // versões velhas saem
 mkdirSync(join(saida, 'site'), { recursive: true });
@@ -146,21 +149,14 @@ if (conferir) {
     console.error('Regra de CSS sem barreira (não está presa à tela dela; ver tools/barreiras.mjs):\n  ' + vazam.join('\n  '));
     process.exit(1);
   }
-  const diferentes = [];
-  (function comparar(dir) {
-    for (const n of readdirSync(dir)) {
-      const p = join(dir, n), rel = relative(saida, p);
-      if (statSync(p).isDirectory()) { comparar(p); continue; }
-      const noRepo = join(RAIZ, rel);
-      if (!existsSync(noRepo) || !readFileSync(noRepo).equals(readFileSync(p))) diferentes.push(rel);
-    }
-  })(saida);
+  // o site gerado não mora mais no repositório: um ramo antigo pode trazer a cópia de volta sem querer
+  const naRaiz = readdirSync(saida).filter((x) => existsSync(join(RAIZ, x)));
   rmSync(saida, { recursive: true, force: true });
-  if (diferentes.length) {
-    console.error('O site na raiz está desatualizado em relação a src/. Rode `npm run build` e envie de novo:\n  ' + diferentes.join('\n  '));
+  if (naRaiz.length) {
+    console.error('O site gerado voltou pra raiz do repositório. Ele é montado na hora de publicar; tire com:\n  git rm -r ' + naRaiz.join(' '));
     process.exit(1);
   }
-  console.log('site em dia com src/ ✓');
+  console.log('o site monta ✓');
 } else {
   const kb = (t) => (t.length / 1024).toFixed(0);
   console.log(`${comScope} regras das telas com @scope`);
