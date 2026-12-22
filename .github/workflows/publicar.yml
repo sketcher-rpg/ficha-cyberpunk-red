@@ -1,0 +1,45 @@
+name: Publicar
+
+# Monta o site a partir de src/ e põe no ar (GitHub Pages) sempre que algo entra na main.
+# O site gerado não fica no repositório. Settings → Pages → Source tem que estar em "GitHub Actions".
+# Se a montagem falhar, o site continua na versão anterior. Pra publicar de novo: Actions → Publicar → Run workflow.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# uma publicação de cada vez; a que está no meio termina, e das que esperam só a mais nova segue
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/build.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: montado
+
+  publicar:
+    needs: montar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages

@@ -55,9 +55,10 @@ Decisões do Matheus (28/11/2026):
 - [x] Padronizar nomes e cabeçalhos: todo arquivo de `src/` começa dizendo o que faz; peças do núcleo saíram
       das pastas de recurso (moldura, cartão de escolha, cor do site, retrato, neon) e o que é de um sistema foi
       pra `src/sistemas/<id>/`.
-- [ ] CSS: os `:root` que sobraram são variáveis de cada módulo (leitor, cor de destaque, seta, estilo do livro)
+- [x] CSS: os `:root` que sobraram são variáveis de cada módulo (leitor, cor de destaque, seta, estilo do livro)
       e ficam onde estão. O modo escuro virou paleta própria por variáveis (dez/2026), sem copiar regras.
-      Falta: diminuir os `!important` (179), numa etapa própria, com a comparação visual.
+      Em 21/12/2026 os `!important` caíram pra 45, que ficam de propósito (impressão, `[hidden]`, estilo que o JS põe
+      direto no elemento), e cada tela ganhou o seu CSS, com camadas e `@scope` (ver `ARQUITETURA.md`).
 
 ## Etapa 3 — Sketcher
 
@@ -107,14 +108,13 @@ Passos:
       por cima da 1.0, continua com os mesmos dados (mesma pasta) e abre o endereço novo ou o antigo, o que existir.
 - [x] 3e (endereço). O repositório foi pra organização `sketcher-rpg` (site `sketcher-rpg.github.io/ficha-cyberpunk-red/`;
       renomear pra `sketcher` é opcional: o site usa endereços relativos e o app do Windows tenta os dois).
-- [ ] 3e (endereço antigo). Como o domínio mudou, quem usava `matheusbarraso.github.io` ficou com as fichas lá.
-      Kit pronto em `docs/endereco-antigo/` (redireciona e oferece o backup); falta o Matheus criar o repositório
-      `matheusbarraso.github.io` com ele.
+- 3e (endereço antigo). Descartado pelo Matheus em 21/12/2026: `matheusbarraso.github.io` era da fase de teste e não
+      vai mais ser usado. O kit de redirecionamento ficou em `docs/endereco-antigo/`, sem uso.
 
 ## Depois da etapa 3 (dezembro de 2026)
 
 - [x] Lançamento: Termos de Uso e Privacidade com aceite, excluir a conta, regras do banco revistas, acesso de
-      mestre sem senha (documento `chaves/{uid}` criado no console), App Check pronto pra ligar, site em vários
+      mestre sem senha (documento `chaves/{uid}` criado no console), App Check preparado (ligado depois, ver 5d), site em vários
       arquivos (`site/`) com o service worker guardando cópia pra abrir sem internet.
 - [x] Limpeza do que já tinha sido substituído: o mural (recados, reações, comentários e denúncias) virou a
       História — o mestre leva os recados antigos pro quadro com um botão e o banco não aceita mais escrita no
@@ -143,4 +143,6 @@ Passos:
         (chat, quadro, fichas, alertas, ataques, fichas e estado do mestre, livros). Aprovado pelo Matheus em 8/12.
   - [ ] 5c. Regras do Firestore recusando escrita no que mudou de lugar (deixa de valer o plano B de esvaziar o
         `salaUrl`; publicar quando o servidor estiver firme). Apagar do Firestore o conteúdo do mestre (precisa de OK).
-  - [ ] 5d. App Check (precisa da chave do reCAPTCHA).
+  - [x] 5d. App Check: no ar em 21/12/2026 com o reCAPTCHA Enterprise (o clássico foi descontinuado) e obrigatório no
+        Firestore desde 22/12.
+- [ ] Depois do lançamento: exigir os testes do GitHub pra juntar na `main` (decisão do Matheus em 21/12/2026).
