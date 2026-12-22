@@ -74,7 +74,7 @@
   function blocoContestados(fechaAntes) {
     const cont = (S.d.ataques || []).filter((a) => a.estado === 'contestado');
     if (!cont.length) return null;
-    return h('div', { class: 'cm-ml-cont' }, h('div', { class: 'cm-faixa', text: 'Contestaram' }),
+    return h('div', { class: 'cm-ml-cont' }, h('div', { class: 'cm-faixa', text: 'Não aceitaram' }),
       cont.map((a) => h('button', { type: 'button', class: 'cm-ml-item', onclick: () => { if (fechaAntes) fechaAntes(); decidir(a); } },
         h('span', { class: 'cm-ml-tag cm-ml-player', text: '!' }), h('span', { class: 'cm-ml-nome', text: `${nome(a.alvo)} × ${a.de}` }), h('span', { class: 'cm-ml-pv', text: a.dano }))));
   }

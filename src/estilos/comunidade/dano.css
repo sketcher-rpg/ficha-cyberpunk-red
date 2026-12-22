@@ -80,7 +80,6 @@
   .cm-dano-ign .cm-seg-b{padding:8px 4px;white-space:normal}
   /* no mestre, o nome da armadura e a lesão já estão nos campos logo ao lado */
   .cm-dano-conta .cm-dn-linha:not(.cm-dn-lesao) span b,.cm-dano-conta .cm-dn-lesao{display:none}
-  .cm-modal-ataque .cm-modal-pe{grid-template-columns:minmax(0,3fr) minmax(0,4fr)}
   .cm-modal-ataque .cm-modal-pe .cm-btn{padding:0 6px;font-size:14px;letter-spacing:.06em}
   .cm-dn{padding:12px 12px 14px;gap:12px}
   .cm-at-dano b{font-size:46px}

@@ -5,7 +5,7 @@
   // aparelho do mestre e em mestreEstado/netrun (só o mestre lê). O Netrunner rola as Ações NET pelo painel que
   // aparece por cima da ficha, e a rolagem cai no chat da mesa. Nada do texto do livro vem no site: o mestre escreve
   // os andares (ou leva do gerador, que lê o PDF dele) e pode anotar a página do livro de cada um.
-  const NET_TIPOS = [['senha', 'Senha'], ['arquivo', 'Arquivo'], ['no', 'Nó de Controle'], ['ice', 'Black ICE'], ['demonio', 'Demônio'], ['outro', 'Outro']];
+  const NET_TIPOS = [['senha', 'Senha'], ['arquivo', 'Arquivo'], ['no', 'Nó de Controle'], ['ice', 'Black ICE'], ['demonio', 'Demon'], ['outro', 'Outro']];
   const netTipoNome = (t) => (NET_TIPOS.find((x) => x[0] === t) || NET_TIPOS[5])[1];
   const NET_ACOES = [['Desbravar', 'revela os andares à frente'], ['Backdoor', 'contra a DV da Senha'], ['Controle', 'assume um Nó de Controle'],
     ['Identificar', 'lê um Arquivo (Eye-Dee)'], ['Scanner', 'acha Arquiteturas por perto'], ['Slide', 'foge de um Black ICE'], ['Zap', 'ataque simples'],

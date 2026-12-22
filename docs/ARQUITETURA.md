@@ -280,7 +280,7 @@ campo vai pras Notas). O livro usado é o Livro Básico (`livro: 'red'`) ou, sem
 
 **Netrun** (Comunidade › Ferramentas › Netrun; `comunidade/netrun.js` + `estilos/comunidade/netrun.css`, só nos sistemas
 com `geradores`): o mestre monta Arquiteturas NET num editor (principal + galhos que saem de um andar dele; cada andar tem
-tipo — Senha, Arquivo, Nó de Controle, Black ICE, Demônio, Outro —, nome, DV, REZ, anotações e a página do livro) e guarda
+tipo — Senha, Arquivo, Nó de Controle, Black ICE, Demon, Outro —, nome, DV, REZ, anotações e a página do livro) e guarda
 no aparelho (`sk-cpr-net-arquiteturas`); "Levar pra Netrun" no gerador de Arquitetura NET abre a gerada no editor. Na
 mesa, "Começar Netrun" escolhe a Arquitetura e o Netrunner: o estado inteiro fica em `mestreEstado/netrun` (só o mestre
 lê) e a mesa recebe só os andares mostrados, sem DV nem anotações, em `vivo.netrun` (`vivoGravar`). O mestre põe o
