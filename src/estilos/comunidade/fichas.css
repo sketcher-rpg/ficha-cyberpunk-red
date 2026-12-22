@@ -8,8 +8,14 @@
 .cm-fx-acoes{flex-wrap:wrap}
 .cm-fx-status{min-height:1.3em}
 .cm-fx-status:empty{display:none}
-/* marca no canto enquanto uma ficha guardada está aberta (fichas-guardadas.js): é um botão que volta pra lista */
-.cm-marca-guardada{cursor:pointer;text-align:left}
-.cm-marca-guardada:hover{background:#1c1c1c}
-body.comu-on .cm-marca-guardada{display:none}
+/* marca no canto enquanto uma ficha guardada está aberta (fichas-guardadas.js): botão que volta pra lista.
+   Mesmo desenho da marca do mestre (.cm-marca, marca-canto.css), com classe própria */
+.cm-fx-marca{position:fixed;left:12px;bottom:12px;z-index:190;display:flex;align-items:center;gap:10px;max-width:min(380px,calc(100vw - 90px));
+  background:#0d0d0d;color:#fff;border:2px solid var(--red);border-left-width:6px;padding:7px 14px 7px 10px;font-family:var(--font);box-shadow:0 6px 18px rgba(0,0,0,.45);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);cursor:pointer;text-align:left}
+.cm-fx-marca:hover{background:#1c1c1c}
+.cm-fx-marca[hidden],body.comu-on .cm-fx-marca{display:none}
+body.land .cm-fx-marca{left:58px;bottom:8px}
+@media (max-width:640px){.cm-fx-marca{left:8px;bottom:8px;padding:6px 10px 6px 8px}}
+@media print{.cm-fx-marca{display:none}}
 body.cm-guardada #btn-clear{display:none}

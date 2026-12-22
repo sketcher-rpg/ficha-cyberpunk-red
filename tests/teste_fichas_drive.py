@@ -161,14 +161,14 @@ async def main():
         await pg.locator('#comu .cm-fx-ficha', has_text='Malandro').locator('button:has-text("Abrir")').click(); await pg.wait_for_timeout(800)
         checar(await pg.evaluate("document.body.classList.contains('cm-guardada') && !document.body.classList.contains('comu-on')"), 'abriu a ficha guardada fora da Comunidade')
         checar(await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value") == 'Malandro', 'a tela mostra a ficha guardada')
-        checar(await pg.locator('.cm-marca-guardada').is_visible(), 'marca no canto com a ficha guardada')
+        checar(await pg.locator('.cm-fx-marca').is_visible(), 'marca no canto com a ficha guardada')
         await pg.screenshot(path=os.path.join(SAIDA, 'ficha_guardada_pc.png'))
         await pg.evaluate("(()=>{const f=document.querySelector('[data-f=\"NOME\"]');f.value='Malandro Jr';f.dispatchEvent(new Event('input',{bubbles:true}))})()")
         await pg.wait_for_timeout(900)
         guard = await pg.evaluate("JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1'))")
         checar(any(g['dados'].get('NOME') == 'Malandro Jr' for g in guard), 'a mudança foi pra cópia')
         checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'a ficha das sessões continua igual')
-        await pg.click('.cm-marca-guardada'); await pg.wait_for_timeout(700)
+        await pg.click('.cm-fx-marca'); await pg.wait_for_timeout(700)
         checar(await pg.evaluate("__voltar.lugar()") == 'fichas' and not await pg.evaluate("document.body.classList.contains('cm-guardada')"), 'a marca volta pra lista')
         checar(await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value") == 'Yuii', 'voltar pra lista devolve a ficha do aparelho na tela')
         # apagar uma ficha guardada pergunta
@@ -177,14 +177,14 @@ async def main():
         checar(await pg.locator('#comu .cm-fx-ficha').count() == 1, 'apagou a ficha guardada')
 
         # pelo menu ☰ (carregarDoDrive): troca a ficha do aparelho, pergunta antes; Cancelar não muda nada
-        await pg.evaluate("carregarDoDrive()"); await pg.wait_for_timeout(700)
+        await pg.evaluate("void carregarDoDrive()"); await pg.wait_for_timeout(700)
         pergunta = await txt(pg, '.cfm p')
         checar(pergunta and 'Yuii' in pergunta and 'Malandro' in pergunta, f'pergunta antes de trocar: {pergunta}')
         await pg.click('.cfm .no'); await pg.wait_for_timeout(600)
         checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'cancelar não troca')
 
         # agora troca: recarrega com a ficha nova, anotações limpas, imagem de fora jogada fora
-        await pg.evaluate("carregarDoDrive()"); await pg.wait_for_timeout(700)
+        await pg.evaluate("void carregarDoDrive()"); await pg.wait_for_timeout(700)
         await pg.click('.cfm .ok'); await pg.wait_for_timeout(2500)
         f = await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1'))")
         n = await pg.evaluate("JSON.parse(localStorage.getItem('cpr-notas-v2'))")

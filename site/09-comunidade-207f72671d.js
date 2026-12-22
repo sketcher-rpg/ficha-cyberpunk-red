@@ -2940,7 +2940,7 @@
   }
 
   // marca no canto enquanto uma cópia está aberta; clicar volta pra lista
-  const barraG = h('button', { type: 'button', class: 'cm-marca cm-marca-guardada', hidden: true, title: 'Voltar pra lista de fichas', onclick: () => voltarPraFichas() });
+  const barraG = h('button', { type: 'button', class: 'cm-fx-marca', hidden: true, title: 'Voltar pra lista de fichas', onclick: () => voltarPraFichas() });
   document.body.append(barraG);
   function pintarGuardada(nome) {
     barraG.hidden = !FXG.id;
