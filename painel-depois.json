@@ -1,0 +1,1490 @@
+{
+ "painel-depois-ficha-celular-escuro": {
+  "painel": [
+   36,
+   64,
+   376,
+   704
+  ],
+  "rola": [
+   336,
+   336,
+   1257,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     68,
+     422,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     68,
+     444,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     210,
+     430,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     68,
+     528,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     68,
+     550,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     225,
+     536,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-ficha-estreito-escuro": {
+  "painel": [
+   6,
+   64,
+   310,
+   576
+  ],
+  "rola": [
+   300,
+   300,
+   1296,
+   508
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     38,
+     422,
+     96,
+     44
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     38,
+     466,
+     96,
+     51
+    ],
+    [
+     "Trocar de RPG",
+     144,
+     450,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     38,
+     567,
+     111,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     38,
+     589,
+     111,
+     34
+    ],
+    [
+     "Abrir fichas",
+     159,
+     575,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-ficha-deitado-escuro": {
+  "painel": [
+   53,
+   70,
+   393,
+   382
+  ],
+  "rola": [
+   336,
+   336,
+   1257,
+   308
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     85,
+     428,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     85,
+     450,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     227,
+     436,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     85,
+     534,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     85,
+     556,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     242,
+     542,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-ficha-pc-escuro": {
+  "painel": [
+   1246,
+   66,
+   1586,
+   706
+  ],
+  "rola": [
+   336,
+   336,
+   1257,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1278,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1278,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1420,
+     432,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     1278,
+     530,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     1278,
+     552,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     1435,
+     538,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-entrada-celular-escuro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1257,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     74,
+     523,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     74,
+     545,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     231,
+     531,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-entrada-estreito-escuro": {
+  "painel": [
+   8,
+   59,
+   312,
+   571
+  ],
+  "rola": [
+   300,
+   300,
+   1296,
+   508
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     40,
+     417,
+     96,
+     44
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     40,
+     461,
+     96,
+     51
+    ],
+    [
+     "Trocar de RPG",
+     146,
+     445,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     40,
+     562,
+     111,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     40,
+     584,
+     111,
+     34
+    ],
+    [
+     "Abrir fichas",
+     161,
+     570,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-entrada-deitado-escuro": {
+  "painel": [
+   490,
+   66,
+   830,
+   378
+  ],
+  "rola": [
+   336,
+   336,
+   1257,
+   308
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     522,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     522,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     664,
+     432,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     522,
+     530,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     522,
+     552,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     679,
+     538,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-entrada-pc-escuro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1257,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     1218,
+     586,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     1218,
+     608,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     1375,
+     594,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-vazia-celular-escuro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1240,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Nenhuma ainda",
+     74,
+     523,
+     147,
+     22
+    ],
+    [
+     "Dá pra criar uma sem sessão",
+     74,
+     545,
+     147,
+     17
+    ],
+    [
+     "Abrir fichas",
+     231,
+     523,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-vazia-estreito-escuro": {
+  "painel": [
+   8,
+   59,
+   312,
+   571
+  ],
+  "rola": [
+   300,
+   300,
+   1296,
+   508
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     40,
+     417,
+     96,
+     44
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     40,
+     461,
+     96,
+     51
+    ],
+    [
+     "Trocar de RPG",
+     146,
+     445,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Nenhuma ainda",
+     40,
+     562,
+     111,
+     22
+    ],
+    [
+     "Dá pra criar uma sem sessão",
+     40,
+     584,
+     111,
+     34
+    ],
+    [
+     "Abrir fichas",
+     161,
+     570,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-vazia-pc-escuro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1240,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Nenhuma ainda",
+     1218,
+     586,
+     147,
+     22
+    ],
+    [
+     "Dá pra criar uma sem sessão",
+     1218,
+     608,
+     147,
+     17
+    ],
+    [
+     "Abrir fichas",
+     1375,
+     586,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-vazia-deitado-escuro": {
+  "painel": [
+   490,
+   66,
+   830,
+   378
+  ],
+  "rola": [
+   336,
+   336,
+   1240,
+   308
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     522,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     522,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     664,
+     432,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Nenhuma ainda",
+     522,
+     530,
+     147,
+     22
+    ],
+    [
+     "Dá pra criar uma sem sessão",
+     522,
+     552,
+     147,
+     17
+    ],
+    [
+     "Abrir fichas",
+     679,
+     530,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-longa-estreito-escuro": {
+  "painel": [
+   8,
+   59,
+   312,
+   571
+  ],
+  "rola": [
+   300,
+   300,
+   1318,
+   508
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     40,
+     417,
+     96,
+     44
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     40,
+     461,
+     96,
+     51
+    ],
+    [
+     "Trocar de RPG",
+     146,
+     445,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Maximiliano Augusto Albuquerque de Night City Terceiro",
+     40,
+     562,
+     111,
+     44
+    ],
+    [
+     "Última mexida. Você tem 7 fichas",
+     40,
+     606,
+     111,
+     34
+    ],
+    [
+     "Abrir fichas",
+     161,
+     581,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-longa-celular-escuro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1279,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Maximiliano Augusto Albuquerque de Night City Terceiro",
+     74,
+     523,
+     147,
+     44
+    ],
+    [
+     "Última mexida. Você tem 7 fichas",
+     74,
+     567,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     231,
+     542,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-longa-pc-escuro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1279,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Maximiliano Augusto Albuquerque de Night City Terceiro",
+     1218,
+     586,
+     147,
+     44
+    ],
+    [
+     "Última mexida. Você tem 7 fichas",
+     1218,
+     630,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     1375,
+     605,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-longa-deitado-escuro": {
+  "painel": [
+   490,
+   66,
+   830,
+   378
+  ],
+  "rola": [
+   336,
+   336,
+   1279,
+   308
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     522,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     522,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     664,
+     432,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Maximiliano Augusto Albuquerque de Night City Terceiro",
+     522,
+     530,
+     147,
+     44
+    ],
+    [
+     "Última mexida. Você tem 7 fichas",
+     522,
+     574,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     679,
+     549,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-ficha-celular-claro": {
+  "painel": [
+   36,
+   64,
+   376,
+   704
+  ],
+  "rola": [
+   336,
+   336,
+   1156,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     68,
+     422,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     68,
+     444,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     210,
+     430,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     68,
+     528,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     68,
+     550,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     225,
+     536,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-ficha-pc-claro": {
+  "painel": [
+   1246,
+   66,
+   1586,
+   706
+  ],
+  "rola": [
+   336,
+   336,
+   1156,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1278,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1278,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1420,
+     432,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     1278,
+     530,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     1278,
+     552,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     1435,
+     538,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-entrada-celular-claro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1156,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     74,
+     523,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     74,
+     545,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     231,
+     531,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-entrada-pc-claro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1156,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "RED",
+     1218,
+     586,
+     147,
+     22
+    ],
+    [
+     "Última mexida. Você tem 6 fichas",
+     1218,
+     608,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     1375,
+     594,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-vazia-celular-claro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1139,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Nenhuma ainda",
+     74,
+     523,
+     147,
+     22
+    ],
+    [
+     "Dá pra criar uma sem sessão",
+     74,
+     545,
+     147,
+     17
+    ],
+    [
+     "Abrir fichas",
+     231,
+     523,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-vazia-pc-claro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1139,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Nenhuma ainda",
+     1218,
+     586,
+     147,
+     22
+    ],
+    [
+     "Dá pra criar uma sem sessão",
+     1218,
+     608,
+     147,
+     17
+    ],
+    [
+     "Abrir fichas",
+     1375,
+     586,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-longa-pc-claro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1178,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Maximiliano Augusto Albuquerque de Night City Terceiro",
+     1218,
+     586,
+     147,
+     44
+    ],
+    [
+     "Última mexida. Você tem 7 fichas",
+     1218,
+     630,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     1375,
+     605,
+     133,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-depois-longa-celular-claro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1178,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ],
+   [
+    [
+     "Maximiliano Augusto Albuquerque de Night City Terceiro",
+     74,
+     523,
+     147,
+     44
+    ],
+    [
+     "Última mexida. Você tem 7 fichas",
+     74,
+     567,
+     147,
+     34
+    ],
+    [
+     "Abrir fichas",
+     231,
+     542,
+     133,
+     40
+    ]
+   ]
+  ]
+ }
+}

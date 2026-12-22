@@ -1,0 +1,470 @@
+{
+ "painel-antes-ficha-celular-escuro": {
+  "painel": [
+   36,
+   64,
+   376,
+   704
+  ],
+  "rola": [
+   336,
+   336,
+   1151,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     68,
+     422,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     68,
+     444,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     210,
+     430,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-ficha-estreito-escuro": {
+  "painel": [
+   6,
+   64,
+   310,
+   576
+  ],
+  "rola": [
+   300,
+   300,
+   1190,
+   508
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     38,
+     422,
+     96,
+     44
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     38,
+     466,
+     96,
+     51
+    ],
+    [
+     "Trocar de RPG",
+     144,
+     450,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-ficha-deitado-escuro": {
+  "painel": [
+   53,
+   70,
+   393,
+   382
+  ],
+  "rola": [
+   336,
+   336,
+   1151,
+   308
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     85,
+     428,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     85,
+     450,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     227,
+     436,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-ficha-pc-escuro": {
+  "painel": [
+   1246,
+   66,
+   1586,
+   706
+  ],
+  "rola": [
+   336,
+   336,
+   1151,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1278,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1278,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1420,
+     432,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-entrada-estreito-escuro": {
+  "painel": [
+   8,
+   59,
+   312,
+   571
+  ],
+  "rola": [
+   300,
+   300,
+   1190,
+   508
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     40,
+     417,
+     96,
+     44
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     40,
+     461,
+     96,
+     51
+    ],
+    [
+     "Trocar de RPG",
+     146,
+     445,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-entrada-celular-escuro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1151,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-entrada-deitado-escuro": {
+  "painel": [
+   490,
+   66,
+   830,
+   378
+  ],
+  "rola": [
+   336,
+   336,
+   1151,
+   308
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     522,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     522,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     664,
+     432,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-entrada-pc-escuro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1151,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-ficha-celular-claro": {
+  "painel": [
+   36,
+   64,
+   376,
+   704
+  ],
+  "rola": [
+   336,
+   336,
+   1050,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     68,
+     422,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     68,
+     444,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     210,
+     430,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-ficha-pc-claro": {
+  "painel": [
+   1246,
+   66,
+   1586,
+   706
+  ],
+  "rola": [
+   336,
+   336,
+   1050,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1278,
+     424,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1278,
+     446,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1420,
+     432,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-entrada-celular-claro": {
+  "painel": [
+   42,
+   59,
+   382,
+   699
+  ],
+  "rola": [
+   336,
+   336,
+   1050,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     74,
+     417,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     74,
+     439,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     216,
+     425,
+     148,
+     40
+    ]
+   ]
+  ]
+ },
+ "painel-antes-entrada-pc-claro": {
+  "painel": [
+   1186,
+   122,
+   1526,
+   762
+  ],
+  "rola": [
+   336,
+   336,
+   1050,
+   636
+  ],
+  "blocos": [
+   [
+    [
+     "Cyberpunk RED",
+     1218,
+     480,
+     132,
+     22
+    ],
+    [
+     "Cada RPG tem a sua ficha neste navegador",
+     1218,
+     502,
+     132,
+     34
+    ],
+    [
+     "Trocar de RPG",
+     1360,
+     488,
+     148,
+     40
+    ]
+   ]
+  ]
+ }
+}
