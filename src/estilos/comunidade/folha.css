@@ -128,7 +128,7 @@
 .cm-cmsg .cm-msg{max-width:100%;align-self:auto;min-width:0}
 .cm-cmsg .cm-av,.cm-av-vago{width:34px;height:34px;flex:0 0 34px;font-size:13px}
 .cm-cmsg.cm-segue{margin-top:-2px}
-.cm-msg-mestre{border-color:var(--contorno)}
+.cm-msg-mestre{border-color:var(--e-contorno2,#000)}
 .cm-msg .cm-meta b{color:var(--ink)}
 .cm-msg .cm-tag{font-size:10px;padding:0 5px}
 .cm-chat-apagar,.cm-chat-reagir{align-self:center;flex:0 0 auto;background:none;border:0;padding:6px;cursor:pointer;display:flex;opacity:0;transition:opacity .15s}

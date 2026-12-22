@@ -17,7 +17,7 @@ ESCURO = os.environ.get('TEMA', 'escuro') == 'escuro'
 OPCAO = os.environ.get('OPCAO', 'a')
 CSS = {
     'a': '',
-    'b': """@media screen{html.cpr-escuro{--bg:#000;--paper:#070708;--campo:#000;--cartao:#111215;--janela:#191a1e;--barra:#0c0c0e;--faixa:#26282e;--faixa2:#3d4048;
+    'b': """@media screen{html.cpr-escuro{--bg:#000;--e-leitura:#000;--paper:#070708;--campo:#000;--cartao:#111215;--janela:#191a1e;--barra:#0c0c0e;--faixa:#26282e;--faixa2:#3d4048;
       --risco:#34363d;--e-risco:#26282e;--e-recuo:#0c0d0f;--e-faixa:#000;--linha:color-mix(in srgb,var(--red) 82%,var(--paper))}}""",
     'c': """@media screen{html.cpr-escuro{--bg:color-mix(in srgb,var(--red) 7%,#0b0a0b);--paper:color-mix(in srgb,var(--red) 10%,#121113);--campo:color-mix(in srgb,var(--red) 6%,#0d0c0e);
       --cartao:color-mix(in srgb,var(--red) 15%,#19181a);--janela:color-mix(in srgb,var(--red) 19%,#201f22);--barra:color-mix(in srgb,var(--red) 17%,#151416);
@@ -65,7 +65,8 @@ async def rodada(b, nome, tela, cel):
         await pg.goto(f'https://ficha.test/index.html#u={u}&login=1'); await pg.wait_for_timeout(1800); return pg
 
     async def foto(pg, n):
-        await pg.wait_for_timeout(1300)
+        await pg.mouse.move(tela['width'] / 2, tela['height'] - 4)
+        await pg.wait_for_timeout(1300 if not n[:2] in ("11", "12", "13") else 3200)
         await pg.evaluate("document.querySelectorAll('.cm-toast').forEach(t=>t.remove())")
         await pg.evaluate("(()=>{const s=document.getElementById('savestatus');if(s)s.textContent=s.textContent.replace(/\\d\\d:\\d\\d/,'12:00')})()")
         await pg.screenshot(path=os.path.join(DEST, f'{n}-{nome}.png'))
@@ -129,7 +130,9 @@ async def rodada(b, nome, tela, cel):
         await gm.evaluate(f"__comuEstado.ferrVer='{v}'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(700)
 
     async def fichas():
-        await ferr('fichas'); await gm.click('button:has-text("Criar fichas de demonstração")', timeout=3000); await gm.wait_for_timeout(1800)
+        await ferr('fichas')
+        bt = gm.locator('button:has-text("Criar fichas de demonstração")')
+        if await bt.count(): await bt.first.click(timeout=3000); await gm.wait_for_timeout(1800)
     await passo('30-ferramentas-fichas', gm, fichas)
 
     async def combate():

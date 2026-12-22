@@ -1,5 +1,5 @@
 /* ============ MODO LEITURA dos livros: tela cheia, página na largura toda, letra ajustável ============ */
-.lv-view.reading{position:fixed;inset:0;z-index:140;background:#262626;border:0;overflow:auto;display:block;
+.lv-view.reading{position:fixed;inset:0;z-index:140;background:var(--e-leitura,#262626);border:0;overflow:auto;display:block;
   -webkit-overflow-scrolling:touch}
 .lv-view.reading .lv-stack{align-items:flex-start;padding:62px 0 30px;gap:8px}
 .lv-view.reading .lv-stack img{width:calc(var(--lvz,1) * 100%);max-width:none;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.5)}

@@ -10,9 +10,9 @@
     --bg:#0d0e10;--paper:#15161a;--campo:#101114;--cartao:#1d1f24;--janela:#25272d;
     --barra:#1b1d21;--faixa:#33363d;--faixa2:#4a4e57;--e-faixa:#0b0c0e;--e-faixa2:#3b3e45;
     --ink:#ece8e1;--tx1:#d2cec7;--tx2:#b3b0ab;--tx3:#9b9995;--e-tx1:#d2cec7;--e-tx3:#9b9995;
-    --chip:#ece8e1;--chip-tx:#15161a;--contorno:#dcd8d1;--contorno-tx:#15161a;
+    --chip:#ece8e1;--chip-tx:#15161a;--contorno:#dcd8d1;--contorno-tx:#15161a;--e-contorno2:#7d8088;--e-leitura:#0d0e10;
     --risco:#43464e;--e-risco:#33363d;--e-recuo:#191a1e;
-    --e-nota:#2a2823;--e-nota-fio:rgba(255,255,255,.03);
+    --e-nota:#292a2d;--e-nota-fio:rgba(255,255,255,.03);
     --e-marca:color-mix(in srgb,var(--acc2) 34%,var(--cartao));
     --linha:color-mix(in srgb,var(--red) 66%,var(--paper));
     --red-tx:color-mix(in srgb,var(--red) 74%,#fff);--red-tx2:var(--red-tx);
@@ -20,7 +20,7 @@
     --salmao:color-mix(in srgb,var(--red) 8%,var(--cartao));--salmao2:color-mix(in srgb,var(--red) 18%,var(--cartao));
     --dark-text:color-mix(in srgb,var(--red) 55%,#fff)}
   /* o vermelho da letra continua vermelho (só mais claro), em vez de virar rosa */
-  @supports (color:oklch(from red l c h)){html.cpr-escuro{--red-tx:oklch(from var(--red) max(l,.66) c h)}}
+  @supports (color:oklch(from red l c h)){html.cpr-escuro{--red-tx:oklch(from var(--red) max(l,.68) c h)}}
 
   /* ficha (páginas 1 a 3): o mesmo desenho do PDF, com o papel escuro, as linhas na cor do site mais baixa e as
      faixas de título na cor do site escurecida, com o texto claro */
