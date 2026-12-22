@@ -94,7 +94,7 @@ async def main():
         checar(len(await pg.evaluate(TITULOS)) == n + 1, 'recarregar mantém as páginas carregadas')
         # sem espaço ao digitar: a barra de baixo diz que não salvou
         await pg.evaluate("(()=>{let s='x'.repeat(1e6);while(s.length>50){try{localStorage.setItem('cheio'+Math.random(),s)}catch{s=s.slice(s.length/2|0)}}})()")
-        await pg.click('#np-title'); await pg.keyboard.type(' muito mais comprido que antes, de verdade'); await pg.wait_for_timeout(900)
+        await pg.click('#np-title'); await pg.keyboard.type(' mais'); await pg.evaluate("document.querySelector('#npedit').append('y'.repeat(5000))"); await pg.wait_for_timeout(900)
         st = await txt(pg, '#tm-st-salvo')
         checar('não salvou' in (st or ''), f'navegador cheio: a barra avisa em vez de dizer salvo: {st}')
 

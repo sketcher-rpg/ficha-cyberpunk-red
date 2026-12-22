@@ -152,6 +152,7 @@ body.mob .tm-pen-nome,body.land .tm-pen-nome{font-size:12px}
 body.mob .tm-pen,body.land .tm-pen{flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:5px}
 body.mob .tm-pc,body.land .tm-pc{flex:1 1 0;width:auto;min-width:0}
 body.mob .tm-pc-roda,body.land .tm-pc-roda{border-radius:0}
+body.land .tm-acoes .tm-txt{flex:0 0 auto}
 body.land .tm-caneta{flex:0 1 330px}
 body.land .tm-pen-nome{display:none}
 body.land .p4.tm .nt-titulo{flex-basis:120px}
