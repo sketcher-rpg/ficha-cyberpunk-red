@@ -40,10 +40,9 @@ async def main():
         # 1) primeira visita: os Termos vêm primeiro, por cima da tela inicial; aceitos, fica a tela inicial
         ctx = await b.new_context(primeira_visita=True, termos=False, viewport={'width': 1280, 'height': 800}); await ctx.route('**/*', handler)
         pg = await abrir(ctx)
-        checar(await pg.evaluate(ABERTA) and await pg.evaluate(NO_TOPO), 'primeira visita abre a tela inicial por cima de tudo')
-        checar(await pg.locator('#sk-termos').is_visible(), 'os Termos são a primeira coisa, por cima da tela inicial')
+        checar(await pg.evaluate(ABERTA) and await pg.locator('#sk-termos').is_visible(), 'primeira visita: os Termos vêm primeiro, por cima da tela inicial já aberta')
         await pg.check('#sk-termos-ok'); await pg.click('.sk-termos-ir'); await pg.wait_for_timeout(400)
-        checar(await pg.evaluate("!document.getElementById('sk-termos')") and await pg.evaluate(ABERTA), 'aceitos, fica a tela inicial')
+        checar(await pg.evaluate("!document.getElementById('sk-termos')") and await pg.evaluate(ABERTA) and await pg.evaluate(NO_TOPO), 'aceitos, a tela inicial fica por cima de tudo')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         checar(await pg.evaluate(ABERTA), 'e o Esc não fecha')
         cards = await pg.evaluate("[...document.querySelectorAll('#sk-rpg .ini-card')].map(c=>(c.dataset.rpg||'breve')+':'+c.querySelector('.ini-card-nome').textContent)")

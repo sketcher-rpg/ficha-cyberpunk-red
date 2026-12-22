@@ -2755,6 +2755,8 @@ const escolhaRpg = (() => {
   });
 
   for (const b of document.querySelectorAll('#btn-rpg')) b.addEventListener('click', abrir);
+  // os Termos abrem por cima desta tela; aceitos, o foco volta pra ela (Começar, se já tem RPG marcado)
+  addEventListener('sk-termos-aceito', () => { if (tela && !tela.hidden) (marcado ? tela.querySelector('.ini-comecar') : tela).focus({ preventScroll: true }); });
   if (primeiraVez()) abrir();
   return { abrir, fechar, aberta: () => !!tela && !tela.hidden };
 })();
