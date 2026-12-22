@@ -72,7 +72,7 @@
   const voltarAqui = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
   function atualizarLobby() {
     const L = S.ui.lob; if (!L) return;
-    if (S.lob.fichas) { rc(L, telaFichas()); return; } // "Fichas": as fichas deste aparelho, sem sessão nem conta
+    if (S.lob.fichas) { rc(L, telaFichas()); return; } // "Fichas" (pagina-fichas.js): as fichas deste aparelho, sem sessão nem conta
     if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
     if (!S.lob.papel) { rc(L, telaEscolha()); return; }
     if (!S.me) {
@@ -116,83 +116,6 @@
         cont ? h('div', { class: 'cm-esc-cont' }, h('div', { class: 'cm-faixa', text: 'Última sessão' }), h('div', { class: 'cm-esc-lista' }, cont)) : null),
       h('aside', { class: 'cm-esc-lado', 'aria-label': 'Suas sessões' }, ladoSessoes()));
   }
-  // ----- FICHAS: cópias guardadas neste aparelho (fichas-guardadas.js), fora das sessões e sem precisar de conta -----
-  function irFichas(sim) { if (sim) { sairGuardada(true); fecharRapida(false); } S.lob.fichas = !!sim; S.lob.fxMsg = ''; if (sim) liberarFicha(); pintarTopo(); atualizarLobby(); corpo.scrollTop = 0; }
-  const B = () => window.__backup;
-  function telaFichas() {
-    const st = h('div', { class: 'cm-sub cm-fx-status', role: 'status', 'aria-live': 'polite', text: S.lob.fxMsg || '' });
-    const aviso = (t) => { S.lob.fxMsg = t || ''; st.textContent = S.lob.fxMsg; };
-    const refazer = (t) => { aviso(t); atualizarLobby(); };
-    const drive = (txt, fn, cls = 'cm-mini') => prepararDrive(btn(txt, fn, cls));
-    const tenta = (fn) => { try { return fn(); } catch (e) { aviso(e.message); return null; } };
-    const lista = fichasGuardadas().slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
-    const quando = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : 'mexida em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
-    const arquivoDe = (x) => [B().nomeArquivo(x.sistema, x.dados, 'ficha'), B().backupSoFicha(x.dados, x.sistema)];
-    const nova = () => { const x = tenta(() => fxAdicionar(SISTEMA.id, {})); if (x) abrirGuardada(x.id); };
-    // um arquivo (do aparelho ou do Drive) entra como ficha nova na lista: não troca nada
-    const trazer = (texto) => {
-      if (texto == null) return;
-      let b;
-      try { b = B().lerBackup(texto); } catch (e) { aviso(e.message); return; }
-      if (tenta(() => fxAdicionar(b.sistema, b.ficha))) refazer(`${B().nomeDaFicha(b.ficha) || 'A ficha'} entrou na lista.`);
-    };
-    const cartao = (x) => {
-      const f = x.dados, nomeF = B().nomeDaFicha(f) || 'Sem nome';
-      const papelF = [f.PAPEL, f.NIVEL].filter(Boolean).join(' ');
-      return h('div', { class: 'cm-sessao cm-fx-ficha' },
-        h('span', { class: 'cm-fx-foto', 'aria-hidden': 'true' }, typeof f.__img === 'string' && f.__img.startsWith('data:image/') ? h('img', { src: f.__img, alt: '' }) : iniciais(nomeF)),
-        h('div', { class: 'cm-sessao-info' }, h('b', { class: 'cm-sessao-nome', text: nomeF }),
-          h('span', { class: 'cm-sub', text: [SISTEMAS[x.sistema].nome, papelF, quando(x.salvoEm)].filter(Boolean).join(' · ') })),
-        h('div', { class: 'cm-row cm-fx-acoes' },
-          btn('Abrir', () => abrirGuardada(x.id), 'cm-mini cm-pri'),
-          btn('Usar nas sessões', async () => {
-            let n = null;
-            try { n = await usarNasSessoes(x); } catch (e) { aviso(e.message); return; }
-            if (n) refazer(`${n} agora é sua ficha nas sessões.`);
-          }, 'cm-mini'),
-          btn('Baixar', () => { B().baixarArquivo(...arquivoDe(x)); aviso(`Arquivo de ${nomeF} baixado.`); }, 'cm-mini'),
-          drive('Salvar no Drive', () => B().enviarProDrive(...arquivoDe(x), aviso)),
-          btn('Apagar', async () => {
-            if (!(await confirmar(`Apagar a ficha guardada “${nomeF}”? A ficha das suas sessões não muda.`, 'Apagar', 'Cancelar'))) return;
-            if (tenta(() => { fxApagar(x.id); return true; })) refazer(`${nomeF} saiu da lista.`);
-          }, 'cm-mini')));
-    };
-    // de onde trazer uma ficha das sessões: a deste aparelho (é a que vai pras sessões) e a de cada sessão como player
-    const doAparelho = B().montarBackup(SISTEMA.id).ficha;
-    const linhaSess = (titulo, sub, fn) => h('div', { class: 'cm-fx-origem' },
-      h('div', { class: 'cm-fx-origem-txt' }, h('b', { text: titulo }), h('span', { class: 'cm-sub', text: sub })),
-      btn('Copiar pra lista', fn, 'cm-mini'));
-    const sess = sessoesDePlayer();
-    const origens = [
-      fxVazia(doAparelho) ? null : linhaSess(B().nomeDaFicha(doAparelho) || 'Sem nome', 'Sua ficha nas sessões, como está neste aparelho',
-        () => { if (tenta(() => fxAdicionar(SISTEMA.id, doAparelho))) refazer('Cópia guardada na lista.'); }),
-      ...sess.map((x) => linhaSess(x.nome, 'Sua ficha nesta sessão, como o mestre vê', async () => {
-        aviso(`Buscando sua ficha em ${x.nome}…`);
-        let n = null;
-        try { n = await trazerDaSessao(x); } catch (e) { aviso(e && e.message ? e.message : 'Não deu pra buscar a ficha dessa sessão.'); return; }
-        if (n) refazer(`${n} entrou na lista (cópia de ${x.nome}).`); else aviso(`Você ainda não tem ficha em ${x.nome}.`);
-      })),
-    ].filter(Boolean);
-    const semSess = !S.me ? 'Entre na sua conta pra trazer a ficha que está numa sessão.' : !sess.length ? 'Você ainda não joga em nenhuma sessão como player.' : '';
-    return [
-      h('div', { class: 'cm-row' }, btn('← Entrar', () => irFichas(false), 'cm-mini')),
-      h('div', { class: 'cm-h' }, h('h2', { text: 'Suas fichas' }), lista.length ? btn('＋ Criar ficha', nova, 'cm-mini cm-pri') : null),
-      h('div', { class: 'cm-txt', text: 'Fichas guardadas neste aparelho, sem ligação com nenhuma sessão. Pode criar, abrir e mexer à vontade: a ficha das suas sessões só muda se você escolher “Usar nas sessões”.' }),
-      lista.length ? h('div', { class: 'cm-lista' }, lista.map(cartao))
-        : h('div', { class: 'cm-caixa cm-fx-vazia' }, h('div', { class: 'cm-vazio', text: 'Nenhuma ficha guardada ainda.' }),
-          h('div', { class: 'cm-row' }, btn('＋ Criar ficha', nova, 'cm-mini cm-pri'))),
-      h('div', { class: 'cm-caixa cm-fx-sessoes' }, h('div', { class: 'cm-faixa', text: 'Trazer das sessões' }),
-        h('div', { class: 'cm-txt', text: 'Copia pra lista a ficha que você usa como player. A da sessão continua lá do jeito que está.' }),
-        origens.length ? h('div', { class: 'cm-fx-origens' }, origens) : null,
-        semSess ? h('div', { class: 'cm-sub', text: semSess }) : null),
-      h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Trazer de um arquivo' }),
-        h('div', { class: 'cm-txt', text: 'De um arquivo baixado antes ou do seu Google Drive. Entra na lista como ficha nova, sem trocar nenhuma.' }),
-        h('div', { class: 'cm-row' }, btn('Carregar arquivo', async () => trazer(await B().escolherTexto(aviso)), 'cm-mini'),
-          drive('Carregar do Drive', async () => trazer(await B().textoDoDrive(aviso))))),
-      st,
-    ];
-  }
-
   // painel da direita (PC): as sessões em que a pessoa está, pra entrar direto
   function ladoSessoes() {
     const lista = S.me ? minhasSessoes() : [];

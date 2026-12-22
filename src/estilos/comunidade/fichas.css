@@ -1,18 +1,177 @@
-/* Comunidade › Fichas: as fichas guardadas neste aparelho (scripts/comunidade/lobby.js, telaFichas). O cartão é o
-   mesmo das sessões (.cm-sessao); aqui só o retrato e o lugar dos botões. */
-.cm-fx-ficha{align-items:center}
-.cm-fx-foto{width:56px;height:56px;flex:none;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;
-  font:800 22px var(--font-titulo);clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%);overflow:hidden}
-.cm-fx-foto img{width:100%;height:100%;object-fit:cover}
-.cm-fx-ficha .cm-sessao-info{flex:1 1 200px;min-width:0}
-.cm-fx-acoes{flex-wrap:wrap}
-.cm-fx-status{min-height:1.3em}
-/* Trazer das sessões: uma linha por lugar de onde copiar (a ficha deste aparelho e cada sessão como player) */
-.cm-fx-origens{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-.cm-fx-origem{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--red)}
-.cm-fx-origem-txt{flex:1 1 200px;min-width:0;display:flex;flex-direction:column}
-.cm-fx-origem-txt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cm-fx-status:empty{display:none}
+/* Comunidade › Fichas: as fichas guardadas neste aparelho (scripts/comunidade/pagina-fichas.js). A última mexida é a
+   capa, de ponta a ponta; embaixo as outras e de onde trazer mais uma. Segurar uma ficha marca ela (.cm-fx-on): o fundo
+   vira a cor do site, com a letra (--fx-tinta) clara ou escura conforme a cor. */
+.cm-body:has(.cm-fx){padding:0;display:flex;flex-direction:column;overflow-x:clip;overflow-anchor:none}
+.cm-body:has(.cm-fx)>.cm-folha{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:none;margin:0}
+.cm-folha>.cm-wrap:has(.cm-fx){--fx-lado:clamp(16px,3.4vw,56px);flex:1 0 auto;padding:0 var(--fx-lado) 22px;gap:20px}
+.cm-wrap:has(.cm-fx)>.cm-rodape{margin-top:auto}
+.cm-wrap:has(.cm-fx)>.cm-volta{margin:12px 0 0}
+.cm-fx{--fx-tinta:#fff;--fx-noite:#0b0b0e;display:flex;flex-direction:column;gap:18px;min-width:0}
+@supports (color:oklch(from red l c h)){.cm-fx{--fx-tinta:oklch(from var(--red) clamp(0,(.65 - l) * 1000,1) 0 h)}}
+.cm-fx h2,.cm-fx h3,.cm-fx p{margin:0}
+.cm-fx i,.cm-fx em{font-style:normal}
+/* os botões daqui já foram desenhados no tamanho padrão (125%): só acompanham quem escolheu outro tamanho */
+.cm-fx .cm-btn,.cm-fx .cm-fx-pts,.cm-fx .cm-fx-volta,.cm-fx .cm-fx-menu button,.cm-fx .cm-fx-desmarcar{zoom:calc(var(--zb) / 1.25)}
+.cm-fx .cm-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-width:2px;font-family:var(--font-titulo);font-size:13.5px;line-height:1;letter-spacing:.09em}
+.cm-fx-acoes .cm-btn{min-height:56px;padding:0 26px;font-size:16px}
+.cm-fx-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.cm-fx-volta{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 0;border:0;background:none;color:inherit;font:700 14px/1 var(--font-titulo);letter-spacing:.08em;text-transform:uppercase}
+.cm-fx-volta .ic{width:26px;height:26px}
+.cm-fx-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.cm-fx-txt b{font:700 18px/1.15 var(--font-titulo);letter-spacing:.04em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:-.2em;padding-top:.2em}
+.cm-fx-txt small{font-size:14.5px;line-height:1.3;color:var(--tx2)}
+
+/* retrato; sem foto, as iniciais grandes num fundo cortado na diagonal. ::after é a cor de quando está marcada */
+.cm-fx-foto{position:relative;display:block;overflow:hidden;flex:none;background:var(--red)}
+.cm-fx-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 24%;display:block}
+.cm-fx-foto::after{content:'';position:absolute;inset:0;background:var(--red);opacity:0}
+.cm-fx-sem{container-type:size;display:grid;place-items:center;color:#fff;background:linear-gradient(118deg,var(--red) 0 58%,var(--red-dark) 58.2%)}
+.cm-fx-sem b{position:relative;z-index:1;font:800 44cqmin/1 var(--font-titulo);letter-spacing:.02em}
+
+/* ---------- capa ---------- */
+.cm-fx-capa{position:relative;height:404px;margin:0 calc(-1 * var(--fx-lado));overflow:hidden;color:#fff;background:var(--fx-noite);border-bottom:2px solid var(--red)}
+.cm-fx-capa>.cm-fx-foto{position:absolute;inset:0 0 0 auto;width:46%;height:100%}
+.cm-fx-capa>.cm-fx-foto img{object-position:50% 34%}
+.cm-fx-capa>.cm-fx-sem b{font-size:min(52cqmin,190px);opacity:.9}
+.cm-fx-veu{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--fx-noite) 54.2%,color-mix(in srgb,var(--fx-noite) 55%,transparent) 63%,transparent 76%)}
+.cm-fx-topo{position:absolute;left:var(--fx-lado);right:var(--fx-lado);top:20px;display:flex;justify-content:space-between;align-items:center}
+.cm-fx-tit{position:absolute;left:var(--fx-lado);right:var(--fx-lado);bottom:32px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;pointer-events:none}
+.cm-fx-tit>.cm-fx-acoes{pointer-events:auto}
+.cm-fx-tit>small{font-size:17px;color:#d5d3ce}
+.cm-fx-tit>p{font-size:24px;line-height:1.3}
+.cm-fx-tit>p:empty{display:none}
+.cm-fx .cm-fx-tit>h2{max-width:52%;font:800 min(132px,8.25vw)/.88 var(--font-titulo);letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.1em;padding:.16em .04em .1em;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(84px,5.25vw);line-height:.95}
+.cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(60px,3.8vw);line-height:1}
+/* a capa é escura nos dois modos */
+.cm-fx-capa .ic{filter:invert(1)}
+.cm-fx-capa .cm-btn{color:#fff;background:rgba(8,8,11,.7)}
+.cm-fx-capa .cm-btn:hover{background:color-mix(in srgb,var(--red) 45%,#0b0b0e)}
+.cm-fx-capa .cm-btn.cm-pri{background:var(--red)}
+.cm-fx-capa .cm-btn.cm-pri:hover{background:var(--red-dark)}
+/* sem nenhuma ficha: a capa inteira na cor do site */
+.cm-fx-capa.cm-fx-vazia{background:var(--red);color:var(--fx-tinta)}
+.cm-fx .cm-fx-vazia .cm-fx-tit>h2{max-width:none}
+.cm-fx-capa.cm-fx-vazia .cm-btn.cm-pri,.cm-fx-capa.cm-fx-vazia .cm-btn.cm-pri:hover{background:#fff;color:#0d0d0d;border-color:#fff}
+.cm-fx-vazia .cm-btn .ic{filter:none}
+
+/* ---------- ⋮ e o menu dele ---------- */
+.cm-fx-mais{position:relative;flex:none;display:block}
+.cm-fx-pts{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:44px;height:44px;padding:0;border:0;background:none;color:inherit}
+.cm-fx-pts i{width:5px;height:5px;background:currentColor;transform:rotate(45deg)}
+.cm-fx-capa .cm-fx-pts{width:56px;height:56px;border:2px solid var(--red);background:rgba(8,8,11,.7);color:#fff}
+.cm-fx-menu{position:absolute;z-index:6;right:0;top:100%;width:230px;display:flex;flex-direction:column;background:var(--janela);color:var(--ink);border:2px solid var(--red);box-shadow:0 12px 30px rgba(0,0,0,.5);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.cm-fx-menu.cm-fx-cima{top:auto;bottom:100%}
+.cm-fx-capa .cm-fx-menu{left:0;right:auto;top:auto;bottom:calc(100% + 8px)}
+.cm-fx-menu p{padding:10px 14px;border-bottom:1px solid var(--risco);font-size:14px;line-height:1.3;color:var(--tx2);overflow-wrap:anywhere}
+.cm-fx-menu p b{font:700 15px/1.1 var(--font-titulo);color:var(--ink)}
+.cm-fx-menu button{min-height:44px;padding:0 14px;border:0;background:none;color:var(--ink);font:600 16px/1.2 var(--font);text-align:left}
+.cm-fx-menu button:hover{background:var(--tint2)}
+.cm-fx-menu button:focus-visible{outline-offset:-3px}
+.cm-fx-menu .cm-fx-sep{border-top:1px solid var(--risco)}
+
+/* ---------- as outras fichas ---------- */
+.cm-fx-parte{display:flex;flex-direction:column;gap:14px;min-width:0}
+.cm-fx-faixa{display:flex;align-items:stretch;border-bottom:2px solid var(--red)}
+.cm-fx .cm-fx-faixa h3{background:var(--red);color:#fff;font:800 13px/1 var(--font-titulo);letter-spacing:.14em;text-transform:uppercase;padding:9px 14px;white-space:nowrap}
+.cm-fx-faixa i{font:800 16px/1 var(--font-titulo);padding:7px 12px;color:var(--red-tx)}
+.cm-fx-faixa small{margin-left:auto;align-self:center;font-size:14.5px;color:var(--tx2)}
+/* o lugar do título e da barra das marcadas: no PC os dois têm a mesma altura, e na rolagem fica preso em cima */
+.cm-fx-vaga{display:flex;flex-direction:column;justify-content:flex-end;min-height:60px}
+.cm-fx-vaga:empty{display:none}
+.cm-fx-vaga:has(.cm-fx-barra){position:sticky;top:0;z-index:4}
+.cm-fx-barra{display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 8px 6px 16px;background:var(--barra);color:#fff;border:2px solid var(--red)}
+.cm-fx-quais{flex:1;min-width:0;font-size:16px;color:#d5d3ce;overflow-wrap:anywhere}
+.cm-fx-quais b{font:700 18px/1.1 var(--font-titulo);color:#fff;margin-right:6px}
+.cm-fx-barra .cm-btn{background:transparent;color:#fff}
+.cm-fx-barra .cm-btn:hover{background:color-mix(in srgb,var(--red) 45%,var(--barra))}
+.cm-fx-barra .cm-btn.cm-pri{background:var(--red)}
+.cm-fx-desmarcar{min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font:700 13px/1 var(--font-titulo);letter-spacing:.05em;text-decoration:underline;text-underline-offset:4px}
+.cm-fx-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.cm-fx-card{position:relative;display:flex;align-items:center;min-width:0;background:var(--cartao);border:2px solid var(--linha)}
+.cm-fx-card:has(.cm-fx-menu){z-index:5}
+.cm-fx .cm-fx-abre,.cm-fx .cm-fx-origem{zoom:1}
+.cm-fx-abre{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 0 10px 10px;border:0;background:none;color:inherit;font-family:var(--font);text-align:left}
+.cm-fx-card .cm-fx-foto{width:64px;height:78px}
+@media (hover:hover){.cm-fx-card:not(.cm-fx-on):hover{background:var(--tint)}}
+/* segurar pra marcar: nada de selecionar texto, arrastar a foto ou abrir o menu do aparelho */
+.cm-fx-ficha{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* ---------- marcada ---------- */
+.cm-fx-card.cm-fx-on{background:var(--red);border-color:var(--red-tx);color:var(--fx-tinta)}
+.cm-fx-on .cm-fx-txt small,.cm-fx-on .cm-fx-tit>small{color:inherit}
+.cm-fx-on .cm-fx-foto::after{opacity:.5}
+.cm-fx-on .cm-fx-sem{background:var(--fx-tinta);color:var(--red)}
+.cm-fx-on .cm-fx-sem::after{opacity:0}
+.cm-fx-capa.cm-fx-on{--fx-noite:var(--red);color:var(--fx-tinta)}
+.cm-fx-capa.cm-fx-on>.cm-fx-sem{background:linear-gradient(118deg,var(--red) 0 58%,var(--red-dark) 58.2%);color:var(--fx-tinta)}
+.cm-fx-capa.cm-fx-on .cm-btn.cm-pri,.cm-fx-capa.cm-fx-on .cm-btn.cm-pri:hover{background:var(--fx-tinta);border-color:var(--fx-tinta);color:var(--red)}
+
+/* ---------- trazer uma ficha ---------- */
+.cm-fx-origens{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cm-fx-origem{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:12px 14px;border:2px solid var(--linha);background:var(--cartao);color:var(--ink);font-family:var(--font);text-align:left}
+.cm-fx-origem .cm-fx-txt{flex:none;max-width:100%}
+.cm-fx-origem b{font-size:16px}
+.cm-fx-origem small{font-size:14px}
+.cm-fx-origem em{font:700 12.5px/1 var(--font-titulo);letter-spacing:.08em;text-transform:uppercase;color:var(--red-tx)}
+.cm-fx-origem:hover{background:var(--tint2)}
+/* por que não tem sessão pra trazer: no PC vai na linha do título, no celular embaixo */
+.cm-fx-parte>.cm-fx-recado{display:none}
+/* recado do que aconteceu: preso embaixo da tela, sem empurrar nada */
+.cm-fx-status{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:8;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:12px 18px;background:var(--barra);color:#fff;border:2px solid var(--red);border-left-width:6px;font-size:16px;line-height:1.35;box-shadow:0 10px 26px rgba(0,0,0,.45);pointer-events:none}
+.cm-fx-status:empty{padding:0;border:0;box-shadow:none}
+.cm-fx-fala{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* janela baixa e larga (celular deitado) */
+@media (min-width:761px) and (max-height:560px){
+  .cm-fx-capa{height:290px}
+  .cm-fx-topo{top:8px}
+  .cm-fx-tit{bottom:14px;gap:5px}
+  .cm-fx-tit>p{font-size:18px}
+  .cm-fx-acoes{margin-top:6px}
+  .cm-fx-acoes .cm-btn,.cm-fx-capa .cm-fx-pts{min-height:46px;height:46px}
+  .cm-fx .cm-fx-tit>h2{font-size:64px}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:42px}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:30px}
+}
+/* ---------- celular em pé: foto em cima, lista embaixo ---------- */
+@media (max-width:760px){
+  .cm-folha>.cm-wrap:has(.cm-fx){padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .cm-fx-capa{height:500px}
+  .cm-fx-capa>.cm-fx-foto{width:100%;height:78%;inset:0}
+  .cm-fx-veu{background:linear-gradient(rgba(8,8,11,.55),transparent 22%,color-mix(in srgb,var(--fx-noite) 30%,transparent) 44%,var(--fx-noite) 74%)}
+  .cm-fx-topo{top:12px}
+  .cm-fx-tit{bottom:20px;gap:7px}
+  .cm-fx-tit>small{font-size:15px}
+  .cm-fx-tit>p{font-size:19px}
+  .cm-fx .cm-fx-tit>h2{max-width:none;font-size:min(84px,21.5vw)}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(50px,12.8vw)}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(38px,9.7vw)}
+  .cm-fx-acoes{position:relative;align-self:stretch;gap:8px;margin-top:8px}
+  .cm-fx-acoes .cm-btn{flex:1 1 auto;min-height:54px;padding:0 6px;font-size:min(14px,3.5vw);letter-spacing:.07em}
+  .cm-fx-acoes .cm-fx-mais{position:static} /* o menu abre encostado na direita da tela, onde quer que o ⋮ caia */
+  .cm-fx-capa .cm-fx-pts{width:50px;height:54px}
+  .cm-fx-capa .cm-fx-menu{left:auto;right:0}
+  .cm-fx-capa.cm-fx-vazia{height:340px}
+  .cm-fx-faixa small{font-size:14px}
+  .cm-fx-faixa .cm-fx-recado{display:none}
+  .cm-fx-parte>.cm-fx-recado{display:block}
+  .cm-fx-vaga{min-height:0}
+  .cm-fx-vaga:has(.cm-fx-barra){margin:0 calc(-1 * var(--fx-lado))}
+  .cm-fx-barra{flex-wrap:wrap;padding:8px var(--fx-lado) 12px;border-width:2px 0}
+  .cm-fx-quais{flex:1 0 60%}
+  .cm-fx-desmarcar{order:1;margin-left:auto;padding:0}
+  .cm-fx-barra .cm-btn{order:2;flex:1 1 auto;padding:0 10px;font-size:12.5px}
+  .cm-fx-grade{grid-template-columns:minmax(0,1fr);gap:0}
+  .cm-fx-card{margin:0 calc(-1 * var(--fx-lado));padding:0 8px 0 var(--fx-lado);border:0;border-bottom:1px solid var(--risco);background:none}
+  .cm-fx-card .cm-fx-foto{width:52px;height:56px}
+  .cm-fx-abre{padding:9px 0}
+  .cm-fx-origens{grid-template-columns:minmax(0,1fr);gap:0}
+  .cm-fx-origem{flex-direction:row;align-items:center;gap:12px;padding:12px 2px;border:0;border-bottom:1px solid var(--risco);background:none}
+  .cm-fx-origem .cm-fx-txt{flex:1}
+}
 /* marca no canto enquanto uma ficha guardada está aberta (fichas-guardadas.js): botão que volta pra lista.
    Mesmo desenho da marca do mestre (.cm-marca, marca-canto.css), com classe própria */
 .cm-fx-marca{position:fixed;left:12px;bottom:12px;z-index:190;display:flex;align-items:center;gap:10px;max-width:min(380px,calc(100vw - 90px));
