@@ -41,7 +41,7 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
   O repositório `sketcher-rpg.github.io` (assetlinks do app Android) já existe. Renomear pra `sketcher` é opcional.
 - Endereço antigo `matheusbarraso.github.io` dá 404 e as fichas de quem usava ele ficaram lá: kit pronto em
   `docs/endereco-antigo/` (redireciona e oferece o backup); falta criar o repositório na conta pessoal do Matheus.
-- CSS: diminuir os `!important` e fazer o modo escuro por variáveis (etapa própria, com a comparação visual).
+- CSS: diminuir os `!important` (etapa própria, com a comparação visual).
 - Leituras do Firestore: a cópia local já existe (fb.js); falta carregar só o recente ao entrar na sala.
 - Antes de cobrar qualquer coisa: a política da R. Talsorian exige que o Sistema Cyberpunk RED seja grátis.
 - Termos/Privacidade: mudança relevante → subir TERMOS_VERSAO (scripts/nucleo/termos.js) e a versão nas páginas.

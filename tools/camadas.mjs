@@ -1,5 +1,5 @@
 // Camadas (@layer) e @scope do CSS. O build (tools/build.mjs) põe cada arquivo de CSS na camada dele e prende as
-// regras das telas com @scope; o modo escuro gerado (tools/escuro.mjs) copia as regras pra mesma camada e o mesmo @scope.
+// regras das telas com @scope.
 //
 // CAMADAS: a ordem decide quem ganha antes da especificidade. Uma regra de uma camada de cima ganha de qualquer
 // regra das camadas de baixo, por mais específica que a de baixo seja. Dentro da mesma camada vale o de sempre
@@ -8,9 +8,8 @@
 //   nucleo   peças da plataforma: barra de cima, menu ☰, palco, escolhas, janelas, impressão
 //   telas    cada tela: ficha, anotações, história, livros, Comunidade, criação
 //   celular  ajustes do celular em pé e deitado (body.mob / body.land) e o zoom do celular
-//   escuro   os ajustes do modo escuro escritos à mão (estilos/escuro-ajustes.css)
+//   escuro   a paleta do modo escuro (estilos/nucleo/tema-escuro.css)
 //   ajustes  arquivos por assunto que mexem em várias telas de propósito (cor de destaque, setas, menu, botões)
-// O modo escuro gerado fica na mesma camada da regra clara de onde veio.
 //
 // A divisão foi feita pra nenhuma tela mudar: a comparação de quem ganhava antes (especificidade + ordem) com quem
 // ganha agora (camadas) achou as regras que precisavam ficar em outra camada. São as EXCECOES abaixo, cada uma
@@ -35,7 +34,7 @@ export const CAMADA = {
   'estilos/nucleo/menu-principal.css': A, 'estilos/nucleo/menu-scouter.css': A, 'estilos/nucleo/glitch.css': A,
   'estilos/nucleo/dobra.css': A, 'estilos/nucleo/botoes.css': A,
   'estilos/celular/em-pe.css': C, 'estilos/celular/deitado.css': C, 'estilos/celular/zoom.css': C,
-  'estilos/escuro-ajustes.css': 'escuro',
+  'estilos/nucleo/tema-escuro.css': 'escuro',
   // telas: o resto (sistemas/, anotacoes/, historia/, livros/, comunidade/, criacao/)
 };
 export function camadaDoArquivo(arq) {
@@ -69,12 +68,6 @@ export const EXCECOES = {
   'estilos/livros/leitura.css': { '.p6.lvreader .lvdrawer .lv-side': C },
   'estilos/comunidade/conta-visor.css': { '#cm-conta-painel': 'escuro', '#cm-conta-painel .cm-btn.cm-perigo:hover': 'escuro' },
   'estilos/comunidade/telas.css': { '.cm-esc-op': N },
-  'estilos/escuro-ajustes.css': {
-    'html.cpr-escuro .sheet input,html.cpr-escuro .sheet textarea': T,
-    // os botões dos painéis da conta e do sino: o visor da conta (#cm-conta-painel …) ganhava destes pelo #id
-    'html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri)': T, 'html.cpr-escuro .cm-sino-painel .cm-btn:not(.cm-pri):hover': T,
-    'html.cpr-escuro .cm-conta-atual small,html.cpr-escuro #menu .m-status': T,
-  },
 };
 
 // raízes de cada área de tela pro @scope (as mesmas de tools/barreiras.mjs, sem as classes que ficam no <body>)

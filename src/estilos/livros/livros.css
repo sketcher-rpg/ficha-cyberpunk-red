@@ -3,76 +3,76 @@
 /* botões de ferramenta (.btool) e a dica da barra: só existem nesta página (e no leitor, que também é .p6).
    Presos com :where(.p6), que não muda o peso da regra: o resultado na tela é o mesmo de antes. */
 :where(.p6) .btool:disabled{opacity:.35;cursor:default}
-:where(.p6) .btool:disabled:hover{background:#fff;color:var(--ink)}
+:where(.p6) .btool:disabled:hover{background:var(--cartao);color:var(--ink)}
 :where(.p6) .btool.fmt{min-width:46px;font-size:18px}
-:where(.p6) .btool{background:#fff;border:3px solid var(--red);color:var(--ink);padding:6px 16px;font-size:16px;font-weight:700;
+:where(.p6) .btool{background:var(--cartao);border:3px solid var(--red);color:var(--ink);padding:6px 16px;font-size:16px;font-weight:700;
   text-transform:uppercase;letter-spacing:.5px;transition:background .15s,color .15s}
-@media (hover:hover){:where(.p6) .btool:hover{background:color-mix(in srgb,var(--red) 14%,#fff)}}
+@media (hover:hover){:where(.p6) .btool:hover{background:color-mix(in srgb,var(--red) 14%,var(--cartao))}}
 :where(.p6) .btool.active{background:var(--red);color:#fff}
 :where(.p6) .btool.swatch{display:flex;align-items:center;gap:8px;padding:6px 12px}
-:where(.p6) .btool.swatch i{display:inline-block;width:20px;height:20px;border:2px solid #000}
-:where(.p6) .btool.danger{border-color:#000;color:#000}
-:where(.p6) .board-hint{font-size:15px;color:#666;font-weight:700;margin-left:auto}
-.p6 .phead{background:#000;color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
+:where(.p6) .btool.swatch i{display:inline-block;width:20px;height:20px;border:2px solid var(--contorno)}
+:where(.p6) .btool.danger{border-color:var(--contorno);color:var(--contorno)}
+:where(.p6) .board-hint{font-size:15px;color:var(--tx3);font-weight:700;margin-left:auto}
+.p6 .phead{background:var(--faixa);color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
   padding:8px 22px 8px 12px;align-self:flex-start;min-width:260px;
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
 .p6 .lv-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.p6 select,.p6 .lvpage{background:#fff;border:3px solid var(--red);padding:6px 10px;font-size:16px;font-weight:700;font-family:inherit}
-.p6 select{color:#0d0d0d;color-scheme:light}
-.p6 select option{background:#fff;color:#0d0d0d}
+.p6 select,.p6 .lvpage{background:var(--campo);border:3px solid var(--linha);padding:6px 10px;font-size:16px;font-weight:700;font-family:inherit}
+.p6 select{color:var(--ink)}
+.p6 select option{background:var(--campo);color:var(--ink)}
 .p6 .lvpage{width:110px;text-align:center}
 .p6 .lv-main{flex:1 1 auto;display:flex;gap:8px;min-height:0}
-.p6 .lv-view{flex:1 1 auto;border:3px solid var(--red);background:#fff;min-width:0;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;position:relative}
+.p6 .lv-view{flex:1 1 auto;border:3px solid var(--linha);background:var(--paper);min-width:0;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;position:relative}
 .p6 .lv-view img{width:100%;max-width:1000px;display:block;background:#fff}
 .p6 .lv-view.scroll{display:block}
 .p6 .lv-stack{display:flex;flex-direction:column;gap:6px;align-items:center;padding-bottom:6px}
 .p6 .lv-stack img{width:100%;max-width:1000px;display:block;background:#f4f4f4;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.p6 .lv-total{font-weight:700;font-size:16px;color:#555}
-.p6 .lv-side{flex:0 0 430px;border:3px solid var(--red);background:#fff;display:flex;flex-direction:column;min-height:0}
-.p6 .lv-side h3{margin:0;padding:10px 14px;background:#000;color:#fff;font-size:17px;letter-spacing:1.5px;text-transform:uppercase}
+.p6 .lv-total{font-weight:700;font-size:16px;color:var(--tx2)}
+.p6 .lv-side{flex:0 0 430px;border:3px solid var(--linha);background:var(--cartao);display:flex;flex-direction:column;min-height:0}
+.p6 .lv-side h3{margin:0;padding:10px 14px;background:var(--faixa);color:#fff;font-size:17px;letter-spacing:1.5px;text-transform:uppercase}
 .p6 .lv-tabs{display:flex;flex:0 0 auto}
-.p6 .lv-tab{flex:1;border:none;background:#000;color:#999;font-family:inherit;font-weight:700;font-size:15px;
+.p6 .lv-tab{flex:1;border:none;background:var(--faixa);color:#999;font-family:inherit;font-weight:700;font-size:15px;
   letter-spacing:1px;text-transform:uppercase;padding:10px 8px;cursor:pointer}
 .p6 .lv-tab.active{background:var(--red);color:#fff}
 .p6 .lv-pane{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 .p6 .lv-pane.hide{display:none}
 .p6 .lv-searchbar{display:flex;gap:6px;padding:8px 8px 4px;flex:0 0 auto}
-.p6 .lv-searchbar input{flex:1 1 auto;border:3px solid var(--red);padding:6px 10px;font-family:inherit;font-size:15px;font-weight:700;min-width:0}
+.p6 .lv-searchbar input{flex:1 1 auto;border:3px solid var(--linha);padding:6px 10px;font-family:inherit;font-size:15px;font-weight:700;min-width:0}
 .p6 .lv-searchbar input:focus{outline:none;background:var(--tint)}
-.p6 .lv-allbooks{display:flex;align-items:center;gap:6px;padding:2px 10px 6px;font-size:12px;font-weight:700;color:#555;flex:0 0 auto}
+.p6 .lv-allbooks{display:flex;align-items:center;gap:6px;padding:2px 10px 6px;font-size:12px;font-weight:700;color:var(--tx2);flex:0 0 auto}
 .p6 .lv-allbooks input{width:15px;height:15px;accent-color:var(--red)}
 .p6 .lv-results{flex:1 1 auto;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
-:where(.p6,#lvdrawer) .bres{border:2px solid var(--red);padding:6px 10px;background:#fff;cursor:pointer;text-align:left;font-family:inherit}
+:where(.p6,#lvdrawer) .bres{border:2px solid var(--linha);padding:6px 10px;background:var(--cartao);cursor:pointer;text-align:left;font-family:inherit}
 :where(.p6,#lvdrawer) .bres:hover{background:var(--tint)}
-:where(.p6,#lvdrawer) .bres .bp{font-weight:700;font-size:13px;color:var(--red);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
-:where(.p6,#lvdrawer) .bres .bs{font-size:13px;color:#333;line-height:1.35}
-:where(.p6,#lvdrawer) .bres .bs b{background:#ffe08a;padding:0 1px}
+:where(.p6,#lvdrawer) .bres .bp{font-weight:700;font-size:13px;color:var(--red-tx);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+:where(.p6,#lvdrawer) .bres .bs{font-size:13px;color:var(--tx1);line-height:1.35}
+:where(.p6,#lvdrawer) .bres .bs b{background:var(--e-marca,#ffe08a);padding:0 1px}
 .p6 .lv-marks{flex:1 1 auto;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
-.p6 .lv-empty{padding:18px 14px;color:#777;font-size:15px;font-weight:700;text-align:center}
-:where(.p6,#lvdrawer) .bmark{border:2px solid var(--red);padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.p6 .lv-empty{padding:18px 14px;color:var(--e-tx3,#777);font-size:15px;font-weight:700;text-align:center}
+:where(.p6,#lvdrawer) .bmark{border:2px solid var(--linha);padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--cartao)}
 :where(.p6,#lvdrawer) .bmark .bt{font-weight:700;font-size:16px;line-height:1.2}
-:where(.p6,#lvdrawer) .bmark .bi{font-size:13px;color:#666;font-weight:700}
-:where(.p6,#lvdrawer) .bmark .bn{font-size:14px;color:#333;line-height:1.3;white-space:pre-wrap}
+:where(.p6,#lvdrawer) .bmark .bi{font-size:13px;color:var(--tx3);font-weight:700}
+:where(.p6,#lvdrawer) .bmark .bn{font-size:14px;color:var(--tx1);line-height:1.3;white-space:pre-wrap}
 :where(.p6,#lvdrawer) .bmark .bbtns{display:flex;gap:6px;flex-wrap:wrap}
-:where(.p6,#lvdrawer) .bmark .bbtns button{border:2px solid var(--red);background:#fff;color:var(--ink);font-size:12px;font-weight:700;
+:where(.p6,#lvdrawer) .bmark .bbtns button{border:2px solid var(--linha);background:var(--cartao);color:var(--ink);font-size:12px;font-weight:700;
   padding:4px 10px;text-transform:uppercase;letter-spacing:.4px;cursor:pointer}
 :where(.p6,#lvdrawer) .bmark .bbtns button:hover{background:var(--red);color:#fff}
-:where(.p6,#lvdrawer) .bmark .bbtns button.danger{border-color:#000}
-:where(.p6,#lvdrawer) .bmark .bbtns button.danger:hover{background:#000}
+:where(.p6,#lvdrawer) .bmark .bbtns button.danger{border-color:var(--contorno)}
+:where(.p6,#lvdrawer) .bmark .bbtns button.danger:hover{background:var(--contorno);color:var(--contorno-tx)}
 
 /* selo de vínculo na ficha */
 .bkbadge{position:absolute;top:-9px;right:-9px;width:28px;height:28px;border-radius:50%;background:var(--red);
-  border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;z-index:6;
+  border:2px solid var(--paper);color:#fff;display:flex;align-items:center;justify-content:center;z-index:6;
   cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .bkbadge svg{width:15px;height:15px}
 .bkbadge:hover{transform:scale(1.15)}
 
 /* barra do modo vincular */
 .linkbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:560px;z-index:120;
-  background:var(--barra,#24262a);color:#fff;border:0;border-left:6px solid var(--red);padding:10px 10px 10px 14px;font-size:15px;
+  background:var(--barra);color:#fff;border:0;border-left:6px solid var(--red);padding:10px 10px 10px 14px;font-size:15px;
   display:none;align-items:center;gap:12px;--c:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
 .linkbar.open{display:flex}
-.linkbar b{font:800 12px var(--font-titulo,var(--font));letter-spacing:.2em;text-transform:uppercase;color:var(--red);flex:none}
+.linkbar b{font:800 12px var(--font-titulo,var(--font));letter-spacing:.2em;text-transform:uppercase;color:var(--red-tx);flex:none}
 .linkbar span{flex:1;line-height:1.3}
 .linkbar button{flex:none;min-height:40px;padding:0 14px;background:none;color:#fff;border:2px solid var(--red);font:700 12px var(--font-titulo,var(--font));letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
 .linkbar button:hover{background:var(--red)}
@@ -92,7 +92,7 @@
 .bkmodal .bk-canto.d{right:-2px;bottom:-2px;border-right-width:3px;border-bottom-width:3px}
 .bkmodal .bk-topo{display:flex;align-items:center;gap:8px}
 .bkmodal .bk-ponto{width:8px;height:8px;background:var(--red);flex:0 0 auto}
-.bkmodal .bkbox h3{flex:1;margin:0;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--red)}
+.bkmodal .bkbox h3{flex:1;margin:0;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--red-tx)}
 .bkmodal .bk-x{width:36px;height:36px;border:2px solid #3a4047;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .bkmodal .bk-x:hover{border-color:var(--red)}
 .bkmodal .bk-foto{position:relative;height:180px;overflow:hidden;border:1px solid #2f353b;background:#1a1d21}
@@ -101,7 +101,7 @@
 .bkmodal .bk-foto::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(16,18,21,0) 30%,rgba(16,18,21,.94) 100%)}
 .bkmodal .bk-foto::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px)}
 .bkmodal .bk-foto-txt{position:absolute;z-index:2;left:12px;right:12px;bottom:10px;display:flex;align-items:flex-end;gap:10px}
-.bkmodal .bk-num{font-size:42px;font-weight:700;line-height:1;color:var(--red);text-shadow:0 2px 8px #000}
+.bkmodal .bk-num{font-size:42px;font-weight:700;line-height:1;color:var(--red-tx);text-shadow:0 2px 8px #000}
 .bkmodal .bk-foto-tit{flex:1;min-width:0;display:flex;flex-direction:column}
 .bkmodal .bk-foto-tit input{background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.35);color:#fff;font:inherit;font-size:19px;font-weight:700;padding:2px 0;width:100%;text-shadow:0 1px 6px #000}
 .bkmodal .bk-foto-tit input:focus{outline:none;border-bottom-color:var(--red)}
@@ -131,7 +131,7 @@
 .bkmodal .bkbtns button{border:2px solid var(--red);background:transparent;color:#fff;font-weight:700;padding:0 12px;min-height:44px;font-size:14px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .bkmodal .bkbtns svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .bkmodal .bkbtns .bk-salvar{flex:1;background:var(--red);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
-.bkmodal .bkbtns .bk-vinc{color:var(--red);max-width:44%}
+.bkmodal .bkbtns .bk-vinc{color:var(--red-tx);max-width:44%}
 .bkmodal .bkbtns .bk-vinc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bkmodal .bkbtns .bk-desv{font-size:11px;border-color:#3a4047}
 .bkmodal .bkbtns .bk-lixo{width:44px;padding:0;border-color:#e2483d;color:#e2483d}
@@ -157,7 +157,7 @@
 .lv-cor-marca{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px #000}
 .lv-criar-bts{display:flex;gap:12px;font-size:13px}
 .lv-criar-bts button,.lv-gmenu button{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;cursor:pointer;color:inherit;text-align:left}
-.lv-criar-bts .lv-criar-ok{color:var(--red)}
+.lv-criar-bts .lv-criar-ok{color:var(--red-tx)}
 .lv-criar-nao{opacity:.6}
 .lv-gmenu-cor{display:flex;flex-direction:column}
 .lv-gmenu .lv-gmenu-apagar{color:#e2483d}

@@ -17,14 +17,14 @@ body.cm-lado-on .stage{padding-right:290px}
 #cm-remota .cm-btn{background:transparent;color:#fff;border-color:var(--red)}
 #cm-remota .cm-btn.cm-pri{background:var(--red)}
 #cm-remota .cm-btn:hover{background:var(--red-dark,#a11)}
-#cm-remota .cm-faixa{background:#fff;color:#000;margin-top:6px}
+#cm-remota .cm-faixa{background:var(--chip);color:var(--chip-tx);margin-top:6px}
 #cm-remota .cm-vazio{color:#999;font-size:13px;padding:4px 2px}
 .cm-ml-lista{display:flex;flex-direction:column;gap:4px}
 .cm-ml-item{display:flex;align-items:center;gap:8px;width:100%;background:#1b1b1b;border:1px solid #333;color:#fff;font:600 14px var(--font);padding:6px 8px;cursor:pointer;text-align:left}
 .cm-ml-item:hover:not(:disabled){border-color:var(--red);background:#241414}
 .cm-ml-item.on{border-color:var(--red);background:#2a1212;box-shadow:inset 4px 0 0 var(--red)}
 .cm-ml-item:disabled{opacity:.45;cursor:default}
-.cm-ml-tag{flex:0 0 auto;font:700 10px var(--font);letter-spacing:1px;padding:2px 5px;background:#fff;color:#000;min-width:30px;text-align:center}
+.cm-ml-tag{flex:0 0 auto;font:700 10px var(--font);letter-spacing:1px;padding:2px 5px;background:var(--chip);color:var(--chip-tx);min-width:30px;text-align:center}
 .cm-ml-npc{background:#888;color:#fff}
 .cm-ml-monstro{background:var(--red);color:#fff}
 .cm-ml-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -50,40 +50,40 @@ body.cm-lado-on .zoomfab{right:308px}
 .cm-fb-w.cm-vez{filter:drop-shadow(0 0 4px var(--red)) drop-shadow(0 0 10px var(--red))}
 .cm-fb-w.cm-vez .cm-fb-topo::after{animation:cmVezPisca 1.4s ease-in-out infinite}
 @keyframes cmVezPisca{0%,100%{opacity:1}50%{opacity:.35}}
-.cm-fb-w.cm-vez .cm-fb-topo::after{content:'Vez';background:#fff;color:#000;padding:0 6px;margin-left:auto;margin-right:6px;font-size:11px}
+.cm-fb-w.cm-vez .cm-fb-topo::after{content:'Vez';background:var(--chip);color:var(--chip-tx);padding:0 6px;margin-left:auto;margin-right:6px;font-size:11px}
 .cm-ml-item.cm-vez{animation:cmVezItem 1.4s ease-in-out infinite;border-color:var(--red)}
 /* ficha da vez: o brilho é uma moldura por cima que só muda de opacidade; a ficha em si nunca vira imagem congelada */
 body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer-events:none;z-index:2;box-shadow:0 0 0 2px var(--red),0 0 14px 2px var(--red),0 0 30px 4px var(--red);animation:cmVezPisca 1.4s ease-in-out infinite}
 
 .cm-cb-acoes{display:flex;flex-wrap:wrap;gap:8px}
 .cm-at-falhou .cm-rot,.cm-at-aceito .cm-rot{background:var(--red);color:#fff}
-.cm-at-contestado .cm-linha-txt small{color:var(--red);font-weight:700}
+.cm-at-contestado .cm-linha-txt small{color:var(--red-tx);font-weight:700}
 
 /* janelas (ataque, alerta, ordem) */
 .cm-modal-fundo{--ln:2px;--corte:12px;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--font);animation:cmEntra .15s ease-out}
-.cm-modal{--c:var(--corte);position:relative;background:#fff;color:var(--ink);border:var(--ln) solid var(--red);width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+.cm-modal{--c:var(--corte);position:relative;background:var(--janela);color:var(--ink);border:var(--ln) solid var(--linha);width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;
   clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
-.cm-modal-tit{background:#000;color:#fff;font:700 17px var(--font);letter-spacing:1.5px;text-transform:uppercase;padding:10px 16px}
+.cm-modal-tit{background:var(--faixa);color:#fff;font:700 17px var(--font);letter-spacing:1.5px;text-transform:uppercase;padding:10px 16px}
 .cm-modal-corpo{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.cm-modal-pe{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:10px 16px 16px;border-top:1px solid var(--tint2,#f3d6d3)}
+.cm-modal-pe{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:10px 16px 16px;border-top:1px solid var(--tint2)}
 .cm-modal .cm-in,.cm-modal .cm-ta{width:100%}
 .cm-modal .cm-ta{min-height:80px}
 .cm-alerta-txt{font:600 20px/1.35 var(--font);white-space:pre-wrap;overflow-wrap:anywhere}
-.cm-mini-txt{font-size:15px;color:#333;border-left:4px solid var(--red);padding-left:10px}
+.cm-mini-txt{font-size:15px;color:var(--tx1);border-left:4px solid var(--red);padding-left:10px}
 .cm-modal-alerta .cm-modal,.cm-modal-ataque .cm-modal{width:min(560px,100%)}
 .cm-modal-alerta .cm-modal-tit,.cm-modal-ataque .cm-modal-tit{background:var(--red);font-size:20px}
 .cm-modal-alerta .cm-modal-pe .cm-btn{min-width:140px;font-size:16px}
 .cm-at-dano{display:flex;align-items:baseline;gap:10px}
-.cm-at-dano small{font:700 13px var(--font);letter-spacing:1.5px;text-transform:uppercase;color:#555}
-.cm-at-dano b{font:700 54px/1 var(--font);color:var(--red)}
+.cm-at-dano small{font:700 13px var(--font);letter-spacing:1.5px;text-transform:uppercase;color:var(--tx2)}
+.cm-at-dano b{font:700 54px/1 var(--font);color:var(--red-tx)}
 .cm-ordem{display:flex;flex-direction:column;gap:8px}
 .cm-ordem-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-.cm-ordem-lista li{display:flex;align-items:center;gap:6px;border:1px solid var(--red);padding:4px 6px}
-.cm-ordem-n{font:700 16px var(--font);width:22px;text-align:center;color:var(--red)}
+.cm-ordem-lista li{display:flex;align-items:center;gap:6px;border:1px solid var(--linha);padding:4px 6px}
+.cm-ordem-n{font:700 16px var(--font);width:22px;text-align:center;color:var(--red-tx)}
 .cm-ordem-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .cm-ordem-lista .cm-btn{min-height:28px;padding:2px 8px}
 .cm-ordem .cm-row select{flex:1}
 
 /* o mestre vendo como player: faixa em cima com o jeito de voltar */
-.cm-como{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#0d0d0d;color:#fff;border-left:6px solid var(--red);font:700 14px var(--font)}
+.cm-como{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:var(--e-faixa,#0d0d0d);color:#fff;border-left:6px solid var(--red);font:700 14px var(--font)}
 .cm-como span{flex:1 1 200px}

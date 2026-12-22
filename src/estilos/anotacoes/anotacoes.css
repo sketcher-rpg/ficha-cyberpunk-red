@@ -5,7 +5,7 @@
    animações (ligar, trocar, digitar, salvar, buscar, apagar). As cores neutras do terminal ficam em variáveis
    (--tm-*) pro gerador do modo escuro não inverter. */
 .p4{padding:14px;display:flex;flex-direction:column;gap:8px}
-.p4 .phead{background:#000;color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
+.p4 .phead{background:var(--faixa);color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;
   padding:8px 22px 8px 12px;align-self:flex-start;min-width:320px;
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
 .p4 .notepad{flex:1 1 auto;border:3px solid var(--red);position:relative;min-height:0;overflow:auto;background:#fff}

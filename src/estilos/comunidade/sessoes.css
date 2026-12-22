@@ -1,11 +1,11 @@
 /* ---------- sessões ---------- */
-.cm-sessao{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 12px;background:#fff}
+.cm-sessao{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 12px;background:var(--cartao)}
 .cm-sessao-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .cm-sessao-nome{font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
 .cm-sessao.cm-off{opacity:.6}
 .cm-sessao .cm-sub .cm-n{margin-left:6px}
 .cm-codigo{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
-.cm-codigo span{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;font-weight:700;letter-spacing:3px;color:var(--ink);border:2px dashed var(--red);padding:2px 8px;background:var(--tint)}
+.cm-codigo span{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;font-weight:700;letter-spacing:3px;color:var(--ink);border:2px dashed var(--linha);padding:2px 8px;background:var(--tint)}
 .cm-codigo.grande span{font-size:clamp(26px,6vw,40px);letter-spacing:6px;padding:6px 14px}
 .cm-codigo.venc span{opacity:.5;text-decoration:line-through}
 .cm-in-codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:5px;text-transform:uppercase;text-align:center}
@@ -18,7 +18,7 @@
 html.cm-gate body > :not(#comu):not(#sk-rpg):not(#sk-conta-email):not(#sk-termos):not(.cm-pop):not(.cm-toasts):not(.jn-bg):not(.cfm-bg):not(#cpr-nova):not(.cm-modal-fundo){visibility:hidden!important}
 html.cm-gate body{background:var(--bg)}
 html.cm-gate .cm-tabs{display:none}
-.cm-tag-sis{margin-right:6px;border-color:var(--red);color:var(--red-dark)}
+.cm-tag-sis{margin-right:6px;border-color:var(--red);color:var(--red-tx2)}
 
 /* janelas (formulários do mestre) */
 .jn .cm-lbl{color:var(--ink)}

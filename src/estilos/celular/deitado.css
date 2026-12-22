@@ -23,7 +23,7 @@ body.land .p6 .lvpage{width:70px}
 .qe-main{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0}
 .qe-lbl{color:#fff;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qe-box input,.qe-box textarea{display:block;width:100%;font-family:var(--font);font-size:17px;font-weight:700;padding:5px 8px;border:2px solid var(--red);
-  border-radius:0;background:#fff;color:#0d0d0d;outline:none;margin:0}
+  border-radius:0;background:var(--campo);color:var(--ink);outline:none;margin:0}
 .qe-box textarea{height:62px;resize:none;line-height:1.25}
 .qe-nav,.qe-ok{flex:0 0 auto;background:#1c1c1c;border:2px solid var(--red);color:#fff;font-weight:700;font-size:22px;min-width:42px;padding:0 6px;
   font-family:var(--font)}

@@ -1,5 +1,5 @@
 /* ============ MODO LEITURA dos livros: tela cheia, página na largura toda, letra ajustável ============ */
-.lv-view.reading{position:fixed;inset:0;z-index:140;background:#262626;border:0;overflow:auto;display:block;
+.lv-view.reading{position:fixed;inset:0;z-index:140;background:var(--e-leitura,#262626);border:0;overflow:auto;display:block;
   -webkit-overflow-scrolling:touch}
 .lv-view.reading .lv-stack{align-items:flex-start;padding:62px 0 30px;gap:8px}
 .lv-view.reading .lv-stack img{width:calc(var(--lvz,1) * 100%);max-width:none;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.5)}
@@ -28,11 +28,11 @@ body.reading .lvbar.oculta{opacity:0;pointer-events:none}
 @media (orientation:landscape){:root{--gw:min(260px,32vw)}}
 /* o leitor fica dentro de um .p6 próprio (herda os estilos do livro), mas sem caixa: os filhos são fixos na tela */
 .p6.lvreader{display:contents;padding:0}
-.lvdrawer{display:none;position:fixed;top:62px;right:0;bottom:0;width:var(--gw);z-index:155;background:#fff;border-style:solid;border-color:var(--red);border-width:0 0 0 3px;flex-direction:column;gap:5px;padding:5px;box-shadow:-4px 0 14px rgba(0,0,0,.45)}
+.lvdrawer{display:none;position:fixed;top:62px;right:0;bottom:0;width:var(--gw);z-index:155;background:var(--janela);border-style:solid;border-color:var(--linha);border-width:0 0 0 3px;flex-direction:column;gap:5px;padding:5px;box-shadow:-4px 0 14px rgba(0,0,0,.45)}
 body.reading .lvdrawer.aberta{display:flex}
 body.reading.gaveta .lv-view.reading{right:var(--gw)}
 body.reading.gaveta #lvb-menu{background:var(--red)}
-/* .p6.lvreader na frente: ganha das regras da página de livros (inclusive as do celular e as cópias do modo escuro) */
+/* .p6.lvreader na frente: ganha das regras da página de livros (inclusive as do celular) */
 .p6.lvreader .lvdrawer .lv-side{flex:1 1 auto;flex-direction:column;min-height:0;border:0;display:flex}
 .p6.lvreader .lvdrawer .lv-tabs{display:flex;flex-direction:column}
 .p6.lvreader .lvdrawer .lv-tab{flex:0 0 auto;text-align:left;font-size:12px;padding:8px;line-height:1.2}
@@ -55,14 +55,14 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 .p6.lvreader .lvdrawer #lv-q{flex:1 1 auto;font-size:14px;height:36px;border-width:2px;padding:0 8px}
 .p6.lvreader .lvdrawer #lv-qgo{flex:0 0 38px;width:38px;height:36px;padding:0;font-size:0;border-width:2px;background:var(--red);color:#fff}
 .p6.lvreader .lvdrawer #lv-qgo::before{content:"";display:inline-block;width:22px;height:22px;background:var(--ic-busca) center/contain no-repeat}
-.p6.lvreader .lvdrawer .lv-allbooks{padding:2px 8px 6px;font-size:11px;color:#666;letter-spacing:.2px}
+.p6.lvreader .lvdrawer .lv-allbooks{padding:2px 8px 6px;font-size:11px;color:var(--tx3);letter-spacing:.2px}
 .p6.lvreader .lvdrawer .lv-allbooks input{width:14px;height:14px}
-.p6.lvreader .lvdrawer .lv-results{gap:6px;padding:6px 6px 10px;border-top:2px solid #e6e6e6}
-.p6.lvreader .lvdrawer .bres{border:0;border-left:4px solid var(--red);background:#f4f4f4;padding:6px 8px 7px;border-radius:0 3px 3px 0}
+.p6.lvreader .lvdrawer .lv-results{gap:6px;padding:6px 6px 10px;border-top:2px solid var(--e-risco,#e6e6e6)}
+.p6.lvreader .lvdrawer .bres{border:0;border-left:4px solid var(--red);background:var(--e-recuo,#f4f4f4);padding:6px 8px 7px;border-radius:0 3px 3px 0}
 .p6.lvreader .lvdrawer .bres:active{background:var(--tint)}
 .p6.lvreader .lvdrawer .bres .bp{font-size:10.5px;letter-spacing:.6px;margin-bottom:3px;line-height:1.25}
-.p6.lvreader .lvdrawer .bres .bs{font-size:12px;line-height:1.38;color:#333;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.p6.lvreader .lvdrawer .bres .bs b{font-size:12px;background:color-mix(in srgb,var(--red) 28%,#fff);color:#111;padding:0 2px;border-radius:2px}
+.p6.lvreader .lvdrawer .bres .bs{font-size:12px;line-height:1.38;color:var(--tx1);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.p6.lvreader .lvdrawer .bres .bs b{font-size:12px;background:color-mix(in srgb,var(--red) 28%,var(--janela));color:var(--ink);padding:0 2px;border-radius:2px}
 
 /* ---- janela de salvar/editar página: no meio da tela, por cima do leitor ---- */
 .bkmodal{z-index:200}
@@ -72,9 +72,9 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 
 /* ---- cartão de página salva: × pequeno em cima à esquerda, seta (vincular) em cima à direita ---- */
 :where(.p6,#lvdrawer) .bmark{position:relative;padding-top:34px}
-.p6 .lv-marks .bmark button.bm-del{position:absolute;top:5px;left:5px;width:22px;height:22px;min-width:0;padding:0;font-size:14px;line-height:1;border:2px solid #000;background:#fff;color:#000;display:flex;align-items:center;justify-content:center}
-.p6 .lv-marks .bmark button.bm-del:hover{background:#000;color:#fff}
-.p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--red);background:#fff;font-size:0}
+.p6 .lv-marks .bmark button.bm-del{position:absolute;top:5px;left:5px;width:22px;height:22px;min-width:0;padding:0;font-size:14px;line-height:1;border:2px solid var(--contorno);background:var(--cartao);color:var(--contorno);display:flex;align-items:center;justify-content:center}
+.p6 .lv-marks .bmark button.bm-del:hover{background:var(--contorno);color:var(--contorno-tx)}
+.p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--linha);background:var(--cartao);font-size:0}
 .p6 .lv-marks .bmark button.bm-link::before{content:"";position:absolute;inset:3px 5px;background:var(--red);-webkit-mask:url(data:image/png;base64,{{base64 imagens/vincular.png}}) center/contain no-repeat;mask:url(data:image/png;base64,{{base64 imagens/vincular.png}}) center/contain no-repeat}
 .p6 .lv-marks .bmark.ligado button.bm-link{background:var(--red)}
 .p6 .lv-marks .bmark.ligado button.bm-link::before{background:#fff}

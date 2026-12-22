@@ -16,14 +16,14 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/pagina.html` | Esqueleto da página. A ordem das inclusões aqui é a ordem em que o CSS e o JS entram na página. |
 | `src/paginas/` | O HTML de cada parte da tela, um arquivo por página: `barra`, `menu`, `anotacoes`, `historia`, `livros`, `livros-leitor`, `ficha-edicao`. A ficha (páginas 1–3) fica em `src/sistemas/<id>/ficha/paginas.html`; a Comunidade é montada pelo JS. O build junta tudo num `index.html` só (o site continua uma página única, pra Comunidade, a ficha e o modo offline seguirem juntos). |
 | `src/estilos/<área>/` | CSS por área: `nucleo`, `celular`, `anotacoes`, `historia`, `livros`, `comunidade`. |
-| `src/estilos/escuro-ajustes.css` | Ajustes à mão do modo escuro (o resto do escuro é gerado — ver abaixo). |
+| `src/estilos/nucleo/tema-escuro.css` | A paleta do modo escuro: só troca o valor das variáveis de cor (ver "Claro e escuro"). |
 | `src/scripts/<área>/` | JavaScript por área (mesmas áreas do CSS). |
 | `src/sistemas/<id>/` | O que é de cada sistema de RPG. `ficha.js` registra a ficha (montar os campos, cálculos), `ficha.css` o visual dela e `ficha/paginas.html` as páginas (vão num `<template>`). No Cyberpunk RED, `ficha/` ainda tem o desenho das 3 páginas (`pagina-N.svg`, arte do PDF oficial) e o mapa de campos (`campos.json`: onde fica cada campo em cada página). |
 | `src/publico/` | Copiado como está pra raiz do site: ponte do Firebase (`fb.js`), configuração, leitor de PDF local (`livros_local.js` + `lib/`), PWA (`manifest.webmanifest`, `sw.js`), ícones, imagens de exemplo. |
 | `src/fontes/`, `src/imagens/` | Embutidos no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
 | `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho; o JS da tela (`nucleo/escolha-rpg.js`) inclui pelo build. |
-| `tools/` | `build.mjs` (monta o site), `escuro.mjs` (gera o modo escuro), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
+| `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
 | `tests/` | Testes de ponta a ponta (Playwright) e comparação visual. |
 | `firebase/firestore.rules` | Regras do banco. São publicadas à mão no console do Firebase. |
 | `servidor/` | Servidor da sala ao vivo (Cloudflare Worker + Durable Object, plano grátis): hoje o chat da mesa, sem gastar leitura do Firestore. A Cloudflare publica sozinha a partir do GitHub. Ver `servidor/LEIA-ME.md`. |
@@ -43,12 +43,25 @@ O build põe cada arquivo de CSS numa camada (`@layer base, nucleo, telas, celul
 regra de camada de cima ganha de qualquer uma de baixo, sem depender de peso, então não precisa de `!important` pra uma
 tela passar por cima do núcleo. A lista de cada arquivo, e as poucas regras que ficam numa camada diferente da do arquivo
 (pra nada mudar na tela), estão em `tools/camadas.mjs`; arquivo de CSS novo tem que entrar lá, senão o build para.
-O modo escuro gerado copia cada regra pra mesma camada da original.
 Nas telas, a regra que passa pela raiz (`.p6 …`, `:where(#comu) …`) vai pra dentro de `@scope (raízes da tela)`: o
 navegador prende a regra na tela. Como navegador sem `@scope` jogaria fora o bloco inteiro, o build gera duas versões do
 CSS (com e sem `@scope`) e um script no `<head>` carrega a certa (`window.CSSScopeRule`; nos testes, `localStorage`
 `sk-sem-scope=1` força a versão sem). O sino, a conta e os avisos da Comunidade ficam presos onde aparecem:
 `:where(.toolbar,#lvbar,#comu)` nos botões, `:where(.cm-pop)` nos painéis, `:where(.cm-toasts)` nos avisos.
+
+## Claro e escuro
+
+As cores neutras das telas saem de variáveis em `estilos/nucleo/base.css`: superfícies (`--bg`, `--campo`, `--paper`,
+`--cartao`, `--janela`, `--barra`, `--faixa`), textos (`--ink`, `--tx1`, `--tx2`, `--tx3`), contornos (`--linha`,
+`--risco`, `--contorno`) e a cor do site como letra (`--red-tx`). O modo escuro (`estilos/nucleo/tema-escuro.css`) só troca
+o valor delas, com uma paleta própria; nenhuma regra é copiada. Regra nova usa a variável: `background:#fff` numa tela fica
+branco também no escuro. As variáveis `--e-*` só existem no escuro e aparecem com o valor do claro do lado
+(`var(--e-recuo,#efefef)`). O que é sempre escuro nos dois modos (Anotações, Quadro, Criação, menus de vidro, ficha rápida)
+tem as próprias cores. A impressão sai sempre no claro.
+Quem nunca escolheu tema segue o do aparelho (`prefers-color-scheme`), inclusive se ele mudar com o site aberto; a chave
+"Modo escuro" do menu da conta grava a escolha em `cpr-escuro`, e daí em diante vale ela (script no `<head>` de `pagina.html`).
+O escuro tem três tons: Grafite (o principal), Preto e Vinho. A escolha aparece embaixo da chave quando o escuro está ligado e
+fica em `sk-escuro-tom` / `html[data-escuro]`; no Vinho as superfícies puxam pra cor do site.
 
 ## Build
 
@@ -65,8 +78,6 @@ Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
   e uma linha `--ic-<nome>` + `.ic-<nome>` em `icones.css`. No HTML: `<i class="ic ic-<nome>" aria-hidden="true"></i>`;
   no JS: `icone('<nome>')`. Na Comunidade, `btn('＋ Texto')`, `btn('← Texto')`, `btn('Texto ›')` já viram ícone.
   O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS inverte (`filter:invert`).
-- `{{escuro caminho}}` — o bloco `<style>` do modo escuro: para cada regra com cor, uma cópia com
-  `html.cpr-escuro` e as cores neutras invertidas, mais os ajustes à mão de `caminho`.
 - `__CPR_BUILD__` — vira a impressão digital da versão; o site compara com a do servidor e avisa
   quando sai versão nova.
 
@@ -95,7 +106,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   e na beirada direita, nunca atrás do texto. Abrindo, o menu desliza inteiro e, quando para, o caco do canto
   quebrado fica preto e cai (`nucleo/menu-quebra.js`, chamado pelo `openMenu()`; o desenho do canto lá tem que bater com o
   clip-path do CSS). As cores neutras ficam em variáveis `--vd-*`
-  pro gerador do modo escuro não inverter os reflexos.
+  (iguais nos dois modos).
   Tamanho dos botões: `estilos/nucleo/botoes.css` põe `zoom:var(--zb)` em todo `<button>` (fora os cartões
   `.sk-escolha`); `--zb` é 1,25 por padrão e a pessoa escolhe de 50% a 300% numa barra (100% no meio) no menu da conta → Aparência
   (`scripts/cabeca/botoes.js`, salvo em `sk-botoes`, aplicado já no `<head>`); a barra da leitura de livros cresce em altura (a gaveta e a página descem junto) e as barras do
@@ -296,7 +307,7 @@ Sketcher são do Cyberpunk RED.
 **No navegador** (por aparelho): RPG escolhido `sk-sistema`; do Cyberpunk RED, ficha `cpr-ficha-v1`,
 anotações `cpr-notas-v2`, quadro `cpr-quadro-v2`, livros/marcações `cpr-livros-v1` (as chaves de antes do
 Sketcher); dos outros sistemas, `sk-<id>-ficha`, `sk-<id>-notas`, `sk-<id>-quadro`, `sk-<id>-livros`;
-aparência `cpr-tema-v2`/`cpr-escuro`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
+aparência `cpr-tema-v2`/`cpr-escuro`/`sk-escuro-tom`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
 do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde saiu).
 As anotações (`scripts/anotacoes/editor.js` + `terminal.js`, o terminal) guardam `{cur, pages:[{html, imgs, title, tipo}]}`;
 cada linha do texto é um `<div>` (o CSS numera); as animações são cópias por cima e nunca mexem no texto salvo.

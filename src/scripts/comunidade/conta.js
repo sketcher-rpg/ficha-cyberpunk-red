@@ -72,3 +72,18 @@
     return h('button', { type: 'button', role: 'switch', 'aria-checked': String(on), class: 'cm-switch' + (on ? ' on' : ''), onclick: () => { if (window.__cprEscuro) window.__cprEscuro(!escuroOn()); pintarConta(); } },
       h('span', { text: 'Modo escuro' }), h('i', { 'aria-hidden': 'true' }));
   }
+  // tom do modo escuro: Grafite é o principal (sem nada salvo); as cores de cada um ficam em estilos/nucleo/tema-escuro.css
+  const TONS_ESCURO = [['grafite', 'Grafite'], ['preto', 'Preto'], ['vinho', 'Vinho']];
+  const TOM_KEY = 'sk-escuro-tom';
+  function mudarTomEscuro(tom) {
+    const d = document.documentElement;
+    if (tom === 'grafite') delete d.dataset.escuro; else d.dataset.escuro = tom;
+    try { if (tom === 'grafite') localStorage.removeItem(TOM_KEY); else localStorage.setItem(TOM_KEY, tom); } catch { /* ok */ }
+    pintarConta();
+  }
+  function tomEscuro() { // só aparece com o modo escuro ligado
+    if (!escuroOn()) return null;
+    const atual = document.documentElement.dataset.escuro || 'grafite';
+    return h('div', { class: 'cm-seg cm-tons', role: 'group', 'aria-label': 'Tom do modo escuro' }, TONS_ESCURO.map(([t, nome]) =>
+      h('button', { type: 'button', class: 'cm-seg-b' + (t === atual ? ' on' : ''), 'data-tom': t, 'aria-pressed': String(t === atual), onclick: () => mudarTomEscuro(t) }, nome)));
+  }

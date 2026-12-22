@@ -594,6 +594,21 @@
     return h('button', { type: 'button', role: 'switch', 'aria-checked': String(on), class: 'cm-switch' + (on ? ' on' : ''), onclick: () => { if (window.__cprEscuro) window.__cprEscuro(!escuroOn()); pintarConta(); } },
       h('span', { text: 'Modo escuro' }), h('i', { 'aria-hidden': 'true' }));
   }
+  // tom do modo escuro: Grafite é o principal (sem nada salvo); as cores de cada um ficam em estilos/nucleo/tema-escuro.css
+  const TONS_ESCURO = [['grafite', 'Grafite'], ['preto', 'Preto'], ['vinho', 'Vinho']];
+  const TOM_KEY = 'sk-escuro-tom';
+  function mudarTomEscuro(tom) {
+    const d = document.documentElement;
+    if (tom === 'grafite') delete d.dataset.escuro; else d.dataset.escuro = tom;
+    try { if (tom === 'grafite') localStorage.removeItem(TOM_KEY); else localStorage.setItem(TOM_KEY, tom); } catch { /* ok */ }
+    pintarConta();
+  }
+  function tomEscuro() { // só aparece com o modo escuro ligado
+    if (!escuroOn()) return null;
+    const atual = document.documentElement.dataset.escuro || 'grafite';
+    return h('div', { class: 'cm-seg cm-tons', role: 'group', 'aria-label': 'Tom do modo escuro' }, TONS_ESCURO.map(([t, nome]) =>
+      h('button', { type: 'button', class: 'cm-seg-b' + (t === atual ? ' on' : ''), 'data-tom': t, 'aria-pressed': String(t === atual), onclick: () => mudarTomEscuro(t) }, nome)));
+  }
   // ----- cor de destaque (secundária): rara, só no que precisa chamar o olho -----
   const DESTAQUE_KEY = 'cpr-destaque', DESTAQUE_PADRAO = '#fcee0a';
   const DESTAQUES = [['#fcee0a', 'Amarelo (padrão)'], ['#00f0ff', 'Ciano'], ['#ff2a6d', 'Rosa neon'], ['#39ff14', 'Verde'], ['#ff8a00', 'Laranja'], ['#f2f2f2', 'Branco']];
@@ -669,7 +684,7 @@
     }
     out.push(sec('RPG', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini'))));
-    out.push(sec('Aparência', chaveEscuro(), tamanhoBotoes(), coresConta(), destaqueConta()));
+    out.push(sec('Aparência', chaveEscuro(), tomEscuro(), tamanhoBotoes(), coresConta(), destaqueConta()));
     // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
     if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },
       // "Trocar" com emoji até o artista mandar o ícone; "Sair" com o X na porta que ele fez pra isso

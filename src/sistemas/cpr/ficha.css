@@ -1,6 +1,6 @@
 /* ============ PÁGINAS 1–3: desenho do PDF oficial + campos nas posições exatas do PDF ============
    o fundo é o próprio PDF (vetor); o vermelho vem do tema (--red) */
-.sheet.pdfpage{border:0;clip-path:none;background:#fff}
+.sheet.pdfpage{border:0;clip-path:none;background:var(--paper)}
 .sheet.pdfpage.active{display:block}
 .pdfbg{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 .pdfbg svg{display:block;width:1920px;height:1080px}
@@ -13,7 +13,7 @@
 :where(.pdfpage) .fx>input:focus,:where(.pdfpage) .fx>textarea:focus{background:var(--tint)}
 :where(.pdfpage) .fx.c>input{text-align:center;padding:0 2px}
 :where(.pdfpage) .fx.chk>input{-webkit-appearance:none;appearance:none;margin:0;cursor:pointer;padding:0}
-:where(.pdfpage) .fx.chk>input:checked{box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 40px var(--red)}
+:where(.pdfpage) .fx.chk>input:checked{box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 40px var(--red)}
 :where(.pdfpage) .fx.chk>input:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
 :where(.pdfpage) .calc{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink);pointer-events:none;line-height:1}
 .pdfpage .portrait{position:absolute;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}

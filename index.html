@@ -4,8 +4,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch.png">
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
-<script>(function(){var d=document.documentElement;function on(v){d.classList.toggle("cpr-escuro",!!v);try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=on;try{if(localStorage.getItem("cpr-escuro")==="1")d.classList.add("cpr-escuro")}catch(e){}try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
-<script src="site/07-sketcher-2274da00bc.js"></script>
+<script>/* tema: a escolha da pessoa vale sempre; quem nunca escolheu segue o claro/escuro do aparelho */(function(){var d=document.documentElement,mq=window.matchMedia&&matchMedia("(prefers-color-scheme:dark)");function salvo(){try{return localStorage.getItem("cpr-escuro")}catch(e){return null}}function por(v){d.classList.toggle("cpr-escuro",!!v);try{dispatchEvent(new Event("cpr-escuro"))}catch(e){}}window.__cprEscuro=function(v){try{localStorage.setItem("cpr-escuro",v?"1":"0")}catch(e){}por(v)};var s=salvo();d.classList.toggle("cpr-escuro",s===null?!!(mq&&mq.matches):s==="1");try{var t=localStorage.getItem("sk-escuro-tom");if(t==="preto"||t==="vinho")d.dataset.escuro=t}catch(e){}if(mq&&mq.addEventListener)mq.addEventListener("change",function(){if(salvo()===null)por(mq.matches)});try{var a=localStorage.getItem("cpr-destaque");if(/^#[0-9a-f]{6}$/i.test(a||"")){var n=parseInt(a.slice(1),16);d.style.setProperty("--acc2",a);d.style.setProperty("--acc2-ink",(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))>150?"#0d0d0d":"#ffffff")}}catch(e){}})()</script>
+<script src="site/05-sketcher-2274da00bc.js"></script>
 <script>document.documentElement.classList.add("cm-gate")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,11 +42,11 @@
 </script>
 <script src="firebase-config.js"></script>
 <script>window.__fbPartida()</script>
-<meta name="cpr-build" content="8dbc69d5bd8f">
+<meta name="cpr-build" content="1e74d78144ba">
 <script>
 // avisa quando sai uma versão nova do site (o navegador pode ficar horas com a antiga aberta)
 (function () {
-  var atual = '8dbc69d5bd8f', avisou = false;
+  var atual = '1e74d78144ba', avisou = false;
   function mostrar() {
     if (avisou || !document.body) return; avisou = true;
     var b = document.createElement('div'); b.id = 'cpr-nova'; b.setAttribute('role', 'alert');
@@ -71,10 +71,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>Sketcher</title>
 <script>/* CSS com @scope ou sem (navegador antigo; "sk-sem-scope" força a versão sem, pros testes): tools/camadas.mjs */window.__skSemScope=!window.CSSScopeRule;try{if(localStorage.getItem("sk-sem-scope")==="1")window.__skSemScope=true}catch(e){}</script>
-<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/02-estilos-sem-scope-d4a4e74f73.css">':'<link rel="stylesheet" href="site/01-estilos-0b3d00a7dc.css">')</script><noscript><link rel="stylesheet" href="site/01-estilos-0b3d00a7dc.css"></noscript>
-<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/04-estilos-sem-scope-9553802b7f.css">':'<link rel="stylesheet" href="site/03-estilos-43fa3e8503.css">')</script><noscript><link rel="stylesheet" href="site/03-estilos-43fa3e8503.css"></noscript>
-<script src="site/08-sketcher-6165ea7054.js"></script>
-<script>document.write(window.__skSemScope?'<link rel="stylesheet" id="cpr-escuro-css" href="site/06-modo-escuro-sem-scope-082a87eab0.css">':'<link rel="stylesheet" id="cpr-escuro-css" href="site/05-modo-escuro-3902bd9eb5.css">')</script><noscript><link rel="stylesheet" id="cpr-escuro-css" href="site/05-modo-escuro-3902bd9eb5.css"></noscript></head>
+<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/02-estilos-sem-scope-483384ff87.css">':'<link rel="stylesheet" href="site/01-estilos-88124a8586.css">')</script><noscript><link rel="stylesheet" href="site/01-estilos-88124a8586.css"></noscript>
+<script>document.write(window.__skSemScope?'<link rel="stylesheet" href="site/04-estilos-sem-scope-7cecd37335.css">':'<link rel="stylesheet" href="site/03-estilos-43cae94198.css">')</script><noscript><link rel="stylesheet" href="site/03-estilos-43cae94198.css"></noscript>
+<script src="site/06-sketcher-6165ea7054.js"></script>
+</head>
 <body>
 
 <header class="toolbar">
@@ -391,8 +391,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script src="site/09-sketcher-276130ff5e.js"></script>
-<script src="site/10-sketcher-d29e208a27.js"></script>
-<script src="site/11-comunidade-bf319a2109.js"></script>
+<script src="site/07-sketcher-276130ff5e.js"></script>
+<script src="site/08-sketcher-d29e208a27.js"></script>
+<script src="site/09-comunidade-0f9e8c31e5.js"></script>
 </body>
 </html>

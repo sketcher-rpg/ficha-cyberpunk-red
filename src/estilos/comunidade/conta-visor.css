@@ -2,8 +2,8 @@
    MENU DA CONTA COM CARA DE VISOR (como o menu ☰, estilos/nucleo/menu-scouter.css)
    Vidro meio transparente tingido com a cor do site (o que está atrás aparece borrado de leve), pontas afiadas e
    lascas na borda (só na margem), luzinha e régua nos títulos, mira no cabeçalho. Texto claro nos dois modos.
-   #cm-conta-painel passa por cima das regras antigas e das cópias do modo escuro; as cores neutras ficam em
-   variáveis pro gerador do modo escuro não mexer nelas.
+   #cm-conta-painel passa por cima das regras antigas; as cores neutras ficam nas variáveis --cv-*,
+   iguais nos dois modos.
    Ao abrir (classe cv-abre, scripts/comunidade/novidades.js → ligarVisor): o vidro desce aos trancos (--cv-y),
    com a linha de varredura na borda, e as partes entram uma atrás da outra.
    ================================================================= */
