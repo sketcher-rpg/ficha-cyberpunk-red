@@ -36,6 +36,8 @@ MEDIR = """() => {
     if (e !== d) { const cs = getComputedStyle(e); if (!/auto|scroll/.test(cs.overflowX) || cs.display === 'none' || !e.getClientRects().length) continue; }
     else if (sw <= w + 1 && sx === 0) continue;
     if (e !== d && e.scrollWidth <= e.clientWidth + 1) continue;
+    // rolam de lado de propósito: a ficha com zoom, o quadro da História e a fileira de abas da sala no celular
+    if (e !== d && e.matches('#stage, .cm-qvista, .cm-tabs')) continue;
     const caixa = e === d ? { left: 0, right: w } : e.getBoundingClientRect();
     const fora = [];
     for (const f of (e === d ? document.body : e).querySelectorAll('*')) {
@@ -81,8 +83,14 @@ async def rodada(b, tela, escuro, cel=False):
     await pg.evaluate("__comuLugar.ir('entrada')"); await pg.wait_for_timeout(500)
     await pg.click('.sk-escolha.mestre'); await pg.wait_for_timeout(600)
     await conferir(pg, f'{suf} Mestre')
+    await pg.evaluate("__comuLugar.ir('perfil:mestre')"); await pg.wait_for_timeout(700)
+    await conferir(pg, f'{suf} perfil')
+    await pg.evaluate("__comuLugar.ir('lobby:mestre')"); await pg.wait_for_timeout(500)
     await pg.click('button:has-text("Nova sessão")'); await pg.fill('label:has-text("Nome da campanha") input', 'Largura')
     await pg.click('#comu button:has-text("Criar sessão")'); await pg.wait_for_timeout(2500)
+    await pg.locator('#comu button').filter(has_text='Gerenciar').first.click(); await pg.wait_for_timeout(800)
+    await conferir(pg, f'{suf} gerenciar sessão')
+    await pg.evaluate("__comuLugar.ir('lobby:mestre')"); await pg.wait_for_timeout(500)
     await pg.locator('#comu button').filter(has_text='sala').first.click(); await pg.wait_for_timeout(1500)
     for sec in ('historia', 'npcs', 'chat', 'missoes', 'ferramentas'):
         await pg.evaluate(f"__comuAbrir('{sec}')"); await pg.wait_for_timeout(700)
