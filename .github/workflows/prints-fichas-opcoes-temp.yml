@@ -1,0 +1,25 @@
+# TEMPORÁRIO: prints dos desenhos da página Fichas (nunca entra na main)
+name: Prints das opções da página Fichas
+on:
+  push:
+    branches: [fichas-opcoes]
+permissions:
+  contents: write
+concurrency: { group: prints-fichas-opcoes, cancel-in-progress: true }
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright
+      - run: python tests/fichas_opcoes/prints.py saida-prints
+      - name: Guardar num ramo só de prints
+        if: always()
+        run: |
+          mkdir -p saida-prints && cd saida-prints && echo "${{ github.sha }}" > commit.txt
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "prints ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" p:refs/heads/prints-fichas-opcoes
