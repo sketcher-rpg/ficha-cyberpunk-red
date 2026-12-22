@@ -1,4 +1,12 @@
 /* ================= impressão: materializa todas as páginas ================= */
+// as cores da caneta das anotações são claras (o terminal é escuro): no papel, escurecem até dar pra ler no branco
+function corNoPapel(cor) {
+  let c = (cor.match(/^rgba?\(([^)]+)\)/) || [, ''])[1].split(/[\s,/]+/).slice(0, 3).map(Number);
+  if (c.length < 3 || c.some(Number.isNaN)) return cor;
+  const luz = () => { const [r, g, b] = c.map((n) => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  while (1.05 / (luz() + 0.05) < 4.5) c = c.map((n) => n * 0.92);
+  return `rgb(${c.map(Math.round).join(', ')})`;
+}
 function buildPrintPages() {
   const root = el('div'); root.id = 'print-root';
   const notes = window.__notesPages ? window.__notesPages() : [];
@@ -7,10 +15,12 @@ function buildPrintPages() {
   notes.forEach((pg, i) => {
     const sc = el('div', 'scaler print-pg');
     const sheet = el('section', 'sheet p4');
-    sheet.append(el('div', 'phead', (notes.length > 1 ? `Anotações (${i + 1}/${notes.length})` : 'Anotações') + (pg.title ? ` — ${pg.title}` : '')));
+    const cab = el('div', 'phead'); cab.textContent = (notes.length > 1 ? `Anotações (${i + 1}/${notes.length})` : 'Anotações') + (pg.title ? ` — ${pg.title}` : '');
+    sheet.append(cab);
     const pad2 = el('div', 'notepad');
     const ed = el('div', 'npedit');
     ed.innerHTML = limparHtml(pg.html);
+    ed.querySelectorAll('[style]').forEach((e) => { if (e.style.color) e.style.color = corNoPapel(e.style.color); });
     pad2.append(ed);
     for (const im of (pg.imgs || [])) {
       const w = el('div', 'bimg');

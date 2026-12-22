@@ -541,6 +541,7 @@ html.sk-termos-aberto,html.sk-termos-aberto body{overflow:hidden}
 .tm-status{display:flex;gap:22px;align-items:center;padding:6px 30px 8px 18px;font:500 17px var(--tm-mono);color:var(--tm-mu);border-top:1px solid color-mix(in srgb,var(--hud) 35%,transparent);white-space:nowrap;overflow:hidden}
 #tm-st-arq{color:var(--hud);font-weight:700;letter-spacing:1px}
 #tm-st-salvo{color:var(--tm-verde)}
+#tm-st-salvo.erro{color:var(--tm-amarelo)}
 .tm-st-dica{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
 
 /* camadas de efeito por cima da tela */
@@ -558,6 +559,29 @@ html.sk-termos-aberto,html.sk-termos-aberto body{overflow:hidden}
 @media (hover:hover){.tm-fb:hover{background:color-mix(in srgb,var(--hud) 25%,transparent)}}
 .tm-fb .ic{width:18px;height:18px;filter:invert(1)}
 .tm-cor i{display:block;width:18px;height:18px;background:var(--c);border:1px solid var(--tm-tx)}
+
+/* a cor da caneta (caneta.js): a fileira no cabeçalho e o círculo cromático que abre embaixo dela */
+.tm-caneta{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-right:12px}
+.tm-pen-nome{font:500 17px var(--tm-mono);color:var(--tm-mu)}
+.tm-pen{display:flex;flex-wrap:wrap;gap:7px}
+.tm-pc{width:28px;height:28px;padding:0;border:2px solid var(--tm-fundo);box-shadow:0 0 0 1px var(--tm-mu);background:var(--c);cursor:pointer}
+.tm-pc.on{box-shadow:0 0 0 3px var(--tm-tx)}
+.tm-pc:focus-visible{outline:2px solid var(--tm-ciano);outline-offset:4px}
+.tm-pc-roda{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border-radius:50%;display:grid;place-items:center}
+.tm-pc-roda i{display:none;width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid var(--tm-fundo)}
+.tm-pc-roda.on i{display:block}
+.tm-tela>.tm-roda{position:absolute;z-index:7}
+.tm-roda{width:300px;padding:16px;display:flex;flex-direction:column;gap:14px;align-items:center;background:var(--tm-fundo);border:1px solid var(--hud);box-shadow:0 6px 18px var(--tm-sombra)}
+.tm-roda[hidden]{display:none}
+.tm-disco,.tm-brilho{position:relative;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px var(--tm-mu)}
+.tm-disco{width:240px;height:240px;border-radius:50%;background:radial-gradient(closest-side,#fff,transparent),conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.tm-disco::before{content:"";position:absolute;inset:0;border-radius:50%;background:#000;opacity:var(--escuro,0)}
+.tm-brilho{width:240px;height:26px;background:linear-gradient(90deg,#000,var(--cheia,#fff))}
+.tm-disco::after,.tm-brilho::after{content:"";position:absolute;left:var(--px,50%);top:var(--py,50%);width:20px;height:20px;border-radius:50%;
+  border:3px solid #fff;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000;transform:translate(-50%,-50%);pointer-events:none}
+.tm-disco:focus-visible,.tm-brilho:focus-visible{outline:2px solid var(--tm-ciano);outline-offset:4px}
+.tm-amostra{display:flex;align-items:center;gap:10px;font:500 17px var(--tm-mono);color:var(--tm-tx)}
+.tm-amostra i{width:44px;height:26px;background:var(--c);box-shadow:0 0 0 1px var(--tm-mu)}
 
 /* animações (terminal.js) */
 .tm-fantasma{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1}
@@ -587,6 +611,20 @@ body.mob .tm-acoes,body.land .tm-acoes{flex:1 1 100%;gap:4px}
 body.land .tm-acoes{flex:0 0 auto}
 body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt{flex:1 1 0;justify-content:center;padding:0 4px;height:36px;min-width:0}
 body.mob .tm-acoes .tm-bt span,body.land .tm-acoes .tm-bt span,body.mob .tm-acoes .tm-bt::before,body.mob .tm-acoes .tm-bt::after,body.land .tm-acoes .tm-bt::before,body.land .tm-acoes .tm-bt::after{display:none}
+body.mob .tm-acoes .tm-txt>span,body.land .tm-acoes .tm-txt>span{display:inline;font-size:13px}
+body.mob .tm-caneta,body.land .tm-caneta{flex:1 1 100%;gap:8px;margin:0}
+body.mob .tm-pen-nome,body.land .tm-pen-nome{font-size:12px}
+body.mob .tm-pen,body.land .tm-pen{flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:5px}
+body.mob .tm-pc,body.land .tm-pc{flex:1 1 0;width:auto;min-width:0}
+body.mob .tm-pc-roda,body.land .tm-pc-roda{border-radius:0}
+body.land .tm-caneta{flex:0 1 330px}
+body.land .tm-pen-nome{display:none}@scope (.p4,.tm,.jn-bg,#print-root){
+body.land .p4.tm:where(:scope) .nt-titulo{flex-basis:120px}}
+body.mob .tm-roda,body.land .tm-roda{width:auto;padding:12px;gap:10px}
+body.land .tm-roda{display:grid;grid-template-columns:auto auto;align-items:center}
+body.land .tm-roda[hidden]{display:none}
+body.land .tm-disco{grid-row:1/3;width:170px;height:170px}
+body.land .tm-brilho{width:170px}
 }@layer celular{@scope (.p4,.tm,.jn-bg,#print-root){
 body.mob .p4.tm:where(:scope) .npedit,body.land .p4.tm:where(:scope) .npedit{padding:10px 14px 30px var(--tm-gw)}}
 }@layer telas{@scope (.p4,.tm,.jn-bg,#print-root){
