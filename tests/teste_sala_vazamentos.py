@@ -22,7 +22,7 @@ def checar(ok, msg):
 NPCS = "__comuEstado.d.npcs.map(n => n.nome).sort()"
 NA_TELA = "[...document.querySelectorAll('#comu .cm-ficha-nome')].map(e => e.textContent).sort()"
 PEDIR = """([sid, codigo]) => claude.use('db').then((db) => db.doc('mestres/gm/sessoes/' + sid + '/pedidos/' + __comuEstado.me)
-  .set({ gm: 'gm', codigo, nome: 'forjado', ts: 1 })).then(() => 'gravou', (e) => e.code)"""
+  .set({ gm: 'gm', ...(codigo ? { codigo } : { codigoId: __FAKE.store['mestres/gm/sessoes/' + sid].codigoId }), nome: 'forjado', ts: 1 })).then(() => 'gravou', (e) => e.code)"""
 
 
 async def main():
@@ -108,19 +108,37 @@ async def main():
         await gm.click('#cm-conta-painel button:has-text("Sair da sala")'); await gm.wait_for_timeout(800)
         if not await gm.locator('#comu button').filter(has_text='Renovar código').count():
             await gm.locator('#comu .cm-sessao', has_text='Mesa A').locator('button:has-text("Gerenciar")').click(); await gm.wait_for_timeout(500)
+        # a mesa volta pro formato antigo (código no documento da sessão): entrar continua funcionando até renovar
+        await gm.evaluate("""([sid, codigo]) => { const s = __FAKE.store['mestres/gm/sessoes/' + sid]; delete s.codigoId; s.codigo = codigo; s.codigosAceitos = [codigo];
+          __FAKE.store['convites/' + codigo] = { gm: 'gm', sid, ts: 1 }; delete __FAKE.store['data/users/gm/s-' + sid + '/convite/atual']; __FAKE.save(); }""", [sid_a, cod_a])
+        await gm.wait_for_timeout(500)
+        checar(await txt(gm, '.cm-codigo.grande span') == cod_a, 'mesa antiga: o mestre continua vendo o código')
+        p2 = await nova('p2')
+        await p2.click('.sk-escolha.player'); await p2.wait_for_timeout(300)
+        await buscar(p2, cod_a)
+        await p2.click('#comu button:has-text("Confirmar entrada")'); await p2.wait_for_timeout(1500)
+        checar(await p2.evaluate("!!__comuEstado.sess"), 'mesa antiga: o player entra com o código')
+        await gm.bring_to_front(); await gm.wait_for_timeout(500)
         await gm.click('#comu button:has-text("Renovar código")'); await gm.wait_for_timeout(300)
         await gm.click('.cfm .ok'); await gm.wait_for_timeout(1200)
         novo = await txt(gm, '.cm-codigo.grande span')
         s = await gm.evaluate("(sid) => __FAKE.store['mestres/gm/sessoes/' + sid]", sid_a)
-        checar(novo != cod_a and s['codigo'] == novo and s['codigosAceitos'] == [novo], f'só o código novo vale: {s["codigosAceitos"]}')
-        est = await gm.evaluate("(sid) => (__FAKE.store['mestres/gm/sessoes/' + sid + '/membros/p1'] || {}).estado", sid_a)
-        checar(est == 'aprovado', f'quem já tinha entrado continua na mesa: {est}')
+        checar(novo != cod_a and len(novo) == 9 and s.get('codigoId') and not s.get('codigo') and not s.get('codigosAceitos'), f'código novo, só com o mestre: {s}')
+        est = await gm.evaluate("(sid) => ['p1', 'p2'].map((u) => (__FAKE.store['mestres/gm/sessoes/' + sid + '/membros/' + u] || {}).estado)", sid_a)
+        checar(est == ['aprovado', 'aprovado'], f'quem já tinha entrado continua na mesa: {est}')
         x = await nova('x')
         await x.click('.sk-escolha.player'); await x.wait_for_timeout(300)
         r = await x.evaluate(PEDIR, [sid_a, cod_a])
         checar(r != 'gravou', f'pedido forjado com o código velho é recusado: {r}')
-        r = await x.evaluate(PEDIR, [sid_a, novo])
-        checar(r == 'gravou', f'com o código novo entra: {r}')
+        r = await x.evaluate(PEDIR, [sid_a, None])
+        checar(r != 'gravou', f'pedido forjado sem o código é recusado: {r}')
+        await buscar(x, cod_a)
+        checar(not await x.locator('#comu button:has-text("Confirmar entrada")').count(), 'o código velho não acha mais a mesa')
+        await buscar(x, novo)
+        await x.click('#comu button:has-text("Confirmar entrada")'); await x.wait_for_timeout(1500)
+        checar(await x.evaluate("!!__comuEstado.sess"), 'com o código novo entra')
+        onde = await gm.evaluate("(c) => Object.entries(__FAKE.store).filter(([k, v]) => JSON.stringify(v).includes(c)).map(([k]) => k).sort()", novo)
+        checar(onde == [f'data/users/gm/s-{sid_a}/convite/atual', 'pedidos/x'], f'o código só fica com o mestre e com quem digitou: {onde}')
 
         checar(not erros, f'sem erro de página: {erros}')
         await b.close()

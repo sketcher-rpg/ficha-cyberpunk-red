@@ -18,7 +18,7 @@
     d: { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null },
     visto: null, nomes: {}, sec: 'historia', aberto: false, carregou: new Set(), conhecidos: null,
     ui: {}, rascCom: {}, npcAberto: null, chatNpc: null, threadDe: null, subThread: null,
-    sess: null, subsSala: [], lob: { pedFB: {}, papel: null, minhas: [], membrosDe: {}, pedidosTodos: {}, meusPedidos: {}, sessDe: {}, meuMembro: {}, ger: null, busca: null, criando: false, conhecidosLob: null }, subsLob: {}, 
+    sess: null, subsSala: [], lob: { pedFB: {}, codigos: {}, papel: null, minhas: [], membrosDe: {}, pedidosTodos: {}, meusPedidos: {}, sessDe: {}, meuMembro: {}, ger: null, busca: null, criando: false, conhecidosLob: null }, subsLob: {}, 
     missoesVer: 'abertas', perfilAberto: null,
   };
 
@@ -2148,8 +2148,11 @@
 
   // ---------- regras de acesso ----------
   // entrada direta: vale o código de agora, pedido antes de ele vencer (o servidor da sala e as regras do banco
-  // conferem o mesmo). Quem entrou com um código que já foi trocado está nos membros (registrarEntradas, lobby.js)
-  const pedidoVale = (sess, pedido) => !!sess.codigo && pedido.codigo === sess.codigo && (!sess.codigoExpira || (pedido.ts || 0) <= sess.codigoExpira);
+  // conferem o mesmo). Quem entrou com um código que já foi trocado está nos membros (registrarEntradas, lobby.js).
+  // A sessão guarda só o número do convite (codigoId); o código fica com o mestre (convites.js). Sessão antiga, que
+  // ainda não renovou, tem o código nela mesma
+  const conviteBate = (sess, pedido) => (sess.codigo ? pedido.codigo === sess.codigo : !!sess.codigoId && pedido.codigoId === sess.codigoId);
+  const pedidoVale = (sess, pedido) => conviteBate(sess, pedido) && (!sess.codigoExpira || (pedido.ts || 0) <= sess.codigoExpira);
   function acesso(sess, membro, pedido) {
     if (!sess) return 'inexistente';
     if (sess.encerrada) return 'encerrada';
@@ -2185,6 +2188,20 @@
     for (let i = 0; i < 6; i++) { const c = sortearCodigo(); const s = await S.db.doc('convites/' + c).get(); if (!s.exists) return c; }
     throw { code: 'unavailable' };
   }
+  // o código de cada sessão fica no espaço particular do mestre; no documento da sessão, que os players leem, vai só o
+  // número do convite (codigoId), que muda a cada código novo e não serve pra entrar
+  const conviteRef = (sid) => S.db.doc(`data/users/${S.me}/s-${sid}/convite/atual`);
+  function codigoDe(sess) {
+    if (sess.codigo) return sess.codigo; // sessão antiga
+    const c = S.lob.codigos[sess.id];
+    return c && c.codigoId === sess.codigoId ? c.codigo : '';
+  }
+  async function criarConvite(sid) {
+    const codigo = await novoCodigo(), codigoId = agora().toString(36);
+    await conviteRef(sid).set({ codigo, codigoId, ts: agora() });
+    await S.db.doc('convites/' + codigo).set({ gm: S.me, sid, codigoId, ts: agora() });
+    return { codigo, codigoId };
+  }
   const expiraEm = (dias) => (dias ? agora() + dias * 86400000 : null);
   async function copiar(t, rot = 'Copiado!') {
     try { await navigator.clipboard.writeText(t); toast('Copiado', rot); return; } catch { /* tenta o jeito antigo */ }
@@ -2195,7 +2212,7 @@
   }
   async function compartilhar(sess) {
     const sis = sistemaDe(sess);
-    const txt = `Sessão “${sess.nome}” de ${SISTEMAS[sis].nome} no Sketcher. Abra o Sketcher, escolha Player e use o código ${sess.codigo} — ${location.origin}${location.pathname}#rpg=${sis}`;
+    const txt = `Sessão “${sess.nome}” de ${SISTEMAS[sis].nome} no Sketcher. Abra o Sketcher, escolha Player e use o código ${codigoDe(sess)} — ${location.origin}${location.pathname}#rpg=${sis}`;
     if (navigator.share) { try { await navigator.share({ title: sess.nome, text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copiar(txt, 'Convite copiado.');
   }
@@ -3087,6 +3104,7 @@
     subLob('minhas', S.db.collection(`mestres/${me}/sessoes`), (s) => {
       S.lob.minhas = s.docs.map((d) => ({ ...d.data(), id: d.id, gm: me })).sort((a, b) => (b.criada || 0) - (a.criada || 0));
       for (const ss of S.lob.minhas) subLob('m:' + ss.id, sessRef(me, ss.id).collection('membros'), (q) => { S.lob.membrosDe[ss.id] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); });
+      for (const ss of S.lob.minhas) if (!ss.codigo && ss.codigoId) subLob('c:' + ss.id, conviteRef(ss.id), (q) => { S.lob.codigos[ss.id] = q.exists ? q.data() : null; });
       S.carregou.add('lob:pedidos');
       for (const ss of S.lob.minhas) subLob('p:' + ss.id, sessRef(me, ss.id).collection('pedidos'), (q) => { S.lob.pedFB[ss.id] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); juntarPedidos(); });
     });
@@ -3105,8 +3123,9 @@
     for (const [sid, ps] of Object.entries(S.lob.pedFB)) for (const [u, it] of Object.entries(ps)) (todos[u] || (todos[u] = { itens: {} })).itens[sid] = it;
     S.lob.pedidosTodos = todos;
   }
-  // cópia do pedido dentro da sessão: é por ela que o servidor confere a entrada direta
-  const espelhar = (gm, sid, it) => sessRef(gm, sid).collection('pedidos').doc(S.me).set(it);
+  // cópia do pedido dentro da sessão: é por ela que o servidor confere a entrada direta. Vai sem o código, que fica só
+  // na lista particular (pedidos/{eu}); as regras do banco conferem o código por lá
+  const espelhar = (gm, sid, it) => { const { codigo, ...resto } = it; return sessRef(gm, sid).collection('pedidos').doc(S.me).set(it.codigoId ? resto : it); };
   function subLob(chave, q, fn) {
     if (S.subsLob[chave]) return;
     S.subsLob[chave] = sub(q, fn, 'lob:' + chave, null);
@@ -3131,6 +3150,15 @@
       const it = p.itens && p.itens[s.id];
       if (u !== s.gm && it && !mem[u] && acesso(aberta, null, it) === 'ok') await membroRef(S.me, s.id, u).set({ estado: 'aprovado', ts: agora(), auto: true });
     }
+  }
+  // código novo (renovar ou reabrir): o velho para de valer pra novas entradas
+  async function trocarCodigo(s, mais) {
+    const velho = codigoDe(s);
+    await registrarEntradas(s);
+    const { codigo, codigoId } = await criarConvite(s.id);
+    await sessRef(S.me, s.id).update({ ...mais, codigo: null, codigosAceitos: null, codigoId, codigoExpira: expiraEm(s.validadeDias), ts: agora() });
+    if (velho) try { await S.db.doc('convites/' + velho).delete(); } catch { /* ok */ }
+    return codigo;
   }
   const contaLobby = () => (S.lob.papel === 'mestre' || !S.sess ? S.lob.minhas.filter((s) => !s.encerrada).reduce((a, s) => a + pendentesDe(s).filter((x) => x.estado === 'pendente').length, 0) : 0);
   // avisos do lobby: pedidos novos (mestre) e respostas aos meus pedidos (player); entrada automática
@@ -3239,7 +3267,7 @@
       h('div', { class: 'cm-sessao-info' },
         h('b', { class: 'cm-sessao-nome', text: s.nome }),
         h('span', { class: 'cm-sub' }, tagSistema(s), s.encerrada ? 'Encerrada' : `${ocup}/${s.limite} jogadores`, pend ? h('span', { class: 'cm-n', text: pend }) : null, pend ? ` pedido${pend === 1 ? '' : 's'}` : null, !s.encerrada && venc ? h('span', { class: 'cm-err', text: ' · código vencido' }) : null)),
-      !s.encerrada ? h('span', { class: 'cm-codigo' + (venc ? ' venc' : '') }, h('span', { text: s.codigo })) : null,
+      !s.encerrada ? h('span', { class: 'cm-codigo' + (venc ? ' venc' : '') }, h('span', { text: codigoDe(s) || '…' })) : null,
       h('div', { class: 'cm-row' }, btn('Gerenciar', () => { S.lob.ger = s.id; atualizarLobby(); corpo.scrollTop = 0; }, 'cm-mini'), !s.encerrada ? btn('Abrir sala', () => entrarSala(s.gm, s.id, s), 'cm-mini cm-pri') : null));
   }
   function formSessao(s) {
@@ -3261,10 +3289,9 @@
           await sessRef(S.me, s.id).update({ nome: nm, descricao: desc.value.trim(), limite, aprovacao: apr.value, validadeDias: +val.value, ts: agora() });
           return;
         }
-        const codigo = await novoCodigo();
         const ref = S.db.collection(`mestres/${S.me}/sessoes`).doc();
-        await ref.set({ nome: nm, descricao: desc.value.trim(), limite, aprovacao: apr.value, validadeDias: +val.value, codigo, codigoExpira: expiraEm(+val.value), codigosAceitos: [codigo], encerrada: false, gm: S.me, sistema: SISTEMA.id, criada: agora(), ts: agora() });
-        await S.db.doc('convites/' + codigo).set({ gm: S.me, sid: ref.id, ts: agora() });
+        const { codigoId } = await criarConvite(ref.id);
+        await ref.set({ nome: nm, descricao: desc.value.trim(), limite, aprovacao: apr.value, validadeDias: +val.value, codigoId, codigoExpira: expiraEm(+val.value), encerrada: false, gm: S.me, sistema: SISTEMA.id, criada: agora(), ts: agora() });
         await S.db.doc('sessoes/' + ref.id).set({ gm: S.me, ts: agora() });
         if (ex && ex.checked) await criarExemplo(ref.id);
         S.lob.ger = ref.id;
@@ -3290,19 +3317,12 @@
     if (s.descricao) out.push(h('div', { class: 'cm-txt', text: s.descricao }));
     // convite
     if (!s.encerrada) out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Código de convite' }),
-      h('div', { class: 'cm-codigo grande' + (venc ? ' venc' : '') }, h('span', { text: s.codigo })),
+      h('div', { class: 'cm-codigo grande' + (venc ? ' venc' : '') }, h('span', { text: codigoDe(s) || '…' })),
       h('div', { class: 'cm-meta' }, s.codigoExpira ? (venc ? h('span', { class: 'cm-err', text: 'Vencido' }) : h('span', { text: `Vale até ${new Date(s.codigoExpira).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` })) : h('span', { text: 'Sem validade' }), h('span', { text: '·' }), h('span', { text: s.aprovacao === 'automatica' ? 'Entra direto' : 'Você aprova cada pedido' })),
-      h('div', { class: 'cm-row' }, btn('Copiar código', () => copiar(s.codigo, 'Código copiado.'), 'cm-mini cm-pri'), btn('Compartilhar', () => compartilhar(s), 'cm-mini'),
+      h('div', { class: 'cm-row' }, btn('Copiar código', () => copiar(codigoDe(s), 'Código copiado.'), 'cm-mini cm-pri', !codigoDe(s)), btn('Compartilhar', () => compartilhar(s), 'cm-mini', !codigoDe(s)),
         btn('Renovar código', async () => {
           if (!(await confirmar('Gerar um código novo? O atual para de valer pra novas entradas (quem já está na sessão continua).', 'Renovar'))) return;
-          await salvar(async () => {
-            await registrarEntradas(s);
-            const c = await novoCodigo();
-            await S.db.doc('convites/' + c).set({ gm: S.me, sid: s.id, ts: agora() });
-            await sessRef(S.me, s.id).update({ codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [c], ts: agora() });
-            try { await S.db.doc('convites/' + s.codigo).delete(); } catch { /* ok */ }
-            toast('Convite', `Código novo: ${c}`);
-          });
+          await salvar(async () => { toast('Convite', `Código novo: ${await trocarCodigo(s)}`); });
         }, 'cm-mini'))));
     // jogadores
     const pend = ps.filter((x) => x.estado === 'pendente');
@@ -3329,10 +3349,10 @@
         h('div', { class: 'cm-campo' }, h('small', { text: 'Código vale' }), h('b', { text: s.validadeDias ? `${s.validadeDias} dia${s.validadeDias === 1 ? '' : 's'}` : 'Sempre' }))),
       h('div', { class: 'cm-row' }, btn('Editar', () => { S.lob.editando = true; atualizarLobby(); }, 'cm-mini'))));
     out.push(h('div', { class: 'cm-row', style: 'justify-content:flex-end' }, s.encerrada
-      ? btn('Reabrir sessão', () => salvar(async () => { await registrarEntradas(s); const c = await novoCodigo(); await S.db.doc('convites/' + c).set({ gm: S.me, sid: s.id, ts: agora() }); await sessRef(S.me, s.id).update({ encerrada: false, codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [c], ts: agora() }); }), 'cm-mini')
+      ? btn('Reabrir sessão', () => salvar(() => trocarCodigo(s, { encerrada: false })), 'cm-mini')
       : btn('Encerrar sessão', async () => {
         if (!(await confirmar(`Encerrar “${s.nome}”? Os jogadores saem da sala e o código para de valer. Dá pra reabrir depois.`, 'Encerrar'))) return;
-        await salvar(async () => { await sessRef(S.me, s.id).update({ encerrada: true, ts: agora() }); try { await S.db.doc('convites/' + s.codigo).delete(); } catch { /* ok */ } });
+        await salvar(async () => { await sessRef(S.me, s.id).update({ encerrada: true, ts: agora() }); const c = codigoDe(s); if (c) try { await S.db.doc('convites/' + c).delete(); } catch { /* ok */ } });
       }, 'cm-mini cm-perigo')));
     return out;
   }
@@ -3368,12 +3388,12 @@
     try {
       const cv = await S.db.doc('convites/' + codigo).get();
       if (!cv.exists) return fim('Nenhuma sessão com esse código. Confira com o mestre: ele pode ter renovado ou encerrado.');
-      const { gm, sid } = cv.data() || {};
+      const { gm, sid, codigoId } = cv.data() || {};
       if (!gm || !sid) return fim('Esse convite está quebrado. Peça um código novo ao mestre.');
       const ss = await sessRef(gm, sid).get();
       if (!ss.exists) return fim('A sessão desse código não existe mais.');
       const sess = { ...ss.data(), id: sid, gm };
-      if (sess.codigo !== codigo) return fim('Esse código foi trocado pelo mestre. Peça o novo.');
+      if (sess.codigo ? sess.codigo !== codigo : !sess.codigoId || sess.codigoId !== codigoId) return fim('Esse código foi trocado pelo mestre. Peça o novo.');
       if (sess.encerrada) return fim('Essa sessão foi encerrada.');
       if (sess.codigoExpira && sess.codigoExpira < agora()) return fim('Esse código expirou. Peça ao mestre pra renovar.');
       if (gm === S.me) return fim('Essa sessão é sua: entre por Mestre.', true);
@@ -3401,8 +3421,15 @@
   }
   async function pedirEntrada(sess, codigo) {
     const atual = { ...S.lob.meusPedidos };
-    atual[sess.id] = { gm: sess.gm, codigo, nome: sess.nome, ts: agora() };
-    const ok = await salvar(async () => { await espelhar(sess.gm, sess.id, atual[sess.id]); await S.db.doc('pedidos/' + S.me).set({ itens: atual, ts: agora() }); });
+    const it = atual[sess.id] = { gm: sess.gm, codigo, nome: sess.nome, ts: agora() };
+    if (!sess.codigo) it.codigoId = sess.codigoId;
+    const minha = S.db.doc('pedidos/' + S.me), antes = { ...S.lob.meusPedidos };
+    const ok = await salvar(async () => {
+      if (!it.codigoId) { await espelhar(sess.gm, sess.id, it); await minha.set({ itens: atual, ts: agora() }); return; } // sessão antiga
+      // a lista particular vai primeiro: é nela que as regras conferem o código. Recusado, a lista volta como estava
+      await minha.set({ itens: atual, ts: agora() });
+      try { await espelhar(sess.gm, sess.id, it); } catch (e) { try { await minha.set({ itens: antes, ts: agora() }); } catch { /* segue */ } throw e; }
+    });
     if (!ok) return;
     S.lob.meusPedidos = atual;
     if (acesso(sess, null, atual[sess.id]) === 'ok') { toast('Sessão', 'Entrada liberada.'); entrarSala(sess.gm, sess.id, sess); }
@@ -3755,7 +3782,7 @@
   // Cada passo é "tenta e segue": um documento que já não existe ou sem permissão não trava o resto.
   const COLS_MESTRE = ['conteudo', 'locais', 'npcs', 'pistas', 'missoes', 'reputacao', 'membros', 'livros', 'livrosPartes', 'pedidos'];
   const COLS_SALA = ['mural', 'quadro', 'chat', 'comentarios', 'descobertas', 'aceites', 'fichas', 'alertas', 'ataques', 'denuncias'];
-  const COLS_RASCUNHO = ['rascunhos', 'fichasMestre', 'mestreEstado'];
+  const COLS_RASCUNHO = ['rascunhos', 'fichasMestre', 'mestreEstado', 'convite'];
   async function apagarColecao(c, filtro) {
     let q = S.db.collection(c); if (filtro) q = q.where(filtro[0], '==', filtro[1]);
     let n = 0;
@@ -3769,12 +3796,14 @@
   }
   async function apagarSessaoDoMestre(s) {
     const sid = s.id, me = S.me;
+    let codigo = codigoDe(s);
+    if (!codigo) try { const c = await conviteRef(sid).get(); codigo = c.exists && c.data().codigo; } catch { /* segue */ }
     await salaAoVivo.apagarSala(sid); // antes do Firestore: o servidor confere lá que a sessão é dele
     for (const c of COLS_SALA) await apagarColecao(`sessoes/${sid}/${c}`);
     try { const cv = await S.db.collection(`sessoes/${sid}/conversas`).get(); for (const d of cv.docs) await apagarConversa(sid, d.id); } catch { /* segue */ }
     for (const c of COLS_MESTRE) await apagarColecao(`mestres/${me}/sessoes/${sid}/${c}`);
     for (const c of COLS_RASCUNHO) await apagarColecao(`data/users/${me}/s-${sid}/${c}`);
-    if (s.codigo) await apagarDoc('convites/' + s.codigo);
+    if (codigo) await apagarDoc('convites/' + codigo);
     await apagarDoc('sessoes/' + sid);
     await apagarDoc(`mestres/${me}/sessoes/${sid}`);
   }

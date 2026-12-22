@@ -11,6 +11,20 @@
     for (let i = 0; i < 6; i++) { const c = sortearCodigo(); const s = await S.db.doc('convites/' + c).get(); if (!s.exists) return c; }
     throw { code: 'unavailable' };
   }
+  // o código de cada sessão fica no espaço particular do mestre; no documento da sessão, que os players leem, vai só o
+  // número do convite (codigoId), que muda a cada código novo e não serve pra entrar
+  const conviteRef = (sid) => S.db.doc(`data/users/${S.me}/s-${sid}/convite/atual`);
+  function codigoDe(sess) {
+    if (sess.codigo) return sess.codigo; // sessão antiga
+    const c = S.lob.codigos[sess.id];
+    return c && c.codigoId === sess.codigoId ? c.codigo : '';
+  }
+  async function criarConvite(sid) {
+    const codigo = await novoCodigo(), codigoId = agora().toString(36);
+    await conviteRef(sid).set({ codigo, codigoId, ts: agora() });
+    await S.db.doc('convites/' + codigo).set({ gm: S.me, sid, codigoId, ts: agora() });
+    return { codigo, codigoId };
+  }
   const expiraEm = (dias) => (dias ? agora() + dias * 86400000 : null);
   async function copiar(t, rot = 'Copiado!') {
     try { await navigator.clipboard.writeText(t); toast('Copiado', rot); return; } catch { /* tenta o jeito antigo */ }
@@ -21,7 +35,7 @@
   }
   async function compartilhar(sess) {
     const sis = sistemaDe(sess);
-    const txt = `Sessão “${sess.nome}” de ${SISTEMAS[sis].nome} no Sketcher. Abra o Sketcher, escolha Player e use o código ${sess.codigo} — ${location.origin}${location.pathname}#rpg=${sis}`;
+    const txt = `Sessão “${sess.nome}” de ${SISTEMAS[sis].nome} no Sketcher. Abra o Sketcher, escolha Player e use o código ${codigoDe(sess)} — ${location.origin}${location.pathname}#rpg=${sis}`;
     if (navigator.share) { try { await navigator.share({ title: sess.nome, text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copiar(txt, 'Convite copiado.');
   }

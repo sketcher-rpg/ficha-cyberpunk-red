@@ -5,7 +5,7 @@
   // Cada passo é "tenta e segue": um documento que já não existe ou sem permissão não trava o resto.
   const COLS_MESTRE = ['conteudo', 'locais', 'npcs', 'pistas', 'missoes', 'reputacao', 'membros', 'livros', 'livrosPartes', 'pedidos'];
   const COLS_SALA = ['mural', 'quadro', 'chat', 'comentarios', 'descobertas', 'aceites', 'fichas', 'alertas', 'ataques', 'denuncias'];
-  const COLS_RASCUNHO = ['rascunhos', 'fichasMestre', 'mestreEstado'];
+  const COLS_RASCUNHO = ['rascunhos', 'fichasMestre', 'mestreEstado', 'convite'];
   async function apagarColecao(c, filtro) {
     let q = S.db.collection(c); if (filtro) q = q.where(filtro[0], '==', filtro[1]);
     let n = 0;
@@ -19,12 +19,14 @@
   }
   async function apagarSessaoDoMestre(s) {
     const sid = s.id, me = S.me;
+    let codigo = codigoDe(s);
+    if (!codigo) try { const c = await conviteRef(sid).get(); codigo = c.exists && c.data().codigo; } catch { /* segue */ }
     await salaAoVivo.apagarSala(sid); // antes do Firestore: o servidor confere lá que a sessão é dele
     for (const c of COLS_SALA) await apagarColecao(`sessoes/${sid}/${c}`);
     try { const cv = await S.db.collection(`sessoes/${sid}/conversas`).get(); for (const d of cv.docs) await apagarConversa(sid, d.id); } catch { /* segue */ }
     for (const c of COLS_MESTRE) await apagarColecao(`mestres/${me}/sessoes/${sid}/${c}`);
     for (const c of COLS_RASCUNHO) await apagarColecao(`data/users/${me}/s-${sid}/${c}`);
-    if (s.codigo) await apagarDoc('convites/' + s.codigo);
+    if (codigo) await apagarDoc('convites/' + codigo);
     await apagarDoc('sessoes/' + sid);
     await apagarDoc(`mestres/${me}/sessoes/${sid}`);
   }
