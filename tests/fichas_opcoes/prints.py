@@ -62,8 +62,7 @@ async def main():
                     if st == 'muitas-rolada':
                         await pg.evaluate("document.querySelector('#comu .cm-body').scrollTop=640")
                     await pg.evaluate("document.activeElement&&document.activeElement.blur()")
-                    if not cel:
-                        await pg.mouse.move(700, 30)
+                    await pg.mouse.move(w // 2, 8)
                     await pg.wait_for_timeout(300)
                     nome = f'{QUAL}-{st}-{ap}-{tema}'
                     r = await pg.evaluate(CONF); rel[nome] = r
