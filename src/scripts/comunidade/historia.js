@@ -2,12 +2,14 @@
   // Cada coisa no quadro é texto, imagem, traço ou marca: no servidor da sala (sala-ao-vivo.js) ou, sem ele, um documento
   // em sessoes/{sid}/quadro. Texto, imagem e desenho são do mestre; o player marca pontos (marca) e usa o laser (passa
   // pela sala e não fica guardado). Cada um mexe no que é seu e o mestre mexe em tudo. As imagens ficam ATRÁS da grade;
-  // o mestre escolhe a cor da grade e do fundo.
-  const QW = 3200, QH = 2000;                    // tamanho do quadro (unidades do quadro)
+  // o mestre escolhe o desenho e a cor da grade e do fundo. As ferramentas iguais às do Quadro da ficha (laço, link, nota,
+  // desfazer…) e o quadro que cresce ficam em historia-ferramentas.js.
+  const QW = 3200, QH = 2000;                    // o quadro do começo (unidades do quadro); ele cresce conforme anda
   const Q_CORES = ['auto', '#111111', '#ffffff', '#cf2b21', '#f2a900', '#05d9e8', '#3fae5a', '#9b59cf', '#ff2a6d'];
-  const Q_ESP = [['Fino', 4], ['Médio', 9], ['Grosso', 18]];
+  const Q_ESP = [['Fino', 4], ['Médio', 9], ['Grosso', 18], ['Marcador', 32]];
   const Q_TAM = [['P', 28], ['M', 42], ['G', 68]];
   const Q_FUNDOS = [['Rede (padrão)', '#0d1016', 'tema'], ['Claro', '#f4f1ea', '#c9c3b6'], ['Escuro', '#15161a', '#3a3d46'], ['Papel vermelho', '#fbe9e4', '#e3a597'], ['Azul planta', '#0f2238', '#2d5a86']];
+  const Q_DESENHOS = [['grade', 'Grade'], ['relevo', 'Relevo'], ['hex', 'Hexágonos'], ['circuito', 'Circuito'], ['liso', 'Liso']];
   const qPode = (it) => !!S.me && S.escreve && (S.mestre || it.autor === S.me);
   const Q_DO_PLAYER = ['mover', 'marca', 'laser']; // as ferramentas do player (as outras são do mestre)
   const qCorMarca = (c) => (!c || c === 'auto' ? 'var(--red)' : c);
@@ -15,58 +17,88 @@
   // recusar); senão, no Firestore
   const qNovoId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   const qTrocar = (fn) => salaAoVivo.mexerQuadro(fn);
-  async function qPor(itens) {
-    const lista = Array.isArray(itens) ? itens : [itens];
-    if (!salaAoVivo.ativo()) { for (const d of lista) await col('quadro').add(d); return; }
-    const novos = lista.map((d) => ({ ...d, id: qNovoId() })), ids = new Set(novos.map((x) => x.id));
-    qTrocar((l) => l.concat(novos));
-    try { for (let i = 0; i < novos.length; i += 100) await salaAoVivo.enviar({ t: 'quadro+', itens: novos.slice(i, i + 100) }); } catch (e) { qTrocar((l) => l.filter((x) => !ids.has(x.id))); throw e; }
+  // tudo o que muda no quadro passa aqui: uma lista de { id, antes, depois } (a coisa inteira; null = não existe) ou
+  // { id, antes, depois, muda: true } (só os campos). semHist: não entra no Desfazer (ele mesmo, ou coisa sem volta)
+  async function qGravar(mud, semHist) {
+    const tem = new Set((S.d.quadro || []).map((x) => x.id));
+    const tirar = mud.filter((m) => !m.muda && !m.depois && tem.has(m.id)).map((m) => m.id);
+    const por = mud.filter((m) => !m.muda && m.depois && !tem.has(m.id)).map((m) => ({ ...m.depois, id: m.id }));
+    const mudar = mud.filter((m) => m.muda && tem.has(m.id)).map((m) => ({ id: m.id, campos: m.depois }));
+    if (!salaAoVivo.ativo()) {
+      for (const id of tirar) await dok('quadro', id).delete();
+      for (const { id, ...d } of por) await dok('quadro', id).set(d);
+      for (const m of mudar) await dok('quadro', m.id).update(m.campos);
+    } else {
+      const antes = S.d.quadro || [], toca = new Set(mud.map((m) => m.id)), sai = new Set(tirar), campos = new Map(mudar.map((m) => [m.id, m.campos]));
+      qTrocar((l) => l.filter((x) => !sai.has(x.id)).map((x) => (campos.has(x.id) ? { ...x, ...campos.get(x.id) } : x)).concat(por));
+      try {
+        for (const ids of qLotes(tirar)) await salaAoVivo.enviar({ t: 'quadro-', ids });
+        for (const itens of qLotes(por)) await salaAoVivo.enviar({ t: 'quadro+', itens });
+        for (const itens of qLotes(mudar)) await salaAoVivo.enviar({ t: 'quadro~', itens });
+      } catch (e) { qTrocar((l) => l.filter((x) => !toca.has(x.id)).concat(antes.filter((x) => toca.has(x.id)))); throw e; }
+    }
+    if (!semHist) qAnotar(mud);
   }
+  // até 100 coisas e uns 500 KB por mensagem (um traço comprido tem uns 20 KB)
+  function qLotes(l) {
+    const out = []; let at = [], tam = 0;
+    for (const x of l) { const n = JSON.stringify(x).length; if (at.length && (at.length >= 100 || tam + n > 500000)) { out.push(at); at = []; tam = 0; } at.push(x); tam += n; }
+    if (at.length) out.push(at);
+    return out;
+  }
+  const qPor = (itens, semHist) => qGravar((Array.isArray(itens) ? itens : [itens]).map((d) => { const id = d.id || qNovoId(); return { id, antes: null, depois: { ...d, id } }; }), semHist);
   async function qMudar(id, campos) {
-    if (!salaAoVivo.ativo()) { await dok('quadro', id).update(campos); return; }
-    const antes = (S.d.quadro || []).find((x) => x.id === id); if (!antes) return;
-    qTrocar((l) => l.map((x) => (x.id === id ? { ...x, ...campos } : x)));
-    try { await salaAoVivo.enviar({ t: 'quadro~', id, campos }); } catch (e) { qTrocar((l) => l.map((x) => (x.id === id ? antes : x))); throw e; }
+    const it = (S.d.quadro || []).find((x) => x.id === id); if (!it) return;
+    const VAZIO = { liga: [], cortes: [], cor: 'auto', w: 360 }, antes = {};
+    for (const k of Object.keys(campos)) { const v = it[k] === undefined ? VAZIO[k] : it[k]; if (v !== undefined) antes[k] = v; }
+    await qGravar([{ id, muda: true, antes, depois: campos }]);
   }
-  async function qTirar(ids) {
-    if (!salaAoVivo.ativo()) { for (const id of ids) await dok('quadro', id).delete(); return; }
-    const sai = new Set(ids), tirados = (S.d.quadro || []).filter((x) => sai.has(x.id));
-    qTrocar((l) => l.filter((x) => !sai.has(x.id)));
-    try { for (let i = 0; i < ids.length; i += 100) await salaAoVivo.enviar({ t: 'quadro-', ids: ids.slice(i, i + 100) }); } catch (e) { qTrocar((l) => l.filter((x) => !sai.has(x.id)).concat(tirados)); throw e; }
-  }
+  const qTirar = (ids) => qGravar(ids.map((id) => ({ id, antes: (S.d.quadro || []).find((x) => x.id === id), depois: null })).filter((m) => m.antes));
   async function qConfSalvar(conf) {
     if (!salaAoVivo.ativo()) { await dok('conteudo', 'quadro').set({ ...conf, autor: S.me, ts: agora() }); return; }
     const antes = S.d.quadroConf;
     salaAoVivo.quadroConfLocal({ ...conf });
     try { await salaAoVivo.enviar({ t: 'quadro-conf', conf }); } catch (e) { salaAoVivo.quadroConfLocal(antes); throw e; }
   }
-  const qConf = () => ({ fundo: '#0d1016', grade: 'tema', ...((S.d.quadroConf) || {}) });
+  const qConf = () => ({ fundo: '#0d1016', grade: 'tema', des: 'grade', ...((S.d.quadroConf) || {}) });
   const qGrade = (g) => (!g || g === 'tema' ? 'color-mix(in srgb,var(--red) 45%,transparent)' : g);
   // cor "auto": preto em fundo claro, branco em fundo escuro (continua legível se o mestre trocar o fundo)
   const qTinta = () => { const f = (qConf().fundo || '#ffffff').replace('#', ''); const n = parseInt(f.length === 3 ? f.replace(/./g, '$&$&') : f, 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l < 0.5 ? '#f2f2f2' : '#111111'; };
   const qCorReal = (c) => (!c || c === 'auto' ? qTinta() : c);
-  const qPts = (pts) => { let d = ''; for (let i = 0; i < pts.length; i += 2) d += (i ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1]; return d; };
+  const qPts = (pts, cortes) => { const c = new Set(cortes || []); let d = ''; for (let i = 0; i < pts.length; i += 2) d += (i && !c.has(i) ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1]; return d; };
   function qCoord(e) {
-    const t = S.ui.qTabua.getBoundingClientRect(), z = S.qz || 0.4;
+    const t = S.ui.qMundo.getBoundingClientRect(), z = S.qz || 0.4;
     return { x: Math.round((e.clientX - t.left) / z), y: Math.round((e.clientY - t.top) / z) };
   }
-  function qAjustar() {
-    const v = S.ui.qVista; if (!v) return;
-    S.qz = Math.max(0.1, Math.min(2, Math.max(v.clientWidth / QW, v.clientHeight / QH)));
-    pintarQuadro(); v.scrollLeft = 0; v.scrollTop = 0;
+  // mostrar tudo o que tem no quadro. Ao abrir (inicio), se está tudo no quadro do começo, abre nele, como sempre
+  function qAjustar(inicio) {
+    const v = S.ui.qVista; if (!v || !v.clientWidth) return;
+    pintarQuadro();
+    const c = qCaixaDeTodos(S.d.quadro || []), f = 60;
+    const cabe = !c || (c.x0 >= -f && c.y0 >= -f && c.x1 <= QW + f && c.y1 <= QH + f);
+    if (!c || (inicio === true && cabe)) {
+      S.qz = Math.max(0.1, Math.min(2, Math.max(v.clientWidth / QW, v.clientHeight / QH)));
+      qLayout(); qCanto(0, 0);
+    } else {
+      S.qz = Math.max(0.1, Math.min(2, Math.min(v.clientWidth / (c.x1 - c.x0), v.clientHeight / (c.y1 - c.y0)) * 0.92));
+      const w = v.clientWidth / S.qz, a = v.clientHeight / S.qz, x = (c.x0 + c.x1 - w) / 2, y = (c.y0 + c.y1 - a) / 2;
+      qLayout(); qGarantir(x, y, x + w, y + a); qCanto(x, y);
+    }
+    qDesenharLinks(); qPintarLaco();
   }
   function qZoom(f, cx, cy) {
     const v = S.ui.qVista; if (!v) return;
     const r = v.getBoundingClientRect(), z0 = S.qz || 0.4;
     if (cx == null) { cx = r.left + v.clientWidth / 2; cy = r.top + v.clientHeight / 2; }
-    const bx = (v.scrollLeft + cx - r.left) / z0, by = (v.scrollTop + cy - r.top) / z0;
-    S.qz = Math.max(0.1, Math.min(2, z0 * f));
-    pintarQuadro();
-    v.scrollLeft = bx * S.qz - (cx - r.left); v.scrollTop = by * S.qz - (cy - r.top);
+    const m = S.ui.qMundo.getBoundingClientRect(), bx = (cx - m.left) / z0, by = (cy - m.top) / z0;
+    S.qz = Math.max(0.1, Math.min(3, z0 * f));
+    qLayout();
+    qCanto(bx - (cx - r.left) / S.qz, by - (cy - r.top) / S.qz); // o ponto debaixo do mouse fica no lugar
   }
   SECOES.historia = {
     montar(w) {
       w.append(h('div', { class: 'cm-h' }, h('h2', { text: 'História' })));
+      S.qLaco = null; S.qLinkDe = null; S.qCheia = false;
       if (!S.qFerr) { S.qFerr = 'mover'; S.qCor = 'auto'; S.qEsp = 9; S.qTam = 42; }
       // barra de ferramentas
       const arq = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
@@ -90,43 +122,72 @@
         borracha: '<path d="M15 3l6 6-9.5 9.5H6L3 15.5zM9 9l6 6M12 20h9"/>',
         imagem: '<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-.01"/>',
         marca: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="5" fill="none"/><circle cx="12" cy="12" r="1.5"/>',
+        mao: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-3 0-4.5-1.5-6-4l-2-3.5c-.8-1.5 1.2-2.6 2.2-1.3L8 15"/>',
+        laco: '<path d="M12 4c5 0 9 2.5 9 6s-4 6-9 6-9-2.5-9-6 4-6 9-6z" stroke-dasharray="3.5 3"/><path d="M7 15c-1.5 1.5-1.5 3.5.5 4s3 1 2.5 2.5"/>',
+        link: '<circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7 16.5C13 14 11 9 16.8 7.2" stroke-dasharray="3 2.5"/>',
+        nota: '<path d="M4 4h12l4 4v12H4zM8 10h8M8 14h5"/>',
+        desfazer: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/>',
+        refazer: '<path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/>',
+        limpar: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+        cheia: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+        mais: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>',
         laser: '<path d="M4 20l9-9M15 9l2-2M13 4l1 3M20 11l-3-1M17 4l-1.5 2.5M20 7l-2.5 1.5"/>',
       };
-      const icone = (k) => { const sp = h('span', { class: 'cm-qico', 'aria-hidden': 'true' }); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`; return sp; };
+      const icoQ = (k) => { const sp = h('span', { class: 'cm-qico', 'aria-hidden': 'true' }); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`; return sp; };
       const ferrB = (k, t, fn) => h('button', { type: 'button', class: 'cm-qdb' + (S.qFerr === k ? ' on' : ''), 'data-f': k, 'aria-pressed': String(S.qFerr === k), title: t, 'aria-label': t,
-        onclick: fn || (() => { S.qFerr = k; S.qSel = null; pintarBarraQ(); pintarQuadro(); }) }, icone(k), h('span', { class: 'cm-qdl', text: t }));
+        onclick: fn || (() => { S.qFerr = k; S.qSel = null; S.qLaco = null; S.qLinkDe = null; pintarBarraQ(); pintarQuadro(); }) }, icoQ(k), h('span', { class: 'cm-qdl', text: t }));
       S.ui.qDoca = h('div', { class: 'cm-qdoca', role: 'toolbar', 'aria-label': 'Ferramentas do quadro' });
       S.ui.qOpc = h('div', { class: 'cm-qopc' });
       S.ui.qSelB = h('div', { class: 'cm-qselb' });
+      S.ui.qMira = h('span', { class: 'cm-qmira', 'aria-hidden': 'true', hidden: true });
       S.ui.qZoomB = h('div', { class: 'cm-qzoomb' });
       const pintarBarraQ = () => {
         const pode = !!S.me && S.escreve;
         if (!S.mestre && !Q_DO_PLAYER.includes(S.qFerr)) S.qFerr = 'mover';
         const sel = S.qSel && (S.d.quadro || []).find((x) => x.id === S.qSel);
-        rc(S.ui.qDoca, ferrB('mover', 'Mover'), pode && S.mestre ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null,
-          pode ? [ferrB('marca', 'Marcar'), ferrB('laser', 'Laser')] : null, arq);
-        const mostraOpc = pode && ['texto', 'lapis', 'marca'].includes(S.qFerr);
+        const hist = qHist(), laco = qLacoItens(), acaoB = (k, t, fn, off) => { const b = ferrB(k, t, fn); b.disabled = !!off; b.removeAttribute('aria-pressed'); return b; };
+        // a coluna de sempre e, pro mestre, a segunda (no celular ela abre no Mais)
+        rc(S.ui.qDoca, h('div', { class: 'cm-qcol' }, ferrB('mover', 'Mover'), pode && S.mestre ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null,
+          pode ? [ferrB('marca', 'Marcar'), ferrB('laser', 'Laser')] : null,
+          pode && S.mestre ? h('button', { type: 'button', class: 'cm-qdb cm-qmaisb' + (S.qMais ? ' on' : ''), 'aria-expanded': String(!!S.qMais), 'aria-label': 'Mais ferramentas', onclick: () => { S.qMais = !S.qMais; pintarBarraQ(); } }, icoQ('mais')) : null),
+          pode && S.mestre ? h('div', { class: 'cm-qcol cm-qcol2' + (S.qMais ? ' aberta' : '') }, ferrB('mao', 'Mão'), ferrB('laco', 'Laço'), ferrB('link', 'Link'), ferrB('nota', 'Nota'),
+            acaoB('desfazer', 'Desfazer', () => qVoltar(false), !hist.desf.length), acaoB('refazer', 'Refazer', () => qVoltar(true), !hist.ref.length),
+            acaoB('limpar', 'Limpar tudo', qLimpar, !(S.d.quadro || []).length)) : null, arq);
+        const pintaveis = S.qFerr === 'laco' && laco.some((x) => x.tipo !== 'imagem' && !x.nota);
+        const mostraOpc = pode && (['texto', 'lapis', 'marca'].includes(S.qFerr) || (S.mestre && ['nota', 'borracha'].includes(S.qFerr)) || pintaveis);
+        const temCor = !['nota', 'borracha'].includes(S.qFerr), traco = ['lapis', 'borracha'].includes(S.qFerr);
+        const porCor = (c) => { S.qCor = c; if (pintaveis) qLacoPintar(c); pintarBarraQ(); };
         S.ui.qOpc.hidden = !mostraOpc;
-        if (mostraOpc) rc(S.ui.qOpc,
-          h('div', { class: 'cm-qcores' }, Q_CORES.map((c) => h('button', { type: 'button', class: 'cm-qcor' + (S.qCor === c ? ' on' : '') + (c === 'auto' ? ' cm-qauto' : ''), style: `--c:${c === 'auto' ? qTinta() : c}`, 'aria-label': c === 'auto' ? 'Cor automática (contrasta com o fundo)' : `Cor ${c}`, title: c === 'auto' ? 'Automática: contrasta com o fundo' : c, onclick: () => { S.qCor = c; pintarBarraQ(); } }))),
-          S.qFerr === 'marca' ? null : h('div', { class: 'cm-qtams' }, (S.qFerr === 'lapis' ? Q_ESP : Q_TAM).map(([n, v]) => {
-            const on = S.qFerr === 'lapis' ? S.qEsp === v : S.qTam === v;
-            return h('button', { type: 'button', class: 'cm-qtam' + (on ? ' on' : ''), title: n, 'aria-label': n, onclick: () => { if (S.qFerr === 'lapis') S.qEsp = v; else S.qTam = v; pintarBarraQ(); } },
-              S.qFerr === 'lapis' ? h('i', { style: `height:${Math.max(2, v / 3)}px` }) : h('b', { text: 'Aa', style: `font-size:${10 + v / 6}px` }));
+        // com o seletor de cor aberto, a barra não é refeita (ele fecharia)
+        if (mostraOpc && !(document.activeElement && document.activeElement.type === 'color' && S.ui.qOpc.contains(document.activeElement))) rc(S.ui.qOpc,
+          temCor ? h('div', { class: 'cm-qcores' }, Q_CORES.map((c) => h('button', { type: 'button', class: 'cm-qcor' + (S.qCor === c ? ' on' : '') + (c === 'auto' ? ' cm-qauto' : ''), style: `--c:${c === 'auto' ? qTinta() : c}`, 'aria-label': c === 'auto' ? 'Cor automática (contrasta com o fundo)' : `Cor ${c}`, title: c === 'auto' ? 'Automática: contrasta com o fundo' : c, onclick: () => porCor(c) }))) : null,
+          temCor && S.mestre ? h('label', { class: 'cm-qoutra' + (Q_CORES.includes(S.qCor) ? '' : ' on'), title: 'Outra cor', style: Q_CORES.includes(S.qCor) ? '' : `--c:${S.qCor}` }, h('i', { 'aria-hidden': 'true' }), h('span', { text: 'Outra' }),
+            h('input', { type: 'color', 'aria-label': 'Outra cor', value: /^#[0-9a-f]{6}$/i.test(S.qCor) ? S.qCor : '#ff3b4e', oninput: (e) => { S.qCor = e.target.value; }, onchange: (e) => { e.target.blur(); porCor(e.target.value); } })) : null,
+          S.qFerr === 'marca' || S.qFerr === 'laco' ? null : h('div', { class: 'cm-qtams' }, (traco ? Q_ESP : Q_TAM).map(([n, v]) => {
+            const on = traco ? S.qEsp === v : S.qTam === v;
+            return h('button', { type: 'button', class: 'cm-qtam' + (on ? ' on' : ''), title: n, 'aria-label': n, onclick: () => { if (traco) S.qEsp = v; else S.qTam = v; pintarBarraQ(); } },
+              traco ? h('i', { style: `height:${Math.max(2, v / 3)}px` }) : h('b', { text: 'Aa', style: `font-size:${10 + v / 6}px` }));
           })));
-        S.ui.qSelB.hidden = !(sel && qPode(sel));
-        if (sel && qPode(sel)) rc(S.ui.qSelB, sel.tipo === 'texto' ? h('button', { type: 'button', class: 'cm-qsb', text: 'Editar', onclick: () => qEditarTexto(sel) }) : null,
+        S.ui.qSelB.hidden = !laco.length && !(sel && qPode(sel));
+        if (laco.length) rc(S.ui.qSelB, h('span', { class: 'cm-qsb-n', text: `${laco.length} ${laco.length === 1 ? 'item' : 'itens'}` }),
+          h('button', { type: 'button', class: 'cm-qsb', text: 'Duplicar', onclick: qLacoDuplicar }),
+          h('button', { type: 'button', class: 'cm-qsb cm-qsb-x', text: 'Apagar', onclick: qLacoApagar }),
+          h('button', { type: 'button', class: 'cm-qsb', text: 'OK', onclick: () => { S.qLaco = null; pintarQuadro(); pintarBarraQ(); } }));
+        else if (sel && qPode(sel)) rc(S.ui.qSelB, sel.tipo === 'texto' ? h('button', { type: 'button', class: 'cm-qsb', text: 'Editar', onclick: () => qEditarTexto(sel) }) : null,
           h('button', { type: 'button', class: 'cm-qsb cm-qsb-x', text: 'Apagar', onclick: () => qApagar(sel.id) }));
         rc(S.ui.qZoomB, h('button', { type: 'button', class: 'cm-qzb', 'aria-label': 'Afastar', text: '−', onclick: () => qZoom(1 / 1.25) }),
-          h('button', { type: 'button', class: 'cm-qzb cm-qzpct', title: 'Ajustar o quadro na tela', text: Math.round((S.qz || 0.4) * 100) + '%', onclick: qAjustar }),
+          (S.ui.qPct = h('button', { type: 'button', class: 'cm-qzb cm-qzpct', title: 'Mostrar tudo o que tem no quadro', text: Math.round((S.qz || 0.4) * 100) + '%', onclick: () => qAjustar() })),
           h('button', { type: 'button', class: 'cm-qzb', 'aria-label': 'Aproximar', text: '+', onclick: () => qZoom(1.25) }),
-          S.mestre ? h('button', { type: 'button', class: 'cm-qzb cm-qzfundo', text: 'Fundo', title: 'Cor do fundo e da grade', onclick: qFundo }) : null);
+          S.mestre ? h('button', { type: 'button', class: 'cm-qzb cm-qzfundo', text: 'Fundo', title: 'Desenho e cor do fundo', onclick: qFundo }) : null,
+          S.mestre ? h('button', { type: 'button', class: 'cm-qzb cm-qzcheia', 'aria-pressed': String(!!S.qCheia), 'aria-label': S.qCheia ? 'Sair da tela cheia' : 'Tela cheia', title: S.qCheia ? 'Sair da tela cheia (Esc)' : 'Tela cheia', onclick: () => qCheia(!S.qCheia) }, icoQ('cheia')) : null);
       };
       S.ui.qPintarBarra = pintarBarraQ;
       S.ui.qVista = h('div', { class: 'cm-qvista', tabindex: '0', 'aria-label': 'Quadro da história' });
-      S.ui.qTabua = h('div', { class: 'cm-qtabua', style: `width:${QW}px;height:${QH}px` });
+      // a tábua tem o tamanho de agora; o mundo, dentro dela, anda pra que o ponto (0, 0) não saia do lugar quando cresce
+      S.ui.qMundo = h('div', { class: 'cm-qmundo' });
+      S.ui.qTabua = h('div', { class: 'cm-qtabua', style: `width:${QW}px;height:${QH}px` }, h('div', { class: 'cm-qbase' }), S.ui.qMundo);
       S.ui.qVista.append(S.ui.qTabua);
-      S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), S.ui.qDoca, S.ui.qOpc, S.ui.qSelB, S.ui.qZoomB);
+      S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), h('div', { class: 'cm-qlado' }, S.ui.qDoca, S.ui.qOpc), S.ui.qSelB, S.ui.qZoomB, S.ui.qMira);
       w.append(S.ui.qCena);
       qEventos(S.ui.qVista);
       // lugares da cidade: NPCs e missões continuam ligados a eles
@@ -136,7 +197,7 @@
       if (S.mestre && S.d.muralAntigo === null) procurarMuralAntigo();
       if (S.mestre && S.d.pistasAntigas === null) procurarPistasAntigas();
       pintarBarraQ();
-      requestAnimationFrame(() => { if (!S.qz) qAjustar(); else pintarQuadro(); });
+      requestAnimationFrame(() => { if (!S.qz) qAjustar(true); else { pintarQuadro(); qCanto(0, 0); } });
     },
     atualizar() {
       if (!S.qArrasto) { pintarQuadro(); if (S.ui.qPintarBarra) S.ui.qPintarBarra(); }
@@ -162,7 +223,7 @@
   async function mapaProQuadro() {
     const m = S.d.mapa; if (!m || !m.img) return;
     const ok = await salvar(async () => {
-      await qPor({ tipo: 'imagem', img: m.img, x: 0, y: 0, w: QW, h: QH, autor: S.me, ts: agora() });
+      await qPor({ tipo: 'imagem', img: m.img, x: 0, y: 0, w: QW, h: QH, autor: S.me, ts: agora() }, true); // sem Desfazer: o mapa antigo some junto
       await dok('conteudo', 'mapa').set({ ...m, img: null, autor: S.me, ts: agora() });
     });
     if (ok) toast('História', 'Mapa colocado no quadro. Use “Mover” pra ajustar o tamanho.');
@@ -196,7 +257,7 @@
         novos.push({ tipo: 'texto', texto: txt, x, y, w: 720, cor: 'auto', tam: 28, autor: S.me, ts: p.ts || agora() });
         y += alt;
       }
-      await qPor(novos);
+      await qPor(novos, true); // sem Desfazer: o mural antigo é apagado em seguida
       for (const c of coms) await dok('comentarios', c.id).delete();
       for (const p of posts) await dok('mural', p.id).delete();
       for (const d of (await col('denuncias').get()).docs) await dok('denuncias', d.id).delete(); // as denúncias eram dos recados do mural
@@ -252,38 +313,43 @@
   function pintarQuadro() {
     const t = S.ui.qTabua; if (!t || !t.isConnected) return;
     if (t.querySelector('.cm-qeditor')) return; // texto sendo escrito: o quadro espera terminar pra redesenhar
-    const c = qConf(), z = S.qz || 0.4;
-    t.style.zoom = z;
+    const c = qConf();
     t.style.setProperty('--q-fundo', c.fundo); t.style.setProperty('--q-grade', qGrade(c.grade));
     if (S.ui.qCena) { S.ui.qCena.style.setProperty('--q-fundo', c.fundo); S.ui.qCena.style.setProperty('--q-grade', qGrade(c.grade)); }
     t.dataset.ferr = S.qFerr;
+    if (!S.ui.qGrade) S.ui.qGrade = h('div', { class: 'cm-qgrade', 'aria-hidden': 'true' });
+    S.ui.qGrade.dataset.des = c.des || 'grade';
     const its = [...(S.d.quadro || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
     const imgs = its.filter((i) => i.tipo === 'imagem'), tracos = its.filter((i) => i.tipo === 'traco'), textos = its.filter((i) => i.tipo === 'texto'), marcas = its.filter((i) => i.tipo === 'marca');
     const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'cm-qtracos'); svg.setAttribute('viewBox', `0 0 ${QW} ${QH}`);
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'cm-qtracos');
     for (const tr of tracos) {
       const p = document.createElementNS(ns, 'path');
-      p.setAttribute('d', qPts(tr.pts || [])); p.setAttribute('stroke', qCorReal(tr.cor)); p.setAttribute('stroke-width', tr.esp || 6);
+      p.setAttribute('d', qPts(tr.pts || [], tr.cortes)); p.setAttribute('stroke', qCorReal(tr.cor)); p.setAttribute('stroke-width', tr.esp || 6);
       p.dataset.id = tr.id; if (qPode(tr)) p.classList.add('cm-qmeu'); if (S.qSel === tr.id) p.classList.add('cm-qsel');
       svg.append(p);
     }
     S.ui.qSvg = svg;
+    const camada = (cls) => { const s = document.createElementNS(ns, 'svg'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); return s; };
+    if (!S.ui.qLinks) S.ui.qLinks = camada('cm-qlinks');
+    if (!S.ui.qFx) S.ui.qFx = camada('cm-qfx'); // o contorno do Laço enquanto desenha
     const el = (it, filho) => {
-      const d = h('div', { class: `cm-qit cm-q-${it.tipo}` + (qPode(it) ? ' cm-qmeu' : '') + (S.qSel === it.id ? ' cm-qsel' : ''), 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;width:${it.w || 360}px;${it.h && it.tipo === 'imagem' ? `height:${it.h}px;` : ''}` }, filho);
+      const d = h('div', { class: `cm-qit cm-q-${it.tipo}` + (it.nota ? ' cm-qnota' : '') + (S.qLinkDe === it.id ? ' cm-qde' : '') + (qPode(it) ? ' cm-qmeu' : '') + (S.qSel === it.id ? ' cm-qsel' : ''), 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;width:${it.w || 360}px;${it.h && it.tipo === 'imagem' ? `height:${it.h}px;` : ''}` }, filho);
       if (S.qSel === it.id && qPode(it) && it.tipo !== 'traco') d.append(h('span', { class: 'cm-qalca', 'data-alca': it.id, title: 'Arraste pra mudar o tamanho' }));
       return d;
     };
-    rc(t,
-      h('div', { class: 'cm-qbase' }),
+    rc(S.ui.qMundo,
       imgs.map((it) => el(it, h('img', { src: imgSrc(it.img), alt: '', draggable: 'false' }))),
-      h('div', { class: 'cm-qgrade', 'aria-hidden': 'true' }, Array.from({ length: QW / 200 }, (_, i) => h('span', { class: 'cm-qcx', style: `left:${i * 200 + 10}px`, text: String.fromCharCode(65 + i) })), Array.from({ length: QH / 200 }, (_, i) => h('span', { class: 'cm-qcy', style: `top:${i * 200 + 8}px`, text: String(i + 1) }))),
+      S.ui.qGrade,
+      S.ui.qLinks,
       svg,
-      textos.map((it) => el(it, h('div', { class: 'cm-qtexto', style: `color:${qCorReal(it.cor)};font-size:${it.tam || 42}px`, text: it.texto || '' }),
+      textos.map((it) => el(it, h('div', { class: 'cm-qtexto', style: `${it.nota ? '' : `color:${qCorReal(it.cor)};`}font-size:${it.tam || 42}px`, text: it.texto || '' }),
         h('small', { class: 'cm-qautor', text: it.autor === S.sess.gm ? 'mestre' : nome(it.autor) }))),
-      marcas.map((it) => h('div', { class: 'cm-qit cm-q-marca' + (qPode(it) ? ' cm-qmeu' : '') + (S.qSel === it.id ? ' cm-qsel' : ''), 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;--mc:${qCorMarca(it.cor)}` },
-        h('i', { class: 'cm-qmarca-alvo', 'aria-hidden': 'true' }), h('small', { class: 'cm-qautor', text: it.autor === S.sess.gm ? 'mestre' : nome(it.autor) }))),
-      !its.length ? h('div', { class: 'cm-qvazio' }, h('b', { text: 'A história começa aqui' }), h('span', { text: S.escreve && S.mestre ? 'Escreva, desenhe ou solte uma imagem — use as ferramentas do lado esquerdo.' : S.escreve ? 'Quando o mestre escrever, aparece aqui. Você pode marcar pontos e usar o laser.' : 'Quando a mesa escrever, aparece aqui.' })) : null,
-      qLaserCamada());
+      marcas.map((it) => h('div', { class: 'cm-qit cm-q-marca' + (S.qLinkDe === it.id ? ' cm-qde' : '') + (qPode(it) ? ' cm-qmeu' : '') + (S.qSel === it.id ? ' cm-qsel' : ''), 'data-id': it.id, style: `left:${it.x}px;top:${it.y}px;--mc:${qCorMarca(it.cor)}` },
+        h('i', { class: 'cm-qmarca-alvo', 'aria-hidden': 'true' }), h('small', { class: 'cm-qautor', text: (it.n ? String(it.n).padStart(2, '0') + ' · ' : '') + (it.autor === S.sess.gm ? 'mestre' : nome(it.autor)) }))),
+      !its.length ? h('div', { class: 'cm-qvazio', style: `left:${QW / 2}px;top:${QH * 0.46}px` }, h('b', { text: 'A história começa aqui' }), h('span', { text: S.escreve && S.mestre ? 'Escreva, desenhe ou solte uma imagem — use as ferramentas do lado esquerdo.' : S.escreve ? 'Quando o mestre escrever, aparece aqui. Você pode marcar pontos e usar o laser.' : 'Quando a mesa escrever, aparece aqui.' })) : null,
+      S.ui.qFx, qLaserCamada());
+    qLayout(); qDesenharLinks(); qPintarLaco();
   }
   async function qApagar(id) {
     S.qSel = null;
@@ -293,14 +359,14 @@
     const t = S.ui.qTabua; if (!t) return;
     const ta = h('textarea', { class: 'cm-qeditor', maxlength: 1500, style: `left:${it.x}px;top:${it.y}px;width:${Math.max(300, it.w || 360)}px;color:${novo ? '#111' : '#111'};font-size:${it.tam || S.qTam}px` });
     ta.value = it.texto || '';
-    t.append(ta); S.qArrasto = 'editando';
+    S.ui.qMundo.append(ta); S.qArrasto = 'editando';
     setTimeout(() => ta.focus(), 0);
     let feito = false;
     const fim = async (salvarTxt) => {
       if (feito) return; feito = true; S.qArrasto = null;
       const txt = ta.value.trim(); ta.remove();
       if (salvarTxt && txt) {
-        if (novo) await salvar(() => qPor({ tipo: 'texto', texto: txt, x: it.x, y: it.y, w: Math.max(300, it.w || 360), cor: S.qCor, tam: S.qTam, autor: S.me, ts: agora() }));
+        if (novo) await salvar(() => qPor({ tipo: 'texto', texto: txt, x: it.x, y: it.y, w: Math.max(300, it.w || 360), cor: S.qCor, tam: S.qTam, ...(it.nota ? { nota: true } : {}), autor: S.me, ts: agora() }));
         else if (txt !== it.texto) await salvar(() => qMudar(it.id, { texto: txt }));
       } else if (salvarTxt && !txt && !novo) await qApagar(it.id);
       pintarQuadro();
@@ -310,29 +376,82 @@
   }
   function qFundo() {
     const c = qConf();
-    let fundo = c.fundo, grade = c.grade || 'tema';
+    let fundo = c.fundo, grade = c.grade || 'tema', des = c.des || 'grade';
     const corTema = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--red').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#cf2b21'; };
     const prev = h('div', { class: 'cm-qprev' });
-    const pinta = () => { prev.style.setProperty('--q-fundo', fundo); prev.style.setProperty('--q-grade', qGrade(grade)); rc(opcs, ...Q_FUNDOS.map(([n, f, g]) => h('button', { type: 'button', class: 'cm-qfp' + (f === fundo && g === grade ? ' on' : ''), style: `--f:${f};--g:${qGrade(g)}`, onclick: () => { fundo = f; grade = g; fI.value = f; gI.value = g === 'tema' ? corTema() : g; pinta(); } }, h('i'), h('span', { text: n })))); };
-    const opcs = h('div', { class: 'cm-qfps' });
+    const pinta = () => { prev.style.setProperty('--q-fundo', fundo); prev.style.setProperty('--q-grade', qGrade(grade)); prev.dataset.des = des;
+      rc(desB, Q_DESENHOS.map(([v, n]) => h('button', { type: 'button', class: 'cm-btn cm-mini cm-qdes' + (v === des ? ' on' : ''), 'aria-pressed': String(v === des), text: n, onclick: () => { des = v; pinta(); } })));
+      rc(opcs, ...Q_FUNDOS.map(([n, f, g]) => h('button', { type: 'button', class: 'cm-qfp' + (f === fundo && g === grade ? ' on' : ''), style: `--f:${f};--g:${qGrade(g)}`, onclick: () => { fundo = f; grade = g; fI.value = f; gI.value = g === 'tema' ? corTema() : g; pinta(); } }, h('i'), h('span', { text: n })))); };
+    const opcs = h('div', { class: 'cm-qfps' }), desB = h('div', { class: 'cm-row' });
     const fI = h('input', { type: 'color', value: fundo, oninput: () => { fundo = fI.value; pinta(); } });
     const gI = h('input', { type: 'color', value: grade === 'tema' ? corTema() : grade, oninput: () => { grade = gI.value; pinta(); } });
     const corpoF = h('div', { style: 'display:flex;flex-direction:column;gap:12px;color:var(--ink)' },
       h('div', { class: 'cm-sub', text: 'As imagens ficam atrás da grade. Imagem clara pede grade escura; imagem escura, grade clara.' }),
+      h('div', { class: 'cm-lbl' }, 'Desenho do fundo', desB),
       opcs, h('div', { class: 'cm-row' }, h('label', { class: 'cm-lbl' }, 'Cor do fundo', fI), h('label', { class: 'cm-lbl' }, 'Cor da grade', gI),
         btn('Grade na cor do site', () => { grade = 'tema'; gI.value = corTema(); pinta(); }, 'cm-mini')), prev);
     pinta();
     const j = janela('Fundo e grade', corpoF);
-    corpoF.append(btn('Salvar', async () => { if (await salvar(() => qConfSalvar({ fundo, grade }))) j.fechar(); }, 'cm-pri'));
+    corpoF.append(btn('Salvar', async () => { if (await salvar(() => qConfSalvar({ fundo, grade, des }))) j.fechar(); }, 'cm-pri'));
   }
   // mouse, dedo e caneta no quadro
   function qEventos(v) {
     let ar = null; // arrasto em andamento
     const itemEm = (e) => e.target.closest && e.target.closest('[data-id]');
+    // ----- dois dedos: andam e dão zoom (o segundo dedo cancela o que o primeiro começou) -----
+    const dedos = new Map(); let gesto = null;
+    const doisDedos = () => { const [a, b] = [...dedos.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+    function cancelar() {
+      const a = ar; ar = null; if (!a) return;
+      if (S.qArrasto !== 'editando') S.qArrasto = null;
+      v.classList.remove('cm-qpuxando');
+      if (a.modo === 'laser') laserFim();
+      if (a.modo === 'laco') rc(S.ui.qFx);
+      pintarQuadro();
+    }
+    v.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || e.target.closest('.cm-qeditor')) return;
+      if (e.isPrimary) { dedos.clear(); gesto = null; }
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (dedos.size === 2) { cancelar(); gesto = doisDedos(); try { v.setPointerCapture(e.pointerId); } catch { /* ok */ } }
+    }, true);
+    v.addEventListener('pointermove', (e) => {
+      if (!dedos.has(e.pointerId)) return;
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (!gesto || dedos.size < 2) return;
+      const g = doisDedos();
+      v.scrollLeft -= g.mx - gesto.mx; v.scrollTop -= g.my - gesto.my;
+      if (gesto.d > 0 && Math.abs(g.d / gesto.d - 1) > 0.01) qZoom(g.d / gesto.d, g.mx, g.my); else g.d = gesto.d;
+      gesto = g;
+    });
+    const tiraDedo = (e) => { dedos.delete(e.pointerId); if (!dedos.size) gesto = null; };
+    v.addEventListener('pointerup', tiraDedo); v.addEventListener('pointercancel', tiraDedo);
+
+    v.addEventListener('scroll', qCrescer);
+    v.addEventListener('pointerleave', () => { S.ui.qMira.hidden = true; });
+    const vista = (e) => { e.preventDefault(); ar = { modo: 'vista', cx: e.clientX, cy: e.clientY }; v.setPointerCapture(e.pointerId); v.classList.add('cm-qpuxando'); };
     v.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target.closest('.cm-qeditor')) return;
-      const f = S.qFerr, p = qCoord(e);
+      if (gesto || e.target.closest('.cm-qeditor')) return;
+      // a barra de rolagem é da tela, não do quadro
+      if (e.target === v && e.pointerType === 'mouse') { const r = v.getBoundingClientRect(); if (e.clientX - r.left >= v.clientWidth || e.clientY - r.top >= v.clientHeight) return; }
+      const f = S.qFerr, p = qCoord(e), mestre = S.escreve && S.mestre;
+      if (f === 'mao') { vista(e); return; }
+      if (f === 'laco' && mestre) {
+        e.preventDefault(); v.setPointerCapture(e.pointerId);
+        if (e.target.closest('.cm-qlacobox') || (S.qLaco && itemEm(e) && S.qLaco.includes(itemEm(e).dataset.id))) { ar = { modo: 'laco-mover', p0: p, dx: 0, dy: 0 }; S.qArrasto = 'laco'; return; }
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        rc(S.ui.qFx, path); ar = { modo: 'laco', pts: [p.x, p.y], path }; S.qArrasto = 'laco';
+        if (S.qLaco) { S.qLaco = null; S.ui.qMundo.querySelectorAll('.cm-qlac').forEach((x) => x.classList.remove('cm-qlac')); qPintarLaco(); S.ui.qPintarBarra(); }
+        return;
+      }
+      if (f === 'link' && mestre) {
+        e.preventDefault();
+        const it = itemEm(e) && qItem(itemEm(e).dataset.id), de = S.qLinkDe;
+        S.qLinkDe = it && it.tipo !== 'traco' && de !== it.id && !qItem(de) ? it.id : null;
+        if (it && it.tipo !== 'traco' && qItem(de) && de !== it.id) qLigar(de, it.id).then(pintarQuadro);
+        pintarQuadro(); return;
+      }
       const alca = e.target.closest('[data-alca]');
       if (alca) {
         const it = (S.d.quadro || []).find((x) => x.id === alca.dataset.alca); if (!it) return;
@@ -341,19 +460,20 @@
       }
       if (f === 'laser' && S.escreve) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'laser' }; S.qArrasto = 'laser'; laserComecar(p); return; }
       // marcar: toque numa marca pega ela (como o Mover); em qualquer outro lugar (até em cima de imagem), marca
+      // (marca e texto nascem ao soltar: o segundo dedo do zoom não deixa coisa no quadro)
       const naMarca = itemEm(e) && (S.d.quadro || []).some((x) => x.id === itemEm(e).dataset.id && x.tipo === 'marca');
-      if (f === 'marca' && S.escreve && !naMarca) { e.preventDefault(); salvar(() => qPor({ tipo: 'marca', x: p.x, y: p.y, cor: S.qCor, autor: S.me, ts: agora() })); return; }
-      if (f === 'lapis' && S.escreve && S.mestre) {
+      if (f === 'marca' && S.escreve && !naMarca) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'marca', p }; return; }
+      if (f === 'lapis' && mestre) {
         e.preventDefault(); v.setPointerCapture(e.pointerId);
         const ns = 'http://www.w3.org/2000/svg', path = document.createElementNS(ns, 'path');
         path.setAttribute('stroke', qCorReal(S.qCor)); path.setAttribute('stroke-width', S.qEsp); S.ui.qSvg.append(path);
         ar = { modo: 'lapis', pts: [p.x, p.y], path }; path.setAttribute('d', qPts(ar.pts)); S.qArrasto = 'lapis'; return;
       }
-      if (f === 'borracha' && S.mestre) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'borracha', ids: new Set() }; S.qArrasto = 'borracha'; qApagarEm(e, ar); return; }
-      if (f === 'texto' && S.escreve && S.mestre) {
+      if (f === 'borracha' && mestre) { e.preventDefault(); v.setPointerCapture(e.pointerId); ar = { modo: 'borracha', mexidos: new Map(), caixas: new Map(), ult: p }; S.qArrasto = 'borracha'; qApagarDe(p, p, ar); return; }
+      if ((f === 'texto' || f === 'nota') && mestre) {
         const it = itemEm(e) && (S.d.quadro || []).find((x) => x.id === itemEm(e).dataset.id);
-        if (it && it.tipo === 'texto' && qPode(it)) { qEditarTexto(it); return; }
-        e.preventDefault(); qEditarTexto({ x: p.x, y: p.y - 10, w: 420 }, true); return;
+        e.preventDefault(); v.setPointerCapture(e.pointerId);
+        ar = { modo: 'texto', it: it && it.tipo === 'texto' && qPode(it) ? it : null, novo: { x: p.x, y: p.y - 10, w: 420, nota: f === 'nota' } }; return;
       }
       // mover: pega a coisa (se for sua) ou arrasta a vista
       const alvo = itemEm(e), it = alvo && (S.d.quadro || []).find((x) => x.id === alvo.dataset.id);
@@ -365,34 +485,47 @@
       }
       if (it && qPode(it) && it.tipo === 'traco') { S.qSel = it.id; pintarQuadro(); S.ui.qPintarBarra(); return; }
       if (S.qSel) { S.qSel = null; pintarQuadro(); S.ui.qPintarBarra(); }
-      if (e.pointerType === 'mouse') { e.preventDefault(); ar = { modo: 'vista', cx: e.clientX, cy: e.clientY, sl: v.scrollLeft, st: v.scrollTop }; v.setPointerCapture(e.pointerId); v.classList.add('cm-qpuxando'); }
+      vista(e);
     });
     v.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') {
+        const m = S.ui.qMira, p = qCoord(e), r = S.ui.qCena.getBoundingClientRect();
+        m.hidden = !S.mestre || !S.escreve || S.qFerr === 'mover' || S.qFerr === 'mao';
+        if (!m.hidden) { m.textContent = `X${p.x} Y${p.y}`; m.style.left = `${e.clientX - r.left + 14}px`; m.style.top = `${e.clientY - r.top + 14}px`; }
+      }
       if (!ar) return;
-      if (ar.modo === 'vista') { v.scrollLeft = ar.sl - (e.clientX - ar.cx); v.scrollTop = ar.st - (e.clientY - ar.cy); return; }
+      if (ar.modo === 'vista') { v.scrollLeft -= e.clientX - ar.cx; v.scrollTop -= e.clientY - ar.cy; ar.cx = e.clientX; ar.cy = e.clientY; return; }
       const p = qCoord(e);
       if (ar.modo === 'laser') { laserAndar(p); return; }
       if (ar.modo === 'lapis') { const n = ar.pts.length; if (Math.hypot(p.x - ar.pts[n - 2], p.y - ar.pts[n - 1]) >= 3) { ar.pts.push(p.x, p.y); ar.path.setAttribute('d', qPts(ar.pts)); } return; }
-      if (ar.modo === 'borracha') { qApagarEm(e, ar); return; }
-      if (ar.modo === 'mover') { const dx = p.x - ar.p0.x, dy = p.y - ar.p0.y; if (Math.abs(dx) + Math.abs(dy) > 2) ar.mexeu = true; ar.nx = Math.round(Math.max(-200, Math.min(QW - 40, ar.x0 + dx))); ar.ny = Math.round(Math.max(-200, Math.min(QH - 40, ar.y0 + dy))); if (ar.el) { ar.el.style.left = ar.nx + 'px'; ar.el.style.top = ar.ny + 'px'; } return; }
+      if (ar.modo === 'borracha') { qApagarDe(ar.ult, p, ar); ar.ult = p; return; }
+      if (ar.modo === 'laco') { ar.pts.push(p.x, p.y); ar.path.setAttribute('d', qPts(ar.pts) + 'Z'); return; }
+      if (ar.modo === 'laco-mover') { ar.dx = p.x - ar.p0.x; ar.dy = p.y - ar.p0.y; qLacoArrastar(ar.dx, ar.dy); return; }
+      if (ar.modo === 'mover') { const dx = p.x - ar.p0.x, dy = p.y - ar.p0.y; if (Math.abs(dx) + Math.abs(dy) > 2) ar.mexeu = true; ar.nx = Math.round(Math.max(Q_X0, Math.min(Q_X1 - 40, ar.x0 + dx))); ar.ny = Math.round(Math.max(Q_Y0, Math.min(Q_Y1 - 40, ar.y0 + dy))); if (ar.el) { ar.el.style.left = ar.nx + 'px'; ar.el.style.top = ar.ny + 'px'; } qDesenharLinks(); return; }
       if (ar.modo === 'tam') {
         const nw = Math.round(Math.max(80, ar.w0 + (p.x - ar.p0.x))); ar.nw = nw;
         if (ar.it.tipo === 'imagem' && ar.h0) { ar.nh = Math.round(nw * ar.h0 / ar.w0); ar.el.style.height = ar.nh + 'px'; }
         ar.el.style.width = nw + 'px';
+        qDesenharLinks();
       }
     });
     const solta = async () => {
       const a = ar; ar = null; if (S.qArrasto !== 'editando') S.qArrasto = null; v.classList.remove('cm-qpuxando');
       if (!a) return;
       if (a.modo === 'laser') { laserFim(); return; }
-      if (a.modo === 'lapis') { if (a.pts.length >= 4) await salvar(() => qPor({ tipo: 'traco', pts: a.pts.slice(0, 4000), cor: S.qCor, esp: S.qEsp, autor: S.me, ts: agora() })); else a.path.remove(); }
-      else if (a.modo === 'borracha') { if (a.ids.size) await salvar(() => qTirar([...a.ids])); }
+      if (a.modo === 'vista') return;
+      if (a.modo === 'texto') { if (a.it) qEditarTexto(a.it); else qEditarTexto(a.novo, true); return; }
+      if (a.modo === 'laco') { rc(S.ui.qFx); qFecharLaco(a.pts); S.ui.qPintarBarra(); }
+      else if (a.modo === 'laco-mover') { if (Math.abs(a.dx) + Math.abs(a.dy) > 2) await salvar(() => qLacoMover(a.dx, a.dy)); }
+      else if (a.modo === 'marca') await salvar(() => qPor({ tipo: 'marca', x: a.p.x, y: a.p.y, cor: S.qCor, ...(salaAoVivo.ativo() ? { n: qNumeroMarca() } : {}), autor: S.me, ts: agora() }));
+      else if (a.modo === 'lapis') { const pts = a.pts.length >= 4 ? a.pts.slice(0, 4000) : [...a.pts, a.pts[0] + 1, a.pts[1]]; await salvar(() => qPor({ tipo: 'traco', pts, cor: S.qCor, esp: S.qEsp, autor: S.me, ts: agora() })); }
+      else if (a.modo === 'borracha') await qApagarFim(a);
       else if (a.modo === 'mover' && a.mexeu) await salvar(() => qMudar(a.it.id, { x: a.nx, y: a.ny }));
       else if (a.modo === 'tam' && a.nw) await salvar(() => qMudar(a.it.id, a.nh ? { w: a.nw, h: a.nh } : { w: a.nw }));
       pintarQuadro();
     };
-    v.addEventListener('pointerup', solta); v.addEventListener('pointercancel', solta);
-    v.addEventListener('dblclick', (e) => { const alvo = itemEm(e), it = alvo && (S.d.quadro || []).find((x) => x.id === alvo.dataset.id); if (it && it.tipo === 'texto' && qPode(it)) qEditarTexto(it); });
+    v.addEventListener('pointerup', (e) => { if (!gesto) solta(e); }); v.addEventListener('pointercancel', (e) => { if (ar && ['texto', 'marca'].includes(ar.modo)) cancelar(); else if (!gesto) solta(e); });
+    v.addEventListener('dblclick', (e) => { const alvo = itemEm(e), it = alvo && (S.d.quadro || []).find((x) => x.id === alvo.dataset.id); if (it && it.tipo === 'texto' && qPode(it) && S.qFerr === 'mover') qEditarTexto(it); });
     v.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); qZoom(Math.pow(1.15, Math.max(-1, Math.min(1, -e.deltaY / 100))), e.clientX, e.clientY); }, { passive: false });
     v.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && S.qSel && !e.target.closest('textarea')) { const it = (S.d.quadro || []).find((x) => x.id === S.qSel); if (it && qPode(it)) { e.preventDefault(); qApagar(it.id); } } });
   }
@@ -402,7 +535,7 @@
   function qLaserCamada() {
     if (!S.ui.qLaser) {
       const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      sv.setAttribute('class', 'cm-qlaser'); sv.setAttribute('viewBox', `0 0 ${QW} ${QH}`); sv.setAttribute('aria-hidden', 'true');
+      sv.setAttribute('class', 'cm-qlaser'); sv.setAttribute('aria-hidden', 'true');
       S.ui.qLaser = sv;
     }
     return S.ui.qLaser;
@@ -443,11 +576,4 @@
     laserPor(m.chave, [p.x, p.y], false);
   }
   function laserFim() { const m = laserMeu; if (!m) return; laserMandar(true); laserSome(m.chave); }
-  function qApagarEm(e, ar) {
-    const alvo = document.elementFromPoint(e.clientX, e.clientY);
-    const p = alvo && alvo.closest && alvo.closest('path[data-id]');
-    if (!p || ar.ids.has(p.dataset.id)) return;
-    const it = (S.d.quadro || []).find((x) => x.id === p.dataset.id);
-    if (it && qPode(it)) { ar.ids.add(it.id); p.style.opacity = '.15'; }
-  }
 

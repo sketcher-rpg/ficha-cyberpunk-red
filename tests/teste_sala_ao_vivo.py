@@ -190,9 +190,10 @@ async def main():
         checar(f == '#f4f1ea', f'o fundo que o mestre escolheu chega no player: {f}')
         # a borracha do mestre apaga o traço pra todos
         await gm.click('.cm-qdb[data-f="borracha"]'); await gm.wait_for_timeout(200)
-        await gm.mouse.move(v[0] + 280, v[1] + 300); await gm.mouse.down()
-        for i in range(30):
-            await gm.mouse.move(v[0] + 280 + i * 12, v[1] + 330 + (i % 5) * 8)
+        await gm.mouse.move(v[0] + 280, v[1] + 320); await gm.mouse.down()
+        for y in range(5):  # a borracha apaga só por onde passa: cobre a altura toda do traço
+            for i in range(30):
+                await gm.mouse.move(v[0] + 280 + (i if y % 2 == 0 else 29 - i) * 12, v[1] + 325 + y * 10)
         await gm.mouse.up(); await gm.wait_for_timeout(700)
         n = await p1.evaluate("__comuEstado.d.quadro.filter(q=>q.tipo==='traco').length")
         checar(n == 0, f'a borracha apagou o traço pra todo mundo: {n}')
