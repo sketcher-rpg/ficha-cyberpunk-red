@@ -37,7 +37,7 @@ async def main():
     rel = {}
     async with async_playwright() as p:
         b = await lancar(p)
-        for ap, w, h, cel in (('pc', 1600, 900, False), ('celular', 390, 844, True), ('pequeno', 1100, 700, False), ('estreito', 340, 700, True), ('deitado', 844, 390, True)):
+        async def tela(ap, w, h, cel):
             for tema, (esc, cor, dest) in TEMAS.items():
                 if ap in ('pequeno', 'estreito', 'deitado') and tema != 'escuro':
                     continue
@@ -67,10 +67,13 @@ async def main():
                     await pg.wait_for_timeout(300)
                     nome = f'{QUAL}-{st}-{ap}-{tema}'
                     r = await pg.evaluate(CONF); rel[nome] = r
+                    if st == 'cheio' and tema == 'escuro':
+                        r['ficha'] = await pg.evaluate("({ls:(localStorage.getItem('cpr-ficha-v1')||'').slice(0,80),b:__backup.montarBackup('cpr').ficha.NOME,campo:(document.querySelector('[data-f=NOME]')||{}).value,remota:!!window.__fichaRemota})")
                     if st != 'muitas-rolada' and ap != 'deitado' and r['altura'] > h + 1:
                         await pg.set_viewport_size({'width': w, 'height': r['altura']}); await pg.wait_for_timeout(200)
                     await pg.screenshot(path=os.path.join(DEST, nome + '.png'))
                     await ctx.close()
+        await asyncio.gather(*[tela(*t) for t in (('pc', 1600, 900, False), ('celular', 390, 844, True), ('pequeno', 1100, 700, False), ('estreito', 340, 700, True), ('deitado', 844, 390, True))])
         await b.close()
     json.dump(rel, open(os.path.join(DEST, f'conferencia-{QUAL}.json'), 'w'), ensure_ascii=False, indent=1)
 
