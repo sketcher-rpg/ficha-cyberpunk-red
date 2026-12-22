@@ -44,7 +44,7 @@ jobs:
       - run: test -x /usr/bin/google-chrome || python -m playwright install --with-deps chromium
       - run: python tests/rodar.py --parte ${{ matrix.parte }}/${{ strategy.job-total }}
         env:
-          TESTES_JUNTOS: '2'
+          TESTES_JUNTOS: '3'
           MOSTRAR: '1'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
