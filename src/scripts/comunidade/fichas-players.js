@@ -49,7 +49,7 @@
     if (d.por && d.por !== S.me) {
       // o mestre mexeu: vale o que mudou desde a última vez que sincronizei (sem histórico, tudo que difere)
       const mud = st.base ? difere(st.base, remoto) : difere(fichaLocal(), remoto);
-      if (mud.length) aplicarNaMinha(remoto, mud);
+      if (mud.length) aplicarNaMinha(remoto, mud, sid);
     }
     guardarBase(sid, remoto);
     const local = fichaLocal();
@@ -59,12 +59,19 @@
   const digitado = {};
   document.addEventListener('input', (e) => { const k = e.target && e.target.dataset && e.target.dataset.f; if (k) digitado[k] = Date.now(); }, true);
   const naoDigitando = (ks) => ks.filter((k) => !(digitado[k] > Date.now() - 2500));
-  function aplicarNaMinha(remoto, chaves) {
+  // a ficha do aparelho é a mesma em todas as mesas do player: o que um mestre muda vai pras outras, e o aviso diz isso
+  function avisoMestreMudou(sid, n) {
+    const ss = S.lob.sessDe[sid] || (S.sess && S.sess.id === sid ? S.sess : null), outras = Object.keys(PS).length - 1;
+    const campos = n === 1 ? '1 campo' : `${n} campos`;
+    if (outras < 1) return `O mestre mudou ${campos} da sua ficha.`;
+    return `O mestre de ${ss && ss.nome ? `“${ss.nome}”` : 'uma das suas mesas'} mudou ${campos} da sua ficha. Ela é a mesma em todas as suas mesas: a mudança vale também ${outras === 1 ? 'na outra' : `nas outras ${outras}`}.`;
+  }
+  function aplicarNaMinha(remoto, chaves, sid) {
     chaves = naoDigitando(chaves);
     if (!chaves.length || window.__fichaRemota || !window.__fichaAplicar) return;
     window.__fichaAplicar(remoto, chaves);
     if (typeof save === 'function') save();
-    toast('Ficha', chaves.length === 1 ? 'O mestre mudou 1 campo da sua ficha.' : `O mestre mudou ${chaves.length} campos da sua ficha.`);
+    toast('Ficha', avisoMestreMudou(sid, chaves.length));
   }
   function enviarMinha(sid, dados, forca) {
     const st = PS[sid]; if (!st) return;

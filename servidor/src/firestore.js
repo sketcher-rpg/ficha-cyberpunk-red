@@ -30,17 +30,29 @@ export function campos(f) {
   return o;
 }
 
-async function lerDoc(projeto, token, caminho, buscar) {
+// o documento como a API devolve: { fields, updateTime (a hora do Google, que ninguém forja) }
+async function lerBruto(projeto, token, caminho, buscar) {
   const r = await buscar(base(projeto) + '/' + caminho, { headers: autorizacao(token) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('firestore ' + r.status);
-  return campos((await r.json()).fields);
+  return r.json();
+}
+async function lerDoc(projeto, token, caminho, buscar) {
+  const d = await lerBruto(projeto, token, caminho, buscar);
+  return d && campos(d.fields);
 }
 
 const idOk = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
 
+// entrada direta: o pedido vale com o código de agora, feito antes de ele vencer. Código trocado não abre mais: quem
+// já tinha entrado com ele está nos membros (o site do mestre registra antes de trocar)
+export function pedidoVale(sess, pedido, gravadoEm) {
+  if (!pedido || pedido.cancelado === true || !sess.codigo || pedido.codigo !== sess.codigo) return false;
+  return !sess.codigoExpira || gravadoEm <= sess.codigoExpira;
+}
+
 // { ok, mestre, gm }: o mestre dono da sessão (com a chave de mestre), quem ele aprovou ou, na entrada direta,
-// quem pediu com um código aceito; sessão encerrada só pro mestre
+// quem pediu com o código valendo; sessão encerrada só pro mestre
 export async function conferirAcesso(projeto, token, sid, uid, buscar = fetch) {
   if (!idOk(sid) || !idOk(uid)) return { ok: false };
   const marca = await lerDoc(projeto, token, `sessoes/${sid}`, buscar);
@@ -59,8 +71,8 @@ export async function conferirAcesso(projeto, token, sid, uid, buscar = fetch) {
   if (estado === 'aprovado') return { ok: true, mestre: false, gm };
   if (estado !== 'nenhum') return { ok: false };
   if (s.aprovacao === 'automatica') {
-    const p = await lerDoc(projeto, token, `mestres/${gm}/sessoes/${sid}/pedidos/${uid}`, buscar);
-    if (p && p.cancelado !== true && (s.codigosAceitos || []).includes(p.codigo || '')) return { ok: true, mestre: false, gm };
+    const p = await lerBruto(projeto, token, `mestres/${gm}/sessoes/${sid}/pedidos/${uid}`, buscar);
+    if (p && pedidoVale(s, campos(p.fields), Date.parse(p.updateTime))) return { ok: true, mestre: false, gm };
   }
   return { ok: false };
 }
@@ -139,14 +151,21 @@ export async function lerImagemAntiga(projeto, token, fid, buscar = fetch) {
   return { tipo: m[1], bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) };
 }
 
-// o conteúdo do mestre (a mesa toda lê): conteudo/mapa, lugares, NPCs, missões e reputação; e as missões aceitas
+// os NPCs que ficaram no Firestore, com o token do mestre: o player não lista os ocultos
+export async function lerNpcsAntigos(projeto, token, sid, gm, buscar = fetch) {
+  if (!idOk(sid) || !idOk(gm)) return [];
+  return consultarEm(projeto, token, `mestres/${gm}/sessoes/${sid}`, 'npcs', null, 500, buscar);
+}
+
+// o conteúdo do mestre que a mesa toda lê: conteudo/mapa, lugares, missões e reputação; e as missões aceitas. Os NPCs
+// vêm à parte (lerNpcsAntigos)
 export async function lerConteudoAntigo(projeto, token, sid, gm, buscar = fetch) {
   if (!idOk(sid) || !idOk(gm)) return {};
   const pai = `mestres/${gm}/sessoes/${sid}`;
   const ou = (p) => p.catch((e) => { if (/firestore 403/.test(e && e.message)) return []; throw e; });
-  const [conteudo, locais, npcs, missoes, reputacao, aceites] = await Promise.all([
-    ...['conteudo', 'locais', 'npcs', 'missoes', 'reputacao'].map((c) => ou(consultarEm(projeto, token, pai, c, null, 500, buscar))),
+  const [conteudo, locais, missoes, reputacao, aceites] = await Promise.all([
+    ...['conteudo', 'locais', 'missoes', 'reputacao'].map((c) => ou(consultarEm(projeto, token, pai, c, null, 500, buscar))),
     ou(consultar(projeto, token, sid, 'aceites', null, 3000, buscar)),
   ]);
-  return { conteudo, locais, npcs, missoes, reputacao, aceites };
+  return { conteudo, locais, missoes, reputacao, aceites };
 }

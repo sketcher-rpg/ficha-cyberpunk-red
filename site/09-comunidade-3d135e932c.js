@@ -1715,7 +1715,7 @@
       papel: h('input', { class: 'cm-in', value: n.papel || '', maxlength: 60, placeholder: 'Comerciante, informante, jornalista…' }),
       personalidade: h('input', { class: 'cm-in', value: n.personalidade || '', maxlength: 200, placeholder: 'Desconfiado, fala rápido, adora gírias…' }),
     };
-    const bio = h('textarea', { class: 'cm-ta', maxlength: 3000, placeholder: 'Biografia, o que sabe da cidade, segredos…' }); bio.value = n.bio || '';
+    const bio = h('textarea', { class: 'cm-ta', maxlength: 3000, placeholder: 'Quem é, o que faz e o que a mesa sabe dele. Os players leem isto quando o NPC está visível.' }); bio.value = n.bio || '';
     const local = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome })));
     local.value = n.local || '';
     const oculto = h('input', { type: 'checkbox' }); oculto.checked = !!n.oculto;
@@ -1804,7 +1804,7 @@
   async function mudaRel(uid, npc, v) {
     v = Math.max(-3, Math.min(3, v));
     const r = S.d.rep[uid] || {};
-    await salvar(() => dok('reputacao', uid).set({ ...r, npcs: { ...(r.npcs || {}), [npc]: v }, hist: [{ txt: `Relação com ${npcNome(npc)}: ${(REL.find((x) => x[0] === v) || [0, ''])[1]}`, pts: 0, ts: agora() }, ...(r.hist || [])].slice(0, 40), autor: S.me, ts: agora() }));
+    await salvar(() => dok('reputacao', uid).set({ ...r, npcs: { ...(r.npcs || {}), [npc]: v }, hist: [{ txt: `Relação com ${(npcDe(npc) || {}).oculto ? 'alguém' : npcNome(npc)}: ${(REL.find((x) => x[0] === v) || [0, ''])[1]}`, pts: 0, ts: agora() }, ...(r.hist || [])].slice(0, 40), autor: S.me, ts: agora() }));
   }
 
   // ---------- CHAT DA MESA ----------
@@ -2147,6 +2147,9 @@
   }
 
   // ---------- regras de acesso ----------
+  // entrada direta: vale o código de agora, pedido antes de ele vencer (o servidor da sala e as regras do banco
+  // conferem o mesmo). Quem entrou com um código que já foi trocado está nos membros (registrarEntradas, lobby.js)
+  const pedidoVale = (sess, pedido) => !!sess.codigo && pedido.codigo === sess.codigo && (!sess.codigoExpira || (pedido.ts || 0) <= sess.codigoExpira);
   function acesso(sess, membro, pedido) {
     if (!sess) return 'inexistente';
     if (sess.encerrada) return 'encerrada';
@@ -2155,7 +2158,7 @@
     if (m === 'recusado') return 'recusado';
     if (m === 'aprovado') return 'ok';
     if (pedido && !pedido.cancelado) {
-      if (sess.aprovacao === 'automatica' && (sess.codigosAceitos || []).includes(pedido.codigo)) return 'ok';
+      if (sess.aprovacao === 'automatica' && pedidoVale(sess, pedido)) return 'ok';
       return 'pendente';
     }
     return 'nenhum';
@@ -2737,7 +2740,8 @@
       sub(col('quadro').orderBy('ts').limit(800), (s) => { S.d.quadro = lista(s); }, 'quadro');
     }
     sub(col('locais'), (s) => { S.d.locais = lista(s); }, 'locais');
-    sub(col('npcs'), (s) => { S.d.npcs = lista(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); }, 'npcs');
+    // o NPC oculto só vem pro mestre: o servidor da sala já não manda; no Firestore, as regras só deixam o player pedir os visíveis
+    sub(naSala('npcs') || mestreDeVerdade() ? col('npcs') : col('npcs').where('oculto', '==', false), (s) => { S.d.npcs = lista(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); }, 'npcs');
     sub(col('missoes').orderBy('ts', 'desc'), (s) => { S.d.missoes = lista(s); }, 'missoes');
     sub(col('aceites'), (s) => { S.d.aceites = lista(s); }, 'aceites');
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
@@ -3118,6 +3122,16 @@
     for (const [u, m] of Object.entries(mem)) if (!out.find((x) => x.uid === u)) out.push({ uid: u, it: null, membro: m, estado: acesso(sess, m, null) });
     return out;
   }
+  // antes de trocar o código (ou encerrar): quem entrou direto com o código atual e ainda não está nos membros é
+  // registrado, senão perderia a entrada junto com o código
+  async function registrarEntradas(s) {
+    const aberta = { ...s, encerrada: false }, mem = S.lob.membrosDe[s.id];
+    if (!mem || !S.lob.pedFB[s.id]) throw { code: 'unavailable' }; // sem a lista carregada, um removido passaria por novo
+    for (const [u, p] of Object.entries(S.lob.pedidosTodos)) {
+      const it = p.itens && p.itens[s.id];
+      if (u !== s.gm && it && !mem[u] && acesso(aberta, null, it) === 'ok') await membroRef(S.me, s.id, u).set({ estado: 'aprovado', ts: agora(), auto: true });
+    }
+  }
   const contaLobby = () => (S.lob.papel === 'mestre' || !S.sess ? S.lob.minhas.filter((s) => !s.encerrada).reduce((a, s) => a + pendentesDe(s).filter((x) => x.estado === 'pendente').length, 0) : 0);
   // avisos do lobby: pedidos novos (mestre) e respostas aos meus pedidos (player); entrada automática
   function verificarLobby() {
@@ -3126,7 +3140,7 @@
     S.lob.minhas.filter((s) => !s.encerrada).forEach((s) => pendentesDe(s).forEach((x) => {
       if (x.estado === 'pendente') chaves.set(`p|${s.id}|${x.uid}`, () => toast('Pedido de entrada', h('span', null, spanNome(x.uid), ` quer entrar em “${s.nome}”`), () => { S.lob.papel = 'mestre'; S.lob.ger = s.id; irLobby(); }));
       // aprovação automática registrada pelo mestre quando ele está online
-      if (s.aprovacao === 'automatica' && x.estado === 'ok' && !x.membro && !S.lob.gravando) {
+      if (s.aprovacao === 'automatica' && x.estado === 'ok' && !x.membro && S.lob.membrosDe[s.id] && !S.lob.gravando) {
         S.lob.gravando = true;
         membroRef(S.me, s.id, x.uid).set({ estado: 'aprovado', ts: agora(), auto: true }).catch(() => {}).finally(() => { S.lob.gravando = false; });
       }
@@ -3282,9 +3296,10 @@
         btn('Renovar código', async () => {
           if (!(await confirmar('Gerar um código novo? O atual para de valer pra novas entradas (quem já está na sessão continua).', 'Renovar'))) return;
           await salvar(async () => {
+            await registrarEntradas(s);
             const c = await novoCodigo();
             await S.db.doc('convites/' + c).set({ gm: S.me, sid: s.id, ts: agora() });
-            await sessRef(S.me, s.id).update({ codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [...(s.codigosAceitos || []), c].slice(-20), ts: agora() });
+            await sessRef(S.me, s.id).update({ codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [c], ts: agora() });
             try { await S.db.doc('convites/' + s.codigo).delete(); } catch { /* ok */ }
             toast('Convite', `Código novo: ${c}`);
           });
@@ -3314,7 +3329,7 @@
         h('div', { class: 'cm-campo' }, h('small', { text: 'Código vale' }), h('b', { text: s.validadeDias ? `${s.validadeDias} dia${s.validadeDias === 1 ? '' : 's'}` : 'Sempre' }))),
       h('div', { class: 'cm-row' }, btn('Editar', () => { S.lob.editando = true; atualizarLobby(); }, 'cm-mini'))));
     out.push(h('div', { class: 'cm-row', style: 'justify-content:flex-end' }, s.encerrada
-      ? btn('Reabrir sessão', () => salvar(async () => { const c = await novoCodigo(); await S.db.doc('convites/' + c).set({ gm: S.me, sid: s.id, ts: agora() }); await sessRef(S.me, s.id).update({ encerrada: false, codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [...(s.codigosAceitos || []), c].slice(-20), ts: agora() }); }), 'cm-mini')
+      ? btn('Reabrir sessão', () => salvar(async () => { await registrarEntradas(s); const c = await novoCodigo(); await S.db.doc('convites/' + c).set({ gm: S.me, sid: s.id, ts: agora() }); await sessRef(S.me, s.id).update({ encerrada: false, codigo: c, codigoExpira: expiraEm(s.validadeDias), codigosAceitos: [c], ts: agora() }); }), 'cm-mini')
       : btn('Encerrar sessão', async () => {
         if (!(await confirmar(`Encerrar “${s.nome}”? Os jogadores saem da sala e o código para de valer. Dá pra reabrir depois.`, 'Encerrar'))) return;
         await salvar(async () => { await sessRef(S.me, s.id).update({ encerrada: true, ts: agora() }); try { await S.db.doc('convites/' + s.codigo).delete(); } catch { /* ok */ } });
@@ -3390,7 +3405,7 @@
     const ok = await salvar(async () => { await espelhar(sess.gm, sess.id, atual[sess.id]); await S.db.doc('pedidos/' + S.me).set({ itens: atual, ts: agora() }); });
     if (!ok) return;
     S.lob.meusPedidos = atual;
-    if (sess.aprovacao === 'automatica' && (sess.codigosAceitos || []).includes(codigo)) { toast('Sessão', 'Entrada liberada.'); entrarSala(sess.gm, sess.id, sess); }
+    if (acesso(sess, null, atual[sess.id]) === 'ok') { toast('Sessão', 'Entrada liberada.'); entrarSala(sess.gm, sess.id, sess); }
     else { toast('Sessão', 'Pedido enviado ao mestre.'); atualizarLobby(); }
   }
   async function cancelarPedido(sid) {
@@ -3860,7 +3875,7 @@
     if (d.por && d.por !== S.me) {
       // o mestre mexeu: vale o que mudou desde a última vez que sincronizei (sem histórico, tudo que difere)
       const mud = st.base ? difere(st.base, remoto) : difere(fichaLocal(), remoto);
-      if (mud.length) aplicarNaMinha(remoto, mud);
+      if (mud.length) aplicarNaMinha(remoto, mud, sid);
     }
     guardarBase(sid, remoto);
     const local = fichaLocal();
@@ -3870,12 +3885,19 @@
   const digitado = {};
   document.addEventListener('input', (e) => { const k = e.target && e.target.dataset && e.target.dataset.f; if (k) digitado[k] = Date.now(); }, true);
   const naoDigitando = (ks) => ks.filter((k) => !(digitado[k] > Date.now() - 2500));
-  function aplicarNaMinha(remoto, chaves) {
+  // a ficha do aparelho é a mesma em todas as mesas do player: o que um mestre muda vai pras outras, e o aviso diz isso
+  function avisoMestreMudou(sid, n) {
+    const ss = S.lob.sessDe[sid] || (S.sess && S.sess.id === sid ? S.sess : null), outras = Object.keys(PS).length - 1;
+    const campos = n === 1 ? '1 campo' : `${n} campos`;
+    if (outras < 1) return `O mestre mudou ${campos} da sua ficha.`;
+    return `O mestre de ${ss && ss.nome ? `“${ss.nome}”` : 'uma das suas mesas'} mudou ${campos} da sua ficha. Ela é a mesma em todas as suas mesas: a mudança vale também ${outras === 1 ? 'na outra' : `nas outras ${outras}`}.`;
+  }
+  function aplicarNaMinha(remoto, chaves, sid) {
     chaves = naoDigitando(chaves);
     if (!chaves.length || window.__fichaRemota || !window.__fichaAplicar) return;
     window.__fichaAplicar(remoto, chaves);
     if (typeof save === 'function') save();
-    toast('Ficha', chaves.length === 1 ? 'O mestre mudou 1 campo da sua ficha.' : `O mestre mudou ${chaves.length} campos da sua ficha.`);
+    toast('Ficha', avisoMestreMudou(sid, chaves.length));
   }
   function enviarMinha(sid, dados, forca) {
     const st = PS[sid]; if (!st) return;
@@ -4166,7 +4188,7 @@
           btn('Alertar players', abrirAlerta, 'cm-mini'),
           btn('Combate', () => { sairRemota(true); S.ferrVer = 'combate'; abrir('ferramentas'); }, 'cm-mini'),
           btn('Fichas', () => { sairRemota(true); S.ferrVer = 'fichas'; abrir('ferramentas'); }, 'cm-mini')),
-        h('div', { class: 'cm-sub cm-ml-dica', text: R.tipo === 'player' ? 'O que você muda vai direto pra ficha do player.' : 'Só você vê esta ficha.' }),
+        h('div', { class: 'cm-sub cm-ml-dica', text: R.tipo === 'player' ? 'O que você muda vai direto pra ficha do player, em todas as mesas em que ele usa ela.' : 'Só você vê esta ficha.' }),
         h('button', { type: 'button', class: 'cm-switch cm-ml-ajuda' + (ajudaOn() ? ' on' : ''), role: 'switch', 'aria-checked': String(ajudaOn()),
           title: R.tipo === 'player' ? 'Ao abrir um campo, a ficha escurece e só ele fica aceso — na sua tela e na do player' : 'Ao abrir um campo, a ficha escurece e só ele fica aceso',
           onclick: () => { try { localStorage.setItem('cpr-ajuda', ajudaOn() ? '0' : '1'); } catch { /* ok */ } if (!ajudaOn()) focoLimpar(); pintarRemota(); } },

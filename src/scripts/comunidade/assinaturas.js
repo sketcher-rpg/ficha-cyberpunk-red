@@ -132,7 +132,8 @@
       sub(col('quadro').orderBy('ts').limit(800), (s) => { S.d.quadro = lista(s); }, 'quadro');
     }
     sub(col('locais'), (s) => { S.d.locais = lista(s); }, 'locais');
-    sub(col('npcs'), (s) => { S.d.npcs = lista(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); }, 'npcs');
+    // o NPC oculto só vem pro mestre: o servidor da sala já não manda; no Firestore, as regras só deixam o player pedir os visíveis
+    sub(naSala('npcs') || mestreDeVerdade() ? col('npcs') : col('npcs').where('oculto', '==', false), (s) => { S.d.npcs = lista(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); }, 'npcs');
     sub(col('missoes').orderBy('ts', 'desc'), (s) => { S.d.missoes = lista(s); }, 'missoes');
     sub(col('aceites'), (s) => { S.d.aceites = lista(s); }, 'aceites');
     sub(col('reputacao'), (s) => { S.d.rep = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); }, 'rep');
