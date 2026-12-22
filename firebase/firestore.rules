@@ -10,7 +10,7 @@ service cloud.firestore {
     function gmDe(sid) { return get(/databases/$(database)/documents/sessoes/$(sid)).data.gm; }
 
     // Quem pode ver o conteúdo de uma sessão: o mestre dela, quem ele aprovou,
-    // ou (na entrada direta) quem pediu com um código válido e não foi removido.
+    // ou (na entrada direta) quem pediu com o código de agora e não foi removido.
     function liberado(gm, sid) {
       let s = get(sessDoc(gm, sid)).data;
       let mPath = /databases/$(database)/documents/mestres/$(gm)/sessoes/$(sid)/membros/$(eu());
@@ -21,7 +21,12 @@ service cloud.firestore {
           estado == 'aprovado' || (
             estado == 'nenhum' && s.get('aprovacao', '') == 'automatica' && exists(pPath)
             && get(pPath).data.get('cancelado', false) != true
-            && get(pPath).data.get('codigo', '') in s.get('codigosAceitos', [])))));
+            && get(pPath).data.get('codigo', '') == s.get('codigo', '#')))));
+    }
+    // pedido de entrada só com o código que está valendo agora (o trocado e o vencido não servem)
+    function codigoVale(s, p) {
+      return p.get('codigo', '') == s.get('codigo', '#')
+        && (s.get('codigoExpira', null) == null || request.time.toMillis() <= s.codigoExpira);
     }
     function membroSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && liberado(gmDe(sid), sid); }
     function gmSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && gmDe(sid) == eu() && mestreOk(); }
@@ -122,12 +127,15 @@ service cloud.firestore {
         allow create, update: if logado() && uid == eu() && uid != gm && exists(sessDoc(gm, sid))
           && novo().keys().hasOnly(['gm', 'codigo', 'nome', 'ts', 'cancelado'])
           && texto(novo(), 'gm', 128) && texto(novo(), 'codigo', 20) && texto(novo(), 'nome', 200)
-          && num(novo(), 'ts') && sn(novo(), 'cancelado');
+          && num(novo(), 'ts') && sn(novo(), 'cancelado')
+          && (novo().get('cancelado', false) == true || codigoVale(get(sessDoc(gm, sid)).data, novo()));
       }
       // cidade (conteudo/mapa), lugares, NPCs, missões, reputação (e as pistas antigas, até o mestre baixar e
-      // apagar): o mestre escreve, a mesa lê
+      // apagar): o mestre escreve, a mesa lê. NPC oculto é só do mestre: o player abre e lista os visíveis (a lista dele
+      // tem que pedir where oculto == false)
       match /{col}/{id} {
-        allow read: if liberado(gm, sid);
+        allow get: if liberado(gm, sid) && (col != 'npcs' || eu() == gm || resource.data.get('oculto', false) != true);
+        allow list: if liberado(gm, sid) && (col != 'npcs' || eu() == gm || resource.data.oculto == false);
         allow write: if mestreOk() && gm == eu();
       }
     }

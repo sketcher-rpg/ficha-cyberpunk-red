@@ -21,7 +21,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { SalaLogica } from './sala.js';
 import { verificarToken } from './token.js';
-import { credencial, conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga, lerConteudoAntigo } from './firestore.js';
+import { credencial, conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga, lerConteudoAntigo, lerNpcsAntigos } from './firestore.js';
 import { ArquivosLogica, parteDe, tipoDe, PEDACO, FORA_DA_MESA } from './arquivos.js';
 
 const ACESSO_VALE = 15 * 60e3; // a conferência de acesso vale isso (depois confere de novo no Firestore)
@@ -34,7 +34,11 @@ const CONEXAO_VELHA = 65 * 60e3;
 const RAJADA_N = 80, RAJADA_MS = 10e3; // até 80 mensagens a cada 10 segundos por conexão (limpar ataques resolvidos manda vários)
 const LASER_N = 70; // o laser tem conta própria (até 70 a cada 10 segundos; passou disso, o traço é jogado fora sem aviso)
 const MAX_BYTES = 2000000; // a ficha com retrato passa de 600 mil; um traço comprido do quadro tem uns 20 mil
-const MAX_CONEXOES = 300;
+const MAX_CONEXOES = 300; // conexões de quem já se identificou
+// quem conecta e não manda o "oi" com o login em 30 segundos cai (o site manda assim que a conexão abre). Enquanto
+// isso não ocupa lugar na sala: cabem até 50 esperando, e a que espera há mais tempo dá lugar pra nova
+const SEM_OI = 30e3;
+const MAX_ESPERANDO = 50;
 
 const sidOk = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
 const origens = (env) => String(env.ORIGENS || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -206,6 +210,7 @@ export class Sala extends DurableObject {
     this.criarTabelas();
     this.logica = new SalaLogica({ banco: bancoSql(this.sql) });
     this.rajadas = new Map(); this.rajadasLaser = new Map();
+    this.entrando = new Set(); // conexões com o "oi" sendo conferido agora (o Firestore pode demorar)
     this.expulsos = new Map(); // uid → quando o mestre tirou da mesa (uma conferência que já estava em andamento não vale)
     // o "ping" de manter a conexão viva é respondido sem acordar a sala
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
@@ -224,23 +229,52 @@ export class Sala extends DurableObject {
 
   async fetch(req) {
     const sid = new URL(req.url).pathname.split('/')[2];
-    if (this.ctx.getWebSockets().length >= MAX_CONEXOES) return new Response('Sala cheia.', { status: 503 });
+    const { dentro, esperando } = this.faxina();
+    if (dentro >= MAX_CONEXOES) return new Response('Sala cheia.', { status: 503 });
+    esperando.sort((a, b) => a.desde - b.desde);
+    while (esperando.length >= MAX_ESPERANDO) this.fechar(esperando.shift().ws, 4001, 'sem-oi');
     const par = new WebSocketPair();
     const [cliente, servidor] = [par[0], par[1]];
     this.ctx.acceptWebSocket(servidor);
-    servidor.serializeAttachment({ sid, uid: null, mestre: false, conf: 0 });
+    servidor.serializeAttachment({ sid, uid: null, mestre: false, conf: 0, desde: Date.now() });
+    await this.marcarFaxina();
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
+  // fecha quem não se identificou a tempo e quem passou de CONEXAO_VELHA sem renovar; conta o resto
+  faxina() {
+    const agora = Date.now(), esperando = [];
+    let dentro = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const at = ws.deserializeAttachment() || {};
+      if (at.fim) continue; // já mandamos fechar: só falta o outro lado responder
+      if (this.entrando.has(ws)) dentro++;
+      else if (at.uid) {
+        if (agora - (at.conf || 0) <= CONEXAO_VELHA) dentro++;
+        else { this.mandar(ws, { t: 'erro', codigo: 'renovar' }); this.fechar(ws, 4001, 'renovar'); }
+      } else if (agora - (at.desde || 0) > SEM_OI) this.fechar(ws, 4001, 'sem-oi');
+      else esperando.push({ ws, desde: at.desde });
+    }
+    return { dentro, esperando };
+  }
+  // o alarme do Durable Object acorda a sala pra faxina (um temporizador comum não deixaria ela dormir)
+  async marcarFaxina() {
+    try { if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SEM_OI + 1000); } catch (e) { console.warn('alarme', e && e.message); }
+  }
+  async alarm() { if (this.faxina().esperando.length) await this.marcarFaxina(); }
+
   mandar(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch { /* já fechou */ } }
-  fechar(ws, codigo, motivo) { try { ws.close(codigo, motivo); } catch { /* já fechou */ } }
+  fechar(ws, codigo, motivo) {
+    try { ws.serializeAttachment({ ...ws.deserializeAttachment(), fim: true }); } catch { /* já fechou */ }
+    try { ws.close(codigo, motivo); } catch { /* já fechou */ }
+  }
   // pra todo mundo que já entrou; com pode(quem), só pra quem pode ler (a ficha do player, os ataques dele…).
   // Conexão sem renovar há mais de CONEXAO_VELHA não recebe: fecha (o site reconecta e o acesso é conferido de novo)
   espalhar(obj, pode) {
     const txt = JSON.stringify(obj), agora = Date.now();
     for (const ws of this.ctx.getWebSockets()) {
       const at = ws.deserializeAttachment();
-      if (!at || !at.uid) continue;
+      if (!at || !at.uid || at.fim) continue;
       if (agora - (at.conf || 0) > CONEXAO_VELHA) { this.mandar(ws, { t: 'erro', codigo: 'renovar' }); this.fechar(ws, 4001, 'renovar'); continue; }
       if (pode && !pode({ uid: at.uid, mestre: !!at.mestre })) continue;
       try { ws.send(txt); } catch { /* já fechou */ }
@@ -299,7 +333,19 @@ export class Sala extends DurableObject {
       } catch (e) { console.warn('importar ficha', e && e.message); }
     }
     if (gm && !this.logica.conteudoImportado()) {
-      try { this.logica.importarDocs(await lerConteudoAntigo(this.env.PROJETO, token, sid, gm), { marcar: false }); this.logica.marcarConteudo(); } catch (e) { console.warn('importar conteudo', e && e.message); }
+      try {
+        this.logica.importarDocs(await lerConteudoAntigo(this.env.PROJETO, token, sid, gm), { marcar: false });
+        b.metaPor('npcsFaltam', '1'); this.logica.marcarConteudo();
+      } catch (e) { console.warn('importar conteudo', e && e.message); }
+    }
+    // os NPCs só com o token do mestre (tem os ocultos no meio); quem já estava na sala recebe os visíveis na hora
+    if (gm && uid === gm && b.metaPegar('npcsFaltam') === '1') {
+      try {
+        const antigos = await lerNpcsAntigos(this.env.PROJETO, token, sid, gm);
+        const novos = antigos.filter((x) => !b.docPegar('npcs', x.id));
+        this.logica.importarDocs({ npcs: novos }, { marcar: false }); b.metaPor('npcsFaltam', '0');
+        for (const x of novos) { const d = b.docPegar('npcs', x.id); if (d) for (const m of this.logica.mudancaDoc('npcs', x.id, d)) this.espalhar(m.msg, m.pode); }
+      } catch (e) { console.warn('importar npcs', e && e.message); }
     }
     if (!this.logica.importado()) {
       try { this.logica.importar(await lerChatAntigo(this.env.PROJETO, token, sid)); } catch (e) { console.warn('importar chat', e && e.message); }
@@ -310,6 +356,10 @@ export class Sala extends DurableObject {
   }
 
   async oi(ws, at, d) {
+    this.entrando.add(ws);
+    try { await this.conferirOi(ws, at, d); } finally { this.entrando.delete(ws); }
+  }
+  async conferirOi(ws, at, d) {
     let uid;
     try { uid = await verificarToken(d.token, this.env.PROJETO); } catch {
       this.mandar(ws, { t: 'erro', codigo: 'token' }); return this.fechar(ws, 4001, 'token');
@@ -337,6 +387,7 @@ export class Sala extends DurableObject {
     try { d = JSON.parse(bruto); } catch { return this.mandar(ws, { t: 'erro', codigo: 'formato' }); }
     if (!d || typeof d !== 'object') return this.mandar(ws, { t: 'erro', codigo: 'formato' });
     const at = ws.deserializeAttachment() || {};
+    if (at.fim) return; // já mandamos fechar
     if (d.t === 'laser') { if (this.excedeu(ws, this.rajadasLaser, LASER_N)) return; }
     else if (this.excedeu(ws)) return this.mandar(ws, { t: 'erro', codigo: 'devagar', ref: d.ref });
     if (d.t === 'oi') return this.oi(ws, at, d);

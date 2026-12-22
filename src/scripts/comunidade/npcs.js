@@ -67,7 +67,7 @@
       papel: h('input', { class: 'cm-in', value: n.papel || '', maxlength: 60, placeholder: 'Comerciante, informante, jornalista…' }),
       personalidade: h('input', { class: 'cm-in', value: n.personalidade || '', maxlength: 200, placeholder: 'Desconfiado, fala rápido, adora gírias…' }),
     };
-    const bio = h('textarea', { class: 'cm-ta', maxlength: 3000, placeholder: 'Biografia, o que sabe da cidade, segredos…' }); bio.value = n.bio || '';
+    const bio = h('textarea', { class: 'cm-ta', maxlength: 3000, placeholder: 'Quem é, o que faz e o que a mesa sabe dele. Os players leem isto quando o NPC está visível.' }); bio.value = n.bio || '';
     const local = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome })));
     local.value = n.local || '';
     const oculto = h('input', { type: 'checkbox' }); oculto.checked = !!n.oculto;
@@ -156,6 +156,6 @@
   async function mudaRel(uid, npc, v) {
     v = Math.max(-3, Math.min(3, v));
     const r = S.d.rep[uid] || {};
-    await salvar(() => dok('reputacao', uid).set({ ...r, npcs: { ...(r.npcs || {}), [npc]: v }, hist: [{ txt: `Relação com ${npcNome(npc)}: ${(REL.find((x) => x[0] === v) || [0, ''])[1]}`, pts: 0, ts: agora() }, ...(r.hist || [])].slice(0, 40), autor: S.me, ts: agora() }));
+    await salvar(() => dok('reputacao', uid).set({ ...r, npcs: { ...(r.npcs || {}), [npc]: v }, hist: [{ txt: `Relação com ${(npcDe(npc) || {}).oculto ? 'alguém' : npcNome(npc)}: ${(REL.find((x) => x[0] === v) || [0, ''])[1]}`, pts: 0, ts: agora() }, ...(r.hist || [])].slice(0, 40), autor: S.me, ts: agora() }));
   }
 

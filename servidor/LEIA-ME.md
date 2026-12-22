@@ -16,15 +16,16 @@ conexão aberta recebe tudo sem custo por leitura.
   `docs`), cada um com a regra de quem lê e quem grava (`COLS` em `src/sala.js`, igual ao `firestore.rules`):
   a ficha de um player só ele e o mestre veem, as fichas e o estado do mestre só o mestre, o ataque só o mestre e
   o atacado (que só pode aceitar ou contestar o que está pendente), os alertas todos (só o mestre manda; ficam os
-  20 últimos). Sem ninguém conectado, ela dorme e não gasta nada (hibernação).
+  20 últimos), e o NPC oculto só o mestre recebe (ao ocultar, quem via recebe como apagado). Sem ninguém conectado, ela dorme e não gasta nada (hibernação).
 - **Quem entra** manda `{ t:'oi', token }` com o token do login do Firebase. O servidor confere o token com as
   chaves públicas do Google (`src/token.js`). Depois lê no Firestore, com o próprio token da pessoa, se ela está
   liberada na mesa (`src/firestore.js`). A conta é a mesma das regras: mestre dono, aprovado ou entrada direta
-  com código aceito. A conferência vale 15 minutos. Se o Firestore cair, vale a última conferência boa.
+  com o código de agora (`pedidoVale`: o código trocado não abre mais, e o pedido tem que ter sido gravado, na hora
+  do Google, antes de o código vencer). A conferência vale 15 minutos. Se o Firestore cair, vale a última conferência boa.
 - **O que ficou no Firestore**: na primeira vez que uma sala abre aqui, vêm as últimas 200 mensagens do chat e o
   quadro (as coisas e o fundo). Os documentos vêm quando o mestre entra (com o token dele, que lê tudo); um player
   que chega antes traz só a cópia da ficha dele. O conteúdo do mestre (que a mesa toda lê) vem com quem entrar
-  primeiro. Só entra o que ainda não existe aqui. Cada parte, uma vez só. O "ok" diz o que já veio (`importados`):
+  primeiro, menos os NPCs: esses só com o token do mestre, porque o player não lê os ocultos (`npcsFaltam`). Só entra o que ainda não existe aqui. Cada parte, uma vez só. O "ok" diz o que já veio (`importados`):
   depois disso o site do mestre apaga as cópias antigas do Firestore (`scripts/comunidade/limpeza-firestore.js`).
 - **Excluir conta**: o site chama `POST /sala/<id>/apagar-meus`, que apaga o que a pessoa escreveu, ou
   `/apagar-sala` (o mestre dono apaga a sala inteira). As duas chamadas vão com o token no `Authorization`.
@@ -58,6 +59,9 @@ ligado, `col('fichas')`, `dok('ataques', id)`… vão pra ele.
 Conexão que fica mais de 65 minutos sem mandar token novo (o site renova a cada 40) para de receber a sala: ganha
 `{t:'erro', codigo:'renovar'}` e fecha com `4001`; o site reconecta e o acesso é conferido de novo. Assim quem saiu
 da mesa sem o servidor saber (removido pelo console, site mexido) não fica ouvindo pra sempre.
+
+Conexão que não manda o `oi` em 30 segundos fecha com `4001` (o alarme do Durable Object faz a faxina, e a sala pode
+dormir enquanto isso). Ela não conta no limite de 300 da sala: cabem 50 esperando, e a mais velha dá lugar pra nova.
 
 Fechamentos: `4001` token ruim, sem `oi` ou sem renovar · `4003` sem acesso à mesa · `4004` sala apagada · `4503` Firestore
 fora do ar (o site tenta de novo).

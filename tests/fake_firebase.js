@@ -46,7 +46,7 @@ function liberado(gm, sid) {
   const estado = m ? m.estado : 'nenhum';
   if (estado === 'aprovado') return true;
   const p = D()[`mestres/${gm}/sessoes/${sid}/pedidos/${me}`];
-  return estado === 'nenhum' && s.aprovacao === 'automatica' && !!p && p.cancelado !== true && (s.codigosAceitos || []).includes(p.codigo || '');
+  return estado === 'nenhum' && s.aprovacao === 'automatica' && !!p && p.cancelado !== true && !!s.codigo && p.codigo === s.codigo;
 }
 const gmDe = (sid) => (D()['sessoes/' + sid] || {}).gm;
 const membroSala = (sid) => !!uidAtual() && !!D()['sessoes/' + sid] && liberado(gmDe(sid), sid);
@@ -92,9 +92,12 @@ function pode(op, path, novo) {
       if (leitura) return true;
       if (c !== me || c === gm) return false;
       if (op === 'delete') return true;
-      return !!D()[`mestres/${gm}/sessoes/${sid}`] && so(novo, ['gm', 'codigo', 'nome', 'ts', 'cancelado']) && txt(novo, 'gm', 128) && txt(novo, 'codigo', 20) && txt(novo, 'nome', 200) && num(novo, 'ts') && sn(novo, 'cancelado');
+      const ss = D()[`mestres/${gm}/sessoes/${sid}`];
+      if (!ss || (novo.cancelado !== true && (novo.codigo !== ss.codigo || (ss.codigoExpira && Date.now() > ss.codigoExpira)))) return false; // só com o código valendo
+      return so(novo, ['gm', 'codigo', 'nome', 'ts', 'cancelado']) && txt(novo, 'gm', 128) && txt(novo, 'codigo', 20) && txt(novo, 'nome', 200) && num(novo, 'ts') && sn(novo, 'cancelado');
     }
-    if (s.length === 6) return leitura ? liberado(gm, sid) : (gm === me && mestreOk());
+    if (s.length === 6) return leitura ? liberado(gm, sid) && (c2 !== 'npcs' || gm === me || op === 'list' || !(old && old.oculto)) : // npcs: no servidor, a lista do player só com where oculto == false
+       (gm === me && mestreOk());
     return false;
   }
   if (c0 === 'sessoes') {
