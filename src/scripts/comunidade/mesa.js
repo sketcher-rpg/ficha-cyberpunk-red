@@ -94,7 +94,7 @@
           btn('Alertar players', abrirAlerta, 'cm-mini'),
           btn('Combate', () => { sairRemota(true); S.ferrVer = 'combate'; abrir('ferramentas'); }, 'cm-mini'),
           btn('Fichas', () => { sairRemota(true); S.ferrVer = 'fichas'; abrir('ferramentas'); }, 'cm-mini')),
-        h('div', { class: 'cm-sub cm-ml-dica', text: R.tipo === 'player' ? 'O que você muda vai direto pra ficha do player.' : 'Só você vê esta ficha.' }),
+        h('div', { class: 'cm-sub cm-ml-dica', text: R.tipo === 'player' ? 'O que você muda vai direto pra ficha do player, em todas as mesas em que ele usa ela.' : 'Só você vê esta ficha.' }),
         h('button', { type: 'button', class: 'cm-switch cm-ml-ajuda' + (ajudaOn() ? ' on' : ''), role: 'switch', 'aria-checked': String(ajudaOn()),
           title: R.tipo === 'player' ? 'Ao abrir um campo, a ficha escurece e só ele fica aceso — na sua tela e na do player' : 'Ao abrir um campo, a ficha escurece e só ele fica aceso',
           onclick: () => { try { localStorage.setItem('cpr-ajuda', ajudaOn() ? '0' : '1'); } catch { /* ok */ } if (!ajudaOn()) focoLimpar(); pintarRemota(); } },

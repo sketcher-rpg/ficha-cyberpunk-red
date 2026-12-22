@@ -1,4 +1,7 @@
   // ---------- regras de acesso ----------
+  // entrada direta: vale o código de agora, pedido antes de ele vencer (o servidor da sala e as regras do banco
+  // conferem o mesmo). Quem entrou com um código que já foi trocado está nos membros (registrarEntradas, lobby.js)
+  const pedidoVale = (sess, pedido) => !!sess.codigo && pedido.codigo === sess.codigo && (!sess.codigoExpira || (pedido.ts || 0) <= sess.codigoExpira);
   function acesso(sess, membro, pedido) {
     if (!sess) return 'inexistente';
     if (sess.encerrada) return 'encerrada';
@@ -7,7 +10,7 @@
     if (m === 'recusado') return 'recusado';
     if (m === 'aprovado') return 'ok';
     if (pedido && !pedido.cancelado) {
-      if (sess.aprovacao === 'automatica' && (sess.codigosAceitos || []).includes(pedido.codigo)) return 'ok';
+      if (sess.aprovacao === 'automatica' && pedidoVale(sess, pedido)) return 'ok';
       return 'pendente';
     }
     return 'nenhum';

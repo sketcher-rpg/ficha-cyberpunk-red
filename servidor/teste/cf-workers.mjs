@@ -40,10 +40,14 @@ export function ctxFalso() {
     },
   };
   const sockets = new Set();
+  let alarme = null;
   return {
     sockets,
     storage: {
       sql,
+      async getAlarm() { return alarme; },
+      async setAlarm(t) { alarme = t; },
+      async deleteAlarm() { alarme = null; }, // o alarme que toca some antes de chamar alarm()
       async deleteAll() { for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()) db.exec(`DROP TABLE IF EXISTS "${name}"`); },
     },
     acceptWebSocket(ws) { sockets.add(ws); },
