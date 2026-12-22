@@ -43,7 +43,9 @@ jobs:
           ANTES: ${{ inputs.antes }}
         run: |
           depois=$(gh api "repos/$GITHUB_REPOSITORY/commits/$RAMO" --jq .sha)
-          antes=${ANTES:-$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$depois" --jq .merge_base_commit.sha)}
+          # o checkout só aceita o código inteiro do commit; aqui vale também o curto ou um nome de ramo
+          if [ -n "$ANTES" ]; then antes=$(gh api "repos/$GITHUB_REPOSITORY/commits/$ANTES" --jq .sha)
+          else antes=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$depois" --jq .merge_base_commit.sha); fi
           printf 'antes=%s\ndepois=%s\n' "$antes" "$depois" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with: { path: ferramenta, persist-credentials: false }
