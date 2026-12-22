@@ -2776,7 +2776,7 @@ const escolhaRpg = (() => {
     const primeira = primeiraVez();
     raiz.classList.remove('sk-escolher');
     fechar();
-    // primeira visita: depois do RPG vêm os Termos (nucleo/termos.js) e a entrada da Comunidade (sessões)
+    // primeira visita: depois do RPG vem a entrada da Comunidade (sessões); os Termos já vieram antes (nucleo/termos.js)
     if (primeira) dispatchEvent(new Event('sk-rpg-escolhido'));
   }
 
@@ -2792,6 +2792,8 @@ const escolhaRpg = (() => {
   });
 
   for (const b of document.querySelectorAll('#btn-rpg')) b.addEventListener('click', abrir);
+  // os Termos abrem por cima desta tela; aceitos, o foco volta pra ela (Começar, se já tem RPG marcado)
+  addEventListener('sk-termos-aceito', () => { if (tela && !tela.hidden) (marcado ? tela.querySelector('.ini-comecar') : tela).focus({ preventScroll: true }); });
   if (primeiraVez()) abrir();
   return { abrir, fechar, aberta: () => !!tela && !tela.hidden };
 })();
@@ -2860,9 +2862,8 @@ const telaTermos = (() => {
   }
   return { abrir };
 })();
-// primeira visita: a primeira tela é a escolha do RPG; os Termos aparecem logo depois de escolher
-if (document.documentElement.classList.contains('sk-escolher')) addEventListener('sk-rpg-escolhido', () => telaTermos.abrir(), { once: true });
-else telaTermos.abrir();
+// os Termos são a primeira coisa que a pessoa vê: abrem por cima de tudo (inclusive da tela inicial de escolher o RPG)
+telaTermos.abrir();
 /* ================= backup completo (ficha + anotações + quadros) ================= */
 // Um formato só pra tudo: o arquivo baixado, o que vai pro Google Drive e o que a ficha rápida do mestre salva
 // ({ app: 'cpr-ficha', versao, sistema, salvoEm, ficha, notas?, quadro?, tema?, livros? }).

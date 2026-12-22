@@ -62,6 +62,5 @@ const telaTermos = (() => {
   }
   return { abrir };
 })();
-// primeira visita: a primeira tela é a escolha do RPG; os Termos aparecem logo depois de escolher
-if (document.documentElement.classList.contains('sk-escolher')) addEventListener('sk-rpg-escolhido', () => telaTermos.abrir(), { once: true });
-else telaTermos.abrir();
+// os Termos são a primeira coisa que a pessoa vê: abrem por cima de tudo (inclusive da tela inicial de escolher o RPG)
+telaTermos.abrir();

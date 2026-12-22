@@ -244,7 +244,7 @@ const escolhaRpg = (() => {
     const primeira = primeiraVez();
     raiz.classList.remove('sk-escolher');
     fechar();
-    // primeira visita: depois do RPG vêm os Termos (nucleo/termos.js) e a entrada da Comunidade (sessões)
+    // primeira visita: depois do RPG vem a entrada da Comunidade (sessões); os Termos já vieram antes (nucleo/termos.js)
     if (primeira) dispatchEvent(new Event('sk-rpg-escolhido'));
   }
 
@@ -260,6 +260,8 @@ const escolhaRpg = (() => {
   });
 
   for (const b of document.querySelectorAll('#btn-rpg')) b.addEventListener('click', abrir);
+  // os Termos abrem por cima desta tela; aceitos, o foco volta pra ela (Começar, se já tem RPG marcado)
+  addEventListener('sk-termos-aceito', () => { if (tela && !tela.hidden) (marcado ? tela.querySelector('.ini-comecar') : tela).focus({ preventScroll: true }); });
   if (primeiraVez()) abrir();
   return { abrir, fechar, aberta: () => !!tela && !tela.hidden };
 })();
