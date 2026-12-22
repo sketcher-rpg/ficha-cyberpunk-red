@@ -108,7 +108,7 @@ async def main():
         await gm.click('.cm-como button'); await gm.wait_for_timeout(600)
         volta = await gm.evaluate("[__comuEstado.mestre, document.querySelector('.cm-como').hidden, document.querySelectorAll('.cm-qdoca .cm-qdb').length]")
         print('de volta:', volta)
-        if volta != [True, True, 7]: print('FALHOU: voltar pro mestre', volta)
+        if volta != [True, True, 15]: print('FALHOU: voltar pro mestre', volta)
         await p1.bring_to_front(); await p1.wait_for_timeout(800)
         await p1.screenshot(path='tests/saida/h_p1.png')
         print('sino p1:', await p1.evaluate("document.querySelector('#comu .cm-sino .cm-n').textContent"))

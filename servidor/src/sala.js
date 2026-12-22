@@ -72,12 +72,19 @@ const Q_CAMPOS = {
   x: (v) => num(v, -5000, 10000), y: (v) => num(v, -5000, 10000), w: (v) => num(v, 10, 8000), h: (v) => num(v, 10, 8000),
   texto: (v) => texto(v, 1500) || null, cor: (v) => (corOk(v) ? v : null), tam: (v) => num(v, 8, 200), esp: (v) => num(v, 1, 60),
   img: (v) => (imgOk(v) ? v : null),
+  // nota: texto com cara de holograma; n: número da marca; liga: as coisas ligadas a esta por uma linha; cortes: onde o
+  // traço recomeça em pts (a borracha apaga só um pedaço e o traço continua sendo um só)
+  nota: (v) => (typeof v === 'boolean' ? v : null), n: (v) => num(v, 1, 9999),
+  liga: (v) => (Array.isArray(v) && v.length <= 60 && v.every((x) => typeof x === 'string' && /^[\w-]{1,64}$/.test(x)) ? [...new Set(v)] : null),
+  cortes: (v) => (Array.isArray(v) && v.length <= 2000 && v.every((n) => Number.isInteger(n) && n > 0 && n < 4000 && n % 2 === 0) ? v.slice() : null),
   pts: (v) => (Array.isArray(v) && v.length >= 4 && v.length <= 4000 && v.every((n) => typeof n === 'number' && Number.isFinite(n)) ? v.slice(0, v.length - (v.length % 2)).map((n) => Math.round(Math.max(-5000, Math.min(10000, n)))) : null),
 };
 // marca: o alvo que o player põe no quadro (o player só marca; texto, imagem e desenho são do mestre)
-const Q_TIPOS = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam'], imagem: ['img', 'x', 'y', 'w', 'h'], traco: ['pts', 'cor', 'esp'], marca: ['x', 'y', 'cor'] };
+const Q_TIPOS = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam', 'nota', 'liga'], imagem: ['img', 'x', 'y', 'w', 'h', 'liga'], traco: ['pts', 'cortes', 'cor', 'esp'], marca: ['x', 'y', 'cor', 'n', 'liga'] };
 const Q_OBRIGA = { texto: ['texto', 'x', 'y'], imagem: ['img', 'x', 'y'], traco: ['pts'], marca: ['x', 'y'] };
-const Q_MUDA = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam'], imagem: ['x', 'y', 'w', 'h'], traco: ['cor', 'esp'], marca: ['x', 'y', 'cor'] };
+const Q_MUDA = { texto: ['texto', 'x', 'y', 'w', 'cor', 'tam', 'liga'], imagem: ['x', 'y', 'w', 'h', 'liga'], traco: ['pts', 'cortes', 'cor', 'esp'], marca: ['x', 'y', 'cor', 'liga'] };
+const Q_SO_MESTRE = ['liga']; // o player não liga coisas (nem na marca dele)
+const Q_DESENHOS = ['grade', 'relevo', 'hex', 'circuito', 'liso']; // o desenho do fundo do quadro
 export const Q_DO_PLAYER = ['marca'];
 export const LASER_PTS = 120; // pontos (x, y) por mensagem do laser
 function limparCampos(d, permitidos) {
@@ -170,6 +177,7 @@ export class SalaLogica {
     const o = {};
     if (corOk(c.fundo) && c.fundo !== 'auto' && c.fundo !== 'tema') o.fundo = c.fundo;
     if (corOk(c.grade) && c.grade !== 'auto') o.grade = c.grade;
+    if (Q_DESENHOS.includes(c.des)) o.des = c.des;
     return Object.keys(o).length ? o : null;
   }
   quadroConf() { try { return JSON.parse(this.banco.metaPegar('quadroConf') || 'null'); } catch { return null; } }
@@ -316,6 +324,7 @@ export class SalaLogica {
           const it = this.itemNovo(x, quem.uid, ts);
           if (!it) return erro('formato', ref);
           if (!quem.mestre && !Q_DO_PLAYER.includes(it.tipo)) return erro('sem-permissao', ref);
+          if (!quem.mestre) for (const k of Q_SO_MESTRE) delete it[k];
           if (this.banco.quadroPegar(it.id)) return erro('existe', ref);
           novos.push(it);
         }
@@ -324,16 +333,22 @@ export class SalaLogica {
         if (ref) este.push({ t: 'feito', ref, ids: novos.map((x) => x.id) });
         break;
       }
+      // uma coisa ({ id, campos }) ou várias de uma vez ({ itens: [{ id, campos }] }: mover o que o Laço pegou)
       case 'quadro~': {
-        const it = typeof d.id === 'string' ? this.banco.quadroPegar(d.id) : null;
-        if (!it) return erro('nao-existe', ref);
-        if (it.autor !== quem.uid && !quem.mestre) return erro('sem-permissao', ref);
-        const campos = limparCampos(d.campos, Q_MUDA[it.tipo]);
-        if (!Object.keys(campos).length) return erro('formato', ref);
-        const novo = { ...it, ...campos };
-        if (JSON.stringify(novo).length > 40000) return erro('formato', ref);
-        this.banco.quadroPor(novo);
-        todos.push({ t: 'quadro~', id: it.id, campos });
+        const varios = Array.isArray(d.itens), mudados = [];
+        for (const x of varios ? d.itens.slice(0, QUADRO_LOTE) : [d]) {
+          const it = x && typeof x.id === 'string' ? this.banco.quadroPegar(x.id) : null;
+          if (!it) { if (varios) continue; return erro('nao-existe', ref); } // no lote, o que alguém já apagou fica de fora
+          if (it.autor !== quem.uid && !quem.mestre) return erro('sem-permissao', ref);
+          const campos = limparCampos(x.campos, Q_MUDA[it.tipo].filter((k) => quem.mestre || !Q_SO_MESTRE.includes(k)));
+          if (campos.cortes && !campos.pts) delete campos.cortes; // os cortes só valem junto com os pontos deles
+          if (!Object.keys(campos).length) return erro('formato', ref);
+          const novo = { ...it, ...campos };
+          if (JSON.stringify(novo).length > 40000) return erro('formato', ref);
+          mudados.push([novo, campos]);
+        }
+        if (!mudados.length) return erro('nao-existe', ref);
+        for (const [novo, campos] of mudados) { this.banco.quadroPor(novo); todos.push({ t: 'quadro~', id: novo.id, campos }); }
         if (ref) este.push({ t: 'feito', ref });
         break;
       }
