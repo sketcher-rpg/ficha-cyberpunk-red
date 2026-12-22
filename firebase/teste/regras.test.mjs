@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 const EMAIL_DONO = 'matheus95533@gmail.com'; // o mesmo de donoDoSite() no firestore.rules
 const CODIGO = 'ABCD-1234';
@@ -34,7 +34,7 @@ before(async () => {
     const p = (caminho, dados) => setDoc(doc(db, caminho), dados);
     await p('chaves/gm', { ts: 1 });
     // s1: mesa de entrada direta (aprovação automática com código)
-    await p('mestres/gm/sessoes/s1', { gm: 'gm', nome: 'Mesa 1', aprovacao: 'automatica', codigosAceitos: [CODIGO] });
+    await p('mestres/gm/sessoes/s1', { gm: 'gm', nome: 'Mesa 1', aprovacao: 'automatica', codigo: CODIGO, codigoExpira: null, codigosAceitos: ['VELH-1111', CODIGO] });
     await p('sessoes/s1', { gm: 'gm' });
     await p('mestres/gm/sessoes/s1/membros/p1', { estado: 'aprovado' });
     await p('mestres/gm/sessoes/s1/membros/p2', { estado: 'pendente' });
@@ -43,7 +43,12 @@ before(async () => {
     await p('mestres/gm/sessoes/s1/pedidos/auto', { codigo: CODIGO });
     await p('mestres/gm/sessoes/s1/pedidos/cancelou', { codigo: CODIGO, cancelado: true });
     await p('mestres/gm/sessoes/s1/pedidos/velho', { codigo: 'ZZZZ-9999' });
-    await p('mestres/gm/sessoes/s1/npcs/n1', { nome: 'Rogue' });
+    await p('mestres/gm/sessoes/s1/pedidos/trocado', { codigo: 'VELH-1111' });
+    await p('mestres/gm/sessoes/s1/npcs/n1', { nome: 'Rogue', oculto: false });
+    await p('mestres/gm/sessoes/s1/npcs/traidor', { nome: 'Traidor', bio: 'segredo', oculto: true });
+    await p('mestres/gm/sessoes/s1/locais/l1', { nome: 'Bar' });
+    // s3: entrada direta com o código vencido
+    await p('mestres/gm/sessoes/s3', { gm: 'gm', aprovacao: 'automatica', codigo: CODIGO, codigoExpira: Date.now() - 1000, codigosAceitos: [CODIGO] });
     await p('sessoes/s1/chat/c1', { autor: 'p1', texto: 'oi', ts: 1 });
     await p('sessoes/s1/chat/c2', { autor: 'gm', texto: 'bem-vindos', ts: 2 });
     await p('sessoes/s1/quadro/q1', { autor: 'p1', tipo: 'marca', x: 1 });
@@ -152,14 +157,37 @@ describe('quem entra na mesa', () => {
     await assertFails(deleteDoc(doc(rem(), 'mestres/gm/sessoes/s1/membros/rem')));
   });
   test('o player grava só o próprio pedido de entrada', async () => {
-    await assertSucceeds(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { codigo: 'ERRADO' }));
+    await assertSucceeds(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { codigo: CODIGO }));
+    await assertSucceeds(deleteDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x')));
     await assertFails(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/p2'), { codigo: CODIGO }));
   });
   test('conteúdo do mestre: o mestre, o aprovado e quem entrou pelo código leem', async () => {
     for (const db of [gm(), p1(), auto()]) await assertSucceeds(getDoc(doc(db, 'mestres/gm/sessoes/s1/npcs/n1')));
   });
-  test('conteúdo do mestre: pendente, removido, pedido cancelado, código vencido e estranho não leem', async () => {
-    for (const uid of ['p2', 'rem', 'cancelou', 'velho', 'x']) await assertFails(getDoc(doc(conta(uid), 'mestres/gm/sessoes/s1/npcs/n1')));
+  test('pedido de entrada: só com o código que vale agora; cancelar sempre pode', async () => {
+    const ped = (sid, uid) => doc(conta(uid), `mestres/gm/sessoes/${sid}/pedidos/${uid}`);
+    await assertFails(setDoc(ped('s1', 'y1'), { codigo: 'VELH-1111', ts: 1 }));
+    await assertFails(setDoc(ped('s1', 'y1'), { codigo: 'ERRADO', ts: 1 }));
+    await assertFails(setDoc(ped('s1', 'y1'), { ts: 1 }));
+    await assertFails(setDoc(ped('s3', 'y1'), { codigo: CODIGO, ts: 1 }));
+    await assertSucceeds(setDoc(ped('s1', 'trocado'), { codigo: 'VELH-1111', ts: 1, cancelado: true }));
+    await assertFails(setDoc(ped('s1', 'trocado'), { codigo: 'VELH-1111', ts: 1, cancelado: false }));
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'mestres/gm/sessoes/s1/pedidos/trocado'), { codigo: 'VELH-1111' }));
+  });
+  test('NPC oculto: só o mestre lê; o player lista só os visíveis', async () => {
+    const npcs = (db) => collection(db, 'mestres/gm/sessoes/s1/npcs');
+    await assertFails(getDoc(doc(p1(), 'mestres/gm/sessoes/s1/npcs/traidor')));
+    await assertFails(getDocs(npcs(p1())));
+    await assertFails(getDocs(query(npcs(p1()), where('oculto', '==', true))));
+    const r = await assertSucceeds(getDocs(query(npcs(p1()), where('oculto', '==', false))));
+    if (r.docs.map((d) => d.id).join() !== 'n1') throw new Error('lista do player: ' + r.docs.map((d) => d.id));
+    await assertSucceeds(getDoc(doc(gm(), 'mestres/gm/sessoes/s1/npcs/traidor')));
+    await assertSucceeds(getDocs(npcs(gm())));
+    await assertSucceeds(getDocs(collection(p1(), 'mestres/gm/sessoes/s1/locais')));
+    await assertFails(getDocs(query(npcs(x()), where('oculto', '==', false))));
+  });
+  test('conteúdo do mestre: pendente, removido, pedido cancelado, código errado, código trocado e estranho não leem', async () => {
+    for (const uid of ['p2', 'rem', 'cancelou', 'velho', 'trocado', 'x']) await assertFails(getDoc(doc(conta(uid), 'mestres/gm/sessoes/s1/npcs/n1')));
   });
   test('o player não escreve o conteúdo do mestre', async () => {
     await assertFails(setDoc(doc(p1(), 'mestres/gm/sessoes/s1/npcs/n2'), { nome: 'falso' }));

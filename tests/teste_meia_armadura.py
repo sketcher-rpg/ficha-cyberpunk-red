@@ -10,10 +10,10 @@ sys.argv = ['x', 'ok']
 
 V = lambda k: f"(document.querySelector('[data-f=\"{k}\"]')||{{}}).value"
 FICHA = {'NOME': 'Kira', 'PONTOS DE VIDA': '40', 'ARMADURA 1': 'Jaqueta blindada', 'PB 1': '11', 'ARMADURA 2': 'Capacete', 'PB 2': '7'}
-CONTA = "document.querySelector('.cm-modal .cm-formula').innerText"
-MARCAS = "[...document.querySelectorAll('.cm-dano-ign input')].map(e=>e.checked)"
+CONTA = "document.querySelector('.cm-modal .cm-dn').getAttribute('aria-label')"
+MARCADA = "[...document.querySelectorAll('.cm-dano-ign button')].filter(e=>e.getAttribute('aria-pressed')==='true').map(e=>e.textContent)"
 AVISO = ("(()=>{const m=document.querySelector('.cm-modal-ataque');if(!m)return null;const b=[...m.querySelectorAll('.cm-at-dano b')].map(e=>e.textContent);"
-         "return {rolado:b[0],final:b[1],conta:m.querySelector('.cm-formula').innerText}})()")
+         "return {rolado:b[0],final:b[1],conta:m.querySelector('.cm-dn').getAttribute('aria-label')}})()")
 ULTIMO = "(()=>{const l=Object.keys(__FAKE.store).filter(k=>/\\/ataques\\//.test(k)).map(k=>__FAKE.store[k]).sort((a,b)=>b.ts-a.ts);return l[0]})()"
 
 
@@ -55,19 +55,19 @@ async def main():
 
         async def atacar():
             await gm.click('.cm-modal button:has-text("Atacar")'); await gm.wait_for_timeout(1500)
-        metade = '.cm-dano-ign:has-text("metade") input'
-        toda = '.cm-dano-ign:has-text("Ignorar armadura") input'
+        metade = '.cm-dano-ign button:has-text("Ignorar metade")'
+        toda = '.cm-dano-ign button:has-text("Ignorar toda")'
 
-        # 1) corpo, PB 11 (ímpar): a metade é 6; as duas opções não valem juntas; o player aceita
+        # 1) corpo, PB 11 (ímpar): a metade é 6; uma opção por vez; o player aceita
         await abrir(13)
         confere('sem marcar nada', await gm.evaluate(CONTA), 'Kira: 13 − PB 11 (Jaqueta blindada) = 2 → −2 PV (40 → 38) · PB 11 → 10')
         await gm.click(toda); await gm.click(metade); await gm.wait_for_timeout(150)
-        confere('metade desmarca toda', await gm.evaluate(MARCAS), [False, True])
+        confere('só a metade marcada', await gm.evaluate(MARCADA), ['Ignorar metade'])
         confere('a armadura volta pra escolha', await gm.locator('.cm-dano-arms select').count(), 1)
         conta = '13 − 6 (metade do PB 11, Jaqueta blindada) = 7 → −7 PV (40 → 33) · PB 11 → 10'
         confere('conta do mestre', await gm.evaluate(CONTA), 'Kira: ' + conta)
         await gm.click(toda); await gm.wait_for_timeout(150)
-        confere('toda desmarca metade', await gm.evaluate(MARCAS), [True, False])
+        confere('só a toda marcada', await gm.evaluate(MARCADA), ['Ignorar toda'])
         confere('ignorar toda', await gm.evaluate(CONTA), 'Kira: 13 de dano → −13 PV (40 → 27)')
         await gm.click(metade); await gm.wait_for_timeout(150)
         await gm.screenshot(path='tests/saida/meia_mestre.png')

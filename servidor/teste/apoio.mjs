@@ -18,16 +18,17 @@ export async function token(chaves, dados = {}, cab = {}) {
 }
 
 // documento no formato da API REST do Firestore
-export function docRest(caminho, dados) {
+export function docRest(caminho, dados, hora = Date.now()) {
   const v = (x) => (typeof x === 'string' ? { stringValue: x } : typeof x === 'boolean' ? { booleanValue: x }
     : Number.isInteger(x) ? { integerValue: String(x) } : typeof x === 'number' ? { doubleValue: x }
     : Array.isArray(x) ? { arrayValue: { values: x.map(v) } } : x === null ? { nullValue: null }
     : { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, y]) => [k, v(y)])) } });
-  return { name: 'projects/ficha-cpr/databases/(default)/documents/' + caminho, fields: Object.fromEntries(Object.entries(dados).map(([k, y]) => [k, v(y)])) };
+  return { name: 'projects/ficha-cpr/databases/(default)/documents/' + caminho, updateTime: new Date(hora).toISOString(), fields: Object.fromEntries(Object.entries(dados).map(([k, y]) => [k, v(y)])) };
 }
 
-// fetch falso: chaves do Google + documentos (caminho → dados) + chat antigo de cada sessão
-export function fetchFalso({ jwks = [], docs = {}, chat = {}, quadro = {}, colecoes = {}, negar = [], falhar = false } = {}) {
+// fetch falso: chaves do Google + documentos (caminho → dados; horas: caminho → quando foi gravado) + chat antigo de
+// cada sessão
+export function fetchFalso({ jwks = [], docs = {}, chat = {}, quadro = {}, colecoes = {}, negar = [], horas = {}, falhar = false } = {}) {
   const pedidos = [];
   const f = async (url, op = {}) => {
     pedidos.push({ url, op });
@@ -47,7 +48,7 @@ export function fetchFalso({ jwks = [], docs = {}, chat = {}, quadro = {}, colec
       if (ord) l.sort((a, b) => (ord.direction === 'DESCENDING' ? b.ts - a.ts : a.ts - b.ts));
       return resp(200, l.slice(0, sq.limit).map(({ id, ...x }) => ({ document: docRest(`${q[1]}/${colecao}/${id}`, x) })));
     }
-    if (caminho in docs) return resp(200, docRest(caminho, docs[caminho]));
+    if (caminho in docs) return resp(200, docRest(caminho, docs[caminho], horas[caminho]));
     // um documento de uma das coleções (colecoes['pai/col'] = [{ id, ... }])
     const i = caminho.lastIndexOf('/'), achado = (colecoes[caminho.slice(0, i)] || []).find((x) => x.id === caminho.slice(i + 1));
     if (achado) { const { id: _id, ...x } = achado; return resp(200, docRest(caminho, x)); }

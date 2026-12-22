@@ -34,19 +34,17 @@
     irPraFicha();
     try { if (navigator.vibrate) navigator.vibrate(300); } catch { /* ok */ }
     const ref = naSessao(a.sid, 'ataques').doc(a.id);
-    const r = contaDano(window.__fichaLocal ? window.__fichaLocal() : {}, a);
+    const ficha = window.__fichaLocal ? window.__fichaLocal() : {};
     const m = modal(`${a.de} ataca você`, [
       a.texto ? h('div', { class: 'cm-alerta-txt', text: a.texto }) : null,
-      h('div', { class: 'cm-at-dano' }, h('small', { text: a.local === 'cabeca' ? 'Dano na cabeça' : 'Dano' }), h('b', { text: String(a.dano) }),
-        h('span', { class: 'cm-at-final' }, h('i', { 'aria-hidden': 'true', text: '→' }), h('small', { text: 'Final' }), h('b', { text: String(r.passa) }))),
-      h('div', { class: 'cm-formula', text: textoConta(r, a.lesao) }),
-      h('div', { class: 'cm-sub', text: 'Aceite o dano ou conteste. Se contestar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu.' })],
+      painelDano(ficha, a, contaDano(ficha, a)),
+      h('div', { class: 'cm-sub', text: 'Se contestar, esta janela fecha pra você conferir as suas habilidades na ficha, e o mestre decide se você conseguiu.' })],
     [btn('Contestar', async () => {
       if (await salvar(() => ref.update({ estado: 'contestado', respTs: agora() }))) { m.fechar(); irPraFicha(); if (typeof showPage === 'function') showPage(0); toast('Ataque', 'Contestado. O mestre vai decidir se você conseguiu.'); }
-    }, 'cm-mini'),
+    }),
     btn('Aceitar o dano', async () => {
       if (await salvar(() => ref.update({ estado: 'aceito', respTs: agora() }))) { m.fechar(); tomarDano(a); }
-    }, 'cm-mini cm-pri')], 'cm-modal-ataque cm-modal-fixo');
+    }, 'cm-pri')], 'cm-modal-ataque cm-modal-fixo');
   }
   // o dano que o player aceitou: tira o que passou da armadura, gasta a armadura e anota a lesão
   function tomarDano(a) {
