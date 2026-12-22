@@ -89,7 +89,8 @@ async def main():
 
         # ---------- a mesma ficha em duas mesas ----------
         await p1.click('#comu .cm-bar .cm-conta')
-        await p1.click('#cm-conta-painel button:has-text("Sair da sala")'); await p1.wait_for_timeout(800)
+        await p1.click('#cm-conta-painel button:has-text("Sair da sala")')
+        await p1.wait_for_selector('.cm-in-codigo, .sk-escolha.player')  # máquina lenta: espera a tela de entrada aparecer
         if not await p1.locator('.cm-in-codigo').count():
             await p1.click('.sk-escolha.player'); await p1.wait_for_timeout(300)
         await buscar(p1, cod_b)
