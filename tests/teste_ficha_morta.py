@@ -19,7 +19,7 @@ async def main():
         await gm.locator("#comu button").filter(has_text="sala").first.click(); await gm.wait_for_timeout(1500)
         await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
         await gm.click('button:has-text("Criar fichas de demonstração")'); await gm.wait_for_timeout(1500)
-        await gm.click('.cm-fb-monstro:has-text("Navalha")'); await gm.wait_for_timeout(1200)
+        await gm.dblclick('.cm-fb-monstro:has-text("Navalha")'); await gm.wait_for_timeout(1200)
         await gm.fill('[data-f="PONTOS DE VIDA"]', '0'); await gm.wait_for_timeout(1500)
         print('painel:', await gm.evaluate("[document.querySelector('.cm-ml-tit').innerText, document.querySelectorAll('#cm-remota .cm-ml-cav').length]"))
         await gm.screenshot(path='tests/saida/cav_painel.png')

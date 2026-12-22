@@ -61,7 +61,7 @@
     // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
     clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
     if (tMudou) return;
-    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); });
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); pintarRapida(); });
   }
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto);

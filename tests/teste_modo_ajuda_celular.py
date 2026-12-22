@@ -38,7 +38,7 @@ async def main():
         await gm.bring_to_front()
         await gm.locator("#comu button").filter(has_text="Abrir sala").first.click(); await gm.wait_for_timeout(1500)
         await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
-        await gm.locator('.cm-fb-player').first.click(); await gm.wait_for_timeout(1500)
+        await gm.locator('.cm-fb-player').first.dblclick(); await gm.wait_for_timeout(1500)
         print('switch:', await gm.evaluate("[...document.querySelectorAll('.cm-ml-ajuda')].map(b=>b.textContent+' '+b.getAttribute('aria-checked'))"))
 
         await gm.wait_for_timeout(300)
