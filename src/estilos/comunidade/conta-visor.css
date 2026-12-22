@@ -65,6 +65,8 @@
 #cm-conta-painel .cm-conta-atual small,#cm-conta-painel .cm-sub{color:var(--cv-texto2)}
 #cm-conta-painel .cm-conta-rpg{display:flex;align-items:center;gap:10px}
 #cm-conta-painel .cm-conta-rpg .cm-conta-atual{flex:1;min-width:0}
+#cm-conta-painel .cm-conta-rpg .cm-btn{flex:none}
+#cm-conta-painel .cm-conta-ficha{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 #cm-conta-painel .cm-conta-lista{background:color-mix(in srgb,var(--red) 6%,transparent)}
 #cm-conta-painel .cm-conta-item{color:var(--cv-texto)}
 #cm-conta-painel .cm-conta-item:nth-child(even){background:color-mix(in srgb,var(--red) 8%,transparent)}

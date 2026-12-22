@@ -49,7 +49,7 @@
       const num = (n) => (n ? (n > 99 ? '99+' : String(n)) : '');
       const perfil = btn('Perfil', abrirMeuPerfil, 'cm-mini cm-largo');
       perfil.append(h('b', { class: 'cm-n', 'data-n': 'perfil', text: num(naoVistos().filter((x) => x.sec === 'perfil').length) }));
-      const sessoes = btn('Sessões', () => { fecharPops(); if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
+      const sessoes = btn('Sessões', () => { fecharPops(); S.lob.fichas = false; if (S.sess) irLobby(); else abrir(); }, 'cm-mini cm-largo');
       sessoes.append(h('b', { class: 'cm-n', 'data-lob': '', text: num(contaLobby()) }));
       out.push(sec(null, h('div', { class: 'cm-conta-dupla' }, perfil, sessoes)));
     }
@@ -60,7 +60,7 @@
     } else {
       const pa = papelAtual();
       out.push(sec('Entrar como', h('div', { class: 'cm-seg' }, [['mestre', 'Mestre'], ['player', 'Player']].map(([p, n]) =>
-        h('button', { type: 'button', class: 'cm-seg-b' + (pa === p ? ' on' : ''), 'aria-pressed': String(pa === p), onclick: () => { if (pa === p && !S.sess) { fecharPops(); abrir(); return; } mudarPapel(p); } }, n)))));
+        h('button', { type: 'button', class: 'cm-seg-b' + (pa === p ? ' on' : ''), 'aria-pressed': String(pa === p), onclick: () => { if (pa === p && !S.sess) { fecharPops(); S.lob.fichas = false; abrir(); return; } mudarPapel(p); } }, n)))));
       if (S.sess) out.push(sec('Sessão atual', h('div', { class: 'cm-conta-atual' }, h('b', { text: S.sess.nome || 'Sessão' }), h('small', { text: S.mestre ? 'Você é o mestre' : 'Você é player' })),
         h('div', { class: 'cm-row' },
           S.aberto && !S.verLobby ? (!S.mestre ? btn('Ir pra ficha', () => { fecharPops(); fechar(); }, 'cm-mini') : null) : btn('Ir pra sala', () => { fecharPops(); abrir(); }, 'cm-mini cm-pri'),
@@ -73,6 +73,9 @@
     }
     out.push(sec('RPG', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { text: SISTEMA.nome }), h('small', { text: 'Cada RPG tem a sua ficha neste navegador' })),
       btn('Trocar de RPG', () => { fecharPops(); abrirEscolhaRpg(); }, 'cm-mini'))));
+    const fx = resumoFx();
+    out.push(sec('Suas fichas', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { class: 'cm-conta-ficha', text: fx.nome }), h('small', { text: fx.sub })),
+      btn('Abrir fichas', () => { fecharPops(); if (window.__comuLugar.atual() !== 'fichas') voltarPraFichas(); }, 'cm-mini'))));
     out.push(sec('Aparência', chaveEscuro(), tomEscuro(), tamanhoBotoes(), coresConta(), destaqueConta()));
     // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
     if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },

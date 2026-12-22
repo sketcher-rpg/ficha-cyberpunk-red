@@ -74,6 +74,7 @@
     if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
     if (S.sec !== 'ferramentas') S.secMesa = S.sec;
     S.aberto = true; S.verLobby = false;
+    if (S.sess) S.lob.fichas = false; // entrou na sala: saiu da página Fichas
     painel.hidden = false; marca.hidden = !(S.sess && !S.mestre && !marca.hidden);
     document.body.classList.add('comu-on');
     if (typeof openMenu === 'function') openMenu(false);
@@ -126,11 +127,11 @@
       if (l.startsWith('sala:')) { if (S.sess) abrir(l.slice(5)); return; }
       // entrada, sessões e perfil: a lista (a sessão atual, se tiver, continua ligada por baixo)
       if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
-      if (l === 'fichas') { if (S.lob.papel) trocarPapel(null); S.lob.editarPerfil = false; irFichas(true); return; }
+      if (l === 'fichas') { voltarPraFichas(); return; }
       if (S.lob.fichas) { S.lob.fichas = false; if (l === 'entrada' && !S.lob.papel) { atualizarLobby(); pintarTopo(); return; } }
       const papel = l === 'entrada' ? null : l.slice(l.indexOf(':') + 1) || null;
       S.lob.editarPerfil = l.startsWith('perfil:');
-      if ((S.lob.papel || null) !== papel) trocarPapel(papel); else atualizarLobby();
+      if ((S.lob.papel || null) !== papel) trocarPapel(papel); else { atualizarLobby(); pintarTopo(); }
     },
   };
 

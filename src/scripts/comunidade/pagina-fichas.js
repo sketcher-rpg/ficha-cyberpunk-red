@@ -19,8 +19,15 @@
   const quandoFx = (x) => { const d = new Date(x.salvoEm); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
   const papelFx = (x) => [x.sistema !== SISTEMA.id ? SISTEMAS[x.sistema].nome : '', [x.dados.PAPEL, x.dados.NIVEL].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   // a mais nova primeiro
-  const listaFx = () => fichasGuardadas().slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+  const novasPrimeiroFx = (l) => l.slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+  const listaFx = () => novasPrimeiroFx(fichasGuardadas());
   const contaFx = (n) => `${n} ficha${n === 1 ? '' : 's'}`;
+  // "Suas fichas" no menu da conta (destaque.js): a última que a pessoa mexeu e quantas tem. Só olha, não cria a lista
+  function resumoFx() {
+    const l = novasPrimeiroFx(fxLer() || fxDoAparelho());
+    return l.length ? { nome: nomeFx(l[0]), sub: `Última que você mexeu · ${contaFx(l.length)}` }
+      : { nome: 'Nenhuma ficha ainda', sub: 'Dá pra criar uma sem sessão nenhuma' };
+  }
 
   // ----- o que dá pra fazer com uma ficha ou com as marcadas -----
   // fichas com o mesmo nome no mesmo pedido: da segunda em diante o arquivo ganha um número, senão uma ficaria por cima da outra
@@ -177,7 +184,7 @@
       try { b = B().lerBackup(texto); } catch (e) { avisoFx(e.message); return; }
       if (tentaFx(() => fxAdicionar(b.sistema, b.ficha))) refazerFx(`${B().nomeDaFicha(b.ficha) || 'A ficha'} entrou na lista.`);
     };
-    const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: 'Entrar' }));
+    const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: S.lob.papel ? 'Sessões' : 'Entrar' }));
     const capa = !ult
       ? h('section', { class: 'cm-fx-capa cm-fx-vazia' }, h('div', { class: 'cm-fx-topo' }, entrar),
         h('div', { class: 'cm-fx-tit' }, h('h2', { class: 'cm-fx-t2', text: 'Sua primeira ficha' }), h('p', { text: 'Começa em branco, sem sessão nenhuma' }),

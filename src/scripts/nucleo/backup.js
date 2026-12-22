@@ -139,7 +139,7 @@ async function aplicarBackupTexto(texto, aviso = (t) => { status.textContent = t
   if (comGuardada()) return trocarGuardada(b, aviso);
   if (!(await confirmarTroca(b))) return false;
   if (window.__fichaRemota) window.__fichaRemota.sair();
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); saveTimer = null;
   try { gravarBackup(b); } catch (e) { aviso(e.message); return false; }
   window.__gravandoBackup = true;
   if (b.sistema !== SISTEMA.id) {
@@ -159,7 +159,7 @@ async function trocarGuardada(b, aviso) {
   const nomeAtual = nomeDaFicha(atual) || 'sem nome', nomeNovo = nomeDaFicha(b.ficha) || 'sem nome';
   if (Object.values(atual).some((v) => v !== '' && v !== false && v != null)
     && !(await confirmar(`Trocar esta ficha guardada (${nomeAtual}) pela do arquivo (${nomeNovo})? Só esta cópia muda; a ficha das suas sessões fica igual.`, 'Trocar', 'Cancelar'))) return false;
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); saveTimer = null;
   window.__fichaAplicar(b.ficha);
   save();
   aviso(`Ficha guardada trocada pela do arquivo (${nomeNovo}).`);

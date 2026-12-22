@@ -19,7 +19,7 @@ ESTADO = """() => { const p = document.getElementById('cm-conta-painel');
   return { aberto: !p.hidden, anim: p.classList.contains('cv-abre'), rot: [...p.querySelectorAll('.cm-conta-rot')].map((e) => e.textContent),
            nome: (p.querySelector('.cm-conta-id b') || {}).textContent, recorte: getComputedStyle(p).clipPath.slice(0, 8),
            op: [...p.children].map((c) => getComputedStyle(c).opacity).join(',') }; }"""
-TITULOS = ['Entrar como', 'Suas sessões', 'RPG', 'Aparência']
+TITULOS = ['Entrar como', 'Suas sessões', 'RPG', 'Suas fichas', 'Aparência']
 
 
 async def main():

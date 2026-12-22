@@ -30,7 +30,13 @@ function save() {
 function scheduleSave() {
   clearTimeout(saveTimer);
   status.textContent = 'Salvando…';
-  saveTimer = setTimeout(save, 400);
+  saveTimer = setTimeout(() => { saveTimer = null; save(); }, 400);
+}
+// salva na hora o que foi digitado agora há pouco (sem nada esperando, não faz nada)
+function salvarPendente() {
+  if (saveTimer === null) return;
+  clearTimeout(saveTimer); saveTimer = null;
+  save();
 }
 // a ficha salva neste navegador (null se não tem)
 function lerSalvo() {

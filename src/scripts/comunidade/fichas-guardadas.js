@@ -17,11 +17,12 @@
     try { localStorage.setItem(FX_KEY, JSON.stringify(l)); } catch { throw new Error('Não coube no armazenamento deste navegador.'); }
   }
   // a lista; na primeira vez começa com uma cópia da ficha de cada RPG deste aparelho, pra pessoa já ver as que tem
+  const fxDoAparelho = () => Object.keys(SISTEMAS).map((sis) => ({ sis, f: window.__backup.lerLocal(chaveDe(sis, 'ficha')) }))
+    .filter(({ f }) => !fxVazia(f)).map(({ sis, f }) => ({ id: fxId(), sistema: sis, salvoEm: fxAgora(), dados: f }));
   function fichasGuardadas() {
     const l = fxLer();
     if (l) return l;
-    const novas = Object.keys(SISTEMAS).map((sis) => ({ sis, f: window.__backup.lerLocal(chaveDe(sis, 'ficha')) }))
-      .filter(({ f }) => !fxVazia(f)).map(({ sis, f }) => ({ id: fxId(), sistema: sis, salvoEm: fxAgora(), dados: f }));
+    const novas = fxDoAparelho();
     try { fxGravar(novas); } catch { /* sem espaço: mostra mesmo assim */ }
     return novas;
   }
@@ -58,7 +59,7 @@
     if (S.sess) sairSala();
     if (S.lob.papel) trocarPapel(null);
     sairGuardada(true);
-    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); if (typeof save === 'function') save(); } // o que faltava salvar vai pra ficha do aparelho
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; if (typeof save === 'function') save(); } // o que faltava salvar vai pra ficha do aparelho
     FXG.id = id;
     window.__fichaRemota = {
       salvou: (d) => {
@@ -80,16 +81,22 @@
   }
   function sairGuardada(restaurar) {
     if (!FXG.id) return;
-    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); if (typeof save === 'function') save(); } // termina de salvar na cópia
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; if (typeof save === 'function') save(); } // termina de salvar na cópia
     FXG.id = null;
     window.__fichaRemota = null;
     document.body.classList.remove('cm-guardada');
     if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
     pintarGuardada();
   }
+  // vai pra página Fichas de onde a pessoa estiver. Numa sessão, ela continua ligada por baixo e o papel fica como está
+  // (sem ele a ficha do player pararia de ir pro mestre). A ficha que o mestre tem aberta termina de salvar e fecha:
+  // aberta, "Usar nas sessões" escreveria por cima dela.
   function voltarPraFichas() {
+    salvarPendente();
+    sairRemota(true);
     sairGuardada(true);
-    if (!S.aberto) irLobby();
+    if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
+    S.lob.editarPerfil = false;
     irFichas(true);
   }
   // ----- entre a lista e as sessões -----
@@ -104,7 +111,7 @@
       : `Usar “${nomeX}” como sua ficha nas sessões? Ela entra no lugar de “${nomeA}”, que fica guardada aqui na lista. O mestre de cada sessão em que você joga vai ver a nova quando você entrar.`;
     if (!(await confirmar(msg, 'Usar', 'Cancelar'))) return null;
     sairGuardada(true);
-    if (typeof saveTimer !== 'undefined') clearTimeout(saveTimer);
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; }
     const k = chaveDe(x.sistema, 'ficha'), antes = localStorage.getItem(k);
     const l = fichasGuardadas();
     const nova = fxVazia(atual) ? l : [...l, { id: fxId(), sistema: x.sistema, salvoEm: fxAgora(), dados: atual }];
