@@ -36,7 +36,7 @@ async def main():
         await gm.locator("#comu button").filter(has_text="Abrir sala").first.click(); await gm.wait_for_timeout(1500)
         await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
         await gm.click('button:has-text("Criar fichas de demonstração")'); await gm.wait_for_timeout(1500)
-        await gm.locator('.cm-fb-player').first.click(); await gm.wait_for_timeout(1500)
+        await gm.locator('.cm-fb-player').first.dblclick(); await gm.wait_for_timeout(1500)
         print('gm marca:', await gm.evaluate(T, '.cm-marca'))
         await gm.screenshot(path='tests/saida/m_gm.png')
         await p1.bring_to_front(); await p1.wait_for_timeout(1200)
@@ -52,7 +52,7 @@ async def main():
         await gm.evaluate("(()=>{const s=__comuEstado; })()")
         # abre um NPC pelas Ferramentas
         await gm.click('#cm-remota button:has-text("Fichas")'); await gm.wait_for_timeout(700)
-        await gm.locator('.cm-fb-npc').first.click(); await gm.wait_for_timeout(1500)
+        await gm.locator('.cm-fb-npc').first.dblclick(); await gm.wait_for_timeout(1500)
         print('gm marca npc:', await gm.evaluate(T, '.cm-marca'))
         await gm.screenshot(path='tests/saida/m_gm_npc.png')
         await p1.bring_to_front(); await p1.wait_for_timeout(1200)
@@ -63,7 +63,7 @@ async def main():
         # celular do player
         await gm.click('#comu .cm-fb-add >> nth=0') if False else None
         await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(600)
-        await gm.locator('.cm-fb-player').first.click(); await gm.wait_for_timeout(1200)
+        await gm.locator('.cm-fb-player').first.dblclick(); await gm.wait_for_timeout(1200)
         await p1.set_viewport_size({'width':390,'height':844}); await p1.bring_to_front(); await p1.wait_for_timeout(2500)
         print('p1 cel:', await p1.evaluate(T, '.cm-marca'))
         await p1.screenshot(path='tests/saida/m_p1_cel.png')

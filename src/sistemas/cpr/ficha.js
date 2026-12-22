@@ -51,7 +51,8 @@ let baseCells = null;
 function recalcCpr() {
   const stats = {};
   for (const s of document.querySelectorAll('input[data-stat]')) stats[s.dataset.stat] = parseInt(s.value, 10) || 0;
-  // EMP: as perícias usam só o valor atual (o quadrado pequeno, "DE"), que cai com a Humanidade
+  // EMP: as perícias usam só o valor atual (o número grande), que cai com a Humanidade. As chaves salvas são
+  // as de antes: "EMP TOTAL" guarda o atual (grande) e "EMP" guarda o máximo (o quadrado pequeno, "DE")
   const empAtual = document.querySelector('input[data-f="EMP TOTAL"]');
   if (empAtual) stats.EMP = parseInt(empAtual.value, 10) || 0;
   for (const c of document.querySelectorAll('.calc.atr')) c.textContent = stats[c.dataset.stat] || '';

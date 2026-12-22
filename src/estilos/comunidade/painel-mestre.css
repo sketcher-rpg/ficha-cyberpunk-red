@@ -2,7 +2,7 @@
 #cm-remota{--ln:2px;--corte:10px;position:fixed;right:0;top:0;bottom:0;width:290px;z-index:94;display:flex;flex-direction:column;background:#0d0d0d;color:#fff;
   border-left:var(--ln) solid var(--red);font-family:var(--font);box-shadow:-8px 0 24px rgba(0,0,0,.35)}
 #cm-remota[hidden],#cm-aba-lado[hidden]{display:none!important}
-body.comu-on #cm-remota,body.comu-on #cm-aba-lado{display:none!important}
+body.comu-on #cm-remota,body.comu-on #cm-aba-lado{display:none}
 body.cm-lado-on .stage{padding-right:290px}
 @media (max-width:999px){body.cm-lado-on .stage{padding-right:8px}#cm-remota{width:min(300px,88vw)}}
 .cm-ml-topo{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:var(--ln) solid var(--red)}
@@ -13,7 +13,7 @@ body.cm-lado-on .stage{padding-right:290px}
 .cm-ml-recolher:hover{background:var(--red)}
 .cm-ml-corpo{flex:1;overflow-y:auto;padding:10px 12px 90px;display:flex;flex-direction:column;gap:8px}
 .cm-ml-acoes{display:flex;flex-wrap:wrap;gap:6px}
-.cm-ml-dica{color:#bbb!important}
+.cm-ml-dica{color:#bbb}
 #cm-remota .cm-btn{background:transparent;color:#fff;border-color:var(--red)}
 #cm-remota .cm-btn.cm-pri{background:var(--red)}
 #cm-remota .cm-btn:hover{background:var(--red-dark,#a11)}

@@ -71,7 +71,7 @@ async def main():
         # o mestre abre a ficha do player e muda um campo: chega no player, e o player vê o aviso "o mestre está na sua ficha"
         await gm.bring_to_front()
         await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
-        await gm.locator('.cm-fb-player', has_text='Kira').first.click(); await gm.wait_for_timeout(1500)
+        await gm.locator('.cm-fb-player', has_text='Kira').first.dblclick(); await gm.wait_for_timeout(1500)
         await gm.fill('[data-f="NOME"]', 'Kira Navalha Jr.'); await gm.wait_for_timeout(1500)
         await p1.bring_to_front(); await p1.wait_for_timeout(800)
         v = await p1.evaluate("document.querySelector('[data-f=\"NOME\"]').value")

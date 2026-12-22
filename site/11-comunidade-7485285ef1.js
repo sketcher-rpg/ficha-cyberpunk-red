@@ -2033,13 +2033,21 @@
       try { await fetch(url, { method: 'POST', headers: await comAppCheck({ Authorization: 'Bearer ' + tk }) }); } catch { /* segue */ }
     }
 
+    // o mestre tirou alguém da mesa (já gravado no Firestore): o servidor fecha as conexões dessa pessoa na hora.
+    // Usa a conexão da sessão (abre uma se o mestre não está na sala) e não trava a tela se falhar
+    async function expulsar(sid, uid) {
+      if (!ativo() || !sid || !uid) return false;
+      const cx = conexao(sid); cx.usar();
+      try { await cx.enviar({ t: 'expulsar', uid }); return true; } catch { return false; } finally { cx.soltar(); }
+    }
+
     // a aba volta do segundo plano (celular dormiu) ou a internet volta: reconecta na hora
     const reconectar = () => { for (const cx of conexoes.values()) if (!cx.parado && !cx.ws) { clearTimeout(cx.tRe); cx.conectar(); } };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reconectar(); });
     addEventListener('online', reconectar);
 
     return {
-      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat,
+      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat, expulsar,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
       importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },
@@ -2194,7 +2202,7 @@
     // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
     clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
     if (tMudou) return;
-    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); });
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); pintarRapida(); });
   }
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto);
@@ -2675,7 +2683,12 @@
     const dentro = ps.filter((x) => x.estado === 'ok');
     const fora = ps.filter((x) => x.estado === 'removido' || x.estado === 'recusado');
     const linha = (x, ...acoes) => h('div', { class: 'cm-jog' }, avatarDe(x.uid), h('div', { style: 'flex:1;min-width:0;display:flex;flex-direction:column' }, spanNome(x.uid), h('span', { class: 'cm-sub', text: (S.d.perfis[x.uid] && S.d.perfis[x.uid].personagem) || (x.it ? `pediu ${quando(x.it.ts)}` : '') })), ...acoes);
-    const marca = (x, estado) => salvar(() => membroRef(S.me, s.id, x.uid).set({ estado, ts: agora() }));
+    // removido ou recusado: depois de gravar, o servidor da sala fecha as conexões dessa pessoa na hora
+    const marca = async (x, estado) => {
+      const ok = await salvar(() => membroRef(S.me, s.id, x.uid).set({ estado, ts: agora() }));
+      if (ok && (estado === 'removido' || estado === 'recusado')) salaAoVivo.expulsar(s.id, x.uid);
+      return ok;
+    };
     if (pend.length) out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: `Pedidos de entrada (${pend.length})` }),
       lotada ? h('div', { class: 'cm-err', text: `Lotada (${ocup}/${s.limite}). Aumente o limite ou remova alguém.` }) : null,
       pend.map((x) => linha(x, btn('Aprovar', () => marca(x, 'aprovado'), 'cm-mini cm-pri', lotada), btn('Recusar', () => marca(x, 'recusado'), 'cm-mini cm-perigo')))));
@@ -4013,7 +4026,7 @@
         h('div', { class: 'cm-faixa', text: tit }),
         h('div', { class: 'cm-fb-grade' }, itens.length ? itens : h('div', { class: 'cm-vazio', text: vazio })));
       rc(S.ui.area,
-        nota('Fichas na mesa', 'Toque numa ficha pra abrir e mexer à vontade. A de player muda na ficha dele na hora; as de NPC e monstro só você vê. ' + 'Por enquanto todas usam o mesmo modelo de ficha.'),
+        nota('Fichas na mesa', (SISTEMA.fichaRapida ? 'Um clique abre a ficha rápida; dois cliques abrem a completa. ' : 'Toque numa ficha pra abrir e mexer à vontade. ') + 'O que você muda na de player chega nele na hora; as de NPC e monstro só você vê.'),
         !SISTEMA.recursos.demonstracao ? null : h('div', { class: 'cm-row' }, (S.d.fichasM || []).some((f) => f.demo)
           ? btn('Apagar as fichas de demonstração', async () => { if (await confirmar('Apagar as 9 fichas de demonstração?', 'Apagar')) await salvar(async () => { for (const f of S.d.fichasM.filter((x) => x.demo)) { if (R.id === f.id) sairRemota(true); await dok('fichasMestre', f.id).delete(); } }); }, 'cm-mini')
           : btn('Criar fichas de demonstração', async () => { if (await salvar(() => criarDemos())) toast('Fichas', '3 players, 3 NPCs e 3 monstros de demonstração criados.'); }, 'cm-mini cm-pri')),
@@ -4879,6 +4892,143 @@
   aoEsc(52, () => { if (!N.ligando || N.modo !== 'editar' || !S.ui.net || !S.ui.net.isConnected) return false; N.ligando = null; S.ui.net.replaceChildren(); netEditor(S.ui.net); return true; });
   aoEsc(50, () => { if (netFlut.hidden || !N.aberto) return false; N.aberto = false; N.chaveFlut = ''; pintarNetFlut(); return true; });
   window.__netrunTeste = { lista: netLista, doGerador: netDoGerador, celulas: netCelulas, publico: netPublico, arrumar: netArrumar, interfaceDe, acoesPorTurno };
+  // ===================== FICHA RÁPIDA =====================
+  // Um clique num card de Fichas ou Combate abre esta janela curta ao lado dele, sem sair da tela; dois cliques (ou o
+  // botão) abrem a ficha completa. O que aparece vem do sistema (SISTEMA.fichaRapida.resumo); sistema sem ela abre
+  // direto a completa. Aqui só a vida muda; o resto é na completa.
+  const FR = { tipo: null, id: null, el: null, x: 0, y: 0, t: 0, chave: '', pv: null, tPv: 0, foco: null };
+  const FR_DUPLO = 450; // o 2º clique cai na janela que acabou de abrir por cima do card: até aqui ele conta como duplo
+  const FR_CARD = (tipo, id) => [...document.querySelectorAll('#comu .cm-fb[data-ficha]')].find((c) => c.dataset.ficha === `${tipo}:${id}`);
+
+  function abrirRapida(tipo, id, e) {
+    if (!SISTEMA.fichaRapida) { abrirFicha(tipo, id); return; }
+    if (!S.sess || !S.mestre || !registroDe(tipo, id)) return;
+    fecharRapida(false);
+    const rato = !!(e && e.detail);
+    Object.assign(FR, { tipo, id, x: rato ? e.clientX : -999, y: rato ? e.clientY : -999, t: rato ? Date.now() : 0, chave: '', pv: null });
+    const mira = h('div', { class: 'cm-fr-mira', 'aria-hidden': 'true' });
+    const fio = h('div', { class: 'cm-fr-fio', 'aria-hidden': 'true' });
+    const caixa = h('div', { class: 'cm-fr', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Ficha rápida de ${tituloFicha(tipo, id)}`, tabindex: '-1' },
+      h('div', { class: 'cm-fr-moldura', 'aria-hidden': 'true' }), h('div', { class: 'cm-fr-dentro' }));
+    FR.el = h('div', { class: 'cm-fr-fundo' }, mira, fio, caixa);
+    const duplo = (ev) => ev.detail && Date.now() - FR.t < FR_DUPLO && Math.hypot(ev.clientX - FR.x, ev.clientY - FR.y) < 30;
+    FR.el.addEventListener('click', (ev) => {
+      if (duplo(ev)) { ev.preventDefault(); ev.stopPropagation(); completaRapida(); return; }
+      if (ev.target === FR.el) fecharRapida();
+    }, true);
+    FR.el.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); fecharRapida(); return; }
+      if (ev.key !== 'Tab') return;
+      const b = [...caixa.querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement);
+      if (ev.shiftKey ? i <= 0 : i === b.length - 1) { ev.preventDefault(); (ev.shiftKey ? b[b.length - 1] : b[0]).focus(); }
+    });
+    document.body.append(FR.el);
+    pintarRapida();
+    caixa.focus({ preventScroll: true });
+  }
+  function fecharRapida(volta) {
+    if (!FR.el) return;
+    gravarPvRapida();
+    const { tipo, id } = FR;
+    FR.el.remove(); FR.el = null; FR.tipo = FR.id = null;
+    if (volta !== false) { const c = FR_CARD(tipo, id); if (c) c.focus({ preventScroll: true }); }
+  }
+  function completaRapida() { const { tipo, id } = FR; fecharRapida(false); abrirFicha(tipo, id); }
+
+  // ----- vida: soma os toques e grava uma vez só, em cima da ficha mais nova que chegou -----
+  function mudarPvRapida(q) {
+    const reg = registroDe(FR.tipo, FR.id); if (!reg) return;
+    const r = SISTEMA.fichaRapida.resumo(reg.dados), atual = FR.pv != null ? FR.pv : r.pv;
+    if (atual == null) return;
+    const novo = Math.max(0, r.max != null && q > 0 ? Math.max(atual, Math.min(r.max, atual + q)) : atual + q);
+    if (novo === atual) return;
+    FR.pv = novo;
+    clearTimeout(FR.tPv); FR.tPv = setTimeout(gravarPvRapida, 700);
+    pintarRapida();
+  }
+  function gravarPvRapida() {
+    clearTimeout(FR.tPv);
+    const { tipo, id, pv } = FR, reg = pv != null && registroDe(tipo, id);
+    FR.pv = null;
+    if (!reg || !S.sess || !S.mestre) return;
+    const campo = SISTEMA.fichaRapida.vida, { id: _i, ...resto } = reg, dados = { ...(reg.dados || {}), [campo]: String(pv) };
+    const novo = { ...resto, dados, ts: agora(), por: S.me, nome: dados.NOME || '' };
+    const antes = { dados: reg.dados, ts: reg.ts, por: reg.por };
+    Object.assign(reg, { dados, ts: novo.ts, por: novo.por });
+    salvar(() => refFicha(tipo, id).set(novo)).then((ok) => { if (!ok && reg.dados === dados) { Object.assign(reg, antes); mudou(); } });
+    mudou();
+  }
+
+  // ----- desenho -----
+  function pintarRapida() {
+    if (!FR.el) return;
+    const reg = registroDe(FR.tipo, FR.id);
+    if (!reg || !S.sess || !S.mestre || !S.aberto || S.sec !== 'ferramentas') { fecharRapida(false); return; }
+    const d = reg.dados || {}, r = SISTEMA.fichaRapida.resumo(d);
+    if (FR.pv != null) r.pv = FR.pv;
+    const morreu = r.pv === 0 || marcada('mortas', FR.tipo, FR.id), chave = JSON.stringify([r, morreu, d.NOME, d.PAPEL, d.NIVEL, (d.__img || '').length]);
+    if (chave !== FR.chave) {
+      FR.chave = chave;
+      const dentro = FR.el.querySelector('.cm-fr-dentro'), foco = dentro.contains(document.activeElement) && document.activeElement.dataset.fr;
+      const ferido = !morreu && r.pv != null && r.ferido != null && r.pv < r.ferido;
+      const tit = d.NOME || tituloFicha(FR.tipo, FR.id), quem = [TIPOS_FICHA[FR.tipo], FR.tipo === 'player' && d.NOME ? nome(FR.id) : null, d.PAPEL ? d.PAPEL + (d.NIVEL ? ` ${d.NIVEL}` : '') : null].filter(Boolean).join(' · ');
+      const bt = (fr, rot, conteudo, onclick, off) => h('button', { type: 'button', class: 'cm-fr-bt', 'data-fr': fr, 'aria-label': rot, disabled: off ? 'disabled' : null, onclick }, conteudo);
+      const v = (x) => (x == null ? '–' : String(x));
+      const rot = (t, x) => h('div', { class: 'cm-fr-rot' }, h('span', { text: t }), x ? h('span', { text: x }) : null);
+      const cheios = r.pv == null ? 0 : r.max ? Math.ceil((r.pv / r.max) * 7) : 7;
+      const TOPO = 8;
+      FR.el.querySelector('.cm-fr').className = 'cm-fr' + (morreu ? ' cm-fr-morta' : ferido ? ' cm-fr-ferida' : '');
+      rc(dentro,
+        h('div', { class: 'cm-fr-topo' },
+          h('span', { class: 'cm-fr-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(tit)),
+          h('div', { class: 'cm-fr-quem' }, h('h2', { text: tit }), h('span', { text: quem })),
+          bt('x', 'Fechar', h('span', { class: 'cm-fr-x', 'aria-hidden': 'true' }), () => fecharRapida())),
+        h('div', { class: 'cm-fr-vida' },
+          h('div', { class: 'cm-fr-rot' }, h('span', { text: 'Vida' }), h('span', { class: 'cm-fr-estado', role: 'status', text: morreu ? 'Morta' : ferido ? 'Gravemente ferido' : r.pv == null ? 'Sem vida marcada' : 'De pé' })),
+          h('div', { class: 'cm-fr-pv' }, bt('menos', 'Tirar 1 de vida', '−', () => mudarPvRapida(-1), r.pv == null || r.pv <= 0),
+            h('b', {}, v(r.pv), r.max != null ? h('small', { text: '/' + r.max }) : null),
+            bt('mais', 'Dar 1 de vida', '+', () => mudarPvRapida(1), r.pv == null || (r.max != null && r.pv >= r.max))),
+          h('div', { class: 'cm-fr-barra', 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => h('i', { class: i < cheios ? 'on' : null }))),
+          h('div', { class: 'cm-fr-caixas' }, r.caixas.map(([t, x]) => h('div', {}, h('b', { text: v(x) }), h('span', { text: t }))))),
+        h('div', { class: 'cm-fr-acao' },
+          rot('Ataques', r.ataques.length ? 'Dano' : null),
+          r.ataques.length ? r.ataques.map((a) => h('div', { class: 'cm-fr-at' }, h('span', { text: a.nome }), a.bonus != null ? h('b', { text: '+' + a.bonus }) : null, h('em', { text: a.dano || '–' }))) : h('p', { class: 'cm-fr-vazio', text: 'Nenhuma arma na ficha.' }),
+          rot('Melhores perícias', r.pericias.length > TOPO ? `${TOPO} de ${r.pericias.length}` : null),
+          r.pericias.length ? h('div', { class: 'cm-fr-per' }, r.pericias.slice(0, TOPO).map((p) => h('div', {}, h('span', { text: p.nome }), h('b', { text: p.total })))) : h('p', { class: 'cm-fr-vazio', text: 'Nenhuma perícia na ficha.' })),
+        h('div', { class: 'cm-fr-atr' }, r.atributos.map(([t, x]) => h('div', {}, h('span', { text: t }), h('b', { text: v(x) })))),
+        h('div', { class: 'cm-fr-pe' }, h('p', { text: r.extra.join(', ') }), h('button', { type: 'button', class: 'cm-fr-bt cm-fr-completa', 'data-fr': 'completa', onclick: completaRapida, text: 'Ficha completa' })));
+      if (foco) { const b = dentro.querySelector(`[data-fr="${foco}"]:not(:disabled)`); (b || FR.el.querySelector('.cm-fr')).focus({ preventScroll: true }); }
+    }
+    posRapida();
+  }
+  // do lado do card, onde couber; sem espaço dos lados (celular), no meio da largura, embaixo
+  function posRapida() {
+    if (!FR.el) return;
+    const caixa = FR.el.querySelector('.cm-fr'), mira = FR.el.querySelector('.cm-fr-mira'), fio = FR.el.querySelector('.cm-fr-fio');
+    const card = FR_CARD(FR.tipo, FR.id), c = card && card.getBoundingClientRect(), W = innerWidth, H = innerHeight, L = caixa.offsetWidth, A = caixa.offsetHeight;
+    const some = !c || !c.width;
+    mira.classList.toggle('cm-fr-sem', some);
+    if (!some) Object.assign(mira.style, { left: c.left + 'px', top: c.top + 'px', width: c.width + 'px', height: c.height + 'px' });
+    const V = 42; // o vão onde passa o fio
+    const dir = !some && c.right + V + L <= W - 8, esq = !some && !dir && c.left - V - L >= 8;
+    const x = dir ? c.right + V : esq ? c.left - V - L : (W - L) / 2;
+    const y = Math.max(8, Math.min(H - A - 8, dir || esq ? c.top + c.height / 2 - A / 2 : H));
+    Object.assign(caixa.style, { left: Math.max(0, x) + 'px', top: y + 'px' });
+    fio.hidden = !(dir || esq);
+    if (!fio.hidden) Object.assign(fio.style, { left: (dir ? c.right : c.left - V) + 'px', top: Math.max(y + 40, Math.min(y + A - 50, c.top + c.height / 2)) + 'px', width: V + 'px' });
+    molduraRapida(caixa.querySelector('.cm-fr-moldura'), L, A);
+  }
+  function molduraRapida(el, L, A) {
+    if (el.dataset.t === `${L}x${A}`) return;
+    el.dataset.t = `${L}x${A}`;
+    const m = Math.min(270, L * 0.68), listras = [];
+    for (let x = m + 28; x < Math.min(m + 142, L - 22); x += 14) listras.push(`M${x} 9l7-8h7l-7 8z`);
+    el.innerHTML = `<svg width="${L}" height="${A}" viewBox="0 0 ${L} ${A}">`
+      + `<path class="cm-fr-m1" d="M24 1.5H${m}l12 12H${L - 1.5}V${A - 34}l-32 32.5H190l-9-9H60l-9 9H1.5V24z"/>`
+      + `<path class="cm-fr-m2" d="M1.5 24L24 1.5H120M${L - 1.5} ${A - 34}l-32 32.5H${L - 150}M3 96V210"/>`
+      + `<path class="cm-fr-m3" d="${listras.join('')}"/>${L > 560 ? `<path class="cm-fr-m4" d="M${L - 130} 6H${L - 2}"/>` : ''}</svg>`;
+  }
+  addEventListener('resize', posRapida);
   // ----- menu de combate -----
   // blocos de um lado: quem está na ordem vem primeiro, com o número; quem não está fica apagado no fim
   function grupoCombate(tit, lado, o) {
@@ -4928,10 +5078,10 @@
     const linhas = [tipo === 'player' && d.NOME ? nome(id) : null, d.PAPEL || null].filter(Boolean);
     const stats = [['REF', d.REF], ['DES', d.DES], ['BODY', d.TCO], ['PB', d['PB 1']]].filter(([, v]) => v !== undefined && v !== '');
     const pv = d['PONTOS DE VIDA'];
-    const abrirEste = () => { if (f) abrirFicha(tipo, id); };
+    const abrirEste = (e) => { if (f) abrirRapida(tipo, id, e); }; // 1 clique: ficha rápida; 2: a completa (ficha-rapida.js)
     const morreu = morta(tipo, id);
-    return h('div', { class: 'cm-fb-w' + (naVez(tipo, id) ? ' cm-vez' : '') + (op.fora ? ' cm-fb-fora' : '') + (op.olho && oculta(tipo, id) ? ' cm-fb-oculta' : '') + (morreu ? ' cm-fb-morta' : '') }, h('div', { class: `cm-fb cm-fb-${tipo}` + (f ? '' : ' cm-fb-off'), role: 'button', tabindex: f ? '0' : '-1', 'aria-disabled': f ? null : 'true',
-      onclick: abrirEste, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirEste(); } } },
+    return h('div', { class: 'cm-fb-w' + (naVez(tipo, id) ? ' cm-vez' : '') + (op.fora ? ' cm-fb-fora' : '') + (op.olho && oculta(tipo, id) ? ' cm-fb-oculta' : '') + (morreu ? ' cm-fb-morta' : '') }, h('div', { class: `cm-fb cm-fb-${tipo}` + (f ? '' : ' cm-fb-off'), role: 'button', 'data-ficha': `${tipo}:${id}`, tabindex: f ? '0' : '-1', 'aria-disabled': f ? null : 'true',
+      onclick: abrirEste, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirEste(e); } } },
       h('div', { class: 'cm-fb-topo' }, op.num ? h('span', { class: 'cm-fb-num', text: op.num + 'º' }) : null, h('span', { text: TIPOS_FICHA[tipo] }),
         op.lado && tipo !== 'player' && tipo !== 'demo' ? h('button', { type: 'button', class: 'cm-fb-lado', title: 'Trocar de lado', text: ladoDe(tipo, id) === 'aliado' ? '→ inimigo' : '→ aliado', onclick: (e) => { e.stopPropagation(); trocarLado(id); } }) : null,
         op.olho ? (() => { const fav = favorita(tipo, id); const b = h('button', { type: 'button', class: 'cm-fb-olho cm-fb-estrela' + (fav ? ' on' : ''), title: fav ? 'Tirar da frente' : 'Deixar sempre na frente', 'aria-label': fav ? 'Tirar a estrela' : 'Marcar com estrela', onclick: (e) => { e.stopPropagation(); alternarMarca('favoritas', tipo, id); } }); b.innerHTML = ESTRELA.replace('FILL', fav ? 'currentColor' : 'none'); return b; })() : null,
