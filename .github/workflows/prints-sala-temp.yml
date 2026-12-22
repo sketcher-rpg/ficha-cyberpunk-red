@@ -1,0 +1,35 @@
+name: Prints sala celular (temporário)
+on:
+  push:
+    branches: [sala-celular-prints]
+permissions:
+  contents: write
+jobs:
+  prints:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Prints:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: antes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: |
+          set +e
+          for s in empe-claro empe-escuro estreito-claro deitado-claro deitado-escuro pc-claro; do
+            timeout 300 python tests/prints_sala_celular_temp.py saida-sala depois $s > log-$s-depois.txt 2>&1 &
+            SKETCHER_SITE=$PWD/antes timeout 300 python tests/prints_sala_celular_temp.py saida-sala antes $s > log-$s-antes.txt 2>&1 &
+            wait
+          done
+          python tests/teste_sala_celular.py > log-teste.txt 2>&1
+          mkdir -p saida-sala; cp log-*.txt saida-sala/
+          git config user.name MatheusBarraso
+          git config user.email MatheusBarraso@users.noreply.github.com
+          git add -f saida-sala
+          git commit -m "Prints: temporário"
+          git push origin HEAD:sala-celular-prints
