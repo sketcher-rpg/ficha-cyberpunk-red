@@ -17,7 +17,7 @@
     d: { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null },
     visto: null, nomes: {}, sec: 'historia', aberto: false, carregou: new Set(), conhecidos: null,
     ui: {}, rascCom: {}, npcAberto: null, chatNpc: null, threadDe: null, subThread: null,
-    sess: null, subsSala: [], lob: { pedFB: {}, papel: null, minhas: [], membrosDe: {}, pedidosTodos: {}, meusPedidos: {}, sessDe: {}, meuMembro: {}, ger: null, busca: null, criando: false, conhecidosLob: null }, subsLob: {}, 
+    sess: null, subsSala: [], lob: { pedFB: {}, codigos: {}, papel: null, minhas: [], membrosDe: {}, pedidosTodos: {}, meusPedidos: {}, sessDe: {}, meuMembro: {}, ger: null, busca: null, criando: false, conhecidosLob: null }, subsLob: {}, 
     missoesVer: 'abertas', perfilAberto: null,
   };
 

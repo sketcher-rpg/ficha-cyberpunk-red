@@ -47,6 +47,14 @@ test('entrada direta: código trocado ou vencido não abre a mesa; quem entrou a
   assert.equal((await entra(expira, velho, 999999)).ok, true);
   assert.equal((await entra(expira, velho, 1000001)).ok, false);
   assert.equal((await entra({ codigoExpira: null }, velho, 1000001)).ok, true);
+  // formato novo: a sessão e o pedido levam o número do convite, sem o código
+  const semCodigo = { codigo: null, codigosAceitos: null, codigoId: 'n2' };
+  assert.equal((await entra(semCodigo, { codigoId: 'n2' })).ok, true);
+  assert.equal((await entra(semCodigo, { codigoId: 'n1' })).ok, false);
+  assert.equal((await entra(semCodigo, velho)).ok, false);
+  assert.equal((await entra({ ...semCodigo, codigoExpira: 1000000 }, { codigoId: 'n2' }, 1000001)).ok, false);
+  assert.equal((await entra({ codigo: null }, { codigo: null })).ok, false);
+  assert.equal((await entra({ codigo: null, codigoId: '' }, { codigoId: '' })).ok, false);
   // sessão sem código e pedido sem código não combinam
   assert.equal((await entra({ codigo: '' }, { codigo: '' })).ok, false);
 });

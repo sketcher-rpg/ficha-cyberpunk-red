@@ -40,7 +40,7 @@ async def main():
         await gm.click('button:has-text("Nova sessão")'); await gm.fill('label:has-text("Nome da campanha") input', 'Mesa do Perfil')
         await gm.select_option('label:has-text("Entrada") select', 'automatica')
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
-        codigo = await gm.evaluate("__comuEstado.lob.minhas[0].codigo")
+        codigo = await gm.evaluate("document.querySelector('.cm-codigo.grande span').textContent")
         await gm.locator("#comu button").filter(has_text="Abrir sala").first.click(); await gm.wait_for_timeout(1200)
         checar(await gm.evaluate("__comuEstado.sec") == 'perfil', 'mestre: a sala abre em Perfis')
 

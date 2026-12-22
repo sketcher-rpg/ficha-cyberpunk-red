@@ -21,12 +21,27 @@ service cloud.firestore {
           estado == 'aprovado' || (
             estado == 'nenhum' && s.get('aprovacao', '') == 'automatica' && exists(pPath)
             && get(pPath).data.get('cancelado', false) != true
-            && get(pPath).data.get('codigo', '') == s.get('codigo', '#')))));
+            && conviteBate(s, get(pPath).data)))));
+    }
+    // A sessão guarda só o número do convite (codigoId), que não serve pra entrar; o código fica com o mestre
+    // (data/users/{gm}/s-{sessão}/convite). Sessão antiga, que ainda não renovou o código, tem o código nela mesma
+    function antiga(s) { return s.get('codigo', null) != null; }
+    function conviteBate(s, p) {
+      return (antiga(s) && p.get('codigo', '') == s.codigo)
+        || (!antiga(s) && s.get('codigoId', null) != null && p.get('codigoId', '') == s.codigoId);
     }
     // pedido de entrada só com o código que está valendo agora (o trocado e o vencido não servem)
-    function codigoVale(s, p) {
-      return p.get('codigo', '') == s.get('codigo', '#')
-        && (s.get('codigoExpira', null) == null || request.time.toMillis() <= s.codigoExpira);
+    function codigoVale(gm, sid, s, p) {
+      return conviteBate(s, p)
+        && (s.get('codigoExpira', null) == null || request.time.toMillis() <= s.codigoExpira)
+        && ((antiga(s) && !('codigoId' in p)) || (!antiga(s) && !('codigo' in p) && temCodigo(gm, sid, s.codigoId)));
+    }
+    // o código que a pessoa digitou está na lista particular dela (pedidos/{uid}) e tem que ser o do convite desta sessão
+    function temCodigo(gm, sid, codigoId) {
+      let cod = get(/databases/$(database)/documents/pedidos/$(eu())).data.itens[sid].codigo;
+      let cPath = /databases/$(database)/documents/convites/$(cod);
+      return cod.matches('^[A-Z0-9]{4}-[A-Z0-9]{4}$') && exists(cPath) && get(cPath).data.gm == gm
+        && get(cPath).data.sid == sid && get(cPath).data.get('codigoId', '') == codigoId;
     }
     function membroSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && liberado(gmDe(sid), sid); }
     function gmSala(sid) { return logado() && exists(/databases/$(database)/documents/sessoes/$(sid)) && gmDe(sid) == eu() && mestreOk(); }
@@ -125,10 +140,10 @@ service cloud.firestore {
         allow read: if logado();
         allow delete: if logado() && uid == eu() && uid != gm;
         allow create, update: if logado() && uid == eu() && uid != gm && exists(sessDoc(gm, sid))
-          && novo().keys().hasOnly(['gm', 'codigo', 'nome', 'ts', 'cancelado'])
-          && texto(novo(), 'gm', 128) && texto(novo(), 'codigo', 20) && texto(novo(), 'nome', 200)
+          && novo().keys().hasOnly(['gm', 'codigo', 'codigoId', 'nome', 'ts', 'cancelado'])
+          && texto(novo(), 'gm', 128) && texto(novo(), 'codigo', 20) && texto(novo(), 'codigoId', 40) && texto(novo(), 'nome', 200)
           && num(novo(), 'ts') && sn(novo(), 'cancelado')
-          && (novo().get('cancelado', false) == true || codigoVale(get(sessDoc(gm, sid)).data, novo()));
+          && (novo().get('cancelado', false) == true || codigoVale(gm, sid, get(sessDoc(gm, sid)).data, novo()));
       }
       // cidade (conteudo/mapa), lugares, NPCs, missões, reputação (e as pistas antigas, até o mestre baixar e
       // apagar): o mestre escreve, a mesa lê. NPC oculto é só do mestre: o player abre e lista os visíveis (a lista dele
