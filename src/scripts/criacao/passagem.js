@@ -21,11 +21,12 @@
   const dentro = (t, a, b) => t >= a && t < b;
   let atual = null;
 
-  // o triângulo do aviso (ícone do artista): o canvas precisa dele como imagem, com largura e altura
+  // o triângulo do aviso (ícone do artista): o canvas precisa dele como imagem, com largura e altura;
+  // o contorno branco vira preto, porque desse tamanho a mistura dos dois some na faixa
   const alerta = new Image();
   function carregarAlerta() {
     const u = !alerta.src && /url\("(.+)"\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--ic-alerta'));
-    if (u) alerta.src = u[1].replace('%3Csvg ', "%3Csvg width='72' height='72' ");
+    if (u) alerta.src = u[1].replace('%3Csvg ', "%3Csvg width='72' height='72' ").replaceAll('%23fff', '%23000');
   }
 
   // a cor do site já resolvida (a --hud pode ser color-mix/oklch, que o canvas nem sempre entende)
