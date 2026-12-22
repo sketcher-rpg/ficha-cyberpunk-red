@@ -1,5 +1,5 @@
 # TEMPORÁRIO (sai antes de juntar): prints antes/depois da tela inicial, diferença de pixels e tempo de abertura.
-import asyncio, functools, gzip, os, statistics, sys, threading
+import base64, asyncio, functools, gzip, os, statistics, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import *
@@ -16,7 +16,7 @@ class H(SimpleHTTPRequestHandler):
         if fp.endswith(('.js', '.css', '.html')): d = gzip.compress(d, 6); self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(d))); self.end_headers(); self.wfile.write(d)
     def log_message(self, *a): pass
-TELAS = [('pc', {'width': 1440, 'height': 900}, False), ('tablet', {'width': 820, 'height': 1180}, True), ('celular', {'width': 390, 'height': 844}, True), ('celular-deitado', {'width': 844, 'height': 390}, True)]
+TELAS = [('pc', {'width': 1440, 'height': 900}, False), ('tablet', {'width': 820, 'height': 1180}, True), ('celular', {'width': 390, 'height': 844}, True)]
 VE = "new Promise(r=>{const v=()=>{const t=document.getElementById('sk-rpg');if(t&&!t.hidden&&t.querySelector('.ini-arte path'))requestAnimationFrame(()=>requestAnimationFrame(()=>r(performance.now())));else setTimeout(v,5)};v()})"
 async def main():
     urls = {}
@@ -44,17 +44,7 @@ async def main():
                 ft = ImageFont.load_default(28)
                 dr.text((10, 6), 'ANTES', 'black', ft); q.paste(a, (0, t))
                 pos = (0, a.height + 2 * t) if dei else (a.width + g, t); dr.text((pos[0] + 10, pos[1] - t + 6), 'DEPOIS', 'black', ft); q.paste(d, pos)
-                q.save(f"{OUT}/{nome}-{'escuro' if esc else 'claro'}-antes-depois.png")
-        for rede, down, lat in [('4G lento', 1.6e6 / 8, 150), ('4G bom', 9e6 / 8, 60)]:
-            for k, u in list(urls.items()):
-                ts, kb = [], 0
-                for _ in range(5):
-                    ctx = await b.new_context(primeira_visita=True, viewport=TELAS[2][1], is_mobile=True, has_touch=True)
-                    await ctx.route(lambda x: not x.startswith('http://localhost'), lambda r: r.abort())
-                    pg = await ctx.new_page(); c = await ctx.new_cdp_session(pg); await c.send('Network.enable')
-                    tot = []; c.on('Network.loadingFinished', lambda e: tot.append(e['encodedDataLength']))
-                    await c.send('Network.emulateNetworkConditions', {'offline': False, 'latency': lat, 'downloadThroughput': down, 'uploadThroughput': down})
-                    await pg.goto(u, wait_until='commit'); ts.append(await pg.evaluate(VE)); await pg.wait_for_load_state('load'); kb = sum(tot) / 1024; await ctx.close()
-                print('TEMPO', rede, k, round(statistics.median(ts)), 'ms', [round(x) for x in ts], 'baixado', round(kb), 'KB')
+                j = f"{OUT}/{nome}-{'escuro' if esc else 'claro'}-antes-depois.jpg"; q.save(j, quality=86); e = base64.b64encode(open(j, 'rb').read()).decode()
+                for n in range(0, len(e), 4000): print('IMG', os.path.basename(j), e[n:n + 4000])
         await b.close()
 asyncio.run(main())
