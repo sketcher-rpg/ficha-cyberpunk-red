@@ -1,0 +1,102 @@
+name: Prints
+
+# Prints de antes e depois da tela inteira, sem ramo temporário. Pra pedir: tools/prints.sh (explica o roteiro).
+# "Depois" é o ramo; "antes" é o ponto da main de onde ele saiu. O resultado fica em refs/prints/<ramo>, que não é ramo
+# e não aparece na lista: cada rodada troca a anterior, e o que passa de 7 dias é apagado aqui mesmo.
+run-name: Prints de ${{ inputs.ramo }}
+on:
+  workflow_dispatch:
+    inputs:
+      ramo:
+        description: Ramo da mudança
+        required: true
+      roteiro:
+        description: Passos em Python (ver tests/prints.py)
+        required: true
+      telas:
+        description: pc, pc-grande, celular, estreito, deitado
+        default: pc,celular
+      temas:
+        description: claro, escuro
+        default: claro,escuro
+      antes:
+        description: Outra versão pro "antes" (vazio = de onde o ramo saiu)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prints-${{ inputs.ramo }}
+  cancel-in-progress: true
+
+jobs:
+  fotografar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      pronto: ${{ steps.fotos.outputs.pronto }}
+    steps:
+      - id: versoes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMO: ${{ inputs.ramo }}
+          ANTES: ${{ inputs.antes }}
+        run: |
+          depois=$(gh api "repos/$GITHUB_REPOSITORY/commits/$RAMO" --jq .sha)
+          antes=${ANTES:-$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$depois" --jq .merge_base_commit.sha)}
+          printf 'antes=%s\ndepois=%s\n' "$antes" "$depois" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { path: ferramenta, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: antes, ref: '${{ steps.versoes.outputs.antes }}', persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: depois, ref: '${{ steps.versoes.outputs.depois }}', persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow
+      - run: test -x /usr/bin/google-chrome || python -m playwright install --with-deps chromium
+      - run: for v in antes depois; do (cd $v && node tools/build.mjs); done
+      - id: fotos
+        env:
+          ROTEIRO: ${{ inputs.roteiro }}
+          TELAS: ${{ inputs.telas }}
+          TEMAS: ${{ inputs.temas }}
+        run: |
+          mkdir -p prints && echo pronto=sim >> "$GITHUB_OUTPUT"
+          python ferramenta/tests/prints.py antes depois prints
+      - if: ${{ !cancelled() && steps.fotos.outputs.pronto }}
+        run: |
+          echo "antes ${{ steps.versoes.outputs.antes }}, depois ${{ steps.versoes.outputs.depois }}" >> prints/resumo.txt
+          cat prints/resumo.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.fotos.outputs.pronto }}
+        with: { name: prints, path: prints/, retention-days: 7 }
+
+  # separado do roteiro, que roda sem permissão de escrever no repositório
+  guardar:
+    needs: fotografar
+    if: ${{ !cancelled() && needs.fotografar.outputs.pronto }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: prints, path: prints }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RAMO: ${{ inputs.ramo }}
+        run: |
+          cd prints
+          git init -q -b p && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "$GITHUB_RUN_ID"
+          url="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY"
+          git push -q -f "$url" "p:refs/prints/$RAMO"
+          # limpeza: só mexe em refs/prints/
+          limite=$(date -d '7 days ago' +%s)
+          git ls-remote "$url" 'refs/prints/*' | while read -r sha ref; do
+            data=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" --jq .committer.date)
+            if [ "$(date -d "$data" +%s)" -lt "$limite" ]; then git push -q "$url" ":$ref" || true; fi
+          done
