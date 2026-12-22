@@ -674,7 +674,10 @@ body.mob .tm-fb,body.land .tm-fb{min-width:0;flex:1 1 0;height:36px;font-size:15
 .qd-mira{position:absolute;z-index:9001;pointer-events:none;transform:translate(14px,14px);font:700 13px monospace;color:var(--qd-ciano);
   background:rgba(0,0,0,.6);padding:2px 6px;letter-spacing:1px;white-space:nowrap}
 .board[data-fundo=branco] .qd-mira{color:#000;background:rgba(255,255,255,.8)}
-@media (hover:none){.qd-mira{display:none}}
+@media (hover:none){.qd-mira{display:none}}@scope (.p5,.qd){
+
+/* imagem carregada: bordinha preta bem fina, pra destacar do fundo */
+.p5.qd:where(:scope) .bimg>img{box-shadow:0 0 0 3px #000}}
 
 /* links: linha de dados tracejada que anda, com uma luz viajando */
 .qd-lk{fill:none;stroke:var(--qd-ciano);stroke-width:3;stroke-dasharray:14 9;filter:drop-shadow(0 0 4px var(--qd-ciano));animation:qd-lk 1s linear infinite}
