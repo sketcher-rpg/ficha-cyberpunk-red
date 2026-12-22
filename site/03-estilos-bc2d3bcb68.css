@@ -1196,35 +1196,54 @@ body.zm-ctl .cm-marca{bottom:70px}
    ================================================================= */
 .cm-qcena{position:relative;width:100%;aspect-ratio:16/10;max-height:78vh;min-height:360px;--q-fundo:#0d1016;--q-grade:color-mix(in srgb,var(--red) 45%,transparent);
   background:var(--q-fundo);border:2px solid var(--red);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));overflow:hidden}
-.cm-qvista{position:absolute;inset:0;overflow:auto;touch-action:pan-x pan-y;outline:none;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) transparent}
+.cm-qvista{position:absolute;inset:0;overflow:auto;touch-action:none;outline:none;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) transparent}
 .cm-qvista.cm-qpuxando{cursor:grabbing}
 .cm-qvinheta{position:absolute;inset:0;pointer-events:none;z-index:7;box-shadow:inset 0 0 90px rgba(0,0,0,.55);
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
 .cm-qtabua{position:relative;--q-fundo:#0d1016;user-select:none;-webkit-user-select:none}
-.cm-qtabua[data-ferr="lapis"],.cm-qtabua[data-ferr="borracha"]{touch-action:none}
-.cm-qtabua[data-ferr="lapis"]{cursor:crosshair}
+.cm-qmundo{position:absolute;width:0;height:0}
+.cm-qtabua[data-ferr="lapis"],.cm-qtabua[data-ferr="laco"]{cursor:crosshair}
+.cm-qtabua[data-ferr="nota"]{cursor:text}
+.cm-qtabua[data-ferr="mao"]{cursor:grab}
+.cm-qtabua[data-ferr="link"] .cm-qit{cursor:pointer}
 .cm-qtabua[data-ferr="texto"]{cursor:text}
 .cm-qtabua[data-ferr="borracha"]{cursor:cell}
 .cm-qtabua[data-ferr="mover"]{cursor:grab}
-.cm-qtabua[data-ferr="laser"]{touch-action:none;cursor:crosshair}
+.cm-qtabua[data-ferr="laser"]{cursor:crosshair}
 .cm-qtabua[data-ferr="marca"]{cursor:copy}
 .cm-qbase{position:absolute;inset:0;background:var(--q-fundo);z-index:0}
-.cm-qgrade,.cm-qprev{background-image:
+/* o desenho do fundo (escolhido em Fundo): fica no ::before, na cor da grade, preso ao ponto (0, 0) do quadro */
+.cm-qgrade{position:absolute;z-index:2;pointer-events:none}
+.cm-qgrade::before,.cm-qprev::before{content:'';position:absolute;inset:0;background-image:
   linear-gradient(to right,var(--q-grade) 0 4px,transparent 4px),linear-gradient(to bottom,var(--q-grade) 0 4px,transparent 4px),
   linear-gradient(to right,color-mix(in srgb,var(--q-grade) 40%,transparent) 0 2px,transparent 2px),linear-gradient(to bottom,color-mix(in srgb,var(--q-grade) 40%,transparent) 0 2px,transparent 2px);
   background-size:200px 200px,200px 200px,40px 40px,40px 40px}
-.cm-qgrade{position:absolute;inset:0;z-index:2;pointer-events:none}
+.cm-qgrade[data-des=relevo]::before,.cm-qprev[data-des=relevo]::before{background-size:auto;background-image:
+  repeating-radial-gradient(circle at calc(var(--q-ox,0px) + 960px) calc(var(--q-oy,0px) + 700px),transparent 0 66px,var(--q-grade) 68px 72px,transparent 74px 120px),
+  repeating-radial-gradient(circle at calc(var(--q-ox,0px) + 2500px) calc(var(--q-oy,0px) + 1400px),transparent 0 54px,color-mix(in srgb,var(--q-grade) 45%,transparent) 56px 60px,transparent 62px 104px)}
+.cm-qgrade[data-des=hex]::before,.cm-qprev[data-des=hex]::before{background:var(--q-grade);
+  -webkit-mask:var(--q-mascara) var(--q-ox,0px) var(--q-oy,0px)/140px 242px;mask:var(--q-mascara) var(--q-ox,0px) var(--q-oy,0px)/140px 242px;
+  --q-mascara:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 121'%3E%3Cpath d='M35 0 70 20v40L35 80 0 60V20zM35 80v41M0 121V60M70 121V60' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E")}
+.cm-qgrade[data-des=circuito]::before,.cm-qprev[data-des=circuito]::before{background:var(--q-grade);
+  -webkit-mask:var(--q-mascara) var(--q-ox,0px) var(--q-oy,0px)/320px 320px;mask:var(--q-mascara) var(--q-ox,0px) var(--q-oy,0px)/320px 320px;
+  --q-mascara:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M0 40h50l20 20h40l20-20h30M40 160v-50l20-20V0M120 160v-30l-20-20H70M160 120h-30'/%3E%3C/g%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Ccircle cx='100' cy='110' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/svg%3E")}
+.cm-qgrade[data-des=liso]::before,.cm-qprev[data-des=liso]::before{background:none}
+/* as letras e os números são da grade */
+.cm-qgrade:not([data-des=grade])>span{display:none}
 .cm-qcx,.cm-qcy{position:absolute;font:800 40px var(--font);letter-spacing:.1em;color:var(--q-grade);opacity:.9}
 .cm-qcx{top:8px}
 .cm-qcy{left:12px}
-.cm-qprev{height:120px;border:2px solid var(--red);background-color:var(--q-fundo);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
-.cm-qtracos{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.cm-qprev{height:120px;border:2px solid var(--red);background-color:var(--q-fundo);position:relative;overflow:hidden}
+.cm-qprev::before{zoom:.5}
+.cm-qtracos{position:absolute;z-index:3;pointer-events:none;overflow:visible}
 .cm-qtracos path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.cm-qtabua[data-ferr="borracha"] .cm-qtracos path.cm-qmeu,.cm-qtabua[data-ferr="mover"] .cm-qtracos path.cm-qmeu{pointer-events:visibleStroke}
+.cm-qtabua[data-ferr="mover"] .cm-qtracos path.cm-qmeu{pointer-events:visibleStroke}
 .cm-qtracos path.cm-qsel{filter:drop-shadow(0 0 10px var(--red))}
 .cm-qit{position:absolute;z-index:1}
 .cm-q-texto{z-index:4;padding:8px 12px}
 .cm-q-imagem img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+/* bordinha preta bem fina: destaca a imagem carregada do fundo */
+.cm-q-imagem img{box-shadow:0 0 0 5px #000}
 .cm-qtexto{white-space:pre-wrap;word-break:break-word;line-height:1.2;font-family:var(--font);font-weight:700;text-shadow:0 2px 10px color-mix(in srgb,var(--q-fundo) 80%,transparent)}
 .cm-qautor{display:block;font:700 16px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--red);opacity:.85;margin-top:4px}
 .cm-qtabua[data-ferr="mover"] .cm-qit.cm-qmeu:hover{outline:3px dashed color-mix(in srgb,var(--red) 70%,transparent);outline-offset:6px}
@@ -1239,33 +1258,44 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-q-marca .cm-qautor{font-size:22px;color:var(--mc);background:rgba(0,0,0,.65);padding:2px 8px;margin-top:8px;white-space:nowrap}
 .cm-q-marca.cm-qsel{outline-offset:2px}
 /* laser: brilha e some */
-.cm-qlaser{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;overflow:visible}
+.cm-qlaser{position:absolute;z-index:6;pointer-events:none;overflow:visible}
 .cm-qlaser path{fill:none;stroke:#7cff6b;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 14px #7cff6b);transition:opacity 1.2s}
 .cm-qlaser path.cm-qlz-some{opacity:0}
 @media (prefers-reduced-motion:reduce){.cm-qmarca-alvo::after{animation:none}}
 .cm-qalca{position:absolute;right:-20px;bottom:-20px;width:30px;height:30px;background:var(--red);border:4px solid #fff;cursor:nwse-resize;touch-action:none}
 .cm-qeditor{position:absolute;z-index:6;min-height:90px;background:rgba(255,255,255,.95);color:#111;border:4px solid var(--red);font-family:var(--font);font-weight:700;line-height:1.2;padding:8px 12px;resize:both;outline:none}
-.cm-qvazio{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;pointer-events:none;
+.cm-qvazio{position:absolute;width:max-content;transform:translate(-50%,-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;pointer-events:none;
   padding:40px 70px;border:4px solid var(--q-grade);background:color-mix(in srgb,var(--q-fundo) 82%,transparent)}
 .cm-qvazio b{font:800 78px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
 .cm-qvazio span{font:600 34px var(--font);color:color-mix(in srgb,var(--q-grade) 70%,#fff)}
 /* doca de ferramentas (esquerda) */
-.cm-qdoca{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;gap:4px;padding:6px;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.cm-qlado{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:8;display:flex;align-items:center;gap:8px;pointer-events:none}
+.cm-qlado>*{pointer-events:auto}
+.cm-qcol{display:flex;flex-direction:column;gap:4px}
+.cm-qdoca{position:relative;z-index:1;display:flex;gap:4px;padding:6px;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .cm-qdb{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#cfcfcf;cursor:pointer}
 .cm-qdb:hover{color:#fff;background:rgba(255,255,255,.07)}
+.cm-qdb:disabled{opacity:.35;cursor:default;background:transparent}
+.cm-qmaisb{display:none}
 .cm-qdb.on{color:#fff;background:var(--red);box-shadow:0 0 14px color-mix(in srgb,var(--red) 70%,transparent)}
 .cm-qico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .cm-qdb[data-f="mover"] .cm-qico svg,.cm-qdb[data-f="texto"] .cm-qico svg{fill:currentColor;stroke:none}
 .cm-qdl{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#0d0d0d;color:#fff;border:1px solid var(--red);padding:4px 8px;
   font:800 11px var(--font);letter-spacing:.14em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .12s}
 .cm-qdb:hover .cm-qdl,.cm-qdb:focus-visible .cm-qdl{opacity:1}
+/* com duas colunas, o nome das da primeira aparece depois da segunda */
+.cm-qcol:first-of-type:not(:only-of-type) .cm-qdl{left:calc(200% + 14px)}
 /* opções da ferramenta (cores e tamanhos), ao lado da doca */
-.cm-qopc{position:absolute;left:72px;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;gap:10px;padding:10px;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
+.cm-qopc{display:flex;flex-direction:column;gap:10px;padding:10px;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
 .cm-qopc[hidden],.cm-qselb[hidden]{display:none}
 .cm-qcores{display:grid;grid-template-columns:repeat(3,26px);gap:6px}
 .cm-qcor{width:26px;height:26px;border:2px solid rgba(255,255,255,.25);background:var(--c);cursor:pointer;padding:0}
 .cm-qcor.on{outline:2px solid #fff;outline-offset:2px}
 .cm-qcor.cm-qauto{background:linear-gradient(135deg,#111 0 50%,#fff 50% 100%)}
+.cm-qoutra{position:relative;display:flex;align-items:center;gap:6px;color:#fff;font:700 11px var(--font);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.cm-qoutra i{width:26px;height:26px;border:2px solid rgba(255,255,255,.25);background:var(--c,conic-gradient(red,yellow,lime,cyan,blue,magenta,red))}
+.cm-qoutra.on i{outline:2px solid #fff;outline-offset:2px}
+.cm-qoutra input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .cm-qtams{display:flex;flex-direction:column;gap:4px}
 .cm-qtam{height:30px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(255,255,255,.2);color:#fff;cursor:pointer}
 .cm-qtam.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 30%,transparent)}
@@ -1276,6 +1306,7 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qsb{height:32px;padding:0 14px;background:transparent;border:0;color:#fff;font:800 12px var(--font);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .cm-qsb:hover{background:rgba(255,255,255,.08)}
 .cm-qsb-x{color:#ff8a80}
+.cm-qsb-n{align-self:center;padding:0 10px;font:700 12px var(--font);letter-spacing:.1em;text-transform:uppercase;color:#4de1ff;white-space:nowrap}
 /* zoom (embaixo, à direita) */
 .cm-qzoomb{position:absolute;right:14px;bottom:14px;z-index:8;display:flex;align-items:stretch;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
 .cm-qzb{min-width:38px;height:36px;padding:0 10px;background:transparent;border:0;color:#fff;font:800 16px var(--font);cursor:pointer}
@@ -1287,11 +1318,41 @@ body.zm-ctl .cm-marca{bottom:70px}
 .cm-qfp{display:flex;flex-direction:column;gap:6px;padding:6px;background:transparent;border:2px solid var(--tint3);cursor:pointer;color:var(--ink);font:700 12px var(--font);text-align:left}
 .cm-qfp i{display:block;height:46px;background-color:var(--f);background-image:linear-gradient(to right,var(--g) 0 1.5px,transparent 1.5px),linear-gradient(to bottom,var(--g) 0 1.5px,transparent 1.5px);background-size:12px 12px}
 .cm-qfp.on{border-color:var(--red)}
+.cm-btn.cm-qdes.on{background:var(--red);color:#fff}
+.cm-qzcheia{border-left:1px solid color-mix(in srgb,var(--red) 60%,transparent);display:flex;align-items:center}
+.cm-qzcheia .cm-qico{display:flex}
+.cm-qzcheia .cm-qico svg{width:18px;height:18px}
+/* onde o mouse está, em pontos do quadro */
+.cm-qmira{position:absolute;z-index:8;pointer-events:none;font:700 12px monospace;letter-spacing:1px;color:#4de1ff;background:rgba(0,0,0,.7);padding:2px 6px;white-space:nowrap}
+.cm-qmira[hidden]{display:none}
+@media (hover:none){.cm-qmira{display:none}}
+/* nota: painel de holograma (a mesma cara da nota do Quadro da ficha) */
+.cm-qnota .cm-qtexto{color:#e8f6ff;background:rgba(4,14,22,.86);border-left:6px solid #4de1ff;padding:18px 26px 18px 22px;min-height:90px;text-shadow:none;
+  box-shadow:inset 0 0 0 2px rgba(77,225,255,.55);clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}
+.cm-qnota .cm-qtexto::first-line{color:#4de1ff;letter-spacing:2px}
+/* link: linha de dados tracejada que anda, com uma luz viajando */
+.cm-qlinks,.cm-qfx{position:absolute;pointer-events:none;overflow:visible}
+.cm-qlinks{z-index:3}
+.cm-qfx{z-index:7}
+.cm-qlk{fill:none;stroke:#4de1ff;stroke-width:5;stroke-dasharray:22 14;filter:drop-shadow(0 0 6px #4de1ff);animation:cm-qlk 1s linear infinite}
+.cm-qlk-luz{fill:#fff;filter:drop-shadow(0 0 8px #4de1ff)}
+@keyframes cm-qlk{to{stroke-dashoffset:-36}}
+.cm-qit.cm-qde{outline:5px solid #4de1ff;outline-offset:6px}
+/* laço */
+.cm-qfx path{fill:rgba(77,225,255,.1);stroke:#4de1ff;stroke-width:5;stroke-dasharray:18 14}
+.cm-qit.cm-qlac{outline:4px dashed #4de1ff;outline-offset:5px}
+.cm-qtracos path.cm-qlac{filter:drop-shadow(0 0 8px #4de1ff)}
+.cm-qlacobox{position:absolute;z-index:7;border:4px dashed #4de1ff;background:rgba(77,225,255,.06);cursor:move}
+@media (prefers-reduced-motion:reduce){.cm-qlk{animation:none}}
 .cm-qlug{margin-top:18px;align-items:center}
-@media (max-width:640px){.cm-qcena{aspect-ratio:auto;height:68vh}.cm-qdoca{left:6px}.cm-qdb{width:40px;height:40px}.cm-qopc{left:60px}.cm-qdl{display:none}}
+@media (max-width:640px){.cm-qcena{aspect-ratio:auto;height:68vh}.cm-qlado{left:6px}.cm-qdb{width:40px;height:40px}.cm-qdl{display:none}
+  /* no celular a segunda coluna abre no Mais (os três pontos), pra não engolir o quadro */
+  .cm-qmaisb{display:flex}.cm-qcol2:not(.aberta){display:none}}
 
 /* a História usa a tela inteira (a largura vem da sala, em sala.css) e o quadro vai até o fim da janela */
 @media (min-width:900px){.cm-qcena{aspect-ratio:auto;height:calc(100vh - 190px);max-height:none;min-height:420px}}
+/* tela cheia: só o quadro, por cima da barra da Comunidade (Esc ou o mesmo botão sai) */
+.cm-qcena.cm-qcheia{position:fixed;inset:0;z-index:70;width:auto;height:auto;max-height:none;min-height:0;aspect-ratio:auto;border:0;clip-path:none}
 
 }@layer telas{/* =================================================================
    MODO AJUDA: a ficha escurece e só o campo aberto fica aceso

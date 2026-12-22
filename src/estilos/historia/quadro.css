@@ -74,6 +74,9 @@
 .board[data-fundo=branco] .qd-mira{color:#000;background:rgba(255,255,255,.8)}
 @media (hover:none){.qd-mira{display:none}}
 
+/* imagem carregada: bordinha preta bem fina, pra destacar do fundo */
+.p5.qd .bimg>img{box-shadow:0 0 0 3px #000}
+
 /* links: linha de dados tracejada que anda, com uma luz viajando */
 .qd-lk{fill:none;stroke:var(--qd-ciano);stroke-width:3;stroke-dasharray:14 9;filter:drop-shadow(0 0 4px var(--qd-ciano));animation:qd-lk 1s linear infinite}
 .qd-lk-luz{fill:#fff;filter:drop-shadow(0 0 6px var(--qd-ciano))}

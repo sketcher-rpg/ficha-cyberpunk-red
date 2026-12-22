@@ -318,6 +318,13 @@ transparente; PNG onde não tem), `items` são notas/textos/imagens/pings com `i
 O formato de antes (`{cur, pages}`) vira áreas lado a lado na primeira vez que o quadro abre (página i em x = i × 2048, o título
 num texto em cima, o branco do JPEG das páginas bem antigas vira transparente). A impressão põe o quadro inteiro numa folha.
 
+O quadro da História (Comunidade) dá ao mestre as mesmas ferramentas do Quadro da ficha
+(`scripts/comunidade/historia-ferramentas.js`): Laço (pega o traço inteiro), Link, Nota, Mão, borracha que apaga só o
+pedaço, Desfazer/Refazer (só o que ele fez), Limpar tudo, cor livre, desenho do fundo, tela cheia, dois dedos e o quadro
+que cresce (até x −4800…9600, y −4800…9200; o tamanho é de cada tela, não é guardado). Fica no servidor da sala, como
+antes, em campos a mais: `nota` (texto), `liga` (ids ligados por uma linha), `n` (número da marca), `cortes` (onde o
+traço recomeça em `pts`) e `des` no fundo. O servidor aceita `quadro~` com `itens` (várias de uma vez).
+
 Na Comunidade, o quadro da História tem texto, imagem e traço (do mestre) e `marca` (o alvo que o player põe); o
 player só marca e usa o laser, que passa pela sala ao vivo (`{t:'laser'}`) e não fica guardado. O Dano do mestre
 (`scripts/comunidade/ataque.js`) manda no ataque `local` ('corpo' ou 'cabeca'), `arm` (o campo "PB n" da armadura

@@ -177,6 +177,42 @@ test('quadro: vários de uma vez, com o ts antigo (recados do mural), e o limite
   assert.ok(s.banco.quadroContar() <= QUADRO_MAX);
 });
 
+test('quadro: nota, número da marca, ligação e traço com cortes (as ferramentas do Quadro da ficha)', () => {
+  const s = nova();
+  s.mensagem(gm, { t: 'quadro+', itens: [
+    { id: 'nota0001', tipo: 'texto', texto: 'segredo', x: 0, y: 0, nota: true, liga: ['marca001', 'marca001'] },
+    { id: 'traco001', tipo: 'traco', pts: traco(12), cortes: [4, 8], esp: 32 }] });
+  s.mensagem(p1, { t: 'quadro+', item: { id: 'marca001', tipo: 'marca', x: 1, y: 2, n: 3, liga: ['nota0001'] } });
+  const de = (id) => quadro(s).find((x) => x.id === id);
+  assert.deepEqual([de('nota0001').nota, de('nota0001').liga], [true, ['marca001']]);
+  assert.deepEqual(de('traco001').cortes, [4, 8]);
+  assert.deepEqual([de('marca001').n, de('marca001').liga], [3, undefined], 'o player não liga coisas');
+  assert.equal(s.mensagem(p1, { t: 'quadro~', id: 'marca001', campos: { liga: ['nota0001'] }, ref: 'r' }).este[0].codigo, 'formato');
+  // a borracha manda os pontos e os cortes juntos; corte sem os pontos dele não vale
+  assert.deepEqual(s.mensagem(gm, { t: 'quadro~', id: 'traco001', campos: { pts: traco(8), cortes: [4] } }).todos, [{ t: 'quadro~', id: 'traco001', campos: { pts: traco(8), cortes: [4] } }]);
+  assert.equal(s.mensagem(gm, { t: 'quadro~', id: 'traco001', campos: { cortes: [2] }, ref: 'r' }).este[0].codigo, 'formato');
+  for (const ruim of [[3], ['a'], 'x', [-2]]) assert.deepEqual(s.mensagem(gm, { t: 'quadro~', id: 'traco001', campos: { pts: traco(8), cortes: ruim } }).todos[0].campos.cortes, undefined);
+  assert.equal(s.mensagem(gm, { t: 'quadro+', item: { id: 'ruim0001', tipo: 'texto', texto: 'x', x: 0, y: 0, liga: ['<b>'] } }).todos[0].item.liga, undefined);
+});
+
+test('quadro: mudar várias coisas de uma vez (mover o que o laço pegou)', () => {
+  const s = nova();
+  s.mensagem(gm, { t: 'quadro+', itens: ['aaaaaa', 'bbbbbb'].map((id) => ({ id, tipo: 'texto', texto: id, x: 0, y: 0 })) });
+  const r = s.mensagem(gm, { t: 'quadro~', itens: [{ id: 'aaaaaa', campos: { x: 5 } }, { id: 'sumiu1', campos: { x: 5 } }, { id: 'bbbbbb', campos: { y: 7 } }], ref: 'l' });
+  assert.deepEqual(r.todos, [{ t: 'quadro~', id: 'aaaaaa', campos: { x: 5 } }, { t: 'quadro~', id: 'bbbbbb', campos: { y: 7 } }]);
+  assert.deepEqual(r.este, [{ t: 'feito', ref: 'l' }]);
+  assert.equal(s.mensagem(gm, { t: 'quadro~', itens: [{ id: 'sumiu1', campos: { x: 5 } }], ref: 'r' }).este[0].codigo, 'nao-existe');
+  assert.equal(s.mensagem(p1, { t: 'quadro~', itens: [{ id: 'aaaaaa', campos: { x: 9 } }], ref: 'r' }).este[0].codigo, 'sem-permissao');
+  assert.equal(s.mensagem(gm, { t: 'quadro~', itens: [{ id: 'aaaaaa', campos: { x: 9 } }, { id: 'bbbbbb', campos: {} }], ref: 'r' }).este[0].codigo, 'formato');
+  assert.equal(quadro(s).find((x) => x.id === 'aaaaaa').x, 5, 'o lote com erro não muda nada');
+});
+
+test('quadro: o desenho do fundo', () => {
+  const s = nova();
+  assert.deepEqual(s.mensagem(gm, { t: 'quadro-conf', conf: { fundo: '#0f2238', grade: 'tema', des: 'hex' } }).todos[0].conf, { fundo: '#0f2238', grade: 'tema', des: 'hex' });
+  assert.deepEqual(s.mensagem(gm, { t: 'quadro-conf', conf: { fundo: '#0f2238', des: 'url(x)' } }).todos[0].conf, { fundo: '#0f2238' });
+});
+
 test('quadro: o fundo só o mestre muda', () => {
   const s = nova();
   assert.equal(s.mensagem(p1, { t: 'quadro-conf', conf: { fundo: '#000000' }, ref: 'r' }).este[0].codigo, 'sem-permissao');
