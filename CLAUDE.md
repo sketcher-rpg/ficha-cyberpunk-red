@@ -2,20 +2,23 @@
 
 Projeto do Matheus: **Sketcher**, plataforma de RPG no navegador (começou como Ficha Cyberpunk RED).
 Sistemas hoje: **Cyberpunk RED** (ficha igual ao PDF oficial). O Sistema livre foi apagado em dez/2026; outros virão.
-Site: https://sketcher-rpg.github.io/ficha-cyberpunk-red/ — GitHub Pages servindo a raiz do `main`.
+Site: https://sketcher-rpg.github.io/ficha-cyberpunk-red/ — GitHub Pages, montado pela ação Publicar a partir da `main`.
 Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr`).
 
 ## Regras de trabalho
 - Responda sempre em **português do Brasil**, direto e sem enrolação.
-- O `index.html` e a pasta `site/` da raiz são **gerados**: nunca edite eles. Edite `src/` e rode `node tools/build.mjs`
-  (`--conferir` confere se a raiz está em dia). Commit junto o `src/` e a raiz gerada (inclusive arquivos apagados de `site/`).
-- **Mudança simples** (cor, texto, tamanho, trocar um nome, um ajuste pequeno de visual): edite, rode
-  `node tools/build.mjs` e publique. Sem testes, sem prints, sem abrir telas pra conferir: o Matheus olha e avisa.
-- **Mudança grande** (funcionalidade nova, servidor, dados, regras do banco): antes de enviar, `python3 tests/rodar.py`
-  (todos têm que passar) e `python3 tests/visual.py comparar` (telas iguais à base; só atualize a base com
-  `tests/visual.py base` quando a mudança de tela for de propósito).
-- `main` publica direto no site. Commits como
-  `MatheusBarraso <MatheusBarraso@users.noreply.github.com>`.
+- O site é **gerado** e não fica no repositório: edite `src/` e faça commit só dele. `node tools/build.mjs` monta em
+  `montado/` (fora do git); `--conferir` confere se monta e se o CSS está preso à tela. Quem publica é a ação
+  Publicar, quando algo entra na `main`.
+- **Publicar só com o "pode publicar" do Matheus**, até mudança pequena: a `main` vai pro site e pro servidor da sala na
+  hora. Trabalhe num ramo com PR de rascunho e mostre o resultado antes de pedir.
+- **Testes só no GitHub**: a ação Site roda a bateria em todo PR. Não rode `tests/rodar.py` nem `tests/visual.py`
+  localmente (os comandos em `docs/ARQUITETURA.md` são só referência); volte com o resultado do GitHub.
+- **Mudança só de posição, layout ou cor numa tela**: mostre prints de antes e depois, sempre da tela inteira, nunca um
+  recorte. Não precisa esperar a bateria inteira.
+- **Mudança de lógica** (salvamento, login…) **ou em algo usado por várias telas**: a bateria inteira tem que passar no
+  GitHub antes de pedir pra publicar.
+- Commits como `MatheusBarraso <MatheusBarraso@users.noreply.github.com>`.
 - **Mínimo no banco**: a ficha e os dados do player ficam no navegador; só vai pro Firestore o que a sessão precisa.
 - Não mude visual que não foi pedido; preserve a identidade (linhas vermelhas, faixas pretas, cantos cortados).
 - Nada de senha ou credencial digitada por você: o Matheus entra nas contas. Acesso de mestre não tem senha:
@@ -23,7 +26,8 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
   segredo nunca vão pro repositório (ficam nos segredos do GitHub). PDFs com direitos autorais também não.
 - Regras do Firestore (`firebase/firestore.rules`) são publicadas à mão pelo Matheus no console do Firebase:
   avise quando uma mudança exigir publicar. Mudou as regras: `cd firebase && npm install && npm run teste`
-  (emulador, precisa de Java) e ponha um caso novo em `firebase/teste/regras.test.mjs`.
+  (emulador, precisa de Java; é a exceção: a ação Site ainda não roda esses) e ponha um caso novo em
+  `firebase/teste/regras.test.mjs`.
 
 ## Onde está cada coisa
 - `docs/ARQUITETURA.md` — pastas, build, como as partes conversam, sistemas de RPG, dados. **Leia antes de mexer.**
@@ -39,9 +43,10 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 ## Pendências
 - Repositório agora é `sketcher-rpg/ficha-cyberpunk-red` (site `sketcher-rpg.github.io/ficha-cyberpunk-red/`).
   O repositório `sketcher-rpg.github.io` (assetlinks do app Android) já existe. Renomear pra `sketcher` é opcional.
-- Endereço antigo `matheusbarraso.github.io` dá 404 e as fichas de quem usava ele ficaram lá: kit pronto em
-  `docs/endereco-antigo/` (redireciona e oferece o backup); falta criar o repositório na conta pessoal do Matheus.
-- CSS: diminuir os `!important` (etapa própria, com a comparação visual).
-- Leituras do Firestore: a cópia local já existe (fb.js); falta carregar só o recente ao entrar na sala.
+- Endereço antigo `matheusbarraso.github.io`: o Matheus largou em 21/12/2026. Não criar o repositório nem o redirecionamento.
+- CSS: os 45 `!important` que sobraram ficam de propósito (impressão, `[hidden]`, estilo que o JS põe no elemento).
+- Leituras do Firestore: o que é da mesa já vem do servidor da sala; falta carregar só as mensagens recentes nas
+  conversas com NPCs, que continuam no Firestore.
+- Exigir os testes do GitHub pra juntar na `main`: só depois do lançamento (decisão do Matheus em 21/12/2026).
 - Antes de cobrar qualquer coisa: a política da R. Talsorian exige que o Sistema Cyberpunk RED seja grátis.
 - Termos/Privacidade: mudança relevante → subir TERMOS_VERSAO (scripts/nucleo/termos.js) e a versão nas páginas.
