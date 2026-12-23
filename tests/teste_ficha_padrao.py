@@ -40,7 +40,8 @@ VISTA = "(s) => { const e = document.querySelector(s); return !!(e && e.getClien
 async def abrir(b, erros, quem, tela=(1400, 900), cel=False, rolar=False):
     ctx = await b.new_context(viewport={'width': tela[0], 'height': tela[1]}, is_mobile=cel, has_touch=cel, accept_downloads=True)
     await ctx.route('**/*', handler)
-    await ctx.add_init_script("try{if(!localStorage.getItem(%r)){localStorage.setItem(%r,%r);localStorage.setItem('cpr-ficha-v1',%r)}%s}catch(e){}" % (
+    # o Firebase falso separa a ficha por pessoa (gm:, p1:) depois que carrega
+    await ctx.add_init_script("try{if(!localStorage.getItem(%r)){localStorage.setItem(%r,%r);for(const u of ['','gm:','p1:'])localStorage.setItem(u+'cpr-ficha-v1',%r)}%s}catch(e){}" % (
         CHAVE, CHAVE, json.dumps(GUARD), json.dumps({'NOME': 'Do Player'}), "localStorage.setItem('sk-paginas','rolar')" if rolar else ''))
     pg = await ctx.new_page()
     pg.on('pageerror', lambda e: erros.append(str(e)))
