@@ -55,6 +55,9 @@ body.land #fold-paginas{grid-template-columns:1fr 1fr;gap:5px}
 /* Páginas e Comunidade em grade de 2 (o id ganha do .fold-body acima); a Comunidade fechada lá no PC fica numa coluna, como já era */
 body.land #menu #fold-paginas,body.land #menu #fold-comu{display:grid}
 body.land #menu #fold-comu.closed{display:flex}
+/* RPG: a troca de RPG na linha toda e as opções de backup em 2 colunas */
+body.land #menu #fold-rpg{display:grid;grid-template-columns:1fr 1fr}
+body.land #btn-rpg{grid-column:1/-1}
 body.land #menu .m-item{width:auto;margin:0;padding:7px 8px;font-size:12px;letter-spacing:.3px;line-height:1.15;border-width:2px}
 body.land #menu .m-status{display:none}
 body.land .zoomfab{width:46px;height:46px;right:10px;bottom:10px;border-width:2px}

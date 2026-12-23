@@ -296,6 +296,8 @@ vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servi
 JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a
 roleta pode ler a tabela de uma página do PDF que o mestre carregou (`pdf.js`, com `__livroItensPag` do
 `livros_local.js`).
+Pro mestre, abrir pelo menu começa em branco e preencher cria uma ficha nova (NPC na sessão; fora dela, uma guardada na
+página Fichas), sem mexer na que está aberta (`fichaDaCriacao`, `comunidade/marca-canto.js`). Pro player, preenche a dele.
 
 **Interruptor Mestre** (barra de abas da Comunidade, `painel.js`): só o mestre vê. Desligado, a barra mostra as abas da
 mesa (História, NPCs, Chat, Missões, Perfis); ligado, troca pelas ferramentas do mestre (Fichas, Combate, Geradores,

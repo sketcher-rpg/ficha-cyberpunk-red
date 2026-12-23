@@ -1,7 +1,7 @@
 // O Sketcher saiu de matheusbarraso.github.io e foi pra sketcher-rpg.github.io.
 // O navegador guarda as fichas por endereço: quem usava o endereço antigo tem tudo salvo AQUI, não lá.
 // Sem nada salvo, esta página leva direto pro endereço novo (com o #… do convite). Com fichas salvas, ela
-// oferece baixar o backup (o mesmo arquivo do menu → Ficha → Salvar backup completo) pra carregar no novo.
+// oferece baixar o backup (o mesmo arquivo do menu → RPG → Salvar backup completo) pra carregar no novo.
 (function () {
   var NOVO = 'https://sketcher-rpg.github.io/ficha-cyberpunk-red/';
   var DOWNLOADS = 'https://github.com/sketcher-rpg/ficha-cyberpunk-red/releases';
@@ -53,7 +53,7 @@
     var main = document.createElement('main');
     main.innerHTML = '<h1>O SKETCHER <b>MUDOU DE ENDEREÇO</b></h1>'
       + '<p>Agora ele fica em <a></a>. As fichas que você salvou neste navegador ficaram no endereço antigo.</p>'
-      + '<p><b>Baixe o backup</b> e, no endereço novo, abra o menu → <b>Ficha → Carregar backup</b>.</p>'
+      + '<p><b>Baixe o backup</b> e, no endereço novo, abra o menu → <b>RPG → Carregar backup</b>.</p>'
       + '<div class="bts"></div>'
       + '<small>Os PDFs que você adicionou nos Livros não vão no backup: adicione de novo no endereço novo.</small>'
       + '<small>Usa o app do Windows ou do Android? Instale a versão nova pela <a class="dl">página de downloads</a>.</small>';

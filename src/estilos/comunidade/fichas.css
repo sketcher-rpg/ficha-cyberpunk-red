@@ -215,9 +215,9 @@ body.land .cm-fx-marca{left:58px;bottom:8px}
 /* com os botões de zoom da ficha (celular, nucleo/nitidez.js, .zmc no canto de baixo) a marca sobe pra cima deles */
 body:has(.zmc:not([hidden])) .cm-fx-marca{bottom:74px}
 @media print{.cm-fx-marca{display:none}}
-/* com uma ficha guardada aberta o menu ☰ só tem o que é da ficha: some o RPG, a Comunidade e as páginas
+/* com uma ficha guardada aberta o menu ☰ só tem o que é da ficha: some a troca de RPG, a Comunidade e as páginas
    que não são da ficha (Anotações e Quadro mostrariam os do aparelho; Livros fica); nucleo/menu-abas.js barra a troca */
-body.cm-guardada #btn-clear,body.cm-guardada #menu [data-fold="fold-rpg"],body.cm-guardada #fold-rpg,
+body.cm-guardada #btn-rpg,
 body.cm-guardada #menu [data-fold="fold-comu"],body.cm-guardada #fold-comu,
 body.cm-guardada #fold-paginas .tab[data-page="3"],body.cm-guardada #fold-paginas .tab[data-page="4"]{display:none}
 /* com o menu aberto, ou lendo um livro, a marca sai do caminho (ficava em cima do pé do menu e da página) */
