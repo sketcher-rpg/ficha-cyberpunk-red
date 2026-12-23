@@ -13,7 +13,8 @@ const sequencia = (() => {
   const stage = $('#stage'), raiz = document.documentElement;
   let atual = 0;
   let pino = null;    // onde o próprio site deixou a rolagem: enquanto ela estiver ali, a página aberta não muda
-  let ultima = null;  // a última posição conhecida: ao girar, o celular mexe na rolagem antes de avisar, e é dela que se volta
+  let ultima = null;  // a última posição conhecida, com a largura da tela: ao girar, o celular mexe na rolagem e na altura das
+                      // páginas antes de avisar, então é dela que se volta
   let tParou = 0;
 
   const paginas = () => [...stage.querySelectorAll(':scope > .scaler')];
@@ -39,16 +40,17 @@ const sequencia = (() => {
     const r = caixa(paginas()[atual]);
     return r && r.height ? { i: atual, f: (linha() - r.top) / r.height } : null;
   }
+  const anotar = (p) => { ultima = p && { ...p, larg: innerWidth }; };
   function rolarPara(i, f) {
     const r = caixa(paginas()[i]);
     if (!r) return;
     window.scrollTo({ top: Math.max(0, scrollY + r.top - linha() + (f || 0) * r.height), behavior: 'instant' });
     pino = scrollY;
-    ultima = { i, f: f || 0 };
+    anotar({ i, f: f || 0 });
   }
   // faz uma mudança de tamanho sem tirar a pessoa do ponto que ela está vendo
   function segurar(mudar, girou) {
-    const p = girou && ultima && ultima.i === atual ? ultima : posicao();
+    const p = ultima && ultima.i === atual && (girou || ultima.larg !== innerWidth) ? ultima : posicao();
     mudar();
     if (p) rolarPara(p.i, girou ? Math.max(0, p.f) : p.f);
   }
@@ -72,7 +74,7 @@ const sequencia = (() => {
     const detail = { pagina: i, rolando: true };
     dispatchEvent(new CustomEvent('sk:trocando-pagina', { detail }));
     marcar(i);
-    ultima = posicao();
+    anotar(posicao());
     dispatchEvent(new CustomEvent('sk:pagina', { detail }));
   }
   function parou() {
@@ -80,7 +82,7 @@ const sequencia = (() => {
     if (coberta() || (pino !== null && Math.abs(scrollY - pino) < 2)) return;
     pino = null;
     trocar(naTela());
-    ultima = posicao();
+    anotar(posicao());
   }
   addEventListener('scroll', () => { clearTimeout(tParou); tParou = setTimeout(parou, PARADA); }, { passive: true });
 
