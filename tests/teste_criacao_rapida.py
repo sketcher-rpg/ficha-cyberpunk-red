@@ -281,7 +281,8 @@ async def main():
         checar(nav == ['Papel', 'Lifepath', 'Lifepath do Solo', 'Atributos', 'Perícias', 'Compras', 'Estilo de Vida', 'Pronto'], f'Pacote Completo do Solo: {nav}')
         # as perícias aparecem em ordem alfabética (a criação guardada continua na ordem da ficha) e o nível fica na perícia certa
         await pg.click('.sk-cria-passos li:nth-child(5) button'); await pg.wait_for_timeout(1200)
-        NOMES = "[...document.querySelectorAll('.sk-cria-per .sk-cria-pn')].map(x=>x.firstChild.textContent)"
+        # (sem contar o passo de antes, que ainda está saindo da tela na passagem)
+        NOMES = "[...document.querySelectorAll('.sk-cria-per .sk-cria-pn')].filter(x=>!x.closest('.sk-cria-fantasma')).map(x=>x.firstChild.textContent)"
         sem_acento = lambda t: ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if not unicodedata.combining(c))
         per = await pg.evaluate(NOMES)
         checar(len(per) == 71 and [sem_acento(x[:8]) for x in per] == sorted(sem_acento(x[:8]) for x in per) and per[0] == 'Apostar' and per.index('Educação') < per.index('Eletrônica/Tec. de Segurança'),
