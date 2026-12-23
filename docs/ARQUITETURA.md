@@ -155,8 +155,8 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `{ detail: { pagina } }`. Quem precisa reagir escuta o evento — não embrulhe a função.
 - **Tecla Esc**: quem abre algo por cima registra `aoEsc(prioridade, fechar)` (ver `nucleo/esc.js`); um Esc
   fecha só a camada aberta de maior prioridade. Janelas modais tratam o próprio Esc e marcam o evento.
-- **Páginas separadas ou rolando como PDF** (`nucleo/sequencia.js`, o CSS em `nucleo/palco.css`): a pessoa escolhe no menu ☰ →
-  Páginas, e fica no aparelho (`sk-paginas`); quem nunca escolheu vê separadas, uma por vez. Rolando (`.stage.rolar`), as páginas da ficha, Anotações e Quadro ficam
+- **Páginas separadas ou rolando como PDF** (`nucleo/sequencia.js`, o CSS em `nucleo/palco.css`): a pessoa escolhe no menu da
+  conta → Aparência (`jeitoPaginas`, em `comunidade/conta.js`), e fica no aparelho (`sk-paginas`); quem nunca escolheu vê separadas, uma por vez. Rolando (`.stage.rolar`), as páginas da ficha, Anotações e Quadro ficam
   uma embaixo da outra e quem rola é a janela, como num leitor de PDF. A página aberta (`.sheet.active`) é a que está na tela:
   quando a rolagem para, `sequencia` troca ela e manda os mesmos eventos com `rolando: true` (quem faz animação de entrada pega
   leve nesse caso). `showPage(i, f)` rola até a página. Quem muda tamanho passa por `applyScale()`, que segura a pessoa no mesmo

@@ -201,17 +201,21 @@ async def mestre(b, erros):
     await ctx.close()
 
 
-MODO = "[...document.querySelectorAll('.m-modo button')].filter((b)=>b.getAttribute('aria-pressed')==='true').map((b)=>b.dataset.modo).join()"
+MODO = "sequencia.modo()"
+MARCADO = "[...document.querySelectorAll('.cm-paginas [data-modo]')].filter((b)=>b.getAttribute('aria-pressed')==='true').map((b)=>b.dataset.modo).join()"
+CONTA = "document.querySelector('.toolbar .cm-conta').click()"
 
 
 async def escolher(pg, modo):
-    await pg.click('#btn-menu'); await pg.wait_for_timeout(300)
-    await pg.click(f'.m-modo [data-modo={modo}]'); await pg.wait_for_timeout(300)
-    await pg.click('#btn-menu-close'); await pg.wait_for_timeout(300)
+    # no menu da conta, que abre também pra quem não entrou
+    await pg.evaluate(CONTA); await pg.wait_for_timeout(700)
+    await pg.click(f'.cm-paginas [data-modo={modo}]'); await pg.wait_for_timeout(300)
+    checar(await pg.evaluate(MARCADO) == modo and await pg.is_visible('#cm-conta-painel'), f'menu da conta: {modo} fica marcado, com o menu aberto')
+    await pg.evaluate(CONTA); await pg.wait_for_timeout(300)
 
 
 async def modos(b, erros, cel):
-    # quem nunca escolheu: separadas, como sempre foi; a escolha no menu troca sem sair da página e fica no aparelho
+    # quem nunca escolheu: separadas, como sempre foi; a escolha no menu da conta troca sem sair da página e fica no aparelho
     tela = {'width': 393, 'height': 852} if cel else {'width': 1400, 'height': 900}
     n = 'celular' if cel else 'PC'
     ctx = await b.new_context(viewport=tela, is_mobile=cel, has_touch=cel); await ctx.route('**/*', handler)
@@ -228,6 +232,9 @@ async def modos(b, erros, cel):
         if i == 4:
             checar(not await pg.evaluate(CAPA), f'{n}: separadas, o Quadro já vem em uso')
     await pg.locator('.sheet >> nth=2').locator('[data-f="CIBERÁUDIO 1"]').first.evaluate("(e)=>{e.value='olho';e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    await pg.evaluate(CONTA); await pg.wait_for_timeout(700)
+    checar(await pg.evaluate(MARCADO) == 'separadas', f'{n}: o menu da conta mostra Separadas marcada')
+    await pg.evaluate(CONTA); await pg.wait_for_timeout(300)
     if cel:
         await pg.set_viewport_size({'width': 852, 'height': 393}); await pg.wait_for_timeout(800)
         checar([x[0] for x in await pg.evaluate(FILA)] == [2], 'celular: separadas, deitar continua na página 3')

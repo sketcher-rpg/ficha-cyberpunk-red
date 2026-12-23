@@ -1,6 +1,6 @@
 /* ================= as páginas: separadas ou em sequência, como num leitor de PDF =================
-   A pessoa escolhe no menu ☰ → Páginas (escolher()), e a escolha fica no aparelho (sk-paginas). Quem nunca escolheu vê as
-   páginas separadas: uma por vez, trocando pelo menu. O resto deste texto é o outro jeito, Rolar como PDF (.stage.rolar).
+   A pessoa escolhe no menu da conta → Aparência (jeitoPaginas, em comunidade/conta.js), e a escolha fica no aparelho
+   (sk-paginas). Quem nunca escolheu vê as páginas separadas: uma por vez, trocando pelo menu. O resto deste texto é o outro jeito, Rolar como PDF (.stage.rolar).
    As páginas ficam uma embaixo da outra dentro de #stage e quem rola é a janela. A página "aberta" (.sheet.active, a que
    o menu marca e o zoom usa) é a que aparece na tela: muda sozinha quando a rolagem para, ou quando a pessoa toca numa
    delas. showPage(i) (menu-abas.js) leva até uma página.
@@ -22,10 +22,7 @@ const sequencia = (() => {
   const CHAVE = 'sk-paginas'; // 'rolar' ou 'separadas', por aparelho
   let rolar = false;
   try { rolar = localStorage.getItem(CHAVE) === 'rolar'; } catch { /* sem armazenamento */ }
-  function pintarModo() {
-    stage.classList.toggle('rolar', rolar);
-    document.querySelectorAll('.m-modo [data-modo]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.modo === 'rolar') === rolar)));
-  }
+  const pintarModo = () => stage.classList.toggle('rolar', rolar);
   pintarModo();
 
   const paginas = () => [...stage.querySelectorAll(':scope > .scaler')];
@@ -165,5 +162,5 @@ const sequencia = (() => {
   }, { passive: true });
   lado.addEventListener('scroll', () => { if (Math.abs(lado.scrollLeft - posto) > 1) stage.scrollLeft = posto = lado.scrollLeft; }, { passive: true });
 
-  return { atual: () => atual, escolher, marcar, posicao, rolarPara, segurar, medirLado, barra };
+  return { atual: () => atual, modo: () => (rolar ? 'rolar' : 'separadas'), escolher, marcar, posicao, rolarPara, segurar, medirLado, barra };
 })();

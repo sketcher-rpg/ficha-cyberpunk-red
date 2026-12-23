@@ -41,7 +41,6 @@ document.querySelectorAll('.m-sec.fold').forEach(h => {
 
 // abas (dentro do menu)
 document.querySelectorAll('.tab').forEach((t, i) => t.addEventListener('click', () => { showPage(i); openMenu(false); }));
-document.querySelectorAll('.m-modo [data-modo]').forEach((b) => b.addEventListener('click', () => sequencia.escolher(b.dataset.modo)));
 
 // zoom (lupa flutuante)
 $('#zoom-fab').addEventListener('click', (e) => {
