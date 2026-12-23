@@ -393,6 +393,12 @@ Os testes usam um Firebase falso (`tests/fake_firebase.js`) com as mesmas regras
 mestre e players rodam em abas do mesmo navegador de teste. Os navegadores de teste já começam com o
 Cyberpunk RED escolhido; pra testar a primeira visita, `b.new_context(primeira_visita=True)`.
 
-No GitHub (`.github/workflows/site.yml`) os testes rodam nos rascunhos, divididos em 4 máquinas
-(`rodar.py --parte 1/4`…). `tests/juntar.py` confere que cada teste rodou uma vez e dá o resultado no check
+No GitHub (`.github/workflows/site.yml`) os testes rodam nos rascunhos, divididos em até 4 máquinas
+(`rodar.py --parte 1/4`…). `tests/juntar.py` confere que cada teste escolhido rodou uma vez e dá o resultado no check
 "Testes de ponta a ponta". Envio novo no mesmo rascunho cancela a rodada velha.
+
+`tests/escolher.py` escolhe os testes pelos arquivos que o rascunho mexe. Documentação, apps e regras do Firestore não rodam
+nenhum (só confere se o site monta); uma área isolada roda os testes dela mais os que passam por todas as telas; o resto,
+e qualquer arquivo que não esteja numa regra, roda tudo. Mudou de área ou fez uma tela usar peça de outra: ponha o teste
+na lista da área. Pra ver o que rodaria: `python3 tests/escolher.py --arquivos <arquivos>`. Pra rodar tudo num ramo:
+Actions → Site → Run workflow.
