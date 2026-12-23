@@ -96,3 +96,4 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 .cm-perfil-foto-bts{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 /* Trocar (as setas) e Sair (X na porta) no menu da conta */
 .cm-conta-painel .cm-btn .ic{width:18px;height:18px}
+html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}

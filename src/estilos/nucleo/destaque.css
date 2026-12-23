@@ -1,7 +1,5 @@
-/* ===== cor de destaque (secundária) — como o amarelo do Cyberpunk: nos ícones em fundo escuro e onde o olho precisa ir ===== */
-:root{--acc2:#fcee0a;--acc2-ink:#0d0d0d;--acc2-tx:var(--acc2);--ic-cor:var(--acc2-tx)}
-/* --acc2-tx: a mesma cor, clareada se a pessoa escolher uma escura demais pra aparecer em fundo escuro */
-@supports (color:oklch(from red l c h)){:root{--acc2-tx:oklch(from var(--acc2) max(l,.7) c h)}}
+/* ===== cor de destaque (secundária) — como o amarelo do Cyberpunk: rara, só onde o olho precisa ir ===== */
+:root{--acc2:#fcee0a;--acc2-ink:#0d0d0d}
 /* modo ajuda */
 .cm-foco-luz{border-color:var(--acc2);box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 26px 5px color-mix(in srgb,var(--acc2) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--acc2) 40%,transparent)}
 .cm-foco-leg{background:var(--acc2);color:var(--acc2-ink);border-color:var(--acc2)}
@@ -38,19 +36,3 @@ body.cm-vez-ficha .cm-tb-ficha{box-shadow:inset 0 -3px 0 var(--acc2)}
 #menu .m-sec .chev,.cm-conta .cm-conta-seta{background:var(--acc2)}
 .cm-tit small{color:var(--acc2)}
 .cm-conta:not(:hover):not(.on) .cm-conta-papel{color:var(--acc2)}
-/* ícones em fundo escuro (a pintura está em icones.css): na cor secundária. Onde o fundo é a cor do site ou outra cor
-   cheia eles ficam brancos, porque as duas cores são escolhidas à parte e podem ser parecidas */
-:is(.hamb,.m-head button,.cm-ml-recolher,.zoompop button,.cm-bar .cm-btn,#cm-remota .cm-btn,#cm-conta-painel .cm-btn,.cm-fx-capa .cm-btn,.cm-fx-barra .cm-btn,.cm-perigo,.bbtns button):hover,
-.cm-sino:is(:hover,.on),.lvbar button:active,.lvbar .lvb-x,body.reading.gaveta #lvb-menu,.jn-hd button,.btool.active,#lv-read,.cm-btn.cm-pri,.cm-seg-b.on,
-.m-item.active,.cm-fx-capa:is(.cm-fx-on,.cm-fx-vazia),.cm-fb-monstro .cm-fb-topo,.cm-faixa,.cm-reac,.bmark.ligado .bm-link{--ic-cor:#fff}
-/* ícones e sinais que não usam .ic: ferramentas e zoom da História, mais e menos do Quadro e das Anotações,
-   os três pontos das Fichas, o puxador do livro e os botões da Criação */
-.cm-qdb:not(.on) .cm-qico,.cm-qzcheia .cm-qico,.cm-qzb:not(.cm-qzpct,.cm-qzfundo),#qd-menos,#qd-mais,.tm-topo .tm-mais,
-.zmc-b:not(.zmc-largo,:hover,:active),.sk-cria-x .ic,.sk-cria-st .ic,.sk-cria-bt:not(.pri,.sk-cria-tabs.on) .ic,.sk-cria-opc:not(.on)~.sk-cria-opcmais .ic{color:var(--acc2-tx)}
-.cm-fx-capa:not(.cm-fx-on) .cm-fx-pts,html.cpr-escuro .cm-fx-card:not(.cm-fx-on) .cm-fx-pts{color:var(--acc2-tx)}
-.lv-puxa:not(.arrastando) .lv-puxa-mao i{background:var(--acc2-tx)}
-/* a cor marcada: o anel de fora fica separado da amostra, então dá pra ver com qualquer cor */
-.cm-qcor.on,.cm-qoutra.on i{outline-color:var(--acc2-tx)}
-.tm-pc.on{box-shadow:0 0 0 3px var(--acc2-tx)}
-/* entrada da Comunidade: o número do Continuar */
-html.cpr-escuro .cm-continuar .cm-esc-n{color:var(--acc2-tx)}
