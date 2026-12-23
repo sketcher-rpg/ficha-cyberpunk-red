@@ -1,0 +1,13 @@
+mudou 51.68%  celular-escuro-1-menu-ficha-guardada.png
+mudou 38.26%  celular-escuro-2-menu-mestre-na-sessao.png
+mudou 0.59%  celular-escuro-3-criacao-mestre-pronto.png
+mudou 81.96%  celular-escuro-4-criacao-mestre-resultado.png
+mudou 34.74%  deitado-escuro-1-menu-ficha-guardada.png
+mudou 67.07%  deitado-escuro-2-menu-mestre-na-sessao.png
+mudou 0.59%  deitado-escuro-3-criacao-mestre-pronto.png
+mudou 50.39%  deitado-escuro-4-criacao-mestre-resultado.png
+mudou 13.49%  pc-escuro-1-menu-ficha-guardada.png
+mudou 11.55%  pc-escuro-2-menu-mestre-na-sessao.png
+mudou 0.20%  pc-escuro-3-criacao-mestre-pronto.png
+mudou 64.53%  pc-escuro-4-criacao-mestre-resultado.png
+antes 3849206807b078475d7ec28e6808b478235dc99e, depois 98108b033f28b6527949acb0495b295ffb474041
