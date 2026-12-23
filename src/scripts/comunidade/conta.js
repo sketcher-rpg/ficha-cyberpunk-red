@@ -1,6 +1,8 @@
   // ----- menu da conta: quem está logado, papel, trocar de sessão, modo escuro, trocar de conta -----
   const escuroOn = () => document.documentElement.classList.contains('cpr-escuro');
   const noLobby = () => !S.sess || !!S.verLobby;
+  // na entrada (irEntrada, painel.js) a pessoa ainda não escolheu Mestre ou Player, mesmo que o de antes continue valendo por baixo
+  const papelVisto = () => (S.lob.entrada ? null : S.lob.papel);
   const papelAtual = () => (S.sess ? (S.mestre ? 'mestre' : 'player') : S.lob.papel);
   function dadosConta() {
     const c = window.__cmConta || {};

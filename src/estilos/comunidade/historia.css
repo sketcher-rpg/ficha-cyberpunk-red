@@ -80,7 +80,8 @@
 .cm-qlado{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:8;display:flex;align-items:center;gap:8px;pointer-events:none}
 .cm-qlado>*{pointer-events:auto}
 .cm-qcol{display:flex;flex-direction:column;gap:4px}
-.cm-qdoca{position:relative;z-index:1;display:flex;gap:4px;padding:6px;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.cm-qpares{display:grid;grid-template-columns:repeat(2,auto)}
+.cm-qdoca{position:relative;z-index:1;display:flex;flex-direction:column;gap:4px;padding:6px;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .cm-qdb{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#cfcfcf;cursor:pointer}
 .cm-qdb:hover{color:#fff;background:rgba(255,255,255,.07)}
 .cm-qdb:disabled{opacity:.35;cursor:default;background:transparent}
@@ -91,8 +92,8 @@
 .cm-qdl{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#0d0d0d;color:#fff;border:1px solid var(--red);padding:4px 8px;
   font:800 11px var(--font);letter-spacing:.14em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .12s}
 .cm-qdb:hover .cm-qdl,.cm-qdb:focus-visible .cm-qdl{opacity:1}
-/* com duas colunas, o nome das da primeira aparece depois da segunda */
-.cm-qcol:first-of-type:not(:only-of-type) .cm-qdl{left:calc(200% + 14px)}
+/* nas fileiras de duas, o nome da primeira aparece depois da segunda */
+.cm-qpares .cm-qdb:nth-child(odd) .cm-qdl{left:calc(200% + 14px)}
 /* opções da ferramenta (cores e tamanhos), ao lado da doca */
 .cm-qopc{display:flex;flex-direction:column;gap:10px;padding:10px;background:rgba(8,9,12,.88);border:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
 .cm-qopc[hidden],.cm-qselb[hidden]{display:none}
@@ -164,13 +165,12 @@
   .cm-qvista,.cm-qvinheta,.cm-qselb,.cm-qzoomb,.cm-qvazio-cel{grid-area:1/1/2/2}
   .cm-qzoomb{right:8px;bottom:8px}
   .cm-qlado{grid-area:2/1/3/2;position:relative;left:auto;top:auto;transform:none;flex-direction:column-reverse;align-items:stretch;gap:0;min-width:0}
-  .cm-qdoca{flex-direction:column;padding:4px 6px;border:0;border-top:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:none}
-  .cm-qcol{flex-direction:row;gap:2px}
+  .cm-qdoca{padding:4px 6px;border:0;border-top:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:none}
+  .cm-qcol{display:flex;flex-direction:row;gap:2px}
   .cm-qdb{flex:1 1 0;width:auto;min-width:0;height:38px}
   .cm-qdl{display:none}
-  /* a segunda fileira abre no Mais (os três pontos), em cima da primeira */
+  /* o resto das ferramentas abre no Mais (os três pontos), embaixo das primeiras: a ordem das fileiras continua a mesma */
   .cm-qmaisb{display:flex}
-  .cm-qcol2{order:-1}
   .cm-qcol2:not(.aberta){display:none}
   /* cores e tamanhos: em cima da barra, na largura toda */
   .cm-qopc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:0;border-top:1px solid color-mix(in srgb,var(--red) 60%,transparent)}
@@ -190,8 +190,8 @@
 @media (max-height:520px) and (pointer:coarse) and (min-width:641px){
   .cm-qcena{height:max(216px,calc(100vh - 176px));min-height:0}
   .cm-qdoca{flex-direction:row}
-  .cm-qcol{flex:7 1 0}
-  .cm-qcol2,.cm-qcol2:not(.aberta){display:flex;order:0}
+  .cm-qcol{flex:8 1 0}
+  .cm-qcol2,.cm-qcol2:not(.aberta){display:flex;flex:6 1 0}
   .cm-qmaisb{display:none}
   .cm-qopc{flex-wrap:nowrap}
   .cm-qcores{flex:2 1 0}

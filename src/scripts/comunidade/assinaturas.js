@@ -70,25 +70,25 @@
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto && !S.barrado);
     const c = painel.querySelector('.cm-cidade'), sm = painel.querySelector('.cm-tit small');
-    painel.classList.toggle('cm-l-mestre', noLobby() && S.lob.papel === 'mestre');
-    painel.classList.toggle('cm-l-player', noLobby() && S.lob.papel === 'player');
+    painel.classList.toggle('cm-l-mestre', noLobby() && papelVisto() === 'mestre');
+    painel.classList.toggle('cm-l-player', noLobby() && papelVisto() === 'player');
     tabs.hidden = noLobby();
-    const passou = !!(S.lob.papel || S.sess);
+    const passou = !!(papelVisto() || S.sess);
     sinoBtn.hidden = !passou;
     sinoBtnT.hidden = !passou;
     pintarConta(); pintarSino();
     document.querySelectorAll('[data-sec="ferramentas"]').forEach((b) => { b.hidden = !S.mestre; });
     pintarAbas();
     barraComo.hidden = !(S.comoPlayer && S.sess && !noLobby());
-    appBtn.hidden = !S.lob.papel && !S.sess;
+    appBtn.hidden = !papelVisto() && !S.sess;
     if (!noLobby()) {
       sm.textContent = (S.d.mapa && S.d.mapa.cidade) || 'Comunidade';
       c.textContent = S.sess.nome || 'Sessão';
       papel.textContent = S.mestre ? 'Mestre' : (S.escreve ? 'Player' : 'Leitor');
     } else {
       sm.textContent = 'Comunidade';
-      c.textContent = S.lob.fichas ? 'Fichas' : S.lob.papel ? 'Sessões' : 'Entrar';
-      papel.textContent = S.lob.papel === 'mestre' ? 'Mestre' : S.lob.papel === 'player' ? 'Player' : '';
+      c.textContent = S.lob.fichas ? 'Fichas' : papelVisto() ? 'Sessões' : 'Entrar';
+      papel.textContent = papelVisto() === 'mestre' ? 'Mestre' : papelVisto() === 'player' ? 'Player' : '';
     }
     papel.hidden = !papel.textContent;
     papel.classList.toggle('mestre', papel.textContent === 'Mestre');

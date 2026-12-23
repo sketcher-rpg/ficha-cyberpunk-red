@@ -17,11 +17,25 @@
   const D = window.__criacaoDados;
   if (!$('#btn-criar') || !D) return; // o botão "Criar personagem" fica no grupo Ficha do menu
 
-  // ---------- estado (fica enquanto a página está aberta: fechar e abrir continua de onde parou) ----------
+  // ---------- estado (fechar e abrir, ou recarregar a página, continua de onde parou) ----------
+  // as respostas ficam no sessionStorage da aba: o celular recarrega a página sozinho quando a pessoa troca de app
+  const ANDAMENTO = `sk-cria-andamento-${SISTEMA.id}`, GUARDA = ['passo', 'lp', 'lpN', 'lpR', 'ex', 'desgaste'];
   let est, hudMoldura = null;
   // desgaste: a cada passo passado a infraestrutura fica mais avariada (passagem.js e a cicatriz na moldura, hud.js)
   function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false, desgaste: 0 }; if (hudMoldura) hudMoldura.desgaste(0); }
   zerar();
+  try {
+    const g = JSON.parse(sessionStorage.getItem(ANDAMENTO) || 'null');
+    if (g && typeof g === 'object') for (const k of GUARDA) if (typeof g[k] === typeof est[k] && g[k] !== null) est[k] = g[k];
+  } catch { /* nada guardado: começa do zero */ }
+  const respondeu = () => [est.lp, est.lpN, est.ex].some((o) => Object.values(o).some((v) => v != null && v !== '' && v !== false));
+  const comecou = () => est.passo > 0 || respondeu();
+  function lembrar() {
+    try {
+      if (comecou()) sessionStorage.setItem(ANDAMENTO, JSON.stringify(Object.fromEntries(GUARDA.map((k) => [k, est[k]]))));
+      else sessionStorage.removeItem(ANDAMENTO);
+    } catch { /* sem espaço: fica só na memória */ }
+  }
   const cfg = () => D.atual();
   const chaveBl = (e, b) => `${e.id}:${b.id}`;
   const semMais = (c) => String(c || '').replace(/\+$/, '');
@@ -116,7 +130,9 @@
     document.body.append(raiz);
     volta = h('button', { type: 'button', class: 'sk-cria-volta', hidden: true, onclick: () => abrir() }, icone('anterior'), h('span', { text: 'Voltar pra criação' }));
     document.body.append(volta);
-    aoEsc(45, () => { if (!raiz || raiz.hidden) return false; fechar(); return true; });
+    // Esc (e o voltar do celular) fecha sem querer com facilidade: no meio da criação, deixa o "Voltar pra criação"
+    aoEsc(45, () => { if (!raiz || raiz.hidden) return false; fechar(comecou()); return true; });
+    raiz.addEventListener('input', lembrar);
     // a mesa mandou (ou trocou) a criação: repinta
     window.addEventListener('sk-criacao-mesa', () => { if (raiz && !raiz.hidden) pintar(); });
   }
@@ -161,6 +177,11 @@
   // os passos devolvem listas com buracos (null quando uma parte não aparece)
   const limpos = (l) => l.flat(Infinity).filter((x) => x != null && x !== false);
   function pintar() {
+    pintarTela();
+    lembrar();
+    if (D.naoCoube()) avisar('A mudança não coube neste aparelho e some quando a página recarregar. Libere espaço (fotos das Anotações e do quadro ocupam mais) ou use Configurar → Salvar arquivo.');
+  }
+  function pintarTela() {
     livroBox = null;
     const pode = D.podeEditar() && !!window.__criacaoEtapas;
     if (est.editando && !pode) est.editando = false;
@@ -189,10 +210,12 @@
     // pro mestre, um + no fim dos passos: etapa nova dele, que já abre no Configurar pra montar
     const mais = mestreAqui();
     passosNav.classList.toggle('com-mais', mais);
-    passosNav.replaceChildren(...ps.map((p, i) => h('li', { class: i === est.passo ? 'on' : i < est.passo ? 'feito' : null },
+    passosNav.replaceChildren(...limpos([ps.map((p, i) => h('li', { class: i === est.passo ? 'on' : i < est.passo ? 'feito' : null },
       h('button', { type: 'button', 'aria-current': i === est.passo ? 'step' : null, title: p.nome, onclick: () => ir(i) }, h('b', { text: String(i + 1) }), h('span', { text: p.nome })))),
-      mais ? h('li', { class: 'sk-cria-passo-mais' }, h('button', { type: 'button', title: 'Montar uma etapa sua (só o mestre vê)', 'aria-label': 'Pôr uma etapa nova', onclick: etapaNova }, h('b', { text: '+' }))) : null);
-    corpo.replaceChildren(...limpos(ps[est.passo].fn()));
+      mais ? h('li', { class: 'sk-cria-passo-mais' }, h('button', { type: 'button', title: 'Montar uma etapa sua (só o mestre vê)', 'aria-label': 'Pôr uma etapa nova', onclick: etapaNova }, h('b', { text: '+' }))) : null]));
+    // só etapas em branco no aparelho: em vez da tela vazia, o caminho pra criação pronta
+    const soBranco = pode && D.vazia() && D.faltando() && D.origem().startsWith('local');
+    corpo.replaceChildren(...limpos([ps[est.passo].fn(), soBranco ? [h('p', { class: 'sk-cria-txt', text: 'Esta criação só tem etapas em branco.' }), h('div', { class: 'sk-cria-linha' }, botaoPronta())] : null]));
     btVoltar.disabled = est.passo === 0;
     const fim = est.passo === ps.length - 1;
     btSeguir.replaceChildren(h('span', { text: fim ? 'Preencher a ficha' : 'Próximo' }), icone(fim ? 'concluido' : 'proximo'));
@@ -209,13 +232,15 @@
     const det = [...corpo.querySelectorAll('details.sk-cria-et[open]')].pop(), nome = det && det.querySelector('[aria-label="Nome da etapa"]');
     if (nome) { nome.focus({ preventScroll: true }); nome.select(); det.scrollIntoView({ block: 'center' }); } else focarTitulo();
   }
+  // traz a criação pronta do sistema de volta; as etapas da pessoa ficam
+  const botaoPronta = () => h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => { if (D.repor()) { est.passo = 0; pintar(); focarTitulo(); } } }, h('span', { text: 'Trazer a criação pronta' }));
   function pintarMantendo() { const y = corpo.scrollTop; pintar(); corpo.scrollTop = y; }
   const titulo = (t, txt) => [h('h3', { tabindex: '-1', text: t }), txt ? h('p', { class: 'sk-cria-txt', text: txt }) : null];
   function criacaoVazia(pode) {
     const daMesa = D.origem() === 'mesa';
     return [...titulo('Criação vazia', daMesa ? 'O mestre da mesa ainda não montou a criação de personagem.'
-      : 'Nada vem pronto: quem monta a criação é o mestre. Cada etapa criada no Configurar vira um passo pro player, com roleta, escolha, texto livre, pontos pra dividir, valor fixo e página do livro. No fim, o passo Pronto preenche a ficha.'),
-    pode ? h('div', { class: 'sk-cria-linha' }, h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => { est.editando = true; window.__criacaoEtapas.sortearTema(); pintar(); focarTitulo(); } }, h('span', { text: 'Montar no Configurar' }))) : null];
+      : (D.faltando() ? 'Esta criação está sem nenhuma etapa. Traga a criação pronta de volta ou monte a sua.' : 'Nada vem pronto: quem monta a criação é o mestre.') + ' Cada etapa criada no Configurar vira um passo pro player, com roleta, escolha, texto livre, pontos pra dividir, valor fixo e página do livro. No fim, o passo Pronto preenche a ficha.'),
+    pode ? h('div', { class: 'sk-cria-linha' }, D.faltando() ? botaoPronta() : null, h('button', { type: 'button', class: D.faltando() ? 'sk-cria-bt' : 'sk-cria-bt pri', onclick: () => { est.editando = true; window.__criacaoEtapas.sortearTema(); pintar(); focarTitulo(); } }, h('span', { text: 'Montar no Configurar' }))) : null];
   }
   // referências ao livro: cada botão mostra a página aqui mesmo (do PDF carregado em Livros)
   function noLivro(refs) {
@@ -227,10 +252,9 @@
   }
 
   // ---------- sortear: decide e põe no guia na hora ----------
-  const iconeSorte = () => (window.__criacaoSorteio ? window.__criacaoSorteio.icone() : null);
   function botaoSorte(rot, txt, fn, mini = true) {
     return h('button', { type: 'button', class: `sk-cria-bt pri sk-sorte-bt${mini ? ' mini' : ''}`, 'aria-label': rot, title: 'Sortear', onclick: fn },
-      iconeSorte(), h('span', { text: txt }));
+      icone('sortear'), h('span', { text: txt }));
   }
   // cada coisa sorteável: { sortear() → s, aplicar(s) } (o botão clicado continua com o foco)
   function sortear(lista) {
@@ -449,7 +473,7 @@
     return v;
   }
 
-  // ---------- as opções: o complemento, o lápis ✏️ e o + do mestre ----------
+  // ---------- as opções: o complemento, o lápis e o + do mestre ----------
   // Marcar uma opção abre embaixo o complemento dela: o "Sobre" (SOBRE = …) e o que mais ela põe na ficha (sem nada
   // disso, não abre). Quem pode mexer na criação (o mestre; sozinho, o dono dela) vê o lápis em cada opção e um + no
   // fim da lista: muda ali mesmo, sem abrir o Configurar (na sessão, a mesa recebe na hora: dados.js editar).
@@ -473,7 +497,7 @@
     return h('div', { class: 'sk-cria-opcw' + (ed ? ' aberta editando' : aberta ? ' aberta' : '') }, botao,
       temLapis ? h('span', { class: 'sk-cria-opcmais' },
         h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`, 'aria-expanded': String(ed),
-          onclick: () => { abertaOp.k = ed ? null : chave; abertaOp.editando = !ed; repintarFoco('.sk-cria-mini'); } }, '✏️')) : null);
+          onclick: () => { abertaOp.k = ed ? null : chave; abertaOp.editando = !ed; repintarFoco('.sk-cria-mini'); } }, icone('editar'))) : null);
   }
   // o painel embaixo da opção aberta (ocupa a linha toda da grade)
   function painelOpcao({ txt, sobre, extras, livro }, edicao, ed) {
@@ -506,7 +530,7 @@
       sobre ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: sobre }) : null,
       vai.length ? h('p', { class: 'sk-cria-mais-ficha' }, h('b', { text: 'Vai pra ficha: ' }), vai.join(' · ')) : null,
       livro ? h('p', { class: 'sk-cria-mais-ficha', text: `Da tabela do livro, pág. ${livro}.` }) : null,
-      !sobre && !vai.length && !livro ? h('p', { class: 'sk-cria-mais-ficha', text: mestreAqui() ? 'Ainda sem mais nada. No lápis ✏️ dá pra escrever sobre esta opção.' : 'Sem mais nada sobre esta opção.' }) : null);
+      !sobre && !vai.length && !livro ? h('p', { class: 'sk-cria-mais-ficha' }, mestreAqui() ? ['Ainda sem mais nada. No lápis ', icone('editar'), ' dá pra escrever sobre esta opção.'] : 'Sem mais nada sobre esta opção.') : null);
   }
   // o + do mestre no fim da lista
   const portalMais = (rot, fn) => h('button', { type: 'button', class: 'sk-cria-opc sk-cria-novo', title: 'Pôr mais uma opção (só o mestre vê)', 'aria-label': `Pôr opção: ${rot}`, onclick: fn }, '+');
@@ -823,6 +847,7 @@
     save();
     fechar();
     zerar();
+    lembrar();
     showPage(0);
     status.textContent = 'Ficha preenchida pela Criação rápida';
   }

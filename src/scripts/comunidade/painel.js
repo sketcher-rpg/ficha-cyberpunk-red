@@ -89,7 +89,7 @@
     S.sec = (sec && SECOES[sec] && NOME_SEC[sec]) ? sec : (SECOES[S.sec] && NOME_SEC[S.sec] ? S.sec : 'historia');
     if (S.sec === 'ferramentas' && !S.mestre) S.sec = 'historia';
     if (S.sec !== 'ferramentas') S.secMesa = S.sec;
-    S.aberto = true; S.verLobby = false;
+    S.aberto = true; S.verLobby = false; S.lob.entrada = false;
     if (S.sess) S.lob.fichas = false; // entrou na sala: saiu da página Fichas
     painel.hidden = false; marca.hidden = !(S.sess && !S.mestre && !marca.hidden);
     document.body.classList.add('comu-on');
@@ -128,6 +128,18 @@
     porAvisos();
     window.dispatchEvent(new Event('cm-fechou')); // a página da ficha ficou visível agora
   }
+  // escolher o RPG (Começar, na tela inicial) cai sempre na entrada (Entrar como, Fichas, Continuar e Suas sessões), nunca
+  // direto em Player, Mestre, sala ou ficha. Só a tela muda: a sessão aberta e o papel continuam por baixo (sem o papel,
+  // a ficha do player pararia de ir pro mestre), e a ficha que estava aberta termina de salvar
+  function irEntrada() {
+    if (window.__comuLugar.atual() === 'entrada') return;
+    salvarPendente();
+    sairRemota(true);
+    sairGuardada(true);
+    S.lob.editarPerfil = false;
+    irLobby(true);
+  }
+  addEventListener('sk-rpg-escolhido', irEntrada);
   window.__comuAbrir = abrir;
   window.__comuEstado = S;
   // pro voltar do aparelho (nucleo/voltar.js): onde a pessoa está na Comunidade e como voltar pra lá
@@ -135,7 +147,7 @@
     atual() {
       if (!S.aberto) return null;
       if (S.sess && !S.verLobby) return 'sala:' + S.sec;
-      const p = S.lob.papel || '';
+      const p = papelVisto() || '';
       if (S.lob.fichas) return 'fichas';
       if (S.me && S.lob.editarPerfil) return 'perfil:' + p;
       return p ? 'lobby:' + p : 'entrada';
@@ -144,10 +156,11 @@
       if (!l) { fechar(); return; }
       if (l.startsWith('sala:')) { if (S.sess) abrir(l.slice(5)); return; }
       // entrada, sessões e perfil: a lista (a sessão atual, se tiver, continua ligada por baixo)
+      if (l === 'entrada') { irEntrada(); return; }
       if (!S.aberto || (S.sess && !S.verLobby)) irLobby();
       if (l === 'fichas') { voltarPraFichas(); return; }
-      if (S.lob.fichas) { S.lob.fichas = false; if (l === 'entrada' && !S.lob.papel) { atualizarLobby(); pintarTopo(); return; } }
-      const papel = l === 'entrada' ? null : l.slice(l.indexOf(':') + 1) || null;
+      S.lob.fichas = S.lob.entrada = false;
+      const papel = l.slice(l.indexOf(':') + 1) || null;
       S.lob.editarPerfil = l.startsWith('perfil:');
       if ((S.lob.papel || null) !== papel) trocarPapel(papel); else { atualizarLobby(); pintarTopo(); }
     },

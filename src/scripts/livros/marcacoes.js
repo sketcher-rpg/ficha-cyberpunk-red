@@ -641,7 +641,7 @@ function setupLivros() {
       const btns = el('div', 'bbtns');
       const abrir = el('button', '', 'Abrir'); abrir.type = 'button';
       abrir.addEventListener('click', () => abrirLeitura(m.book, m.page));
-      const vinc = el('button', 'bm-link'); vinc.type = 'button';
+      const vinc = el('button', 'bm-link', '<i class="ic ic-vincular" aria-hidden="true"></i>'); vinc.type = 'button';
       vinc.title = m.link ? `Vinculado a “${m.linkLabel || m.link}” — toque pra trocar o campo` : 'Vincular a um campo da ficha';
       vinc.setAttribute('aria-label', vinc.title);
       if (m.link) item.classList.add('ligado');

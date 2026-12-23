@@ -48,7 +48,7 @@ export const EXCECOES = {
   'estilos/nucleo/fonte-titulos.css': { '#comu h2': T },       // ganhava do título dos livros da Comunidade (.cm-h h2) pelo #id
   'estilos/nucleo/icones.css': {
     '.ic+.lg,.ic+span:not(:empty)': T,                          // espaço do ícone: perde só pro que as telas já tiravam
-    '.toolbar .ic,#menu .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,#cm-remota .ic,.jn-hd .ic,.bk-x .ic,.tm-bt .ic,.tm-fb .ic,.qd-bt .ic,#cm-conta-painel .ic,.cm-fx-capa .ic,.cm-fx-barra .ic,.cm-net-flut-cab .ic,html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic,html.cpr-escuro .ic': T,
+    '.toolbar .ic,.m-head .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,.jn-hd .ic,html.cpr-escuro .ic': T,
   },
   'estilos/nucleo/menu.css': { '#menu .m-item.danger:hover': A }, // ganhava do item do menu novo pela ordem
   'estilos/nucleo/impressao.css': { '#print-root @print': T, '.sheet @print': T },

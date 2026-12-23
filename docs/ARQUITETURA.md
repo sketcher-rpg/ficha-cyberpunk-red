@@ -21,7 +21,6 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/sistemas/<id>/` | O que é de cada sistema de RPG. `ficha.js` registra a ficha (montar os campos, cálculos), `ficha.css` o visual dela e `ficha/paginas.html` as páginas (vão num `<template>`). No Cyberpunk RED, `ficha/` ainda tem o desenho das 3 páginas (`pagina-N.svg`, arte do PDF oficial) e o mapa de campos (`campos.json`: onde fica cada campo em cada página). |
 | `src/publico/` | Copiado como está pra raiz do site: ponte do Firebase (`fb.js`), configuração, leitor de PDF local (`livros_local.js` + `lib/`), PWA (`manifest.webmanifest`, `sw.js`), ícones, imagens de exemplo. |
 | `src/fontes/` | O build copia pra `site/` com a impressão digital no nome; o `<head>` pede cedo (preload) e o `sw.js` guarda. |
-| `src/imagens/` | Embutidas no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
 | `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho. A moldura, o canto e os ícones entram no JS da tela (`nucleo/escolha-rpg.js`); cada arte vira um arquivo em `site/` e o aparelho baixa só a do tamanho dele (`cabeca/arte.js`), as outras só se a tela mudar de tamanho. |
 | `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
@@ -83,8 +82,7 @@ Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
 - `{{svg caminho}}` — o SVG enxuto como `data:` URL (`tools/svg.mjs`). Ícone novo: põe o `.svg` em `src/icones/`
   e uma linha `--ic-<nome>` + `.ic-<nome>` em `icones.css`. No HTML: `<i class="ic ic-<nome>" aria-hidden="true"></i>`;
   no JS: `icone('<nome>')`. Na Comunidade, `btn('＋ Texto')`, `btn('← Texto')`, `btn('Texto ›')` já viram ícone.
-  O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS pinta o corpo na
-  cor secundária (`--ic-cor`, que sai de `--acc2-tx`) e, em botão cheio na cor do site, de branco (`estilos/nucleo/destaque.css`).
+  O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS inverte (`filter:invert`).
 - `__CPR_BUILD__` — vira a impressão digital da versão; o site compara com a do servidor e avisa
   quando sai versão nova.
 
@@ -147,7 +145,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   O App Check continua dentro do `fb.js`, antes do Firestore.
 - **Conta por e-mail e senha**: as janelas de Entrar, Criar conta e Esqueci a senha ficam em `nucleo/conta-email.js`
   (`contaEmail.abrir(modo, { antes })`, no visual da tela inicial), usadas pela tela inicial e pela Comunidade (lobby e
-  menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra ela). Depois de entrar, o fb.js recarrega,
+  menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra entrada dela, sem a tela inicial no meio). Depois de entrar, o fb.js recarrega,
   igual ao Google. Excluir a conta de e-mail pede a senha (`pedirTexto`, em `nucleo/confirmar.js`). A tela inicial
   mostra a última conta vista neste aparelho (`sk-conta-vista`) até o Firebase chegar. O provedor E-mail/senha precisa
   estar ligado no console (`FIREBASE.md`, passo 2).
@@ -222,6 +220,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa
    sessão de outro RPG (`sk-entrar`) e recarga pedida pelo site (`sk-pular-rpg` no sessionStorage, vale uma vez;
    os testes usam o mesmo pra pular a tela).
+   Começar cai sempre na entrada, também pelo "Trocar de RPG" no meio de uma ficha ou sala (`sk-rpg-escolhido` →
+   `irEntrada()` em `comunidade/painel.js`), nunca direto em Player ou Mestre: `S.lob.entrada` troca só a tela, e a sessão e
+   o papel continuam por baixo. Fechar com Esc ou o voltar, sem escolher, fica onde estava.
    O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre, que não tem ficha, cai na sala.
 
 4. `scripts/nucleo/ficha.js` põe na tela as páginas de ficha do sistema aberto (`<template id="paginas-<id>">`,
@@ -247,8 +248,8 @@ a pessoa marca); em que campo cada coisa cai é do sistema (`SISTEMA.criacao.por
 Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = valor" (a tabela lida do PDF com
 colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
-(`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha. O ícone de sorteio (🎲 até o
-artista mandar o desenho; troca em `sorteio.js`) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
+(`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha. O ícone de sorteio (`sortear`,
+o tambor do artista) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
 Sortear tudo da etapa: o guia decide e põe o resultado na hora (a animação de sorteio saiu em dez/2026). A roleta mostra
 as linhas pra marcar e "Outra coisa" (pra escrever a sua); sem linhas, se o bloco diz onde está a tabela no livro
 (`livro: { pag, tab, col, campos?, segue? }`; numa criação de antes ou da mesa vale a do modelo com o mesmo id), o guia
@@ -257,7 +258,7 @@ um campo pra escrever. `campos`: tabela de atributos (cada linha preenche os 10;
 mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a língua, das línguas da região). A página
 impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Marcar uma opção
 (escolha e linha de roleta) abre embaixo o complemento dela, quando tem: o "Sobre" (`| SOBRE = …` na opção, não vai
-pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis ✏️ (nome, Sobre e campos ali mesmo; trocar
+pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis (nome, Sobre e campos ali mesmo; trocar
 o nome acompanha nas condições) e um + no fim da lista; o + no fim dos passos põe uma etapa nova e abre no Configurar. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
 se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
@@ -272,7 +273,11 @@ tabela no livro): todo mundo começa com ele (uma vez só; quem apagar tudo pra 
 passa pro novo, guardando as linhas que leu; as outras são `remendos[versão](config)`, que mexem só no que mudou), e quem é mestre
 numa sessão sem criação manda a sua sozinho pra mesa. Criação da mesa sem começo (nenhuma etapa com bloco, ou todas
 dependendo de uma escolha) conta como mesa sem criação: o player usa a do aparelho, o mestre na sala manda a dele de novo
-sozinho, e "Mandar pra mesa" não manda criação assim. Os dados ficam em `dados.js` (no
+sozinho, e "Mandar pra mesa" não manda criação assim (e avisa quais etapas da mesa sumiriam). A marca só entra quando a criação coube no
+armazenamento: cheio, ela vale na memória e volta a cada abertura; marca sem criação guardada é de quem perdeu tudo assim e
+recebe de novo. "Trazer a criação pronta" (na criação vazia, na que só tem etapas em branco e no Configurar) põe de volta
+as etapas do modelo que faltam, sem mexer nas da pessoa (`repor()`). As respostas do guia ficam no `sessionStorage` da aba
+(`sk-cria-andamento-<id>`) até preencher a ficha. Os dados ficam em `dados.js` (no
 aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
 vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o
 JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a
