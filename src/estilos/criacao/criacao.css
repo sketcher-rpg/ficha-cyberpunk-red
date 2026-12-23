@@ -191,9 +191,11 @@
 .sk-cria-pinfo{min-width:9ch;text-align:center;font-size:14px;color:var(--vd-texto2)}
 .sk-cria-pag{display:block;width:100%;max-width:720px;background:#fff;border:2px solid var(--hud-dim)}
 
-/* abriu a página no leitor: um botão leva de volta pra criação */
-.sk-cria-volta{position:fixed;left:12px;bottom:12px;z-index:240;min-height:44px;padding:6px 20px;font-size:14px}
+/* abriu a página no leitor, ou fechou sem querer no meio: um botão leva de volta pra criação (acima do Ampliar do
+   celular e da marca do canto, que ficam no rodapé) */
+.sk-cria-volta{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:240;min-height:44px;padding:6px 20px;font-size:14px}
 .sk-cria-volta .ic{width:18px;height:18px}
+.sk-cria-volta .ic.ic{filter:none}
 
 /* Dois pedaços de regra sem seletor estavam soltos aqui (sobra de uma edição antiga). O navegador juntava
    esses pedaços com a regra seguinte (.sk-cria-rcard), que por isso nunca valeu. Tirei os pedaços sem mudar o
