@@ -1,0 +1,5 @@
+mudou 14.95%  celular-claro-menu-da-conta.png
+mudou 15.07%  celular-escuro-menu-da-conta.png
+mudou 4.57%  pc-claro-menu-da-conta.png
+mudou 4.27%  pc-escuro-menu-da-conta.png
+antes 5f1604cfc918276a295303823b840e6ae29b079d, depois f1b96e40e4658843dfff64b5e2490c99194ffdd7
