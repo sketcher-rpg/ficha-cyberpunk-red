@@ -77,7 +77,6 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 .p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--linha);background:var(--cartao);display:flex;align-items:center;justify-content:center}
 .p6 .lv-marks .bmark button.bm-link .ic{width:20px;height:20px}
 .p6 .lv-marks .bmark.ligado button.bm-link{background:var(--red)}
-.p6 .lv-marks .bmark.ligado button.bm-link .ic{filter:invert(1)}
 .p6 .lv-marks .bmark .bbtns button{flex:1 1 auto}
 
 /* ---- puxador do celular (livros/puxador.js): arrastar desce e sobe o livro, com a página num balão ---- */

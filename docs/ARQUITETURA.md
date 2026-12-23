@@ -82,7 +82,8 @@ Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
 - `{{svg caminho}}` — o SVG enxuto como `data:` URL (`tools/svg.mjs`). Ícone novo: põe o `.svg` em `src/icones/`
   e uma linha `--ic-<nome>` + `.ic-<nome>` em `icones.css`. No HTML: `<i class="ic ic-<nome>" aria-hidden="true"></i>`;
   no JS: `icone('<nome>')`. Na Comunidade, `btn('＋ Texto')`, `btn('← Texto')`, `btn('Texto ›')` já viram ícone.
-  O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS inverte (`filter:invert`).
+  O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS pinta o corpo na
+  cor secundária (`--ic-cor`, que sai de `--acc2-tx`) e, em botão cheio na cor do site, de branco (`estilos/nucleo/destaque.css`).
 - `__CPR_BUILD__` — vira a impressão digital da versão; o site compara com a do servidor e avisa
   quando sai versão nova.
 
@@ -164,6 +165,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
+- **Girar o celular lendo um livro** (`livros/marcacoes.js`, o ponto de leitura): a cada rolagem o leitor anota a página, quanto dela já passou e o meio pro lado (zoom); quando a área de leitura muda de tamanho, um `ResizeObserver` volta pra esse ponto antes de a tela ser desenhada. Rolagem sem gesto nos 600 ms depois da mudança é do navegador e é desfeita.
 - **Puxador do livro no celular** (`livros/puxador.js`): na leitura, só no celular, um puxador grande na borda direita
   desce e sobe o livro (arrastar, com a página num balão; tocar no trilho pula pra lá). Some com a gaveta aberta.
 - **Voltar do aparelho/navegador** (`nucleo/voltar.js`): cada passo que a pessoa dá (trocar de tela — tela inicial,

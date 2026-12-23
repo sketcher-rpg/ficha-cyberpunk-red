@@ -1,4 +1,4 @@
-  // ----- cor de destaque (secundária): rara, só no que precisa chamar o olho -----
+  // ----- cor de destaque (secundária): os ícones em fundo escuro e o que precisa chamar o olho (estilos/nucleo/destaque.css) -----
   const DESTAQUE_KEY = 'cpr-destaque', DESTAQUE_PADRAO = '#fcee0a';
   const DESTAQUES = [['#fcee0a', 'Amarelo (padrão)'], ['#00f0ff', 'Ciano'], ['#ff2a6d', 'Rosa neon'], ['#39ff14', 'Verde'], ['#ff8a00', 'Laranja'], ['#f2f2f2', 'Branco']];
   const tintaDe = (hex) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#0d0d0d' : '#ffffff'; };
@@ -16,7 +16,7 @@
     outra.addEventListener('input', () => aplicarDestaque(outra.value));
     outra.addEventListener('change', () => setTimeout(pintarConta, 0));
     const escolher = (c) => { aplicarDestaque(c); setTimeout(pintarConta, 0); };
-    return h('div', { class: 'cm-cores' }, h('div', { class: 'cm-cores-tit' }, 'Cor de destaque', h('small', { text: 'Aparece só no que pede atenção: sua vez, novidades, modo ajuda, onde você está.' })),
+    return h('div', { class: 'cm-cores' }, h('div', { class: 'cm-cores-tit' }, 'Cor de destaque', h('small', { text: 'Aparece nos ícones em fundo escuro e no que pede atenção: sua vez, novidades, modo ajuda, onde você está.' })),
       h('div', { class: 'cm-cores-grade' },
         DESTAQUES.map(([c, nome]) => h('button', { type: 'button', class: 'cm-cor' + (c === atual ? ' on' : ''), style: '--c:' + c, title: nome, 'aria-label': nome, 'aria-pressed': String(c === atual), onclick: () => escolher(c) })),
         h('label', { class: 'cm-cor cm-cor-mais', title: 'Outra cor' }, outra)),

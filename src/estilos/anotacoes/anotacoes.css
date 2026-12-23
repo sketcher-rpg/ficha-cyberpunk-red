@@ -40,7 +40,7 @@
 .tm-bt::after{content:"]";color:var(--hud)}
 @media (hover:hover){.tm-bt:hover:not(:disabled){background:color-mix(in srgb,var(--hud) 18%,transparent);border-color:var(--hud)}}
 .tm-bt:disabled{opacity:.35;cursor:default}
-.tm-bt .ic{width:17px;height:17px;filter:invert(1)}
+.tm-bt .ic{width:17px;height:17px}
 .tm-bt.tm-perigo{color:var(--hud)}
 .tm-topo .tm-mais{height:40px;font-size:22px;background:var(--tm-fundo);flex:0 0 auto}
 .tm-topo .tm-mais::before,.tm-topo .tm-mais::after{content:none}
@@ -92,7 +92,7 @@
 .tm-fmt[hidden]{display:none}
 .tm-fb{min-width:40px;height:38px;padding:0 8px;font:600 18px var(--tm-mono);color:var(--tm-tx);background:transparent;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 @media (hover:hover){.tm-fb:hover{background:color-mix(in srgb,var(--hud) 25%,transparent)}}
-.tm-fb .ic{width:18px;height:18px;filter:invert(1)}
+.tm-fb .ic{width:18px;height:18px}
 .tm-cor i{display:block;width:18px;height:18px;background:var(--c);border:1px solid var(--tm-tx)}
 
 /* a cor da caneta (caneta.js): a fileira no cabeçalho e o círculo cromático que abre embaixo dela */
