@@ -149,6 +149,7 @@ async def main():
         await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(600)
         checar(await p1.evaluate(PASSOS) == PRONTA, f'e os players continuam com as etapas: {await p1.evaluate(PASSOS)}')
         # etapa com um texto em branco não conta como criação: os players não ficam na tela vazia
+        await gm.evaluate("__criacaoDados.trocar({v:2,etapas:[]})")  # senão o mestre manda a dele sozinho
         await gm.evaluate("(j)=>window.__cmCriacao.salvar({dados:j})", '{"v":2,"etapas":[{"id":"n","nome":"Nova etapa","blocos":[{"tipo":"texto","id":"t","txt":""}]}]}'); await gm.wait_for_timeout(1000)
         await p1.evaluate("window.dispatchEvent(new Event('sk-criacao-mesa'))"); await p1.wait_for_timeout(500)
         checar(await p1.evaluate(PASSOS) == PRONTA, f'mesa só com um texto em branco: o player usa a dele: {await p1.evaluate(PASSOS)}')

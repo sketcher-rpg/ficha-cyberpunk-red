@@ -125,15 +125,18 @@
   }
   function doAparelho() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { return null; } }
   let local = limpar(doAparelho());
-  function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify(local)); } catch { /* cheio: fica só nesta aba */ } }
-  let sujo = false;
-  const mudou = () => { guardar(); sujo = true; };
+  // devolve se coube (armazenamento cheio: a criação vale só até recarregar)
+  function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify(local)); return true; } catch { return false; } }
+  // sujo: mudou depois de mandar pra mesa; naoCoube: a última mudança da pessoa não ficou guardada (o guia avisa)
+  let sujo = false, naoCoube = false;
+  const mudou = () => { naoCoube = !guardar(); sujo = true; };
   function trocar(novo) { local = limpar(novo); mudou(); }
 
   // ---------- da mesa ----------
   const mesa = () => window.__cmCriacao || null;
-  // criação que não tem por onde começar: nenhuma etapa com bloco, ou todas só aparecem depois de alguma escolha
-  const semComeco = (c) => !c.etapas.some((e) => e.blocos.length && !e.conds.some((k) => k.valores.length));
+  // criação que não tem por onde começar: nenhuma etapa com algo pra mostrar (um texto em branco não conta), ou todas só
+  // aparecem depois de alguma escolha
+  const semComeco = (c) => !c.etapas.some((e) => e.blocos.some((b) => b.tipo !== 'texto' || b.txt.trim()) && !e.conds.some((k) => k.valores.length));
   // a da mesa vazia (ou sem começo) não serve pra ninguém: vale a do aparelho, como numa mesa sem criação
   function daMesa() {
     const m = mesa();
@@ -163,6 +166,11 @@
   // que o mestre leu do PDF nas roletas de mesmo id ficam); quem criou etapas próprias continua com a sua.
   const vazia = (c) => !c.etapas.some((e) => e.blocos.length);
   const MARCA = `${CHAVE}-modelo`;
+  // A marca diz que este aparelho já recebeu a criação pronta: só entra quando a criação coube mesmo no armazenamento.
+  // Marca sem nenhuma criação guardada é de quem estava com ele cheio e perdeu tudo ao recarregar: recebe de novo (quem
+  // apagou tudo de propósito tem a criação vazia guardada).
+  let semEspaco = null; // a versão que está só na memória, porque não coube
+  const perdeu = () => { try { return !!localStorage.getItem(MARCA) && localStorage.getItem(CHAVE) === null; } catch { return false; } };
   // troca: a última versão que trocou a criação inteira; as outras são remendos (SISTEMA.criacao.remendos[versão]):
   // mexem só no que mudou, sem perder o que o mestre editou.
   function modeloPadrao() {
@@ -172,13 +180,16 @@
     let marca = null;
     try { marca = localStorage.getItem(MARCA); } catch { /* sem armazenamento */ }
     if (atualizarAntiga(local)) guardar();
-    if (marca === versao) return;
+    if (semEspaco === versao) return;
+    const deNovo = vazia(local) && (!marca || perdeu());
+    if (marca === versao && !deNovo) return;
+    let coube = true;
     if (vazia(local)) {
-      if (!marca) { local = limpar(modelo); guardar(); }
+      if (deNovo) { local = limpar(modelo); coube = guardar(); }
     } else if (marca && +marca >= troca) {
       const rem = SISTEMA.criacao.remendos || {};
       for (let v = +marca + 1; v <= +versao; v++) if (rem[v]) { try { rem[v](local); } catch { /* remendo que não serve: segue */ } }
-      guardar();
+      coube = guardar();
     } else if (marca) {
       const novo = limpar(modelo), ids = new Set(novo.etapas.map((e) => e.id));
       if (local.etapas.every((e) => ids.has(e.id))) {
@@ -189,10 +200,33 @@
             if (b.tipo === 'roleta' && vb && vb.linhas.length) b.linhas = vb.linhas;
           }
         }
-        local = novo; guardar();
+        local = novo; coube = guardar();
       }
     } else return; // montou a própria antes de existir modelo: fica como está
+    if (!coube) { semEspaco = versao; return; }
     try { localStorage.setItem(MARCA, versao); } catch { /* ok */ }
+  }
+  // as etapas da criação pronta que não estão na deste aparelho, e trazer elas de volta: cada uma entra no lugar dela,
+  // sem mexer nas que a pessoa tem (as próprias e as mudadas ficam)
+  function faltando() {
+    const modelo = SISTEMA.criacao && SISTEMA.criacao.modelo, tem = new Set(local.etapas.map((e) => e.id));
+    return modelo ? modelo.etapas.filter((e) => !tem.has(e.id)).length : 0;
+  }
+  function repor() {
+    if (!faltando() || local.etapas.length + faltando() > ETAPAS_MAX) return false;
+    let i = 0;
+    for (const n of limpar(SISTEMA.criacao.modelo).etapas) {
+      const j = local.etapas.findIndex((e) => e.id === n.id);
+      if (j < 0) local.etapas.splice(i++, 0, n); else i = j + 1;
+    }
+    mudou();
+    return true;
+  }
+  // de um arquivo: a criação, ou null se ele não é de uma criação (a ficha, por exemplo) ou não traz nenhuma etapa
+  function deArquivo(o) {
+    if (!o || typeof o !== 'object' || o.app) return null;
+    const c = limpar(o);
+    return c.etapas.length ? c : null;
   }
   const mandadas = new Set();
   window.addEventListener('sk-criacao-mesa', () => {
@@ -273,6 +307,12 @@
           const json = JSON.stringify(local), grande = 'A criação ficou grande demais pra mandar pra mesa (passa de 1,2 MB). Tire linhas de roleta ou textos longos.';
           if (semComeco(local)) { avisar('A criação está vazia: falta uma etapa com bloco que apareça pra todo mundo (sem condição). Os players iam ver a tela vazia.'); return; }
           if (json.length > TAM_MESA) { avisar(grande); return; }
+          // a mesa tem etapas que esta criação não tem: elas sumiriam pra todos os players
+          const na = daMesa(), somem = na ? na.etapas.filter((e) => !local.etapas.some((x) => x.id === e.id)).map((e) => e.nome || 'Etapa') : [];
+          if (somem.length) {
+            const nomes = [...new Set(somem)], rot = nomes.slice(0, 4).join(', ') + (nomes.length > 4 ? '…' : '');
+            if (!(await confirmar(`A criação deste aparelho não tem ${somem.length === 1 ? '1 etapa que está' : `${somem.length} etapas que estão`} na mesa: ${rot}. Mandando, ${somem.length === 1 ? 'ela some' : 'elas somem'} pra todos os players.`, 'Mandar assim mesmo'))) return;
+          }
           try { await m.salvar({ dados: json }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch (e) { avisar(e && e.sala === 'grande' ? grande : 'Não deu pra mandar. Tente de novo.'); }
         }, 'pri'),
         daMesa() ? bt('Trazer a da mesa', async () => { if (await confirmar('Trocar a criação deste aparelho pela que está na mesa?', 'Trocar')) { local = daMesa(); mudou(); ctx.repintar(); } }) : null));
@@ -281,5 +321,6 @@
   window.__criacaoDados = {
     atual, local: () => local, trocar, mudou, origem, podeEditar, editar, limpar, vazio, bloco, uid, BLOCOS,
     ladoMax, linhaDo, d, lerLinhas, linhasTxt, listaTxt, h, caixaMesa, sujo: () => sujo,
+    naoCoube: () => naoCoube, vazia: () => vazia(local), faltando, repor, deArquivo,
   };
 })();
