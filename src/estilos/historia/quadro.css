@@ -163,4 +163,5 @@ body.mob .qd-zoom .qd-bt,body.mob #qd-cheia{min-width:34px;padding:0 6px}
 body.mob #qd-encaixar{min-width:0;font-size:12px;letter-spacing:0;padding:0 6px}
 body.mob .qd-zoom{gap:3px}
 body.land .qd-topo{flex-wrap:nowrap}
-.qd-bt.on .ic,.qd-bt[aria-pressed=true] .ic{--ic-cam:initial;--ic-chao:initial;--ic-mis:initial;--ic-masc:initial}
+.qd-bt .ic{filter:invert(1)}
+.qd-bt.on .ic,.qd-bt[aria-pressed=true] .ic{filter:none}
