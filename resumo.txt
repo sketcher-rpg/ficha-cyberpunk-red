@@ -1,0 +1,5 @@
+mudou 1.44%  celular-claro-1-pericias.png
+mudou 8.63%  celular-claro-2-pericias-meio.png
+mudou 0.54%  pc-claro-1-pericias.png
+mudou 0.95%  pc-claro-2-pericias-meio.png
+antes a67c929e5f482265fa93028fcd580f937799734d, depois 5abd80630fb48a425c16545ba6e695fda89e3ab7
