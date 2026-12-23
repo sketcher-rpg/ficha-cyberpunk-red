@@ -263,7 +263,11 @@ tabela no livro): todo mundo começa com ele (uma vez só; quem apagar tudo pra 
 passa pro novo, guardando as linhas que leu; as outras são `remendos[versão](config)`, que mexem só no que mudou), e quem é mestre
 numa sessão sem criação manda a sua sozinho pra mesa. Criação da mesa sem começo (nenhuma etapa com bloco, ou todas
 dependendo de uma escolha) conta como mesa sem criação: o player usa a do aparelho, o mestre na sala manda a dele de novo
-sozinho, e "Mandar pra mesa" não manda criação assim. Os dados ficam em `dados.js` (no
+sozinho, e "Mandar pra mesa" não manda criação assim (e avisa quais etapas da mesa sumiriam). A marca só entra quando a criação coube no
+armazenamento: cheio, ela vale na memória e volta a cada abertura; marca sem criação guardada é de quem perdeu tudo assim e
+recebe de novo. "Trazer a criação pronta" (na criação vazia, na que só tem etapas em branco e no Configurar) põe de volta
+as etapas do modelo que faltam, sem mexer nas da pessoa (`repor()`). As respostas do guia ficam no `sessionStorage` da aba
+(`sk-cria-andamento-<id>`) até preencher a ficha. Os dados ficam em `dados.js` (no
 aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
 vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o
 JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a

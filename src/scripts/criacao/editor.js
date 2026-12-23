@@ -309,7 +309,8 @@
       const f = arq.files[0]; arq.value = '';
       if (!f) return;
       let novo;
-      try { novo = JSON.parse(await f.text()); } catch { avisar('Esse arquivo não é de uma criação.'); return; }
+      try { novo = T.deArquivo(JSON.parse(await f.text())); } catch { novo = null; }
+      if (!novo) { avisar('Esse arquivo não é de uma criação, ou está sem nenhuma etapa. Nada mudou.'); return; }
       if (c.etapas.length && !(await confirmar('Trocar a criação deste aparelho pela do arquivo?', 'Trocar'))) return;
       T.trocar(novo); ctx.repintar(); ctx.avisar('Criação carregada do arquivo.');
     });
@@ -322,7 +323,8 @@
       h('p', { class: 'sk-cria-txt', text: 'Nada vem pronto. Cada etapa vira um passo pro player, na ordem desta lista; no fim, o passo Pronto confere e preenche a ficha. Cada etapa junta blocos: roleta, escolha, texto livre, pontos pra dividir, valor fixo, página do livro e texto. Cada bloco escreve num campo da ficha.' }),
       h('p', { class: 'sk-cria-txt', text: 'Fica salva neste aparelho. Dá pra levar num arquivo ou mandar pra mesa.' }),
       h('p', { class: 'sk-cria-et-dica sk-cria-tema' }, `Exemplos das dicas: tema ${ex.tema}. `, h('button', { type: 'button', class: 'sk-cria-link', onclick: () => { sortearTema(); ctx.repintar(); } }, 'Sortear outro tema')),
-      h('div', { class: 'sk-cria-linha' }, salvar, bt('Abrir arquivo', () => arq.click()), arq),
+      h('div', { class: 'sk-cria-linha' }, salvar, bt('Abrir arquivo', () => arq.click()), arq,
+        T.faltando() ? bt('Trazer a criação pronta', () => { if (T.repor()) { ctx.repintar(); ctx.avisar('As etapas prontas voltaram. As suas continuam na lista.'); } else avisar('Não coube: passa do limite de etapas. Apague alguma antes.'); }) : null),
       msg, T.caixaMesa(ctx, avisar),
       c.etapas.length ? null : h('div', { class: 'sk-cria-fonte falta' }, h('p', { text: 'Nenhuma etapa ainda. Toque em + Etapa.' })),
       c.etapas.map((e, i) => cartaoEtapa(e, i, c.etapas, ctx)),
