@@ -44,21 +44,27 @@
   }
 
   // ----- ficha padrão: a que abre sozinha nas sessões em que a pessoa é mestre -----
-  // Uma por RPG, marcada na própria cópia (padrao: true): apagou a cópia, acabou a padrão. Fica só neste aparelho e não
-  // vai pro servidor: os players não veem. Não mexe na ficha com que a pessoa joga como player ("Usar nas sessões").
-  const fxPadrao = (sis = SISTEMA.id) => (fxLer() || []).find((e) => e.padrao && e.sistema === sis) || null;
-  function fxTornarPadrao(id, sim) {
+  // A pessoa escolhe em quais sessões (padraoEm: [ids], na própria cópia; cada sessão tem uma só): apagou a cópia, acabou a
+  // padrão. Fica só neste aparelho e não vai pro servidor: os players não veem. Não mexe na ficha com que a pessoa joga como
+  // player ("Usar nas sessões"). padrao: true é da primeira versão (valia em todas): continua valendo nas sessões sem uma
+  // escolhida, até a pessoa escolher as sessões dela
+  const fxPadraoNa = (l, sid, sis) => l.find((e) => e.sistema === sis && (e.padraoEm || []).includes(sid)) || l.find((e) => e.sistema === sis && e.padrao) || null;
+  const fxPadrao = (sid) => fxPadraoNa(fxLer() || [], sid, SISTEMA.id);
+  // vistas: as sessões que a pessoa tinha na lista ao escolher (as outras, como as encerradas, ficam como estavam)
+  function fxEscolherPadrao(id, sids, vistas) {
     const l = fichasGuardadas(), x = l.find((e) => e.id === id);
     if (!x) return;
-    for (const e of l) if (e.sistema === x.sistema) delete e.padrao;
-    if (sim) x.padrao = true;
+    x.padraoEm = [...(x.padraoEm || []).filter((s) => !vistas.includes(s)), ...sids];
+    delete x.padrao;
+    for (const e of l) if (e !== x && e.padraoEm) e.padraoEm = e.padraoEm.filter((s) => !sids.includes(s));
+    for (const e of l) if (e.padraoEm && !e.padraoEm.length) delete e.padraoEm;
     fxGravar(l);
   }
   // O mestre, numa sessão e com a ficha na tela: sem a ficha de um player ou NPC aberta, entra a padrão no lugar da
   // escolha de fichas. Só troca a ficha, não a página em que a pessoa está
   function porPadrao() {
     if (!S.sess || !S.mestre || S.aberto || R.id || FXG.id) return;
-    const x = fxPadrao();
+    const x = fxPadrao(S.sess.id);
     if (!x) return;
     ligarGuardada(x, true);
     estadoFicha();
