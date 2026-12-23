@@ -17,7 +17,7 @@ def checar(cond, msg):
 ESTADO = """(s) => { const it = document.querySelector(s); const t = it.querySelector('.gl-txt'), ic = it.querySelector(':scope > .ic');
   return { on: it.classList.contains('gl-on'), linha: !!it.querySelector('.gl-fx path'), nums: it.querySelectorAll('.gl-fx i').length + document.querySelectorAll('.gl-nums i').length,
            txt: t ? t.dataset.txt : null, texto: it.textContent,
-           icone: ic ? getComputedStyle(ic, '::before').backgroundImage.includes('url(') && getComputedStyle(ic).backgroundImage === 'none' : null }; }"""
+           icone: ic ? getComputedStyle(ic, '::before').backgroundImage.startsWith('url') && getComputedStyle(ic).backgroundImage === 'none' : null }; }"""
 LIMPO = "(s) => { const it = document.querySelector(s); return !it.classList.contains('gl-on') && !it.querySelector('.gl-fx, .gl-txt') && !document.querySelector('.gl-nums'); }"
 
 

@@ -10,8 +10,8 @@
 .gl-on .gl-txt::before{clip-path:inset(0 0 calc(100% - var(--corte,50%)) 0);transform:translateX(-1px);animation:glCima .28s steps(1,end)}
 .gl-on .gl-txt::after{clip-path:inset(var(--corte,50%) 0 0 0);transform:translateX(1px);animation:glBaixo .28s steps(1,end)}
 /* ícone: o desenho sai do próprio ícone e vai pras duas metades */
-.gl-on>.ic{position:relative;background:none}
-.gl-on>.ic::before,.gl-on>.ic::after{content:'';position:absolute;inset:0;background:var(--ic-cam,) var(--ic) center/contain no-repeat var(--ic-chao,transparent);background-blend-mode:var(--ic-mis,normal);pointer-events:none}
+.gl-on>.ic{position:relative;background-image:none}
+.gl-on>.ic::before,.gl-on>.ic::after{content:'';position:absolute;inset:0;background:var(--ic) center/contain no-repeat;pointer-events:none}
 .gl-on>.ic::before{clip-path:inset(0 0 50% 0);transform:translateX(-1px);animation:glCima .28s steps(1,end)}
 .gl-on>.ic::after{clip-path:inset(50% 0 0 0);transform:translateX(1px);animation:glBaixo .28s steps(1,end)}
 @keyframes glCima{0%{transform:translateX(-7px)}30%{transform:translateX(4px)}55%{transform:translateX(-4px)}80%{transform:translateX(1px)}100%{transform:translateX(-1px)}}
