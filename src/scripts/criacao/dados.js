@@ -310,7 +310,7 @@
           // a mesa tem etapas que esta criação não tem: elas sumiriam pra todos os players
           const na = daMesa(), somem = na ? na.etapas.filter((e) => !local.etapas.some((x) => x.id === e.id)).map((e) => e.nome || 'Etapa') : [];
           if (somem.length) {
-            const nomes = [...new Set(somem)], rot = nomes.slice(0, 4).join(', ') + (nomes.length > 4 ? '…' : '');
+            const nomes = [...new Set(somem)], rot = nomes.length > 4 ? `${nomes.slice(0, 4).join(', ')} e outras` : nomes.join(', ');
             if (!(await confirmar(`A criação deste aparelho não tem ${somem.length === 1 ? '1 etapa que está' : `${somem.length} etapas que estão`} na mesa: ${rot}. Mandando, ${somem.length === 1 ? 'ela some' : 'elas somem'} pra todos os players.`, 'Mandar assim mesmo'))) return;
           }
           try { await m.salvar({ dados: json }); sujo = false; ctx.avisar('Criação mandada pra mesa.'); ctx.repintar(); } catch (e) { avisar(e && e.sala === 'grande' ? grande : 'Não deu pra mandar. Tente de novo.'); }
