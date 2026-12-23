@@ -75,10 +75,10 @@ async def main():
 
         # ---------- a barra ----------
         doca = await gm.evaluate("[...document.querySelectorAll('.cm-qdoca .cm-qdb')].filter(b=>b.offsetParent).map(b=>b.dataset.f)")
-        checar(doca == ['mover', 'mao', 'texto', 'nota', 'lapis', 'borracha', 'marca', 'laser', 'imagem', 'limpar', 'desfazer', 'refazer', 'laco', 'link'], f'o mestre tem todas as ferramentas: {doca}')
+        checar(doca == ['mover', 'mao', 'texto', 'nota', 'lapis', 'borracha', 'marca', 'laser', 'imagem', 'limpar', 'laco', 'link', 'desfazer', 'refazer'], f'o mestre tem todas as ferramentas: {doca}')
         fil = await gm.evaluate("""(()=>{const m=new Map();for(const b of document.querySelectorAll('.cm-qdoca .cm-qdb')){if(!b.offsetParent)continue;const y=Math.round(b.getBoundingClientRect().top);m.set(y,(m.get(y)||[]).concat(b.dataset.f))}
             return [...m].sort((a,b)=>a[0]-b[0]).map(x=>x[1].join('+'))})()""")
-        checar(fil == ['mover+mao', 'texto+nota', 'lapis+borracha', 'marca+laser', 'imagem+limpar', 'desfazer+refazer', 'laco+link'], f'em fileiras de duas, na ordem certa: {fil}')
+        checar(fil == ['mover+mao', 'texto+nota', 'lapis+borracha', 'marca+laser', 'imagem+limpar', 'laco+link', 'desfazer+refazer'], f'em fileiras de duas, na ordem certa: {fil}')
         dp = await p1.evaluate("[...document.querySelectorAll('.cm-qdoca .cm-qdb')].map(b=>b.dataset.f)")
         checar(dp == ['mover', 'marca', 'laser'], f'o player continua só com Mover, Marcar e Laser: {dp}')
         cabe = await gm.evaluate("""(()=>{const c=document.querySelector('.cm-qcena').getBoundingClientRect(),d=document.querySelector('.cm-qdoca').getBoundingClientRect();return d.top>=c.top&&d.bottom<=c.bottom})()""")
