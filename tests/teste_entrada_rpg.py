@@ -116,14 +116,14 @@ async def main():
         await ctx.close()
 
         # 5) depois do login, a entrada (e não direto no perfil de antes)
-        ctx = await b.new_context(viewport={'width': 1400, 'height': 900}); await ctx.route('**/*', handler)
         for papel in ('player', 'mestre'):
-            pg = await nova('gm' if papel == 'mestre' else 'p1', ctx, '')
+            ctx = await b.new_context(viewport={'width': 1400, 'height': 900}); await ctx.route('**/*', handler)
+            pg = await nova('gm' if papel == 'mestre' else 'p1', ctx, '&solo=1')  # solo: o Firebase falso só chega no login e trocaria o nome das chaves no meio
             await pg.click(f'.sk-escolha.{papel}'); await pg.wait_for_timeout(400)
             await pg.click('#comu button:has-text("Entrar com Google")'); await pg.wait_for_timeout(2500)
             checar(await pg.evaluate("!!__comuEstado.me") and await pg.evaluate(ENTRADA), f'login pelo {papel}: volta na entrada ({await pg.evaluate(LUGAR)})')
             checar(await pg.evaluate(ULTIMA % papel), f'com o {papel} como "última vez"')
-        await ctx.close()
+            await ctx.close()
 
         # 6) no celular
         ctx = await b.new_context(viewport={'width': 393, 'height': 852}, is_mobile=True, has_touch=True); await ctx.route('**/*', handler)
