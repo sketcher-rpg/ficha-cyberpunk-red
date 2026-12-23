@@ -1,0 +1,13 @@
+mudou 0.28%  celular-claro-1-menu-da-ficha.png
+mudou 91.83%  celular-claro-2-tocou-em-tornar-padrao.png
+mudou 1.39%  celular-claro-3-lista-depois.png
+mudou 0.27%  celular-escuro-1-menu-da-ficha.png
+mudou 98.17%  celular-escuro-2-tocou-em-tornar-padrao.png
+mudou 1.40%  celular-escuro-3-lista-depois.png
+mudou 0.09%  pc-claro-1-menu-da-ficha.png
+mudou 96.29%  pc-claro-2-tocou-em-tornar-padrao.png
+mudou 3.15%  pc-claro-3-lista-depois.png
+mudou 0.09%  pc-escuro-1-menu-da-ficha.png
+mudou 99.85%  pc-escuro-2-tocou-em-tornar-padrao.png
+mudou 2.73%  pc-escuro-3-lista-depois.png
+antes 15018f845d64dbd7c2a6e4047a7113efac2055b2, depois cf66245a695e714dd776294d6f77800c54cc4481
