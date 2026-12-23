@@ -1,0 +1,6 @@
+mudou 1.40%  deitado-escuro-1-pagina-fichas.png
+mudou 20.01%  deitado-escuro-2-menu-de-uma-ficha.png
+mudou 5.85%  deitado-escuro-3-menu-da-capa.png
+mudou 0.99%  deitado-escuro-4-menu-lateral.png
+mudou 90.38%  deitado-escuro-5-mestre-entra-na-sessao.png
+antes 573d4713a419760c37c3d3755908574e66f58341, depois 0cd94d73a70d4faff6e3e8311b480b1c283d926d
