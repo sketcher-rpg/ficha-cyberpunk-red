@@ -76,12 +76,10 @@
     const fx = resumoFx();
     out.push(sec('Suas fichas', h('div', { class: 'cm-conta-rpg' }, h('div', { class: 'cm-conta-atual' }, h('b', { class: 'cm-conta-ficha', text: fx.nome }), h('small', { text: fx.sub })),
       btn('Abrir fichas', () => { fecharPops(); if (window.__comuLugar.atual() !== 'fichas') voltarPraFichas(); }, 'cm-mini'))));
-    out.push(sec('Aparência', chaveEscuro(), tomEscuro(), tamanhoBotoes(), coresConta(), destaqueConta()));
+    out.push(sec('Aparência', chaveEscuro(), tomEscuro(), tamanhoBotoes(), jeitoPaginas(), coresConta(), destaqueConta()));
     // Conta: trocar, sair e excluir juntos, com o título (os botões só dizem "Trocar" e "Sair")
     if (S.me && window.__cmLogout) out.push(sec('Conta', h('div', { class: 'cm-row' },
-      // "Trocar" com emoji até o artista mandar o ícone; "Sair" com o X na porta que ele fez pra isso
-      dica(com(btn('Trocar', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'),
-        h('span', { class: 'cm-emoji', 'aria-hidden': 'true', text: '🔄' })), 'Trocar de conta'),
+      dica(com(btn('Trocar', () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } (window.__cmTrocarConta || window.__cmLogout)(); }, 'cm-mini'), icone('trocar-conta')), 'Trocar de conta'),
       dica(com(btn('Sair', () => window.__cmLogout(), 'cm-mini cm-perigo'), icone('sair')), 'Sair da conta')),
       window.__cmExcluirConta ? btn('Excluir conta', () => { fecharPops(); excluirConta(); }, 'cm-mini cm-perigo cm-largo') : null));
     out.push(h('div', { class: 'cm-conta-sec sk-legal' }, h('a', { href: 'termos.html', target: '_blank', rel: 'noopener', text: 'Termos de Uso' }),

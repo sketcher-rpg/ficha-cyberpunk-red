@@ -70,12 +70,14 @@ function setupLivros() {
   view.addEventListener('pointerdown', (e) => { const d = e.target.closest('.textLayer'); if (d) d.classList.add('selecting'); });
   document.addEventListener('pointerup', () => view.querySelectorAll('.textLayer.selecting').forEach((d) => d.classList.remove('selecting')));
 
+  let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
     roTexto.disconnect();
     view.querySelector('.lv-stack')?.remove();
+    folhas = [];
     if (!temLivro()) return;
     const [w, h] = LIVROS[curBook].dim;
-    const stack = el('div', 'lv-stack');
+    const stack = pilha = el('div', 'lv-stack');
     const frag = document.createDocumentFragment();
     // as páginas perto da tela são pedidas da mais longe pra mais perto: a fila desenha primeiro a última pedida,
     // então a página do meio da tela aparece antes, depois as seguintes e só então as anteriores (a de cima conta
@@ -137,18 +139,57 @@ function setupLivros() {
       // até carregar, a página aparece como um quadro "carregando"
       im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); liberada.delete(im); im.classList.add('ok'); poeTexto(im); });
       im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); falhou(im); });
-      frag.append(im);
+      frag.append(im); folhas.push(im);
     }
     stack.append(frag);
     view.append(stack);
   }
 
-  function scrollToPage(p) {
-    const im = view.querySelector(`.lv-stack img[data-pg="${p}"]`);
-    if (!im) return;
-    // offsetTop é em pixels de layout (imune ao zoom/escala da ficha)
-    view.scrollTop = im.offsetTop - 4;
+  // ---- o ponto de leitura: sobrevive a girar o celular e a mudar o tamanho da janela ----
+  // Mudando o tamanho da área de leitura, as páginas mudam de altura e o mesmo scrollTop cai em outra página (às vezes o
+  // navegador até zera a rolagem). Então o que vale é o ponto: a página, quanto dela já passou (f) e em que altura da tela
+  // (y: 0,5 = no meio, onde a pessoa lê; 0 = página aberta pelo número, com o começo no topo); x é o meio pro lado, com zoom.
+  // Ele é medido em toda rolagem da pessoa e devolvido assim que o tamanho muda, antes de a tela ser desenhada.
+  let ponto = null, medida = '', posto = null, mudouEm = 0; // medida: o tamanho em que o ponto foi posto; posto: a rolagem que o leitor pôs
+  const ASSENTAR = 600; // ms depois de mudar o tamanho em que uma rolagem sem gesto é do navegador, não da pessoa
+  const tamanho = () => `${view.clientWidth}x${view.clientHeight}`;
+  const meioX = () => (view.scrollLeft + view.clientWidth / 2) / (view.scrollWidth || 1);
+  // a rolagem contada do começo das páginas: um aviso que aparece ou some em cima delas (#lv-msg) não muda a conta.
+  // offsetTop é em pixels de layout (imune ao zoom/escala da ficha)
+  const rolado = () => view.scrollTop - pilha.offsetTop;
+  const foiOLeitor = () => !!posto && Math.abs(rolado() - posto.t) < 1 && Math.abs(view.scrollLeft - posto.l) < 1;
+  // página que contém a linha do meio da área de leitura
+  function medirPonto() {
+    const mid = rolado() + view.clientHeight / 2;
+    let lo = 0, hi = folhas.length - 1, i = 0;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      if (folhas[m].offsetTop <= mid) { i = m; lo = m + 1; } else hi = m - 1;
+    }
+    const im = folhas[i];
+    return { p: i + 1, f: Math.min(1, Math.max(0, (mid - im.offsetTop) / (im.offsetHeight || 1))), y: 0.5, x: meioX() };
   }
+  function porNoPonto() {
+    const im = ponto && folhas[ponto.p - 1];
+    if (!im || !view.clientHeight) return; // escondido: volta quando aparecer
+    medida = tamanho();
+    view.scrollTop = pilha.offsetTop + im.offsetTop + ponto.f * im.offsetHeight - ponto.y * view.clientHeight - (ponto.y ? 0 : 4);
+    view.scrollLeft = ponto.x * view.scrollWidth - view.clientWidth / 2;
+    posto = { t: rolado(), l: view.scrollLeft };
+    curPage = ponto.p; $('#lv-page').value = curPage;
+  }
+  function scrollToPage(p) {
+    if (!folhas[p - 1]) return;
+    ponto = { p, f: 0, y: 0, x: meioX() };
+    porNoPonto();
+  }
+  new ResizeObserver(() => {
+    if (!scrollMode || !ponto || !view.clientHeight || tamanho() === medida) return;
+    mudouEm = performance.now();
+    porNoPonto();
+  }).observe(view);
+  // um gesto da pessoa: a rolagem volta a ser dela
+  for (const g of ['pointerdown', 'touchmove', 'wheel', 'keydown']) addEventListener(g, () => { mudouEm = 0; }, { capture: true, passive: true });
 
   // mostrar=false: só troca o livro (a lista mudou sozinha), sem ir pra página dos Livros
   function openBook(book, page, mostrar = true) {
@@ -176,47 +217,13 @@ function setupLivros() {
   }
 
   // rolagem contínua: acompanha qual página está no meio da tela
-  let scrollTick = null;
-  // virar o celular (ou mudar o tamanho da janela) muda a altura das páginas: o mesmo scrollTop cai em outra página
-  // (e às vezes o navegador zera a rolagem). Guarda onde estava (página e quanto dela já tinha passado) e volta pra lá
-  // quando a tela assenta; enquanto isso, a rolagem não troca a página atual.
-  let girando = 0, ancora = null, estavel = null; // estavel: o ponto medido com a tela parada (a última rolagem)
-  function pontoAtual() {
-    const im = view.querySelector(`.lv-stack img[data-pg="${curPage}"]`);
-    if (!im || !im.offsetHeight) return { p: curPage, f: 0 };
-    return { p: curPage, f: Math.min(1, Math.max(0, (view.scrollTop + view.clientHeight / 2 - im.offsetTop) / im.offsetHeight)) };
-  }
-  function voltarPraAncora() {
-    const a = ancora; ancora = null;
-    if (!a || !scrollMode) return;
-    const im = view.querySelector(`.lv-stack img[data-pg="${a.p}"]`);
-    if (!im) return;
-    curPage = a.p; $('#lv-page').value = a.p; lvbPg();
-    view.scrollTop = Math.max(0, im.offsetTop + a.f * im.offsetHeight - view.clientHeight / 2);
-  }
-  addEventListener('resize', () => {
-    if (!scrollMode || !temLivro()) return;
-    if (!ancora) ancora = estavel && estavel.p === curPage ? estavel : { p: curPage, f: 0 };
-    clearTimeout(girando);
-    girando = setTimeout(() => { girando = 0; voltarPraAncora(); }, 350);
-  });
   view.addEventListener('scroll', () => {
-    if (!scrollMode || scrollTick || girando) return;
-    scrollTick = setTimeout(() => {
-      scrollTick = null;
-      const imgs = view.querySelectorAll('.lv-stack img');
-      if (!imgs.length) return;
-      // página que contém a linha do meio da área de leitura (offsetTop é relativo à view, que é posicionada)
-      const mid = view.scrollTop + view.clientHeight / 2;
-      let lo = 0, hi = imgs.length - 1, idx = 0;
-      while (lo <= hi) {
-        const m = (lo + hi) >> 1;
-        if (imgs[m].offsetTop <= mid) { idx = m; lo = m + 1; } else hi = m - 1;
-      }
-      const best = +imgs[idx].dataset.pg;
-      if (best !== curPage) { curPage = best; $('#lv-page').value = best; }
-      estavel = pontoAtual();
-    }, 120);
+    if (!scrollMode || !folhas.length || !view.clientHeight || foiOLeitor()) return;
+    if (ponto && tamanho() !== medida) return; // o tamanho acabou de mudar: quem põe no lugar é o observador, logo em seguida
+    if (mudouEm && performance.now() - mudouEm < ASSENTAR) { porNoPonto(); return; }
+    posto = null; medida = tamanho();
+    ponto = medirPonto();
+    if (ponto.p !== curPage) { curPage = ponto.p; $('#lv-page').value = curPage; }
   });
 
   $('#lv-mode').addEventListener('click', () => {
@@ -229,7 +236,7 @@ function setupLivros() {
       buildStack();
       scrollToPage(curPage);
     } else {
-      view.querySelector('.lv-stack')?.remove();
+      view.querySelector('.lv-stack')?.remove(); folhas = [];
       frame.style.display = '';
       if (temLivro()) setLivroSrc(frame, curBook, curPage);
     }
@@ -634,7 +641,7 @@ function setupLivros() {
       const btns = el('div', 'bbtns');
       const abrir = el('button', '', 'Abrir'); abrir.type = 'button';
       abrir.addEventListener('click', () => abrirLeitura(m.book, m.page));
-      const vinc = el('button', 'bm-link'); vinc.type = 'button';
+      const vinc = el('button', 'bm-link', '<i class="ic ic-vincular" aria-hidden="true"></i>'); vinc.type = 'button';
       vinc.title = m.link ? `Vinculado a “${m.linkLabel || m.link}” — toque pra trocar o campo` : 'Vincular a um campo da ficha';
       vinc.setAttribute('aria-label', vinc.title);
       if (m.link) item.classList.add('ligado');

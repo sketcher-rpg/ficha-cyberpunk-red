@@ -21,7 +21,6 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/sistemas/<id>/` | O que é de cada sistema de RPG. `ficha.js` registra a ficha (montar os campos, cálculos), `ficha.css` o visual dela e `ficha/paginas.html` as páginas (vão num `<template>`). No Cyberpunk RED, `ficha/` ainda tem o desenho das 3 páginas (`pagina-N.svg`, arte do PDF oficial) e o mapa de campos (`campos.json`: onde fica cada campo em cada página). |
 | `src/publico/` | Copiado como está pra raiz do site: ponte do Firebase (`fb.js`), configuração, leitor de PDF local (`livros_local.js` + `lib/`), PWA (`manifest.webmanifest`, `sw.js`), ícones, imagens de exemplo. |
 | `src/fontes/` | O build copia pra `site/` com a impressão digital no nome; o `<head>` pede cedo (preload) e o `sw.js` guarda. |
-| `src/imagens/` | Embutidas no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
 | `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho. A moldura, o canto e os ícones entram no JS da tela (`nucleo/escolha-rpg.js`); cada arte vira um arquivo em `site/` e o aparelho baixa só a do tamanho dele (`cabeca/arte.js`), as outras só se a tela mudar de tamanho. |
 | `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS), `barreiras.mjs` (confere as barreiras) e `enxugar.mjs` (tira comentários e espaços do JS e do CSS). Só Node e o esbuild. |
@@ -151,7 +150,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   O App Check continua dentro do `fb.js`, antes do Firestore.
 - **Conta por e-mail e senha**: as janelas de Entrar, Criar conta e Esqueci a senha ficam em `nucleo/conta-email.js`
   (`contaEmail.abrir(modo, { antes })`, no visual da tela inicial), usadas pela tela inicial e pela Comunidade (lobby e
-  menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra ela). Depois de entrar, o fb.js recarrega,
+  menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra entrada dela, sem a tela inicial no meio). Depois de entrar, o fb.js recarrega,
   igual ao Google. Excluir a conta de e-mail pede a senha (`pedirTexto`, em `nucleo/confirmar.js`). A tela inicial
   mostra a última conta vista neste aparelho (`sk-conta-vista`) até o Firebase chegar. O provedor E-mail/senha precisa
   estar ligado no console (`FIREBASE.md`, passo 2).
@@ -159,6 +158,15 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `{ detail: { pagina } }`. Quem precisa reagir escuta o evento — não embrulhe a função.
 - **Tecla Esc**: quem abre algo por cima registra `aoEsc(prioridade, fechar)` (ver `nucleo/esc.js`); um Esc
   fecha só a camada aberta de maior prioridade. Janelas modais tratam o próprio Esc e marcam o evento.
+- **Páginas separadas ou rolando como PDF** (`nucleo/sequencia.js`, o CSS em `nucleo/palco.css`): a pessoa escolhe no menu da
+  conta → Aparência (`jeitoPaginas`, em `comunidade/conta.js`), e fica no aparelho (`sk-paginas`); quem nunca escolheu vê separadas, uma por vez. Rolando (`.stage.rolar`), as páginas da ficha, Anotações e Quadro ficam
+  uma embaixo da outra e quem rola é a janela, como num leitor de PDF. A página aberta (`.sheet.active`) é a que está na tela:
+  quando a rolagem para, `sequencia` troca ela e manda os mesmos eventos com `rolando: true` (quem faz animação de entrada pega
+  leve nesse caso). `showPage(i, f)` rola até a página. Quem muda tamanho passa por `applyScale()`, que segura a pessoa no mesmo
+  ponto (giro, zoom, janela). Livros fica fora: é o leitor de tela cheia, com rolagem própria. O Quadro chega em repouso, com uma
+  capa que deixa a página rolar (`usar()` em `historia/quadro.js`); tocar nele, ou abrir pelo menu, põe em uso. Ficha guardada
+  mostra só as páginas da ficha; mestre sem ficha, só a escolha. Página fora da tela não é desenhada (`content-visibility`) e o
+  Quadro só monta quando falta uma tela pra chegar nele.
 - **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
   que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
   as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.
@@ -170,6 +178,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
+- **Girar o celular lendo um livro** (`livros/marcacoes.js`, o ponto de leitura): a cada rolagem o leitor anota a página, quanto dela já passou e o meio pro lado (zoom); quando a área de leitura muda de tamanho, um `ResizeObserver` volta pra esse ponto antes de a tela ser desenhada. Rolagem sem gesto nos 600 ms depois da mudança é do navegador e é desfeita.
 - **Puxador do livro no celular** (`livros/puxador.js`): na leitura, só no celular, um puxador grande na borda direita
   desce e sobe o livro (arrastar, com a página num balão; tocar no trilho pula pra lá). Some com a gaveta aberta.
 - **Voltar do aparelho/navegador** (`nucleo/voltar.js`): cada passo que a pessoa dá (trocar de tela — tela inicial,
@@ -216,6 +225,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa
    sessão de outro RPG (`sk-entrar`) e recarga pedida pelo site (`sk-pular-rpg` no sessionStorage, vale uma vez;
    os testes usam o mesmo pra pular a tela).
+   Começar cai sempre na entrada, também pelo "Trocar de RPG" no meio de uma ficha ou sala (`sk-rpg-escolhido` →
+   `irEntrada()` em `comunidade/painel.js`), nunca direto em Player ou Mestre: `S.lob.entrada` troca só a tela, e a sessão e
+   o papel continuam por baixo. Fechar com Esc ou o voltar, sem escolher, fica onde estava.
    O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre, que não tem ficha, cai na sala.
 
 4. `scripts/nucleo/ficha.js` põe na tela as páginas de ficha do sistema aberto (`<template id="paginas-<id>">`,
@@ -237,12 +249,13 @@ valer: ex.: jeito E Papel), e um bloco também (os fluxogramas do Lifepath: "Car
 com uma coluna por opção de uma escolha (o Papel: perícias, armas, equipamento, cyberware; `gradeDaPagina` de
 `pdf.js`), no modo niveis (nome e nível, direto), pontos (os nomes viram pontos pra dividir) ou itens (o que tem "ou"
 a pessoa marca); em que campo cada coisa cai é do sistema (`SISTEMA.criacao.porOpcao`: `pericia`, `custo`, `seguir`,
-`itens`).
+`itens`). As perícias aparecem em ordem alfabética (`SISTEMA.criacao.alfabetica` diz quais campos são); a criação
+guardada e as respostas continuam por campo, na ordem da ficha.
 Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = valor" (a tabela lida do PDF com
 colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
-(`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha. O ícone de sorteio (🎲 até o
-artista mandar o desenho; troca em `sorteio.js`) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
+(`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha. O ícone de sorteio (`sortear`,
+o tambor do artista) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
 Sortear tudo da etapa: o guia decide e põe o resultado na hora (a animação de sorteio saiu em dez/2026). A roleta mostra
 as linhas pra marcar e "Outra coisa" (pra escrever a sua); sem linhas, se o bloco diz onde está a tabela no livro
 (`livro: { pag, tab, col, campos?, segue? }`; numa criação de antes ou da mesa vale a do modelo com o mesmo id), o guia
@@ -251,7 +264,7 @@ um campo pra escrever. `campos`: tabela de atributos (cada linha preenche os 10;
 mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a língua, das línguas da região). A página
 impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Marcar uma opção
 (escolha e linha de roleta) abre embaixo o complemento dela, quando tem: o "Sobre" (`| SOBRE = …` na opção, não vai
-pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis ✏️ (nome, Sobre e campos ali mesmo; trocar
+pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis (nome, Sobre e campos ali mesmo; trocar
 o nome acompanha nas condições) e um + no fim da lista; o + no fim dos passos põe uma etapa nova e abre no Configurar. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
 se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
@@ -266,7 +279,11 @@ tabela no livro): todo mundo começa com ele (uma vez só; quem apagar tudo pra 
 passa pro novo, guardando as linhas que leu; as outras são `remendos[versão](config)`, que mexem só no que mudou), e quem é mestre
 numa sessão sem criação manda a sua sozinho pra mesa. Criação da mesa sem começo (nenhuma etapa com bloco, ou todas
 dependendo de uma escolha) conta como mesa sem criação: o player usa a do aparelho, o mestre na sala manda a dele de novo
-sozinho, e "Mandar pra mesa" não manda criação assim. Os dados ficam em `dados.js` (no
+sozinho, e "Mandar pra mesa" não manda criação assim (e avisa quais etapas da mesa sumiriam). A marca só entra quando a criação coube no
+armazenamento: cheio, ela vale na memória e volta a cada abertura; marca sem criação guardada é de quem perdeu tudo assim e
+recebe de novo. "Trazer a criação pronta" (na criação vazia, na que só tem etapas em branco e no Configurar) põe de volta
+as etapas do modelo que faltam, sem mexer nas da pessoa (`repor()`). As respostas do guia ficam no `sessionStorage` da aba
+(`sk-cria-andamento-<id>`) até preencher a ficha. Os dados ficam em `dados.js` (no
 aparelho em `sk-cpr-criacao-tabelas` no CPR e `sk-<id>-criacao` nos outros, formato `{v:2, etapas}`; o formato antigo
 vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servidor da sala, um campo `dados` com o
 JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a
@@ -325,7 +342,7 @@ Sketcher são do Cyberpunk RED.
 **No navegador** (por aparelho): RPG escolhido `sk-sistema`; do Cyberpunk RED, ficha `cpr-ficha-v1`,
 anotações `cpr-notas-v2`, quadro `cpr-quadro-v2`, livros/marcações `cpr-livros-v1` (as chaves de antes do
 Sketcher); dos outros sistemas, `sk-<id>-ficha`, `sk-<id>-notas`, `sk-<id>-quadro`, `sk-<id>-livros`;
-aparência `cpr-tema-v2`/`cpr-escuro`/`sk-escuro-tom`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
+jeito de ver as páginas `sk-paginas`; aparência `cpr-tema-v2`/`cpr-escuro`/`sk-escuro-tom`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
 do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde saiu).
 As anotações (`scripts/anotacoes/editor.js` + `terminal.js`, o terminal) guardam `{cur, pages:[{html, imgs, title, tipo}]}`;
 cada linha do texto é um `<div>` (o CSS numera); as animações são cópias por cima e nunca mexem no texto salvo.

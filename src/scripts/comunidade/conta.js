@@ -1,6 +1,8 @@
   // ----- menu da conta: quem está logado, papel, trocar de sessão, modo escuro, trocar de conta -----
   const escuroOn = () => document.documentElement.classList.contains('cpr-escuro');
   const noLobby = () => !S.sess || !!S.verLobby;
+  // na entrada (irEntrada, painel.js) a pessoa ainda não escolheu Mestre ou Player, mesmo que o de antes continue valendo por baixo
+  const papelVisto = () => (S.lob.entrada ? null : S.lob.papel);
   const papelAtual = () => (S.sess ? (S.mestre ? 'mestre' : 'player') : S.lob.papel);
   function dadosConta() {
     const c = window.__cmConta || {};
@@ -67,6 +69,13 @@
       h('div', { class: 'cm-conta-tam-topo' }, h('span', { class: 'cm-conta-tam-rot', text: 'Tamanho dos botões' }), valor, voltar),
       barra,
       h('div', { class: 'cm-conta-tam-marcas', 'aria-hidden': 'true' }, h('span', { text: '50%' }), h('span', { text: '100%' }), h('span', { text: '300%' })));
+  }
+  // as páginas da ficha separadas, uma por vez, ou rolando como num PDF (nucleo/sequencia.js guarda e aplica)
+  function jeitoPaginas() {
+    const atual = sequencia.modo();
+    return h('div', { class: 'cm-cores cm-paginas' }, h('div', { class: 'cm-cores-tit', text: 'Páginas da ficha' }),
+      h('div', { class: 'cm-seg', role: 'group', 'aria-label': 'Páginas da ficha' }, [['separadas', 'Separadas'], ['rolar', 'Rolar como PDF']].map(([m, nome]) =>
+        h('button', { type: 'button', class: 'cm-seg-b' + (m === atual ? ' on' : ''), 'data-modo': m, 'aria-pressed': String(m === atual), onclick: () => { sequencia.escolher(m); pintarConta(); } }, nome))));
   }
   function chaveEscuro() {
     const on = escuroOn();

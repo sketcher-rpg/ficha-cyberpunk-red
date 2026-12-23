@@ -146,13 +146,17 @@
         if (!S.mestre && !Q_DO_PLAYER.includes(S.qFerr)) S.qFerr = 'mover';
         const sel = S.qSel && (S.d.quadro || []).find((x) => x.id === S.qSel);
         const hist = qHist(), laco = qLacoItens(), acaoB = (k, t, fn, off) => { const b = ferrB(k, t, fn); b.disabled = !!off; b.removeAttribute('aria-pressed'); return b; };
-        // a coluna de sempre e, pro mestre, a segunda (no celular ela abre no Mais)
-        rc(S.ui.qDoca, h('div', { class: 'cm-qcol' }, ferrB('mover', 'Mover'), pode && S.mestre ? [ferrB('texto', 'Texto'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha'), ferrB('imagem', 'Imagem', () => arq.click())] : null,
+        // pro mestre, fileiras de duas ferramentas: Mover e Mão, Texto e Nota, Desenhar e Borracha, Marcar e Laser, Imagem e
+        // Lixo, Laço e Link, Desfazer e Refazer. No celular as quatro primeiras ficam na barra e as outras abrem no Mais
+        const tudo = pode && S.mestre, pares = tudo ? ' cm-qpares' : '';
+        rc(S.ui.qDoca, h('div', { class: 'cm-qcol' + pares }, ferrB('mover', 'Mover'),
+          tudo ? [ferrB('mao', 'Mão'), ferrB('texto', 'Texto'), ferrB('nota', 'Nota'), ferrB('lapis', 'Desenhar'), ferrB('borracha', 'Borracha')] : null,
           pode ? [ferrB('marca', 'Marcar'), ferrB('laser', 'Laser')] : null,
-          pode && S.mestre ? h('button', { type: 'button', class: 'cm-qdb cm-qmaisb' + (S.qMais ? ' on' : ''), 'aria-expanded': String(!!S.qMais), 'aria-label': 'Mais ferramentas', onclick: () => { S.qMais = !S.qMais; pintarBarraQ(); } }, icoQ('mais')) : null),
-          pode && S.mestre ? h('div', { class: 'cm-qcol cm-qcol2' + (S.qMais ? ' aberta' : '') }, ferrB('mao', 'Mão'), ferrB('laco', 'Laço'), ferrB('link', 'Link'), ferrB('nota', 'Nota'),
-            acaoB('desfazer', 'Desfazer', () => qVoltar(false), !hist.desf.length), acaoB('refazer', 'Refazer', () => qVoltar(true), !hist.ref.length),
-            acaoB('limpar', 'Limpar tudo', qLimpar, !(S.d.quadro || []).length)) : null, arq);
+          tudo ? h('button', { type: 'button', class: 'cm-qdb cm-qmaisb' + (S.qMais ? ' on' : ''), 'aria-expanded': String(!!S.qMais), 'aria-label': 'Mais ferramentas', onclick: () => { S.qMais = !S.qMais; pintarBarraQ(); } }, icoQ('mais')) : null),
+          tudo ? h('div', { class: 'cm-qcol cm-qcol2' + pares + (S.qMais ? ' aberta' : '') },
+            ferrB('imagem', 'Imagem', () => arq.click()), acaoB('limpar', 'Limpar tudo', qLimpar, !(S.d.quadro || []).length),
+            ferrB('laco', 'Laço'), ferrB('link', 'Link'),
+            acaoB('desfazer', 'Desfazer', () => qVoltar(false), !hist.desf.length), acaoB('refazer', 'Refazer', () => qVoltar(true), !hist.ref.length)) : null, arq);
         const pintaveis = S.qFerr === 'laco' && laco.some((x) => x.tipo !== 'imagem' && !x.nota);
         const mostraOpc = pode && (['texto', 'lapis', 'marca'].includes(S.qFerr) || (S.mestre && ['nota', 'borracha'].includes(S.qFerr)) || pintaveis);
         const temCor = !['nota', 'borracha'].includes(S.qFerr), traco = ['lapis', 'borracha'].includes(S.qFerr);

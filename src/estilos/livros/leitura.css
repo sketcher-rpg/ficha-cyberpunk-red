@@ -70,14 +70,14 @@ body.reading.gaveta #lvb-menu{background:var(--red)}
 .bkmodal .bkbox{box-sizing:border-box;max-height:calc(100vh - 20px);overflow:auto}
 @media (max-width:520px){ .bkmodal .bk-foto{height:150px} }
 
-/* ---- cartão de página salva: × pequeno em cima à esquerda, seta (vincular) em cima à direita ---- */
+/* ---- cartão de página salva: × pequeno em cima à esquerda, corrente (vincular) em cima à direita ---- */
 :where(.p6,#lvdrawer) .bmark{position:relative;padding-top:34px}
 .p6 .lv-marks .bmark button.bm-del{position:absolute;top:5px;left:5px;width:22px;height:22px;min-width:0;padding:0;font-size:14px;line-height:1;border:2px solid var(--contorno);background:var(--cartao);color:var(--contorno);display:flex;align-items:center;justify-content:center}
 .p6 .lv-marks .bmark button.bm-del:hover{background:var(--contorno);color:var(--contorno-tx)}
-.p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--linha);background:var(--cartao);font-size:0}
-.p6 .lv-marks .bmark button.bm-link::before{content:"";position:absolute;inset:3px 5px;background:var(--red);-webkit-mask:url(data:image/png;base64,{{base64 imagens/vincular.png}}) center/contain no-repeat;mask:url(data:image/png;base64,{{base64 imagens/vincular.png}}) center/contain no-repeat}
+.p6 .lv-marks .bmark button.bm-link{position:absolute;top:4px;right:4px;width:30px;height:26px;min-width:0;padding:0;border:2px solid var(--linha);background:var(--cartao);display:flex;align-items:center;justify-content:center}
+.p6 .lv-marks .bmark button.bm-link .ic{width:20px;height:20px}
 .p6 .lv-marks .bmark.ligado button.bm-link{background:var(--red)}
-.p6 .lv-marks .bmark.ligado button.bm-link::before{background:#fff}
+.p6 .lv-marks .bmark.ligado button.bm-link .ic{filter:invert(1)}
 .p6 .lv-marks .bmark .bbtns button{flex:1 1 auto}
 
 /* ---- puxador do celular (livros/puxador.js): arrastar desce e sobe o livro, com a página num balão ---- */

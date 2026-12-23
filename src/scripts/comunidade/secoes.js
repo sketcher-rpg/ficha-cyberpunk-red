@@ -9,7 +9,7 @@
     corpo.scrollTop = 0;
     S.ui = {};
     pintarTopo();
-    if (!S.sess && (!S.lob.papel || S.lob.fichas)) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha e as Fichas não dependem da conexão
+    if (!S.sess && (!papelVisto() || S.lob.fichas)) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha e as Fichas não dependem da conexão
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
     if (!S.db && !S.semConta) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
     pintarTopo();

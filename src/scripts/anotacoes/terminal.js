@@ -229,7 +229,7 @@
   }, true);
 
   // entrar na página liga o terminal
-  addEventListener('sk:pagina', (e) => { if (e.detail.pagina === 3) setTimeout(ligar, 30); });
+  addEventListener('sk:pagina', (e) => { if (e.detail.pagina === 3) setTimeout(e.detail.rolando ? varrerLinha : ligar, 30); }); // rolando, o texto já estava à vista
 
   window.__tm = { ligar, trocar, apagar, salvo, status, marcar, decifrar };
 })();
