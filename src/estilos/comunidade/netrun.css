@@ -36,7 +36,6 @@ div.cm-net-andar{cursor:default}
 .cm-net-flut-cab{display:flex;align-items:center;gap:8px;background:var(--faixa);color:#fff;border:0;padding:8px 12px;font:inherit;cursor:pointer;text-align:left;zoom:1}
 .cm-net-flut-cab b{font:700 14px var(--font);letter-spacing:.12em;text-transform:uppercase}
 .cm-net-flut-cab small{flex:1;color:#bbb;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cm-net-flut-cab .ic{filter:invert(1)}
 .cm-net-led{width:8px;height:8px;background:var(--red);box-shadow:0 0 6px var(--red);animation:cm-net-pisca 1.4s steps(2) infinite}
 @keyframes cm-net-pisca{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.cm-net-led{animation:none}}
