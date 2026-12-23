@@ -55,7 +55,6 @@
 #cm-conta-painel .cm-btn.cm-pri{background:var(--red);color:#fff}
 #cm-conta-painel .cm-btn.cm-perigo{border-color:var(--cv-perigo);color:var(--cv-perigo)}
 #cm-conta-painel .cm-btn.cm-perigo:hover{background:color-mix(in srgb,var(--cv-perigo) 35%,transparent);color:#fff}
-#cm-conta-painel .ic{filter:invert(1)}
 #cm-conta-painel .cm-conta-dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cm-conta-painel .cm-conta-dupla .cm-btn{width:100%;justify-content:center;position:relative}
 #cm-conta-painel .cm-seg-b{color:var(--cv-texto)}
