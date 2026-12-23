@@ -3,7 +3,8 @@
   // mexer numa cópia não muda a ficha das sessões, e o contrário também não. Nada disso vai pro servidor.
   // Abrir uma cópia usa o mesmo caminho da ficha que o mestre abre (window.__fichaRemota): o que se digita vai pra cópia.
   const FX_KEY = 'sk-fichas-guardadas-v1', FX_ABRIR = 'sk-abrir-guardada';
-  const FXG = { id: null };
+  // mestre: a cópia aberta é a ficha padrão, dentro de uma sessão em que a pessoa é mestre (porPadrao, mais embaixo)
+  const FXG = { id: null, mestre: false };
   const fxVazia = (f) => !f || !Object.entries(f).some(([k, v]) => k !== '__layout' && v !== '' && v !== false && v != null);
   const fxId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const fxAgora = () => new Date().toISOString();
@@ -42,13 +43,55 @@
     fxGravar(fichasGuardadas().filter((e) => !ids.includes(e.id)));
   }
 
-  // marca no canto enquanto uma cópia está aberta; clicar volta pra lista
-  const barraG = h('button', { type: 'button', class: 'cm-fx-marca', hidden: true, title: 'Voltar pra lista de fichas', onclick: () => voltarPraFichas() });
+  // ----- ficha padrão: a que abre sozinha nas sessões em que a pessoa é mestre -----
+  // Uma por RPG, marcada na própria cópia (padrao: true): apagou a cópia, acabou a padrão. Fica só neste aparelho e não
+  // vai pro servidor: os players não veem. Não mexe na ficha com que a pessoa joga como player ("Usar nas sessões").
+  const fxPadrao = (sis = SISTEMA.id) => (fxLer() || []).find((e) => e.padrao && e.sistema === sis) || null;
+  function fxTornarPadrao(id, sim) {
+    const l = fichasGuardadas(), x = l.find((e) => e.id === id);
+    if (!x) return;
+    for (const e of l) if (e.sistema === x.sistema) delete e.padrao;
+    if (sim) x.padrao = true;
+    fxGravar(l);
+  }
+  // O mestre, numa sessão e com a ficha na tela: sem a ficha de um player ou NPC aberta, entra a padrão no lugar da
+  // escolha de fichas. Só troca a ficha, não a página em que a pessoa está
+  function porPadrao() {
+    if (!S.sess || !S.mestre || S.aberto || R.id || FXG.id) return;
+    const x = fxPadrao();
+    if (!x) return;
+    ligarGuardada(x, true);
+    estadoFicha();
+  }
+  addEventListener('cm-fechou', porPadrao);
+
+  // marca no canto enquanto uma cópia está aberta; clicar volta pra lista (a padrão do mestre: pra sala)
+  const barraG = h('button', { type: 'button', class: 'cm-fx-marca', hidden: true, onclick: () => { if (FXG.mestre) abrir(); else voltarPraFichas(); } });
   document.body.append(barraG);
   function pintarGuardada(nome) {
     barraG.hidden = !FXG.id;
-    if (FXG.id) rc(barraG, h('span', { class: 'cm-marca-tag', text: '← Fichas' }),
-      h('span', { class: 'cm-marca-txt' }, h('small', { text: 'Ficha guardada, fora das sessões' }), h('b', { text: nome || 'Sem nome' })));
+    barraG.title = FXG.mestre ? 'Voltar pra sala' : 'Voltar pra lista de fichas';
+    if (FXG.id) rc(barraG, h('span', { class: 'cm-marca-tag', text: FXG.mestre ? '← Sala' : '← Fichas' }),
+      h('span', { class: 'cm-marca-txt' }, h('small', { text: FXG.mestre ? 'Sua ficha padrão, só você vê' : 'Ficha guardada, fora das sessões' }), h('b', { text: nome || 'Sem nome' })));
+  }
+  // põe a cópia na tela: daqui em diante, o que se digita vai pra ela
+  function ligarGuardada(x, mestre) {
+    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; if (typeof save === 'function') save(); } // o que faltava salvar vai pra ficha do aparelho
+    FXG.id = x.id; FXG.mestre = !!mestre;
+    window.__fichaRemota = {
+      salvou: (d) => {
+        try { fxAtualizar(FXG.id, d); } catch (e) { return 'Não consegui salvar (armazenamento cheio?)'; }
+        pintarGuardada(window.__backup.nomeDaFicha(d));
+        return FXG.mestre ? 'Salvo na sua ficha padrão' : 'Salvo na ficha guardada';
+      },
+      sair: () => sairGuardada(true),
+    };
+    document.body.classList.add(mestre ? 'cm-padrao' : 'cm-guardada');
+    rotularAbas();
+    window.__fichaAplicar(x.dados);
+    pintarGuardada(window.__backup.nomeDaFicha(x.dados));
+    const st = document.getElementById('savestatus');
+    if (st) st.textContent = mestre ? 'Sua ficha padrão: o que você muda fica nela, e os players não veem' : 'Ficha guardada: o que você muda fica só nesta cópia';
   }
   function abrirGuardada(id) {
     const x = fichasGuardadas().find((e) => e.id === id);
@@ -59,34 +102,23 @@
     if (S.sess) sairSala();
     if (S.lob.papel) trocarPapel(null);
     sairGuardada(true);
-    if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; if (typeof save === 'function') save(); } // o que faltava salvar vai pra ficha do aparelho
-    FXG.id = id;
-    window.__fichaRemota = {
-      salvou: (d) => {
-        try { fxAtualizar(FXG.id, d); } catch (e) { return 'Não consegui salvar (armazenamento cheio?)'; }
-        pintarGuardada(window.__backup.nomeDaFicha(d));
-        return 'Salvo na ficha guardada';
-      },
-      sair: () => sairGuardada(true),
-    };
-    document.body.classList.add('cm-guardada');
-    window.__fichaAplicar(x.dados);
+    ligarGuardada(x);
     S.lob.fichas = false;
     fechar();
     showPage(0);
-    pintarGuardada(window.__backup.nomeDaFicha(x.dados));
     pintarConta(); // o botão da conta deixa de mostrar a sessão de onde saiu
-    const st = document.getElementById('savestatus');
-    if (st) st.textContent = 'Ficha guardada: o que você muda fica só nesta cópia';
   }
   function sairGuardada(restaurar) {
     if (!FXG.id) return;
     if (typeof saveTimer !== 'undefined') { clearTimeout(saveTimer); saveTimer = null; if (typeof save === 'function') save(); } // termina de salvar na cópia
-    FXG.id = null;
+    const mestre = FXG.mestre;
+    FXG.id = null; FXG.mestre = false;
     window.__fichaRemota = null;
-    document.body.classList.remove('cm-guardada');
+    document.body.classList.remove('cm-guardada', 'cm-padrao');
+    rotularAbas();
     if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
     pintarGuardada();
+    if (mestre) estadoFicha(); // sem ela, a tela volta pra escolha de fichas
   }
   // vai pra página Fichas de onde a pessoa estiver. Numa sessão, ela continua ligada por baixo e o papel fica como está
   // (sem ele a ficha do player pararia de ir pro mestre). A ficha que o mestre tem aberta termina de salvar e fecha:

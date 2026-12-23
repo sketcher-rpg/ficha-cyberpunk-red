@@ -8,7 +8,7 @@
   .scaler~.scaler{margin-top:var(--entre-paginas,24px)}
   .scaler.sem-pagina,
   .stage[data-grupo=livros]>.scaler:not([data-sheet="5"]),.stage:not([data-grupo=livros])>.scaler[data-sheet="5"],
-  body.cm-guardada .stage>.scaler.fl,
+  body.cm-guardada .stage>.scaler.fl:not([data-sheet="5"]),
   body.cm-semficha .stage[data-grupo=ficha]>.scaler:not(.atual),body.cm-semficha .stage[data-grupo=comuns]>.scaler:not(.fl){display:none}
   .stage[data-grupo=livros]>.scaler,body.cm-semficha .stage[data-grupo=ficha]>.scaler,
   body.cm-semficha .stage[data-grupo=comuns]>.scaler[data-sheet="3"]{margin-top:0}

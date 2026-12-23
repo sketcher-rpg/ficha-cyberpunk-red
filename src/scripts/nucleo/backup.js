@@ -37,8 +37,9 @@ function baixarArquivo(nome, obj) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-// uma ficha guardada da página Fichas está aberta (comunidade/fichas-guardadas.js): o menu ☰ mexe só nela
-const comGuardada = () => document.body.classList.contains('cm-guardada');
+// uma ficha guardada da página Fichas está aberta (comunidade/fichas-guardadas.js), solta ou como a padrão do mestre numa
+// sessão: o menu ☰ mexe só nela
+const comGuardada = () => ['cm-guardada', 'cm-padrao'].some((c) => document.body.classList.contains(c));
 function salvarBackup(sis = SISTEMA.id) {
   if (comGuardada()) { const f = collect(); baixarArquivo(nomeArquivo(sis, f, 'ficha'), backupSoFicha(f, sis)); status.textContent = 'Arquivo da ficha guardada baixado'; return; }
   try {
