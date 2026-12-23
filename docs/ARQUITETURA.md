@@ -172,7 +172,13 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
   a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,
-  Esc desmarca. O voltar do aparelho também desmarca (`CAMADAS` em `nucleo/voltar.js`).
+  Esc desmarca. O voltar do aparelho também desmarca (`CAMADAS` em `nucleo/voltar.js`). O botão Livros abre o leitor; com uma
+  ficha guardada aberta, o menu ☰ tem as páginas dela e Livros.
+- **Ficha padrão do mestre** (`fichas-guardadas.js`, `porPadrao()`): no menu ⋮ de cada ficha, "Tornar padrão" marca a cópia
+  (`padrao: true`, uma por RPG, só neste aparelho). Em toda sessão em que a pessoa é mestre, ela cai nessa ficha ao entrar, como o
+  player, com a sala a um toque; o que ela muda vai pra cópia e os players não veem. A ficha de um player ou NPC aberta pelo mestre
+  passa na frente, e a padrão volta quando ele fecha. Sem padrão (ou com ela apagada) o mestre cai na sala. É separada de "Usar nas
+  sessões", que troca a ficha com que a pessoa joga como player. Classe no `body`: `cm-padrao` (a guardada solta é `cm-guardada`).
 - **Ficha rápida do mestre** (`scripts/comunidade/ficha-rapida.js`): 1 clique num card de Fichas ou Combate abre a janela curta;
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
@@ -227,7 +233,8 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    Começar cai sempre na entrada, também pelo "Trocar de RPG" no meio de uma ficha ou sala (`sk-rpg-escolhido` →
    `irEntrada()` em `comunidade/painel.js`), nunca direto em Player ou Mestre: `S.lob.entrada` troca só a tela, e a sessão e
    o papel continuam por baixo. Fechar com Esc ou o voltar, sem escolher, fica onde estava.
-   O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre, que não tem ficha, cai na sala.
+   O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre cai na sala, ou na
+   ficha padrão dele, se escolheu uma.
 
 4. `scripts/nucleo/ficha.js` põe na tela as páginas de ficha do sistema aberto (`<template id="paginas-<id>">`,
    de `src/sistemas/<id>/ficha/paginas.html`) e completa com vagas escondidas as que ele não usa: as abas

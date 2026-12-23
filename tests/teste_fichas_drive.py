@@ -176,7 +176,7 @@ async def main():
         vis = await pg.evaluate("""(() => { const v = (s) => { const e = document.querySelector(s); return !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); };
           return { comu: v('#fold-comu'), rpg: v('#btn-rpg'), anot: v('#fold-paginas .tab[data-page="3"]'), livros: v('#fold-paginas .tab[data-page="5"]'),
                    pers: v('#fold-paginas .tab[data-page="0"]'), cyber: v('#fold-paginas .tab[data-page="2"]'), backup: v('#btn-savebak'), marca: v('.cm-fx-marca') }; })()""")
-        checar(vis == {'comu': False, 'rpg': False, 'anot': False, 'livros': False, 'pers': True, 'cyber': True, 'backup': True, 'marca': False}, f'menu só com o que é da ficha: {vis}')
+        checar(vis == {'comu': False, 'rpg': False, 'anot': False, 'livros': True, 'pers': True, 'cyber': True, 'backup': True, 'marca': False}, f'menu só com o que é da ficha, e Livros: {vis}')
         await pg.screenshot(path=os.path.join(SAIDA, 'ficha_guardada_menu_pc.png'))
         await pg.evaluate("openMenu(false)"); await pg.wait_for_timeout(400)
         await pg.evaluate("showPage(3)"); await pg.wait_for_timeout(300)

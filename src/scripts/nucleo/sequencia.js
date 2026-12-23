@@ -7,7 +7,7 @@
    Quem aparece junto (o CSS fica em estilos/nucleo/palco.css):
      as da ficha, Anotações e Quadro   sempre
      Livros                            sozinha: é o leitor de tela cheia, com a rolagem dele
-     ficha guardada (cm-guardada)      só as páginas da ficha
+     ficha guardada (cm-guardada)      só as páginas da ficha (e Livros, sozinha)
      mestre sem ficha (cm-semficha)    a escolha de ficha sozinha; Anotações e Quadro juntos
    Pra não pesar, a página fora da tela não é desenhada (content-visibility) e o Quadro só é montado quando chega perto. */
 const sequencia = (() => {

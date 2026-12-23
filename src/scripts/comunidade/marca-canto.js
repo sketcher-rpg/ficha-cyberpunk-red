@@ -95,13 +95,14 @@
     pintarRemota(); estadoFicha();
     if (restaurar !== false) avisarVendo();
     pintarMarca();
+    if (restaurar !== false) setTimeout(porPadrao, 0); // quem fechou pra ir pra outra tela já foi: a padrão só entra se a ficha continuar à vista
     focoLimpar();
     if (ajudaEnviada && S.sess) { ajudaEnviada = null; vivoGravar({ ajuda: null }).catch(() => {}); }
   }
-  // o mestre não tem ficha própria: no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
+  // o mestre não tem ficha própria (a não ser a padrão, fichas-guardadas.js): no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
   // jogador ou, numa parte separada, de um NPC/monstro
   function estadoFicha() {
-    const sem = S.lob.papel === 'mestre' && !R.id;
+    const sem = S.lob.papel === 'mestre' && !R.id && !FXG.id;
     document.body.classList.toggle('cm-semficha', sem);
     // os campos ficam fora de alcance
     document.querySelectorAll('.sheet.sk-ficha > :not(.cm-semficha-box)').forEach((l) => { l.inert = sem; });

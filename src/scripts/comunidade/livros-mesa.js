@@ -79,15 +79,16 @@
     try { localStorage.setItem(SALA_KEY, JSON.stringify({ gm, sid })); localStorage.setItem(ULTIMA_KEY, JSON.stringify({ gm, sid, nome: (dados && dados.nome) || '', papel: gm === S.me ? 'mestre' : 'player', me: S.me, sistema: SISTEMA.id, ts: Date.now() })); } catch { /* ok */ }
     if (!S.assets) claude.use('assets').then((a) => { S.assets = a; }).catch(() => {});
     assinarSala();
-    // o player entra e cai na ficha (a sala fica a um toque, pela Comunidade); o mestre, que não tem ficha
-    // própria, abre a sala em Perfis
+    // o player entra e cai na ficha (a sala fica a um toque, pela Comunidade), e o mestre com ficha padrão também;
+    // o mestre sem ela abre a sala em Perfis
     S.sec = 'perfil';
-    if (S.mestre) abrir('perfil');
-    else { liberarFicha(); irPraFicha(); }
+    if (S.mestre && !fxPadrao()) abrir('perfil');
+    else { liberarFicha(); irPraFicha(); porPadrao(); }
   }
   function sairSala() {
     S.verLobby = false;
     sairRemota(true);
+    sairGuardada(true);
     limparSala();
     S.sess = null; S.mestre = false; S.comoPlayer = false;
     avisarCriacao();
