@@ -97,3 +97,4 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 /* Trocar (emoji até o artista mandar o ícone) e Sair (X na porta) no menu da conta */
 .cm-conta-painel .cm-btn .ic{width:18px;height:18px}
 .cm-emoji{font-size:15px;line-height:1;margin-right:.35em}
+html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic{filter:invert(1)}

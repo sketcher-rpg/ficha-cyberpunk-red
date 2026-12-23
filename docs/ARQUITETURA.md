@@ -83,8 +83,7 @@ Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
 - `{{svg caminho}}` — o SVG enxuto como `data:` URL (`tools/svg.mjs`). Ícone novo: põe o `.svg` em `src/icones/`
   e uma linha `--ic-<nome>` + `.ic-<nome>` em `icones.css`. No HTML: `<i class="ic ic-<nome>" aria-hidden="true"></i>`;
   no JS: `icone('<nome>')`. Na Comunidade, `btn('＋ Texto')`, `btn('← Texto')`, `btn('Texto ›')` já viram ícone.
-  O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS pinta o corpo na
-  cor secundária (`--ic-cor`, que sai de `--acc2-tx`) e, em botão cheio na cor do site, de branco (`estilos/nucleo/destaque.css`).
+  O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS inverte (`filter:invert`).
 - `__CPR_BUILD__` — vira a impressão digital da versão; o site compara com a do servidor e avisa
   quando sai versão nova.
 
