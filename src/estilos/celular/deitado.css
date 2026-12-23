@@ -4,7 +4,7 @@ body.land .toolbar{position:fixed;left:0;top:0;bottom:0;width:46px;flex-directio
 body.land .toolbar .brand,body.land .toolbar .spacer{display:none}
 body.land .hamb{width:36px;height:34px;font-size:19px}
 body.land .savestatus{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;max-width:none;max-height:calc(100vh - 60px);color:#888}
-body.land .stage{padding:5px 5px 5px 51px}
+body.land .stage{padding:5px 5px 5px 51px;--entre-paginas:10px}
 body.land.qe-open .stage{padding-top:80px}
 body.land .linkbar{font-size:13px;padding:6px 8px 6px 12px}
 body.land .scaler.fl .sheet{position:relative;transform:none;width:100%;height:calc(100vh - 10px);min-height:300px;border-width:3px;padding:6px;

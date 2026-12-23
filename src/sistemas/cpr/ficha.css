@@ -1,7 +1,6 @@
 /* ============ PÁGINAS 1–3: desenho do PDF oficial + campos nas posições exatas do PDF ============
    o fundo é o próprio PDF (vetor); o vermelho vem do tema (--red) */
-.sheet.pdfpage{border:0;clip-path:none;background:var(--paper)}
-.sheet.pdfpage.active{display:block}
+.sheet.pdfpage{display:block;border:0;clip-path:none;background:var(--paper)}
 .pdfbg{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 .pdfbg svg{display:block;width:1920px;height:1080px}
 :where(.pdfpage) .pdfart{color:var(--red)}

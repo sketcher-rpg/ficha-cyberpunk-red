@@ -2,8 +2,11 @@
 /* neon: na primeira vez que cada página da ficha aparece (nesta visita), as linhas acendem */
 (function () {
   const vistas = new Set();
-  function brilhar(i) {
+  // rolando: chegou na página rolando; ela já estava à vista, então a luz só passa por cima (as linhas não apagam) e, no
+  // celular, nem isso, pra não travar a rolagem
+  function brilhar(i, rolando) {
     if (i === 5 || vistas.has(i)) return; // Livros abre no leitor
+    if (rolando && celular()) { vistas.add(i); return; }
     if (document.body.classList.contains('comu-on')) { // a Comunidade está cobrindo a ficha: espera ela fechar
       addEventListener('cm-fechou', () => setTimeout(() => brilhar([...document.querySelectorAll('.sheet')].findIndex((s) => s.classList.contains('active'))), 80), { once: true });
       return;
@@ -38,11 +41,12 @@
         // do texto, do quadro e de quem pedir com data-neon
         acender(sheet.querySelectorAll('.notepad,.board,.btool,.tm-bt,.tm-aba,.pgsel,.pgtitle,[data-neon]'), 0.9, 0.6);
       }
-      sheet.classList.add('brilha'); fim.push(() => sheet.classList.remove('brilha'));
+      if (!rolando || !art) sheet.classList.add('brilha');
+      fim.push(() => sheet.classList.remove('brilha'));
     }
     setTimeout(() => fim.forEach((f) => f()), 2900);
   }
-  addEventListener('sk:pagina', (e) => brilhar(e.detail.pagina));
+  addEventListener('sk:pagina', (e) => brilhar(e.detail.pagina, e.detail.rolando));
   const comecar = () => {
     if (document.documentElement.classList.contains('cm-gate')) { addEventListener('cm-gate-fim', () => setTimeout(comecar, 150), { once: true }); return; }
     if (document.visibilityState !== 'visible') {

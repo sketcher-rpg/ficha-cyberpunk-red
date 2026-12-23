@@ -60,7 +60,7 @@ $('#z-out').addEventListener('click', () => {
   if (zoomMode === 'fit') { const vw = document.documentElement.clientWidth - 16; zoomVal = Math.min(vw, 1920) / 1920; }
   zoomMode = 'manual'; zoomVal = Math.max(ZMIN, zoomVal / 1.15); applyScale();
 });
-$('#z-fit').addEventListener('click', () => { zoomMode = 'fit'; applyScale(); });
+$('#z-fit').addEventListener('click', () => { zoomMode = 'fit'; applyScale(); sequencia.rolarPara(sequencia.atual()); });
 window.addEventListener('resize', updateLayout);
 // ao girar o aparelho, confere de novo (alguns celulares avisam antes de terminar de girar)
 const aoGirar = () => { updateLayout(); setTimeout(updateLayout, 350); };

@@ -153,6 +153,15 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `{ detail: { pagina } }`. Quem precisa reagir escuta o evento — não embrulhe a função.
 - **Tecla Esc**: quem abre algo por cima registra `aoEsc(prioridade, fechar)` (ver `nucleo/esc.js`); um Esc
   fecha só a camada aberta de maior prioridade. Janelas modais tratam o próprio Esc e marcam o evento.
+- **Páginas separadas ou rolando como PDF** (`nucleo/sequencia.js`, o CSS em `nucleo/palco.css`): a pessoa escolhe no menu da
+  conta → Aparência (`jeitoPaginas`, em `comunidade/conta.js`), e fica no aparelho (`sk-paginas`); quem nunca escolheu vê separadas, uma por vez. Rolando (`.stage.rolar`), as páginas da ficha, Anotações e Quadro ficam
+  uma embaixo da outra e quem rola é a janela, como num leitor de PDF. A página aberta (`.sheet.active`) é a que está na tela:
+  quando a rolagem para, `sequencia` troca ela e manda os mesmos eventos com `rolando: true` (quem faz animação de entrada pega
+  leve nesse caso). `showPage(i, f)` rola até a página. Quem muda tamanho passa por `applyScale()`, que segura a pessoa no mesmo
+  ponto (giro, zoom, janela). Livros fica fora: é o leitor de tela cheia, com rolagem própria. O Quadro chega em repouso, com uma
+  capa que deixa a página rolar (`usar()` em `historia/quadro.js`); tocar nele, ou abrir pelo menu, põe em uso. Ficha guardada
+  mostra só as páginas da ficha; mestre sem ficha, só a escolha. Página fora da tela não é desenhada (`content-visibility`) e o
+  Quadro só monta quando falta uma tela pra chegar nele.
 - **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
   que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
   as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.
@@ -235,7 +244,8 @@ valer: ex.: jeito E Papel), e um bloco também (os fluxogramas do Lifepath: "Car
 com uma coluna por opção de uma escolha (o Papel: perícias, armas, equipamento, cyberware; `gradeDaPagina` de
 `pdf.js`), no modo niveis (nome e nível, direto), pontos (os nomes viram pontos pra dividir) ou itens (o que tem "ou"
 a pessoa marca); em que campo cada coisa cai é do sistema (`SISTEMA.criacao.porOpcao`: `pericia`, `custo`, `seguir`,
-`itens`).
+`itens`). As perícias aparecem em ordem alfabética (`SISTEMA.criacao.alfabetica` diz quais campos são); a criação
+guardada e as respostas continuam por campo, na ordem da ficha.
 Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = valor" (a tabela lida do PDF com
 colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
@@ -327,7 +337,7 @@ Sketcher são do Cyberpunk RED.
 **No navegador** (por aparelho): RPG escolhido `sk-sistema`; do Cyberpunk RED, ficha `cpr-ficha-v1`,
 anotações `cpr-notas-v2`, quadro `cpr-quadro-v2`, livros/marcações `cpr-livros-v1` (as chaves de antes do
 Sketcher); dos outros sistemas, `sk-<id>-ficha`, `sk-<id>-notas`, `sk-<id>-quadro`, `sk-<id>-livros`;
-aparência `cpr-tema-v2`/`cpr-escuro`/`sk-escuro-tom`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
+jeito de ver as páginas `sk-paginas`; aparência `cpr-tema-v2`/`cpr-escuro`/`sk-escuro-tom`/`cpr-destaque`; PDFs dos livros no IndexedDB `cpr-livros` (nunca saem
 do aparelho). Backup completo pelo menu (arquivo .json, com o sistema de onde saiu).
 As anotações (`scripts/anotacoes/editor.js` + `terminal.js`, o terminal) guardam `{cur, pages:[{html, imgs, title, tipo}]}`;
 cada linha do texto é um `<div>` (o CSS numera); as animações são cópias por cima e nunca mexem no texto salvo.

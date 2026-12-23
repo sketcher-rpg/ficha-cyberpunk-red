@@ -143,6 +143,7 @@
     },
     modelo: {{> sistemas/cpr/criacao-modelo.json}},
     porOpcao: { pericia, custo, seguir, itens },
+    alfabetica: (campo) => /^NVL /.test(campo), // os níveis de perícia: o guia mostra em ordem alfabética
     depois(o, mexeu, ficha) {
       // a Humanidade que o cyberware do modelo tira (e a EMP que cai junto, como diz a tabela do Papel)
       const perdaH = +o.__PERDA_HUM || 0, perdaE = +o.__PERDA_EMP || 0;

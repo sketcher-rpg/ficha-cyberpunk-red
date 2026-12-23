@@ -77,6 +77,14 @@
 /* imagem carregada: bordinha preta bem fina, pra destacar do fundo */
 .p5.qd .bimg>img{box-shadow:0 0 0 3px #000}
 
+/* em repouso (chegou rolando as páginas): a capa deixa a página rolar por cima do quadro; tocar nela põe em uso */
+.qd-tela>.qd-capa{position:absolute;inset:0;z-index:4;zoom:1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 60px;
+  background:transparent;border:0;clip-path:none;cursor:pointer}
+.qd-tela>.qd-capa[hidden]{display:none}
+.qd-capa span{font:700 22px var(--font);color:var(--qd-tx);background:var(--hud-painel);border:2px solid var(--hud);padding:10px 20px;letter-spacing:.5px}
+.qd-tela>.qd-capa:focus-visible{outline:3px solid var(--qd-ciano);outline-offset:-6px}
+body.mob .qd-capa span,body.land .qd-capa span{font-size:15px;padding:8px 14px}
+
 /* links: linha de dados tracejada que anda, com uma luz viajando */
 .qd-lk{fill:none;stroke:var(--qd-ciano);stroke-width:3;stroke-dasharray:14 9;filter:drop-shadow(0 0 4px var(--qd-ciano));animation:qd-lk 1s linear infinite}
 .qd-lk-luz{fill:#fff;filter:drop-shadow(0 0 6px var(--qd-ciano))}

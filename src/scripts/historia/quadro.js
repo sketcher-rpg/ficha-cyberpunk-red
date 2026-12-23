@@ -27,7 +27,7 @@ function setupBoard() {
   const mundo = $('#qd-mundo'), area = $('#qd-area'), palco = $('#qd-palco'), tela = $('#qd-tela'), svgLinks = $('#qd-links');
   const fx = $('#board-fx'), fxc = fx.getContext('2d'), mira = $('#qd-mira');
   let tool = 'caneta', corEsc = 'ficha', espessura = 6, drawing = false, last = null;
-  let saveT = null, topZ = 10, rendered = false;
+  let saveT = null, topZ = 10, rendered = false, emUso = false;
   const desfazer = [], refazer = [];
   const cor = () => (corEsc === 'ficha' ? corDaFicha() : corEsc);
   const novoId = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -228,7 +228,7 @@ function setupBoard() {
   });
   // atalhos (só com o quadro na tela e fora de campo de texto, que tem o próprio desfazer)
   document.addEventListener('keydown', (e) => {
-    if (!document.body.classList.contains('on-board') || e.defaultPrevented) return;
+    if (!emUso || !document.body.classList.contains('on-board') || e.defaultPrevented) return;
     const alvo = e.target;
     if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
     const ctrl = e.ctrlKey || e.metaKey, tecla = e.key.toLowerCase();
@@ -367,6 +367,22 @@ function setupBoard() {
     window.__criacaoHud.moldura(tela).svg.classList.add('qd-hud-fundo');
     window.__criacaoHud.moldura(tela);
   }, 0);
+
+  // ---------- em repouso: quem chega rolando as páginas passa direto ----------
+  // O quadro é infinito e desenha com o dedo: sem isto, a rolagem da ficha ficaria presa nele e riscaria a tela. Chegando
+  // pela rolagem, uma capa transparente deixa a página rolar; tocar nela (ou numa ferramenta), ou abrir pelo menu, põe o
+  // quadro em uso. Saindo da página ele volta ao repouso.
+  const capa = el('button', 'qd-capa');
+  capa.type = 'button';
+  capa.append(el('span', '', `${matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique'} pra usar o quadro`));
+  tela.append(capa);
+  function usar(on) { emUso = on; capa.hidden = on; }
+  capa.addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); usar(true); } }, { passive: false }); // zoom: quer usar
+  tela.closest('.sheet').addEventListener('click', () => usar(true));
+  addEventListener('sk:pagina', (e) => { if (e.detail.pagina !== PAGINA_QUADRO) usar(false); else if (!e.detail.rolando) usar(true); });
+  // nas páginas separadas não tem por onde passar rolando: no Quadro, ele está em uso
+  addEventListener('sk:modo-paginas', (e) => { if (!e.detail.rolar && document.body.classList.contains('on-board')) { usar(true); window.__boardShow(); } });
+  usar(document.body.classList.contains('on-board'));
 
   // ---------- ferramentas ----------
   function setTool(t) {
