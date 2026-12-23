@@ -146,7 +146,7 @@
   .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:42px}
   .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:30px}
   /* a capa é baixa: o menu dela em duas colunas, pra não sair por cima */
-  .cm-fx-capa .cm-fx-menu{display:grid;grid-template-columns:1fr 1fr;width:440px}
+  .cm-fx-capa .cm-fx-menu{display:grid;grid-template-columns:1fr 1fr;width:350px}
   .cm-fx-capa .cm-fx-menu p{grid-column:1/-1}
 }
 /* ---------- celular em pé: foto em cima, lista embaixo ---------- */
