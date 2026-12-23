@@ -1,4 +1,6 @@
-/* ================= as páginas em sequência, como num leitor de PDF =================
+/* ================= as páginas: separadas ou em sequência, como num leitor de PDF =================
+   A pessoa escolhe no menu ☰ → Páginas (escolher()), e a escolha fica no aparelho (sk-paginas). Quem nunca escolheu vê as
+   páginas separadas: uma por vez, trocando pelo menu. O resto deste texto é o outro jeito, Rolar como PDF (.stage.rolar).
    As páginas ficam uma embaixo da outra dentro de #stage e quem rola é a janela. A página "aberta" (.sheet.active, a que
    o menu marca e o zoom usa) é a que aparece na tela: muda sozinha quando a rolagem para, ou quando a pessoa toca numa
    delas. showPage(i) (menu-abas.js) leva até uma página.
@@ -16,6 +18,15 @@ const sequencia = (() => {
   let ultima = null;  // a última posição conhecida, com a largura da tela: ao girar, o celular mexe na rolagem e na altura das
                       // páginas antes de avisar, então é dela que se volta
   let tParou = 0;
+
+  const CHAVE = 'sk-paginas'; // 'rolar' ou 'separadas', por aparelho
+  let rolar = false;
+  try { rolar = localStorage.getItem(CHAVE) === 'rolar'; } catch { /* sem armazenamento */ }
+  function pintarModo() {
+    stage.classList.toggle('rolar', rolar);
+    document.querySelectorAll('.m-modo [data-modo]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.modo === 'rolar') === rolar)));
+  }
+  pintarModo();
 
   const paginas = () => [...stage.querySelectorAll(':scope > .scaler')];
   const caixa = (sc) => (sc && sc.getClientRects().length ? sc.getBoundingClientRect() : null);
@@ -86,6 +97,19 @@ const sequencia = (() => {
   }
   addEventListener('scroll', () => { clearTimeout(tParou); tParou = setTimeout(parou, PARADA); }, { passive: true });
 
+  // troca o jeito de ver sem sair da página (nem do ponto dela) em que a pessoa está
+  function escolher(modo) {
+    if ((modo === 'rolar') === rolar) return;
+    clearTimeout(tParou); parou(); // a rolagem pode não ter parado ainda: vale a página que está na tela
+    const p = posicao();
+    rolar = modo === 'rolar';
+    try { localStorage.setItem(CHAVE, rolar ? 'rolar' : 'separadas'); } catch { /* vale só até fechar */ }
+    pintarModo();
+    applyScale();
+    if (p) rolarPara(p.i, Math.max(0, p.f));
+    dispatchEvent(new CustomEvent('sk:modo-paginas', { detail: { rolar } }));
+  }
+
   // tocar numa página (ou entrar num campo dela) abre ela, mesmo com outra maior na tela
   function tocou(e) {
     if (coberta() || !e.target.closest) return;
@@ -108,7 +132,7 @@ const sequencia = (() => {
   // o Quadro só é montado quando falta uma tela pra chegar nele
   let io = null, quadroPerto = false;
   function montarQuadro() {
-    if (!quadroPerto || !io || coberta() || !scrollY) return; // no começo da ficha ninguém está indo pra ele ainda
+    if (!rolar || !quadroPerto || !io || coberta() || !scrollY) return; // no começo da ficha ninguém está indo pra ele ainda
     io.disconnect(); io = null;
     if (window.__boardShow) window.__boardShow();
   }
@@ -128,7 +152,7 @@ const sequencia = (() => {
   lado.append(dentro); document.body.append(lado);
   function medirLado() {
     const sobra = stage.scrollWidth > stage.clientWidth + 1;
-    lado.hidden = !sobra || atual === PAGINA_LIVROS;
+    lado.hidden = !rolar || !sobra || atual === PAGINA_LIVROS;
     stage.classList.toggle('com-lado', !lado.hidden);
     if (lado.hidden) return;
     lado.style.width = `${stage.clientWidth}px`;
@@ -141,5 +165,5 @@ const sequencia = (() => {
   }, { passive: true });
   lado.addEventListener('scroll', () => { if (Math.abs(lado.scrollLeft - posto) > 1) stage.scrollLeft = posto = lado.scrollLeft; }, { passive: true });
 
-  return { atual: () => atual, marcar, posicao, rolarPara, segurar, medirLado, barra };
+  return { atual: () => atual, escolher, marcar, posicao, rolarPara, segurar, medirLado, barra };
 })();

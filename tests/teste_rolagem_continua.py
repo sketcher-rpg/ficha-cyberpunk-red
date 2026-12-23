@@ -1,4 +1,5 @@
-"""As páginas da ficha ficam uma embaixo da outra e rolar passa de uma pra outra, como num leitor de PDF
+"""Menu ☰ → Páginas: separadas (o jeito de quem nunca escolheu, uma por vez) ou rolar como PDF, e a troca entre os dois.
+Rolando, as páginas da ficha ficam uma embaixo da outra e rolar passa de uma pra outra, como num leitor de PDF
 (nucleo/sequencia.js). No PC e no celular em pé e deitado: a página aberta acompanha a rolagem, o menu leva até a página,
 o que se escreve em cada uma funciona e salva, o zoom e o giro não perdem o ponto, o voltar volta pro ponto em que a
 pessoa estava, o Quadro não prende a rolagem nem risca sozinho, e os Livros continuam sendo o leitor de tela cheia."""
@@ -23,6 +24,7 @@ FORA = """(i)=>{const st=document.querySelector('#stage'),tb=document.body.class
   return Math.round(document.querySelectorAll('#stage > .scaler')[i].getBoundingClientRect().top-tb-parseFloat(getComputedStyle(st).paddingTop))}"""
 MEIO = "(i)=>{const r=document.querySelectorAll('#stage > .scaler')[i].getBoundingClientRect();return (innerHeight/2-r.top)/r.height}"
 CAPA = "!document.querySelector('.qd-capa').hidden"
+ROLAR = "try{localStorage.setItem('sk-paginas','rolar')}catch(e){}"
 RISCOS = "document.querySelectorAll('#board .qd-tile').length"
 
 
@@ -39,6 +41,7 @@ async def rolar_ate(pg, i, passo=120):
 
 async def pc(b, erros):
     ctx = await b.new_context(viewport={'width': 1400, 'height': 900}); await ctx.route('**/*', handler)
+    await ctx.add_init_script(ROLAR)
     pg = await ctx.new_page(); pg.on('pageerror', lambda e: erros.append(str(e)))
     await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1200)
     await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(700)
@@ -136,6 +139,7 @@ async def pc(b, erros):
 
 async def celular(b, erros):
     ctx = await b.new_context(viewport={'width': 393, 'height': 852}, is_mobile=True, has_touch=True, device_scale_factor=2); await ctx.route('**/*', handler)
+    await ctx.add_init_script(ROLAR)
     pg = await ctx.new_page(); pg.on('pageerror', lambda e: erros.append(str(e)))
     await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1200)
     await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(700)
@@ -186,6 +190,7 @@ async def celular(b, erros):
 async def mestre(b, erros):
     # o mestre sem ficha aberta escolhe a ficha na página dela; Anotações e Quadro continuam em sequência
     ctx = await b.new_context(viewport={'width': 1400, 'height': 900}); await ctx.route('**/*', handler)
+    await ctx.add_init_script(ROLAR)
     pg = await ctx.new_page(); pg.on('pageerror', lambda e: erros.append(str(e)))
     await pg.goto('https://ficha.test/index.html#u=gm&login=1'); await pg.wait_for_timeout(1500)
     await pg.click('.sk-escolha.mestre'); await pg.wait_for_timeout(400)
@@ -196,6 +201,57 @@ async def mestre(b, erros):
     await ctx.close()
 
 
+MODO = "[...document.querySelectorAll('.m-modo button')].filter((b)=>b.getAttribute('aria-pressed')==='true').map((b)=>b.dataset.modo).join()"
+
+
+async def escolher(pg, modo):
+    await pg.click('#btn-menu'); await pg.wait_for_timeout(300)
+    await pg.click(f'.m-modo [data-modo={modo}]'); await pg.wait_for_timeout(300)
+    await pg.click('#btn-menu-close'); await pg.wait_for_timeout(300)
+
+
+async def modos(b, erros, cel):
+    # quem nunca escolheu: separadas, como sempre foi; a escolha no menu troca sem sair da página e fica no aparelho
+    tela = {'width': 393, 'height': 852} if cel else {'width': 1400, 'height': 900}
+    n = 'celular' if cel else 'PC'
+    ctx = await b.new_context(viewport=tela, is_mobile=cel, has_touch=cel); await ctx.route('**/*', handler)
+    pg = await ctx.new_page(); pg.on('pageerror', lambda e: erros.append(str(e)))
+    await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1200)
+    await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(700)
+    checar(await pg.evaluate(MODO) == 'separadas' and [x[0] for x in await pg.evaluate(FILA)] == [0], f'{n}: sem escolher, uma página por vez ({await pg.evaluate(FILA)})')
+    if not cel:
+        await pg.mouse.move(700, 500); await pg.mouse.wheel(0, 1500); await pg.wait_for_timeout(400)
+        checar(await pg.evaluate(ATIVA) == 0, 'PC: separadas, rolar não troca de página')
+    for i in (1, 4, 3, 2):
+        await pg.evaluate(f'showPage({i})'); await pg.wait_for_timeout(250)
+        checar([x[0] for x in await pg.evaluate(FILA)] == [i] and await pg.evaluate('scrollY') == 0, f'{n}: separadas, só a página {i + 1}')
+        if i == 4:
+            checar(not await pg.evaluate(CAPA), f'{n}: separadas, o Quadro já vem em uso')
+    await pg.locator('.sheet >> nth=2').locator('[data-f="CIBERÁUDIO 1"]').first.evaluate("(e)=>{e.value='olho';e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    if cel:
+        await pg.set_viewport_size({'width': 852, 'height': 393}); await pg.wait_for_timeout(800)
+        checar([x[0] for x in await pg.evaluate(FILA)] == [2], 'celular: separadas, deitar continua na página 3')
+        await pg.set_viewport_size(tela); await pg.wait_for_timeout(800)
+
+    await escolher(pg, 'rolar')
+    checar(await pg.evaluate(MODO) == 'rolar' and len(await pg.evaluate(FILA)) == 5, f'{n}: escolhendo no menu, as páginas entram em sequência')
+    checar(await pg.evaluate(ATIVA) == 2 and abs(await pg.evaluate(FORA, 2)) <= 2, f'{n}: e continua na página 3 ({await pg.evaluate(FORA, 2)} px)')
+    await pg.evaluate("(()=>{const r=document.querySelectorAll('#stage > .scaler')[3].getBoundingClientRect();window.scrollBy({top:r.top-120,behavior:'instant'})})()")
+    await escolher(pg, 'separadas')
+    checar(await pg.evaluate(ATIVA) == 3 and [x[0] for x in await pg.evaluate(FILA)] == [3], f'{n}: de volta a separadas, fica na página que estava na tela ({await pg.evaluate(ATIVA)})')
+    await escolher(pg, 'rolar')
+    await pg.evaluate('window.scrollTo(0,999999)'); await pg.wait_for_timeout(500)
+    checar(await pg.evaluate(ATIVA) == 4 and await pg.evaluate(CAPA), f'{n}: rolando, o Quadro chega em repouso')
+    await escolher(pg, 'separadas')
+    checar(await pg.evaluate(ATIVA) == 4 and not await pg.evaluate(CAPA), f'{n}: trocando pra separadas no Quadro, ele fica em uso')
+    await escolher(pg, 'rolar')
+    await pg.wait_for_timeout(900)
+    checar(await pg.evaluate("window.__fichaLocal()['CIBERÁUDIO 1']") == 'olho', f'{n}: trocar de jeito não mexe na ficha')
+    await pg.reload(); await pg.wait_for_timeout(1300)
+    checar(await pg.evaluate(MODO) == 'rolar' and await pg.evaluate("document.querySelector('#stage').classList.contains('rolar')"), f'{n}: a escolha fica guardada no aparelho')
+    await ctx.close()
+
+
 async def main():
     erros = []
     async with async_playwright() as p:
@@ -203,6 +259,8 @@ async def main():
         await pc(b, erros)
         await celular(b, erros)
         await mestre(b, erros)
+        await modos(b, erros, False)
+        await modos(b, erros, True)
         await b.close()
     print('errors', erros)
 

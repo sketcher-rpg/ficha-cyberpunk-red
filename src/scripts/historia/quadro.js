@@ -380,6 +380,8 @@ function setupBoard() {
   capa.addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); usar(true); } }, { passive: false }); // zoom: quer usar
   tela.closest('.sheet').addEventListener('click', () => usar(true));
   addEventListener('sk:pagina', (e) => { if (e.detail.pagina !== PAGINA_QUADRO) usar(false); else if (!e.detail.rolando) usar(true); });
+  // nas páginas separadas não tem por onde passar rolando: no Quadro, ele está em uso
+  addEventListener('sk:modo-paginas', (e) => { if (!e.detail.rolar && document.body.classList.contains('on-board')) { usar(true); window.__boardShow(); } });
   usar(document.body.classList.contains('on-board'));
 
   // ---------- ferramentas ----------

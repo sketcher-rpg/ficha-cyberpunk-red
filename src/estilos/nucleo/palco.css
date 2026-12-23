@@ -1,8 +1,10 @@
 /* ============ palco e escala ============ */
 .stage{padding:18px 8px 40px}
 .scaler{position:relative;margin:0 auto;overflow:visible}
-/* as páginas ficam uma embaixo da outra; quem fica de fora em cada caso está explicado em scripts/nucleo/sequencia.js (no papel vale nucleo/impressao.css) */
+/* rolar como PDF (.rolar): as páginas ficam uma embaixo da outra; separadas: só a aberta. Quem fica de fora em cada caso está explicado em scripts/nucleo/sequencia.js (no papel vale nucleo/impressao.css) */
 @media screen{
+  .stage:not(.rolar)>.scaler:not(.atual){display:none}
+  .stage:not(.rolar)>.scaler{margin-top:0}
   .scaler~.scaler{margin-top:var(--entre-paginas,24px)}
   .scaler.sem-pagina,
   .stage[data-grupo=livros]>.scaler:not([data-sheet="5"]),.stage:not([data-grupo=livros])>.scaler[data-sheet="5"],

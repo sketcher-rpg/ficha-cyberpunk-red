@@ -1,6 +1,6 @@
 /* ================= menu / abas ================= */
-// Leva até uma página (0–2 ficha, 3 anotações, 4 história, 5 livros). As de 0 a 4 ficam uma embaixo da outra e rolar
-// também troca de página (nucleo/sequencia.js). f: quanto da página já passou do topo (o voltar usa; sem ele, o começo).
+// Leva até uma página (0–2 ficha, 3 anotações, 4 história, 5 livros). No jeito Rolar como PDF, as de 0 a 4 ficam uma
+// embaixo da outra e rolar também troca de página (nucleo/sequencia.js). f: quanto da página já passou do topo (o voltar usa; sem ele, o começo).
 // Quem precisa reagir escuta os eventos em window, em vez de embrulhar esta função:
 //   'sk:trocando-pagina' — antes da troca (fechar a Comunidade, sair da leitura…)
 //   'sk:pagina'          — depois da troca (brilho das linhas, entrar na leitura, ajustar o zoom…)
