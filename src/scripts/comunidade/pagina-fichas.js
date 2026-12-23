@@ -184,7 +184,7 @@
       try { b = B().lerBackup(texto); } catch (e) { avisoFx(e.message); return; }
       if (tentaFx(() => fxAdicionar(b.sistema, b.ficha))) refazerFx(`${B().nomeDaFicha(b.ficha) || 'A ficha'} entrou na lista.`);
     };
-    const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: S.lob.papel ? 'Sessões' : 'Entrar' }));
+    const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: papelVisto() ? 'Sessões' : 'Entrar' }));
     const capa = !ult
       ? h('section', { class: 'cm-fx-capa cm-fx-vazia' }, h('div', { class: 'cm-fx-topo' }, entrar),
         h('div', { class: 'cm-fx-tit' }, h('h2', { class: 'cm-fx-t2', text: 'Sua primeira ficha' }), h('p', { text: 'Começa em branco, sem sessão nenhuma' }),

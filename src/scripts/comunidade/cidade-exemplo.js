@@ -29,9 +29,10 @@
     S.lob.papel = null;
     dispatchEvent(new Event('cm-papel')); // os livros já mostram o que é do papel da última vez
     abrir();
-    // voltando do login: continua no perfil que tinha escolhido
+    // voltando do login: fica na entrada, com as sessões da conta (o perfil escolhido antes aparece como "última vez").
+    // Só o "Tentar de novo" do aviso do bloqueador (bloqueio.js) volta direto pro mesmo perfil
     let pl = null; try { pl = sessionStorage.getItem('cpr-com-poslogin'); sessionStorage.removeItem('cpr-com-poslogin'); } catch { /* ok */ }
-    if (pl === 'mestre' || pl === 'player') trocarPapel(pl);
+    if (pl === 'repete:mestre' || pl === 'repete:player') trocarPapel(pl.slice(7));
     const c = window.claude;
     if (!c || typeof c.use !== 'function') { S.erro = 'fora'; if (S.aberto) montar(); return; }
     // sem conta neste aparelho: não baixa o Firebase agora; as telas mostram o Entrar (que carrega e recarrega)

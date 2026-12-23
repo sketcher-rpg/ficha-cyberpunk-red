@@ -145,7 +145,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   O App Check continua dentro do `fb.js`, antes do Firestore.
 - **Conta por e-mail e senha**: as janelas de Entrar, Criar conta e Esqueci a senha ficam em `nucleo/conta-email.js`
   (`contaEmail.abrir(modo, { antes })`, no visual da tela inicial), usadas pela tela inicial e pela Comunidade (lobby e
-  menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra ela). Depois de entrar, o fb.js recarrega,
+  menu da conta, que antes de entrar anota `cpr-com-poslogin` pra voltar pra entrada dela, sem a tela inicial no meio). Depois de entrar, o fb.js recarrega,
   igual ao Google. Excluir a conta de e-mail pede a senha (`pedirTexto`, em `nucleo/confirmar.js`). A tela inicial
   mostra a última conta vista neste aparelho (`sk-conta-vista`) até o Firebase chegar. O provedor E-mail/senha precisa
   estar ligado no console (`FIREBASE.md`, passo 2).
@@ -211,6 +211,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    Comunidade (sessões). Não pergunta no meio de um caminho: link com `#rpg=`, volta do login, entrada numa
    sessão de outro RPG (`sk-entrar`) e recarga pedida pelo site (`sk-pular-rpg` no sessionStorage, vale uma vez;
    os testes usam o mesmo pra pular a tela).
+   Começar cai sempre na entrada, também pelo "Trocar de RPG" no meio de uma ficha ou sala (`sk-rpg-escolhido` →
+   `irEntrada()` em `comunidade/painel.js`), nunca direto em Player ou Mestre: `S.lob.entrada` troca só a tela, e a sessão e
+   o papel continuam por baixo. Fechar com Esc ou o voltar, sem escolher, fica onde estava.
    O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre, que não tem ficha, cai na sala.
 
 4. `scripts/nucleo/ficha.js` põe na tela as páginas de ficha do sistema aberto (`<template id="paginas-<id>">`,
