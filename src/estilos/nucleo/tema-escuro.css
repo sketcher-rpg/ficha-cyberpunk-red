@@ -54,5 +54,6 @@
      cada três números do glitch (no papel branco o amarelo não dava leitura) */
   html.cpr-escuro .cm-h h2::before{background:var(--acc2)}
   html.cpr-escuro .cm-rodape small{color:var(--acc2)}
+  html.cpr-escuro .cm-btn.cm-aba.on{background:var(--acc2);border-color:var(--acc2);color:var(--acc2-ink)}
   html.cpr-escuro .gl-fx i:nth-child(3n),html.cpr-escuro .gl-nums i:nth-child(3n){color:var(--acc2)}
 }
