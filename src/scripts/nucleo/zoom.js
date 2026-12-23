@@ -30,6 +30,8 @@ function encaixe(z, land, vw) {
   if (!land) { const tb = document.querySelector('.toolbar'); const vh = (window.innerHeight - (tb ? tb.offsetHeight : 0) - 60) * z; s = Math.min(s, Math.max(0.2, vh / 1080)); }
   return s;
 }
+// Mudou o tamanho das páginas: a pessoa continua no mesmo ponto da mesma página (nucleo/sequencia.js).
+let escalaDe = '';
 function applyScale() {
   const land = document.body.classList.contains('land');
   const z = zoomMode === 'fit' ? zoomNavegador() : 1;
@@ -38,6 +40,12 @@ function applyScale() {
   if (zoomMode === 'fit') s = encaixe(z, land, vw);
   else s = Math.min(ZMAX, Math.max(ZMIN, zoomVal));
   const fluid = document.body.classList.contains('mob');
+  const modo = `${fluid} ${land}`, chave = `${s} ${modo}`;
+  if (chave !== escalaDe) { const girou = !escalaDe.endsWith(modo); escalaDe = chave; sequencia.segurar(() => porEscala(s, fluid, land), girou); } else porEscala(s, fluid, land);
+  sequencia.medirLado();
+  const pct = document.getElementById('zoom-pct'); if (pct) pct.textContent = `${Math.round(s * 100)}%`;
+}
+function porEscala(s, fluid, land) {
   for (const sc of document.querySelectorAll('.scaler')) {
     if ((fluid && sc.classList.contains('fl')) || (land && sc.classList.contains('fl'))) {
       const fl = sc.querySelector('.sheet'); sc.style.width = ''; sc.style.height = ''; fl.style.transform = ''; fl.style.zoom = '';
@@ -48,5 +56,4 @@ function applyScale() {
     const sh = sc.querySelector('.sheet');
     if (ZOOM_OK) { sh.style.transform = ''; sh.style.zoom = s; } else sh.style.transform = `scale(${s})`;
   }
-  const pct = document.getElementById('zoom-pct'); if (pct) pct.textContent = `${Math.round(s * 100)}%`;
 }

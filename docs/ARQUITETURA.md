@@ -154,6 +154,14 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `{ detail: { pagina } }`. Quem precisa reagir escuta o evento — não embrulhe a função.
 - **Tecla Esc**: quem abre algo por cima registra `aoEsc(prioridade, fechar)` (ver `nucleo/esc.js`); um Esc
   fecha só a camada aberta de maior prioridade. Janelas modais tratam o próprio Esc e marcam o evento.
+- **Páginas em sequência** (`nucleo/sequencia.js`, o CSS em `nucleo/palco.css`): as páginas da ficha, Anotações e Quadro ficam
+  uma embaixo da outra e quem rola é a janela, como num leitor de PDF. A página aberta (`.sheet.active`) é a que está na tela:
+  quando a rolagem para, `sequencia` troca ela e manda os mesmos eventos com `rolando: true` (quem faz animação de entrada pega
+  leve nesse caso). `showPage(i, f)` rola até a página. Quem muda tamanho passa por `applyScale()`, que segura a pessoa no mesmo
+  ponto (giro, zoom, janela). Livros fica fora: é o leitor de tela cheia, com rolagem própria. O Quadro chega em repouso, com uma
+  capa que deixa a página rolar (`usar()` em `historia/quadro.js`); tocar nele, ou abrir pelo menu, põe em uso. Ficha guardada
+  mostra só as páginas da ficha; mestre sem ficha, só a escolha. Página fora da tela não é desenhada (`content-visibility`) e o
+  Quadro só monta quando falta uma tela pra chegar nele.
 - **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
   que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
   as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.

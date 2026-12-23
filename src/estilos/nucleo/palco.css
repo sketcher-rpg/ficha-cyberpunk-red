@@ -1,10 +1,27 @@
 /* ============ palco e escala ============ */
 .stage{padding:18px 8px 40px}
 .scaler{position:relative;margin:0 auto;overflow:visible}
+/* as páginas ficam uma embaixo da outra; quem fica de fora em cada caso está explicado em scripts/nucleo/sequencia.js */
+.scaler~.scaler{margin-top:var(--entre-paginas,24px)}
+.scaler.sem-pagina,
+.stage[data-grupo=livros]>.scaler:not([data-sheet="5"]),.stage:not([data-grupo=livros])>.scaler[data-sheet="5"],
+body.cm-guardada .stage>.scaler.fl,
+body.cm-semficha .stage[data-grupo=ficha]>.scaler:not(.atual),body.cm-semficha .stage[data-grupo=comuns]>.scaler:not(.fl){display:none}
+.stage[data-grupo=livros]>.scaler,body.cm-semficha .stage[data-grupo=ficha]>.scaler,
+body.cm-semficha .stage[data-grupo=comuns]>.scaler[data-sheet="3"]{margin-top:0}
+body.reading{overflow:hidden} /* com o leitor de livros por cima, a rolagem dele não escapa pra ficha de baixo */
 .sheet{position:absolute;top:0;left:0;width:1920px;height:1080px;background:var(--paper);
-  transform-origin:top left;display:none;
+  transform-origin:top left;display:grid;
   border:5px solid var(--linha);
   clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px)}
-.sheet.active{display:grid}
-.sheet.p4.active,.sheet.p5.active,.sheet.p6.active{display:flex}
+.sheet.p4,.sheet.p5,.sheet.p6{display:flex}
+/* página fora da tela não é desenhada (o Quadro em tela cheia é position:fixed, então a aberta fica sem a contenção) */
+@media screen{.sheet.sk-ficha,.sheet:not(.active){content-visibility:auto}}
+/* rolar de lado com zoom: a barra no pé da tela, no lugar da que ficaria depois da última página */
+.stage.com-lado{scrollbar-width:none}
+.stage.com-lado::-webkit-scrollbar{display:none}
+.rola-lado{position:fixed;left:0;bottom:0;z-index:45;overflow-x:auto;overflow-y:hidden;scrollbar-color:var(--red) var(--bg)}
+.rola-lado>div{height:1px}
+@media (pointer:coarse){.rola-lado{display:none}}
+@media print{.rola-lado{display:none}}
 

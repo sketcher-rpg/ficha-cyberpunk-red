@@ -4,6 +4,7 @@
    completa com vagas vazias e escondidas as que ele não usa — assim Anotações continua sendo a página 3
    (contando do 0) pra todo mundo — e chama a ficha do sistema pra montar os campos. */
 const PAGINAS_FICHA = 3;
+const PAGINA_QUADRO = 4, PAGINA_LIVROS = 5;
 const FICHA = SISTEMA.ficha || {};
 
 function montarFicha(dados) {
