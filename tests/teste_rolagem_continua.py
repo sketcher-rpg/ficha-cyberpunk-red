@@ -158,15 +158,19 @@ async def celular(b, erros):
     cdp = await ctx.new_cdp_session(pg)
 
     async def arrastar(dy, y=600):
-        await cdp.send('Input.synthesizeScrollGesture', {'x': 196, 'y': y, 'yDistance': dy, 'speed': 1600, 'gestureSourceType': 'touch', 'preventFling': True})
-        await pg.wait_for_timeout(250)
+        for k in range(13):
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if k else 'touchStart', 'touchPoints': [{'x': 196, 'y': y + dy * k / 12}]})
+            await pg.wait_for_timeout(16)
+        await pg.wait_for_timeout(120)
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(300)
     await pg.evaluate('showPage(0)'); await pg.wait_for_timeout(300)
+    onde = await pg.evaluate("(()=>{const e=document.elementFromPoint(196,600);return e?e.tagName+'.'+e.className:''})()")
     vistas = []
     for _ in range(14):
-        await arrastar(-250); a = await pg.evaluate(ATIVA)
+        await arrastar(-300); a = await pg.evaluate(ATIVA)
         if a not in vistas:
             vistas.append(a)
-    checar(vistas == sorted(vistas) and vistas[-1] == 4, f'celular: arrastando passa pelas páginas até o Quadro ({vistas})')
+    checar(vistas == sorted(vistas) and vistas[-1] == 4, f'celular: arrastando passa pelas páginas até o Quadro ({vistas}, dedo em {onde}, rolagem {await pg.evaluate("scrollY")})')
     fim = await pg.evaluate('scrollY')
     await arrastar(300, 400)
     checar(await pg.evaluate('scrollY') < fim - 150 and await pg.evaluate(RISCOS) == 0, 'celular: o dedo em cima do Quadro rola a página e não risca')

@@ -13,6 +13,7 @@ const sequencia = (() => {
   const stage = $('#stage'), raiz = document.documentElement;
   let atual = 0;
   let pino = null;    // onde o próprio site deixou a rolagem: enquanto ela estiver ali, a página aberta não muda
+  let ultima = null;  // a última posição conhecida: ao girar, o celular mexe na rolagem antes de avisar, e é dela que se volta
   let tParou = 0;
 
   const paginas = () => [...stage.querySelectorAll(':scope > .scaler')];
@@ -43,10 +44,11 @@ const sequencia = (() => {
     if (!r) return;
     window.scrollTo({ top: Math.max(0, scrollY + r.top - linha() + (f || 0) * r.height), behavior: 'instant' });
     pino = scrollY;
+    ultima = { i, f: f || 0 };
   }
   // faz uma mudança de tamanho sem tirar a pessoa do ponto que ela está vendo
   function segurar(mudar, girou) {
-    const p = posicao();
+    const p = girou && ultima && ultima.i === atual ? ultima : posicao();
     mudar();
     if (p) rolarPara(p.i, girou ? Math.max(0, p.f) : p.f);
   }
@@ -70,6 +72,7 @@ const sequencia = (() => {
     const detail = { pagina: i, rolando: true };
     dispatchEvent(new CustomEvent('sk:trocando-pagina', { detail }));
     marcar(i);
+    ultima = posicao();
     dispatchEvent(new CustomEvent('sk:pagina', { detail }));
   }
   function parou() {
@@ -77,6 +80,7 @@ const sequencia = (() => {
     if (coberta() || (pino !== null && Math.abs(scrollY - pino) < 2)) return;
     pino = null;
     trocar(naTela());
+    ultima = posicao();
   }
   addEventListener('scroll', () => { clearTimeout(tParou); tParou = setTimeout(parou, PARADA); }, { passive: true });
 
@@ -116,6 +120,8 @@ const sequencia = (() => {
   // com zoom, a barra de rolar de lado da área da ficha ficaria só no fim da última página: esta fica no pé da tela.
   // No celular, Anotações e Quadro têm a largura da tela: com a ficha ampliada e rolada de lado, eles acompanham (--lado).
   const lado = el('div', 'rola-lado'), dentro = el('div');
+  let posto = 0; // onde o site pôs a barra: o aviso de rolagem dela chega atrasado e não pode puxar a ficha de volta
+  const seguir = () => { lado.scrollLeft = stage.scrollLeft; posto = lado.scrollLeft; };
   lado.hidden = true; lado.setAttribute('aria-hidden', 'true');
   lado.append(dentro); document.body.append(lado);
   function medirLado() {
@@ -125,13 +131,13 @@ const sequencia = (() => {
     if (lado.hidden) return;
     lado.style.width = `${stage.clientWidth}px`;
     dentro.style.width = `${stage.scrollWidth}px`;
-    lado.scrollLeft = stage.scrollLeft;
+    seguir();
   }
   stage.addEventListener('scroll', () => {
     stage.style.setProperty('--lado', `${stage.scrollLeft}px`);
-    if (!lado.hidden && Math.abs(lado.scrollLeft - stage.scrollLeft) > 1) lado.scrollLeft = stage.scrollLeft;
+    if (!lado.hidden) seguir();
   }, { passive: true });
-  lado.addEventListener('scroll', () => { if (Math.abs(lado.scrollLeft - stage.scrollLeft) > 1) stage.scrollLeft = lado.scrollLeft; }, { passive: true });
+  lado.addEventListener('scroll', () => { if (Math.abs(lado.scrollLeft - posto) > 1) stage.scrollLeft = posto = lado.scrollLeft; }, { passive: true });
 
   return { atual: () => atual, marcar, posicao, rolarPara, segurar, medirLado, barra };
 })();
