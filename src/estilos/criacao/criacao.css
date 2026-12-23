@@ -62,6 +62,7 @@
 .sk-cria-bt,.sk-cria-volta{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:6px 22px;
   font-family:var(--font-titulo);font-size:15px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 .sk-cria-bt .ic{width:18px;height:18px}
+.sk-sorte-bt .ic{width:22px;height:22px}
 .sk-cria-bt:hover:not(:disabled),.sk-cria-bt:focus-visible,.sk-cria-x:hover,.sk-cria-x:focus-visible,.sk-cria-st:hover:not(:disabled),.sk-cria-ref:hover,.sk-cria-ref.on,.sk-cria-chip:hover{
   --linha:var(--hud);--miolo:color-mix(in srgb,var(--red) 24%,var(--hud-painel));filter:drop-shadow(0 0 6px var(--hud-brilho))}
 .sk-cria-bt.pri,.sk-cria-tabs.on,.sk-cria-volta{--linha:var(--hud);color:#fff;text-shadow:0 1px 2px var(--hud-sombra);
@@ -229,7 +230,7 @@
 .sk-cria-opc-sobre{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:var(--vd-texto2)}
 .sk-cria-opc.on .sk-cria-opc-sobre{color:#fff;opacity:.88}
 .sk-cria-lin-txt{display:block;min-width:0}
-/* cada opção: o botão de marcar e, no canto, o lápis ✏️ (só o mestre); a opção marcada abre embaixo o complemento
+/* cada opção: o botão de marcar e, no canto, o lápis (só o mestre); a opção marcada abre embaixo o complemento
    dela (ocupa a linha toda); o + do mestre no fim da lista */
 .sk-cria-opcw{position:relative;display:flex;min-width:0}
 .sk-cria-opcw>.sk-cria-opc{flex:1 1 auto;min-width:0}
@@ -237,6 +238,7 @@
 .sk-cria-opcmais{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:2px;z-index:2}
 .sk-cria-mini{width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;
   background:transparent;color:var(--vd-texto2);font-size:14px;line-height:1;cursor:pointer;transition:transform .15s,border-color .15s,color .15s}
+.sk-cria-mini .ic{width:18px;height:18px}
 .sk-cria-mini:hover,.sk-cria-mini:focus-visible{border-color:var(--hud);color:#fff;outline:none}
 .sk-cria-opcw.editando .sk-cria-mini.lapis{border-color:var(--hud)}
 .sk-cria-opcw .sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini{color:#fff}

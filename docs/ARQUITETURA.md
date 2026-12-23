@@ -21,7 +21,6 @@ HTML diferentes não compensa: cada troca recarregaria a página, reconectaria o
 | `src/sistemas/<id>/` | O que é de cada sistema de RPG. `ficha.js` registra a ficha (montar os campos, cálculos), `ficha.css` o visual dela e `ficha/paginas.html` as páginas (vão num `<template>`). No Cyberpunk RED, `ficha/` ainda tem o desenho das 3 páginas (`pagina-N.svg`, arte do PDF oficial) e o mapa de campos (`campos.json`: onde fica cada campo em cada página). |
 | `src/publico/` | Copiado como está pra raiz do site: ponte do Firebase (`fb.js`), configuração, leitor de PDF local (`livros_local.js` + `lib/`), PWA (`manifest.webmanifest`, `sw.js`), ícones, imagens de exemplo. |
 | `src/fontes/` | O build copia pra `site/` com a impressão digital no nome; o `<head>` pede cedo (preload) e o `sw.js` guarda. |
-| `src/imagens/` | Embutidas no CSS pelo build (base64). |
 | `src/icones/` | Ícones do artista (SVG como ele exporta). O build enxuga e embute em `estilos/nucleo/icones.css`. |
 | `src/inicio/` | O desenho da tela inicial em SVG (um por tamanho de tela, a moldura, o canto e os ícones dos sistemas), gerado dos arquivos do desenho. A moldura, o canto e os ícones entram no JS da tela (`nucleo/escolha-rpg.js`); cada arte vira um arquivo em `site/` e o aparelho baixa só a do tamanho dele (`cabeca/arte.js`), as outras só se a tela mudar de tamanho. |
 | `tools/` | `build.mjs` (monta o site), `camadas.mjs` (camadas e @scope do CSS) e `barreiras.mjs` (confere as barreiras). Só Node, sem dependências. |
@@ -237,8 +236,8 @@ a pessoa marca); em que campo cada coisa cai é do sistema (`SISTEMA.criacao.por
 Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = valor" (a tabela lida do PDF com
 colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia
-(`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha. O ícone de sorteio (🎲 até o
-artista mandar o desenho; troca em `sorteio.js`) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
+(`guia.js`) mostra as etapas na ordem e termina no Pronto, que preenche a ficha. O ícone de sorteio (`sortear`,
+o tambor do artista) fica no Girar da roleta, no Sortear da escolha e dos pontos e no
 Sortear tudo da etapa: o guia decide e põe o resultado na hora (a animação de sorteio saiu em dez/2026). A roleta mostra
 as linhas pra marcar e "Outra coisa" (pra escrever a sua); sem linhas, se o bloco diz onde está a tabela no livro
 (`livro: { pag, tab, col, campos?, segue? }`; numa criação de antes ou da mesa vale a do modelo com o mesmo id), o guia
@@ -247,7 +246,7 @@ um campo pra escrever. `campos`: tabela de atributos (cada linha preenche os 10;
 mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a língua, das línguas da região). A página
 impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Marcar uma opção
 (escolha e linha de roleta) abre embaixo o complemento dela, quando tem: o "Sobre" (`| SOBRE = …` na opção, não vai
-pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis ✏️ (nome, Sobre e campos ali mesmo; trocar
+pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis (nome, Sobre e campos ali mesmo; trocar
 o nome acompanha nas condições) e um + no fim da lista; o + no fim dos passos põe uma etapa nova e abre no Configurar. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
 se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,

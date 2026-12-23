@@ -78,7 +78,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-ordem-lista li{display:flex;align-items:center;gap:6px;border:1px solid var(--linha);padding:4px 6px}
 .cm-ordem-n{font:700 16px var(--font);width:22px;text-align:center;color:var(--red-tx)}
 .cm-ordem-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.cm-ordem-lista .cm-btn{min-height:28px;padding:2px 8px}
+.cm-ordem-lista .cm-btn.cm-so-ic{min-height:28px;padding:2px 5px}
 .cm-ordem .cm-row select{flex:1}
 
 /* o mestre vendo como player: faixa em cima com o jeito de voltar */

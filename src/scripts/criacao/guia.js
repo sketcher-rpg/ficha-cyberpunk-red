@@ -252,10 +252,9 @@
   }
 
   // ---------- sortear: decide e põe no guia na hora ----------
-  const iconeSorte = () => (window.__criacaoSorteio ? window.__criacaoSorteio.icone() : null);
   function botaoSorte(rot, txt, fn, mini = true) {
     return h('button', { type: 'button', class: `sk-cria-bt pri sk-sorte-bt${mini ? ' mini' : ''}`, 'aria-label': rot, title: 'Sortear', onclick: fn },
-      iconeSorte(), h('span', { text: txt }));
+      icone('sortear'), h('span', { text: txt }));
   }
   // cada coisa sorteável: { sortear() → s, aplicar(s) } (o botão clicado continua com o foco)
   function sortear(lista) {
@@ -474,7 +473,7 @@
     return v;
   }
 
-  // ---------- as opções: o complemento, o lápis ✏️ e o + do mestre ----------
+  // ---------- as opções: o complemento, o lápis e o + do mestre ----------
   // Marcar uma opção abre embaixo o complemento dela: o "Sobre" (SOBRE = …) e o que mais ela põe na ficha (sem nada
   // disso, não abre). Quem pode mexer na criação (o mestre; sozinho, o dono dela) vê o lápis em cada opção e um + no
   // fim da lista: muda ali mesmo, sem abrir o Configurar (na sessão, a mesa recebe na hora: dados.js editar).
@@ -498,7 +497,7 @@
     return h('div', { class: 'sk-cria-opcw' + (ed ? ' aberta editando' : aberta ? ' aberta' : '') }, botao,
       temLapis ? h('span', { class: 'sk-cria-opcmais' },
         h('button', { type: 'button', class: 'sk-cria-mini lapis', title: 'Editar (só o mestre vê)', 'aria-label': `Editar: ${rot}`, 'aria-expanded': String(ed),
-          onclick: () => { abertaOp.k = ed ? null : chave; abertaOp.editando = !ed; repintarFoco('.sk-cria-mini'); } }, '✏️')) : null);
+          onclick: () => { abertaOp.k = ed ? null : chave; abertaOp.editando = !ed; repintarFoco('.sk-cria-mini'); } }, icone('editar'))) : null);
   }
   // o painel embaixo da opção aberta (ocupa a linha toda da grade)
   function painelOpcao({ txt, sobre, extras, livro }, edicao, ed) {
@@ -531,7 +530,7 @@
       sobre ? h('p', { class: 'sk-cria-txt sk-cria-bltxt', text: sobre }) : null,
       vai.length ? h('p', { class: 'sk-cria-mais-ficha' }, h('b', { text: 'Vai pra ficha: ' }), vai.join(' · ')) : null,
       livro ? h('p', { class: 'sk-cria-mais-ficha', text: `Da tabela do livro, pág. ${livro}.` }) : null,
-      !sobre && !vai.length && !livro ? h('p', { class: 'sk-cria-mais-ficha', text: mestreAqui() ? 'Ainda sem mais nada. No lápis ✏️ dá pra escrever sobre esta opção.' : 'Sem mais nada sobre esta opção.' }) : null);
+      !sobre && !vai.length && !livro ? h('p', { class: 'sk-cria-mais-ficha' }, mestreAqui() ? ['Ainda sem mais nada. No lápis ', icone('editar'), ' dá pra escrever sobre esta opção.'] : 'Sem mais nada sobre esta opção.') : null);
   }
   // o + do mestre no fim da lista
   const portalMais = (rot, fn) => h('button', { type: 'button', class: 'sk-cria-opc sk-cria-novo', title: 'Pôr mais uma opção (só o mestre vê)', 'aria-label': `Pôr opção: ${rot}`, onclick: fn }, '+');
