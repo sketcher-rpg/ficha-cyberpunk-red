@@ -9,6 +9,28 @@
   const fichaLocal = () => limparDados(window.__fichaLocal ? window.__fichaLocal() : {});
   const fichaDe = (u) => (S.d.fichas || []).find((f) => f.id === u);
 
+  // ----- a hora de cada campo -----
+  // Cada gravação leva a ficha inteira. Se dois aparelhos (ou o player e o mestre) gravam quase juntos, a gravação que
+  // chega por último ainda não tem a mudança da outra, e sem a hora de cada campo isso parecia "o outro apagou". Por isso
+  // vai junto `carimbos: { ts, c: { campo: hora em que mudou } }`, e em cada campo vale o que mudou por último.
+  // `ts` repete o do documento: gravação de página antiga pode levar os carimbos de outra, e aí eles não valem.
+  let horaVista = 0; // a maior hora que já passou por aqui: relógio atrasado não faz uma mudança nova perder pra uma velha
+  const verHoras = (c) => { for (const t of Object.values(c || {})) if (t > horaVista) horaVista = t; };
+  const novaHora = () => (horaVista = Math.max(agora(), horaVista + 1));
+  function carimbosDe(d) {
+    const x = d && d.carimbos;
+    if (!x || x.ts !== d.ts || !x.c || typeof x.c !== 'object') return null;
+    verHoras(x.c);
+    return x.c;
+  }
+  const comCarimbos = (reg, c) => (naSala('fichas') ? { ...reg, carimbos: { ts: reg.ts, c } } : reg); // (as regras do Firestore só aceitam os campos de sempre)
+  // o que o mestre grava na ficha de um player: `antes` é a ficha em que ele mexeu ({ dados, ts, carimbos })
+  function fichaDoMestre(dados, antes) {
+    const c = { ...(carimbosDe(antes) || {}) }, mud = difere((antes || {}).dados, dados), t = novaHora();
+    for (const k of mud) c[k] = t;
+    return comCarimbos({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }, c);
+  }
+
   // ----- player: manda a própria ficha e recebe o que o mestre mudou -----
   // A pessoa pode ter a mesma conta em dois aparelhos, cada um com a ficha no navegador dele. `base` é a última ficha que
   // este aparelho e o servidor tinham igual: comparando com ela dá pra saber o que mudou aqui e o que mudou lá, e juntar
@@ -16,10 +38,53 @@
   // vai antes pra lista da página Fichas (fichas-guardadas.js).
   const PS = {}; // sid -> { ref, base, unsub, leu, indo, ... }
   const TROCA_GRANDE = 8; // campos preenchidos que mudam de uma vez: já é outra ficha, guarda a daqui antes
-  const meusTs = new Set(); // o que esta aba mandou (o servidor devolve pra ela também)
+  const mandadas = new Set(); // o que esta aba mandou (o servidor devolve pra ela também)
+  // quem é quem: só a hora não basta, dois aparelhos podem gravar no mesmo milésimo
+  function identidade(por, ts, dados) {
+    let n = 0;
+    for (const k of Object.keys(dados || {}).sort()) { const v = nv(k, dados[k]); if (v !== '') for (const l of k + JSON.stringify(v)) n = (n * 31 + l.codePointAt(0)) | 0; }
+    return `${por}:${ts}:${n}`;
+  }
   let tPush = 0, ultimoTs = 0, aplicando = false, adotada = null;
   const cheio = (v) => v !== '' && v !== false && v !== undefined && v !== null;
   const BASE_KEY = (sid) => `cpr-ficha-base-${sid}-${S.me}`;
+  // os carimbos da ficha deste aparelho: `c` = a hora de cada campo, `v` = a ficha como estava na última conta,
+  // `p` = o que mudou aqui e o servidor ainda não confirmou. Ficam no navegador junto da ficha, que é uma só pra todas
+  // as sessões (e pras abas)
+  const HORAS_KEY = `cpr-com-ficha-horas-${SISTEMA.id}`;
+  let horasMem = null;
+  function lerHoras() {
+    let h = null; try { h = JSON.parse(localStorage.getItem(HORAS_KEY) || 'null'); } catch { /* ok */ }
+    h = h || horasMem;
+    if (h) verHoras(h.c);
+    return h;
+  }
+  function gravarHoras(h) {
+    horasMem = h;
+    try { localStorage.setItem(HORAS_KEY, JSON.stringify(h)); } catch { try { localStorage.removeItem(HORAS_KEY); } catch { /* fica só na memória */ } }
+  }
+  // o que mudou na ficha deste aparelho desde a última conta ganha a hora de agora
+  function carimbar() {
+    const h = lerHoras(), local = fichaLocal();
+    if (!h) { const novo = { c: {}, v: assinatura(local), p: {} }; gravarHoras(novo); return novo.c; }
+    const mud = difere(h.v, local);
+    if (mud.length) { const t = novaHora(); for (const k of mud) h.c[k] = h.p[k] = t; h.v = assinatura(local); gravarHoras(h); }
+    return h.c;
+  }
+  const semConfirmar = () => (lerHoras() || {}).p || {};
+  function confirmado(c) { // o servidor guardou estes
+    const h = lerHoras(); if (!h) return;
+    for (const k of Object.keys(h.p)) if (h.p[k] <= (c[k] || 0)) delete h.p[k];
+    gravarHoras(h);
+  }
+  // depois de juntar: o que veio de lá (e o que já era igual) fica com a hora de lá
+  function carimbosDeLa(remoto, c, ts, vieram) {
+    const h = lerHoras(), local = fichaLocal(), diferente = new Set(difere(local, remoto)), v = assinatura(local);
+    const de = (k, hora) => { h.c[k] = hora; h.v[k] = v[k]; delete h.p[k]; };
+    if (c) for (const k of Object.keys(c)) if (!diferente.has(k)) de(k, c[k]);
+    for (const k of vieram) de(k, c ? c[k] || 0 : ts || 0);
+    gravarHoras(h);
+  }
   function sessoesOk() {
     if (S.lob.papel !== 'player' || !S.me || !S.db) return [];
     const out = new Set();
@@ -37,7 +102,7 @@
     for (const sid of quer) {
       if (PS[sid]) continue;
       let base = null; try { base = JSON.parse(localStorage.getItem(BASE_KEY(sid)) || 'null'); } catch { /* ok */ }
-      const st = PS[sid] = { ref: naSessao(sid, 'fichas').doc(S.me), base, unsub: () => {}, leu: false, indo: 0, vistos: new Set(), ultimo: '', reenvios: 0, falhas: 0 };
+      const st = PS[sid] = { ref: naSessao(sid, 'fichas').doc(S.me), base, unsub: () => {}, leu: false, indo: '', vistos: new Set(), ultimo: '', reenvios: 0, falhas: 0 };
       const us = [st.ref.onSnapshot((s) => recebeuMinha(sid, s), () => {}),
         naSessao(sid, 'alertas').orderBy('ts', 'desc').limit(3).onSnapshot((q) => recebeuAlertas(sid, q), () => {}),
         naSessao(sid, 'ataques').where('alvo', '==', S.me).onSnapshot((q) => recebeuAtaques(sid, q), () => {})];
@@ -52,13 +117,15 @@
   function recebeuMinha(sid, s) {
     const st = PS[sid]; if (!st) return;
     if (!s.exists) { st.leu = true; enviarMinha(sid, fichaLocal(), true); return; }
-    const d = s.data() || {}, remoto = d.dados || {}, meu = d.por === S.me || !d.por, chave = `${d.por}:${d.ts}`;
-    if (meu && st.indo && d.ts === st.indo) return; // a minha, ainda indo: vale quando o servidor confirmar
+    const d = s.data() || {}, remoto = d.dados || {}, meu = d.por === S.me || !d.por, chave = identidade(d.por || S.me, d.ts, remoto);
+    if (st.indo === chave) return; // a minha, ainda indo: vale quando o servidor confirmar
     if (d.ts && st.vistos.has(chave) && st.ultimo !== chave) return; // uma antiga que voltou porque um envio falhou
     if (window.__fichaRemota || !window.__fichaAplicar) { st.adiado = s; return; } // outra ficha na tela: junta depois
     Object.assign(st, { leu: true, adiado: null, travado: false, ultimo: chave }); st.vistos.add(chave);
+    const horas = carimbar(), deLa = carimbosDe(d);
     const local = fichaLocal(), difs = difere(local, remoto);
-    if (!difs.length || (meu && meusTs.has(d.ts))) {
+    if (!difs.length || mandadas.has(chave)) {
+      carimbosDeLa(remoto, deLa, d.ts, []);
       guardarBase(sid, remoto);
       if (difs.length) agendarEnvio();
       return;
@@ -66,6 +133,14 @@
     const vazia = fxVazia(local);
     if (vazia && st.base && !fxVazia(st.base)) return; // limpou a ficha aqui: a do servidor fica até escrever uma nova
     if (meu && !vazia && fxVazia(remoto)) { guardarBase(sid, remoto); reenviar(sid, local); return; } // aparelho vazio apagou a de lá
+    // mudou lá? Com os carimbos, vale a hora do campo (empate: o mesmo lado ganha em todos os aparelhos). Sem eles (página
+    // antiga, campo de antes dos carimbos), o que a do servidor tem diferente da base
+    const daBase = new Set(st.base ? difere(st.base, remoto) : []);
+    const mudouLa = (k) => {
+      const r = (deLa && deLa[k]) || 0, m = horas[k] || 0;
+      if (!deLa || (!r && !m)) return daBase.has(k);
+      return r !== m ? r > m : JSON.stringify(nv(k, remoto[k])) > JSON.stringify(nv(k, local[k]));
+    };
     let mud = difs, copiar = false;
     if (!vazia && !st.base) {
       // primeira vez deste aparelho na sessão e as duas preenchidas. Se a daqui acabou de chegar de outra sessão e é mais
@@ -76,10 +151,10 @@
       }
       copiar = true;
     } else if (!vazia) {
-      const aqui = new Set(difere(st.base, local)), la = new Set(difere(st.base, remoto));
-      const choque = naoDigitando(difs.filter((k) => aqui.has(k) && la.has(k)));
+      const aqui = new Set(deLa ? Object.keys(semConfirmar()) : difere(st.base, local)), la = difs.filter(mudouLa);
+      const choque = naoDigitando(la.filter((k) => aqui.has(k)));
       copiar = meu && choque.length > 0; // o mesmo campo mudou nos dois aparelhos
-      if (!(copiar && choque.includes('NOME'))) mud = difs.filter((k) => la.has(k)); // nome diferente nos dois = duas fichas: não mistura
+      if (!(copiar && choque.includes('NOME'))) mud = la; // nome diferente nos dois = duas fichas: não mistura
     }
     const troca = naoDigitando(mud), some = troca.filter((k) => cheio(local[k])).length;
     if (some >= (copiar ? 1 : TROCA_GRANDE) && !guardarCopia(sid, window.__fichaLocal())) return;
@@ -87,14 +162,18 @@
       aplicarNaMinha(remoto, troca, sid, vazia ? 'nova' : meu ? 'minha' : 'mestre');
       if (!difere(local, fichaLocal()).length) { travar(sid); return; } // não coube no navegador
     }
+    carimbosDeLa(remoto, deLa, d.ts, troca);
     if (mud === difs) adotada = { dados: assinatura(fichaLocal()), ts: d.ts || 0 };
     guardarBase(sid, remoto);
+    // o campo que a pessoa está digitando espera ela parar, e aí vale a hora de cada um (sem carimbos, vale o digitado)
+    const espera = deLa ? mud.filter((k) => !troca.includes(k)) : [];
+    if (espera.length) { clearTimeout(st.tEspera); st.tEspera = setTimeout(() => { if (PS[sid] === st && st.ultimo === chave) recebeuMinha(sid, s); }, 2600); }
     const agoraLocal = fichaLocal();
-    if (difere(agoraLocal, remoto).length) reenviar(sid, agoraLocal); // o que mudei aqui e o servidor ainda não tem
+    if (difere(agoraLocal, remoto).some((k) => !espera.includes(k))) reenviar(sid, agoraLocal); // o que mudei aqui e o servidor ainda não tem
   }
   // resposta automática ao que chegou: poucas seguidas, pra dois aparelhos nunca ficarem regravando um por cima do outro
   // (a página antiga aberta em outro aparelho ainda faz isso). Mexer na ficha zera a conta.
-  function reenviar(sid, dados) { if (++PS[sid].reenvios <= 4) enviarMinha(sid, dados); }
+  function reenviar(sid, dados) { const st = PS[sid]; if (!st.indo && ++st.reenvios <= 4) enviarMinha(sid, dados); } // (com uma indo, manda quando ela confirmar)
   function travar(sid) {
     PS[sid].travado = true;
     toast('Ficha', 'A sua ficha mudou em outro lugar e não coube no armazenamento deste navegador. Nada foi trocado aqui.');
@@ -129,16 +208,17 @@
   function enviarMinha(sid, dados, forca) {
     const st = PS[sid]; if (!st || !st.leu || st.indo || st.travado) return; // antes de ler a do servidor, não manda nada
     if (!forca && st.base && (!difere(st.base, dados).length || (fxVazia(dados) && !fxVazia(st.base)))) return;
-    const ts = ultimoTs = Math.max(agora(), ultimoTs + 1);
-    meusTs.add(ts); st.indo = ts;
-    st.ref.set({ dados, ts, por: S.me, nome: dados.NOME || '' }).then(() => {
-      st.indo = 0; st.falhas = 0;
+    const ts = ultimoTs = Math.max(agora(), ultimoTs + 1), c = { ...carimbar() };
+    st.indo = identidade(S.me, ts, dados); mandadas.add(st.indo);
+    st.ref.set(comCarimbos({ dados, ts, por: S.me, nome: dados.NOME || '' }, c)).then(() => {
+      st.indo = ''; st.falhas = 0;
+      confirmado(c);
       if (PS[sid] === st) { guardarBase(sid, dados); if (difere(fichaLocal(), dados).length) agendarEnvio(); }
       const k = `cpr-com-ficha-enviada-${sid}`;
       let ja = null; try { ja = localStorage.getItem(k); localStorage.setItem(k, '1'); } catch { /* ok */ }
       if (!ja) toast('Ficha', 'Sua ficha agora aparece pro mestre da sessão. O que ele mudar chega aqui na hora.');
     }).catch((e) => {
-      st.indo = 0; console.warn('ficha', e && e.code);
+      st.indo = ''; console.warn('ficha', e && e.code);
       if (!st.avisouErro) { st.avisouErro = true; toast('Ficha', 'Não consegui mandar sua ficha pro mestre. Confira a internet e recarregue a página.'); }
       if (++st.falhas <= 5) setTimeout(agendarEnvio, 5000 * st.falhas);
     });
@@ -152,7 +232,9 @@
   }
   window.__cmFichasSync = () => Object.fromEntries(Object.entries(PS).map(([k, v]) => [k, !!v.base]));
   window.__fichaSalvouLocal = () => {
-    const l = Object.values(PS); if (!l.length) return;
+    const l = Object.values(PS);
+    if (l.length || horasMem || localStorage.getItem(HORAS_KEY)) carimbar(); // também fora da sessão: a hora é a da mudança
+    if (!l.length) return;
     if (!aplicando) for (const st of l) st.reenvios = 0;
     agendarEnvio();
   };
@@ -168,4 +250,4 @@
     if (tipo === 'player') return d.NOME ? `${d.NOME} (${nome(id)})` : nome(id);
     return d.NOME || `${TIPOS_FICHA[tipo]} sem nome`;
   }
-  const R = { tipo: null, id: null, ref: null, unsub: null, base: null, pend: null, t: 0 };
+  const R = { tipo: null, id: null, ref: null, unsub: null, base: null, horas: null, pend: null, t: 0 };

@@ -165,6 +165,10 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
 - **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
   que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
   as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.
+  Cada gravação leva a ficha inteira, então vai junto a hora em que cada campo mudou (`carimbos: { ts, c: { campo: hora } }`; no
+  navegador, `cpr-com-ficha-horas-<rpg>`): quando duas gravações se cruzam, em cada campo vale a mais nova, e quem percebe que
+  falta algo no servidor manda de novo. O mestre grava com `fichaDoMestre()`. Quem gravar uma ficha de player sem os carimbos
+  (página antiga) cai na conta de antes, pela `base`. Só vai pelo servidor da sala: as regras do Firestore não aceitam o campo.
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
   a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,

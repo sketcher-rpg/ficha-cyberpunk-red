@@ -253,7 +253,8 @@
     if (r.pv1 == null) { toast('Dano', `A ficha de ${nome(uid)} está sem Pontos de Vida. Ajuste na mão.`); return null; }
     if (!r.passa && !a.lesao && r.pb1 === r.pb0) return 0;
     const { dados, mud } = fichaComDano(f.dados || {}, a, r);
-    if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, mud); R.base = assinatura(dados); }
-    await salvar(() => dok('fichas', uid).set({ dados, ts: agora(), por: S.me, nome: dados.NOME || '' }));
+    const reg = fichaDoMestre(dados, f);
+    if (R.tipo === 'player' && R.id === uid) { window.__fichaAplicar(dados, mud); R.base = assinatura(dados); R.horas = (reg.carimbos || {}).c || null; }
+    await salvar(() => dok('fichas', uid).set(reg));
     return r.passa;
   }
