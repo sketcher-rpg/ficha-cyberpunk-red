@@ -1,0 +1,13 @@
+mudou 0.35%  celular-claro-1-missoes-roxo-ciano.png
+mudou 0.34%  celular-claro-2-missoes-vermelho-amarelo.png
+mudou 0.35%  celular-claro-3-missoes-azul-escuro.png
+mudou 1.50%  celular-escuro-1-missoes-roxo-ciano.png
+mudou 1.49%  celular-escuro-2-missoes-vermelho-amarelo.png
+mudou 1.50%  celular-escuro-3-missoes-azul-escuro.png
+mudou 0.02%  pc-claro-1-missoes-roxo-ciano.png
+mudou 0.02%  pc-claro-2-missoes-vermelho-amarelo.png
+mudou 0.02%  pc-claro-3-missoes-azul-escuro.png
+mudou 0.33%  pc-escuro-1-missoes-roxo-ciano.png
+mudou 0.33%  pc-escuro-2-missoes-vermelho-amarelo.png
+mudou 0.33%  pc-escuro-3-missoes-azul-escuro.png
+antes a67c929e5f482265fa93028fcd580f937799734d, depois bdafaeade73d2b99df77d5824ce902704318654a
