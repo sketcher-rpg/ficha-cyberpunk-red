@@ -47,6 +47,9 @@ async def main():
             return pg
 
         async def abrir(pg):
+            # a Comunidade aberta esconde o que está por baixo: vai pra ficha primeiro, como a pessoa faz
+            if await pg.evaluate("(()=>{const c=document.getElementById('comu');return !!c&&c.getClientRects().length>0})()"):
+                await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(400)
             await pg.evaluate('__criacaoRapida.abrir()'); await pg.wait_for_timeout(300)
 
         async def recarregar(pg):
