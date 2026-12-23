@@ -70,14 +70,14 @@ function setupLivros() {
   view.addEventListener('pointerdown', (e) => { const d = e.target.closest('.textLayer'); if (d) d.classList.add('selecting'); });
   document.addEventListener('pointerup', () => view.querySelectorAll('.textLayer.selecting').forEach((d) => d.classList.remove('selecting')));
 
-  let folhas = []; // as páginas da rolagem, na ordem (folhas[0] é a página 1)
+  let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
     roTexto.disconnect();
     view.querySelector('.lv-stack')?.remove();
     folhas = [];
     if (!temLivro()) return;
     const [w, h] = LIVROS[curBook].dim;
-    const stack = el('div', 'lv-stack');
+    const stack = pilha = el('div', 'lv-stack');
     const frag = document.createDocumentFragment();
     // as páginas perto da tela são pedidas da mais longe pra mais perto: a fila desenha primeiro a última pedida,
     // então a página do meio da tela aparece antes, depois as seguintes e só então as anteriores (a de cima conta
@@ -154,10 +154,13 @@ function setupLivros() {
   const ASSENTAR = 600; // ms depois de mudar o tamanho em que uma rolagem sem gesto é do navegador, não da pessoa
   const tamanho = () => `${view.clientWidth}x${view.clientHeight}`;
   const meioX = () => (view.scrollLeft + view.clientWidth / 2) / (view.scrollWidth || 1);
-  const foiOLeitor = () => !!posto && Math.abs(view.scrollTop - posto.t) < 1 && Math.abs(view.scrollLeft - posto.l) < 1;
+  // a rolagem contada do começo das páginas: um aviso que aparece ou some em cima delas (#lv-msg) não muda a conta.
+  // offsetTop é em pixels de layout (imune ao zoom/escala da ficha)
+  const rolado = () => view.scrollTop - pilha.offsetTop;
+  const foiOLeitor = () => !!posto && Math.abs(rolado() - posto.t) < 1 && Math.abs(view.scrollLeft - posto.l) < 1;
   // página que contém a linha do meio da área de leitura
   function medirPonto() {
-    const mid = view.scrollTop + view.clientHeight / 2;
+    const mid = rolado() + view.clientHeight / 2;
     let lo = 0, hi = folhas.length - 1, i = 0;
     while (lo <= hi) {
       const m = (lo + hi) >> 1;
@@ -170,10 +173,9 @@ function setupLivros() {
     const im = ponto && folhas[ponto.p - 1];
     if (!im || !view.clientHeight) return; // escondido: volta quando aparecer
     medida = tamanho();
-    // offsetTop é em pixels de layout (imune ao zoom/escala da ficha)
-    view.scrollTop = im.offsetTop + ponto.f * im.offsetHeight - ponto.y * view.clientHeight - (ponto.y ? 0 : 4);
+    view.scrollTop = pilha.offsetTop + im.offsetTop + ponto.f * im.offsetHeight - ponto.y * view.clientHeight - (ponto.y ? 0 : 4);
     view.scrollLeft = ponto.x * view.scrollWidth - view.clientWidth / 2;
-    posto = { t: view.scrollTop, l: view.scrollLeft };
+    posto = { t: rolado(), l: view.scrollLeft };
     curPage = ponto.p; $('#lv-page').value = curPage;
   }
   function scrollToPage(p) {

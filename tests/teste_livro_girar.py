@@ -43,9 +43,9 @@ def pdf(paginas=60, w=612, h=792):
 PAG = "[document.querySelector('#lvb-pg')?.value||'',document.querySelector('#lv-page').value]"
 EM_PE, DEITADO = {'width': 390, 'height': 844}, {'width': 844, 'height': 390}
 # onde a leitura está: a página no meio da tela, quanto dela já passou, e o meio pro lado (com zoom)
-PONTO = """window.__ponto = () => { const v = document.querySelector('#lv-view'), m = v.scrollTop + v.clientHeight / 2; let p = null;
-  for (const i of v.querySelectorAll('.lv-stack img')) { if (i.offsetTop <= m) p = i; else break; }
-  return { p: +p.dataset.pg, f: (m - p.offsetTop) / p.offsetHeight, x: (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth, larg: v.clientWidth, topo: v.scrollTop - p.offsetTop }; };
+PONTO = """window.__ponto = () => { const v = document.querySelector('#lv-view'), m = v.getBoundingClientRect().top + v.clientHeight / 2; let p = null, r = null;
+  for (const i of v.querySelectorAll('.lv-stack img')) { const q = i.getBoundingClientRect(); if (q.top > m) break; p = i; r = q; }
+  return { p: +p.dataset.pg, f: (m - r.top) / r.height, x: (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth, larg: v.clientWidth }; };
   // as páginas que aparecem no meio da tela durante a virada, medidas depois de cada quadro desenhado (o primeiro com o
   // tamanho novo não conta: a medida pode cair antes de ele ser desenhado)
   window.__vigiar = (ms) => { const de = __ponto().larg, vistas = new Set(), fim = performance.now() + ms; let n = 0; window.__vistas = null;
@@ -121,7 +121,7 @@ async def lento(b, erros, arq):
 async def deitadas(b, erros, arq):
     """PDF de páginas deitadas: em pé cabem várias na tela. A página aberta pelo número continua sendo a do topo."""
     c, pg = await aparelho(b, erros, EM_PE, arq)
-    topo = "(()=>{const v=document.querySelector('#lv-view');return Math.round(v.scrollTop-v.querySelector('.lv-stack img[data-pg=\"30\"]').offsetTop)})()"
+    topo = "(()=>{const v=document.querySelector('#lv-view');return Math.round(v.querySelector('.lv-stack img[data-pg=\"30\"]').getBoundingClientRect().top-v.getBoundingClientRect().top)})()"
     for tela, nome in ((None, 'aberta'), (DEITADO, 'deitado'), (EM_PE, 'em pé de novo')):
         if tela:
             await pg.set_viewport_size(tela); await pg.wait_for_timeout(1000)
