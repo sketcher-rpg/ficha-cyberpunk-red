@@ -452,6 +452,10 @@
       h('b', { text: `${usados} de ${total}` }), ` ${oque} · `, h('span', { text: sobra === 0 ? 'todos usados' : sobra > 0 ? `faltam ${sobra}` : `passou ${-sobra}` }),
       h('i', { class: 'sk-cria-medidor', 'aria-hidden': 'true', style: `--p:${total > 0 ? Math.max(0, usados / total).toFixed(4) : 0}` }));
   }
+  // perícias aparecem em ordem alfabética (o sistema diz quais campos são: SISTEMA.criacao.alfabetica); os atributos
+  // ficam na ordem da ficha. Só muda o que se vê: a criação guardada e as respostas (por campo) não mudam de ordem
+  const porNome = (a, b) => (a.nome || rotuloCampo(a.campo)).localeCompare(b.nome || rotuloCampo(b.campo), 'pt');
+  const emOrdem = (itens) => { const alf = SISTEMA.criacao && SISTEMA.criacao.alfabetica; return alf && itens.every((it) => alf(it.campo)) ? itens.slice().sort(porNome) : itens; };
   // pontos: cada campo de min a max; gasta valor × custo
   // o mínimo pode ser do item (ex.: as perícias básicas começam em 2)
   const ptsLim = (b, it) => { const min = Math.max(0, it && it.min != null ? +it.min : +b.min || 0); return [min, Math.max(min, +b.max || 0)]; };
@@ -617,7 +621,7 @@
     }
     return h('section', { class: 'sk-cria-grupo' }, h('div', { class: 'sk-cria-gtopo' }, b.nome ? h('h4', { text: b.nome }) : h('span'), bt),
       contador(ptsUsados(e, b), b.total, 'pontos'),
-      itens.map((it) => {
+      emOrdem(itens).map((it) => {
         const nv = val(it), custo = it.custo || 1, rot = it.nome || rotuloCampo(it.campo), [min, max] = ptsLim(b, it);
         return h('div', { class: 'sk-cria-per' + (nv > min ? ' tem' : '') },
           h('span', { class: 'sk-cria-pn' }, rot, custo > 1 ? h('i', { class: 'x2', text: 'x' + custo }) : null),
@@ -688,7 +692,7 @@
     if (b.modo === 'pontos') return cartaoPontos(e, pontosDaColuna(b, col), k, sorteaveis);
     if (b.modo === 'niveis') {
       const P = porOp();
-      return caixa(h('ul', { class: 'sk-cria-kit' }, col.niveis.map((x) => {
+      return caixa(h('ul', { class: 'sk-cria-kit' }, col.niveis.slice().sort(porNome).map((x) => {
         const campo = P.pericia ? P.pericia(x.nome) : null;
         return h('li', { class: campo ? null : 'fora' }, h('span', { text: x.nome }), h('b', { text: String(x.nivel) }), campo ? null : h('small', { text: 'não tem na ficha' }));
       })), h('p', { class: 'sk-cria-mais-ficha', text: 'Vai pra ficha com esses níveis.' }));
@@ -802,7 +806,7 @@
     const avisos = avisosEtapas(), curto = (x) => (x.length > 60 ? x.slice(0, 58) + '…' : x);
     const resumo = etapasValendo().flatMap((e) => {
       const v = valoresEtapa(e);
-      const cheios = v.filter((x) => String(x.v).trim() !== '');
+      const cheios = emOrdem(v.filter((x) => String(x.v).trim() !== ''));
       return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: cheios.length ? cheios.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
     });
     return [...titulo('Pronto', 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),

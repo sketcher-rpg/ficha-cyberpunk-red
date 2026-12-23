@@ -244,7 +244,8 @@ valer: ex.: jeito E Papel), e um bloco também (os fluxogramas do Lifepath: "Car
 com uma coluna por opção de uma escolha (o Papel: perícias, armas, equipamento, cyberware; `gradeDaPagina` de
 `pdf.js`), no modo niveis (nome e nível, direto), pontos (os nomes viram pontos pra dividir) ou itens (o que tem "ou"
 a pessoa marca); em que campo cada coisa cai é do sistema (`SISTEMA.criacao.porOpcao`: `pericia`, `custo`, `seguir`,
-`itens`).
+`itens`). As perícias aparecem em ordem alfabética (`SISTEMA.criacao.alfabetica` diz quais campos são); a criação
+guardada e as respostas continuam por campo, na ordem da ficha.
 Linha de roleta e opção de escolha preenchem mais campos com "texto | CAMPO = valor" (a tabela lida do PDF com
 colunas de nome de campo, como INT e REF, já vem assim); no bloco de pontos cada item pode ter mínimo próprio. As dicas do editor trazem exemplos de um
 tema sorteado (fantasia, terror, faroeste…), e a aba Livro mostra qualquer página do PDF carregado. O guia

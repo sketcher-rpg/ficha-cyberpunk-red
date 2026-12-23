@@ -211,7 +211,7 @@ async def main():
         await pg.evaluate(PASSO, 'Perícias'); await pg.wait_for_timeout(2600)
         await pg.screenshot(path=os.path.join(SAIDA, 'criacao-pericias-rr.png'))
         kit = await pg.evaluate("[...document.querySelectorAll('.sk-cria-kit li')].map(l=>[...l.children].map(c=>c.textContent).join('|'))")
-        checar(kit == ['Atletismo|2', 'Briga|6', 'Armas de uma Mão|6', 'Disparo Automático|6', 'Coisa Estranha|4|não tem na ficha'], f'Ratos de Rua: as perícias do Papel com o nível, lidas do livro: {kit}')
+        checar(kit == ['Armas de uma Mão|6', 'Atletismo|2', 'Briga|6', 'Coisa Estranha|4|não tem na ficha', 'Disparo Automático|6'], f'Ratos de Rua: as perícias do Papel com o nível, lidas do livro, em ordem alfabética: {kit}')
         await pg.evaluate(PASSO, 'Modelo do Papel'); await pg.wait_for_timeout(2600)
         mod = await pg.evaluate("[...document.querySelectorAll('.sk-cria-porop')].map(s=>[s.querySelector('h4').textContent,[...s.querySelectorAll('.sk-cria-kit li')].map(l=>l.textContent)])")
         checar(mod[0] == ['Suas escolhas', ['Arma Branca PesadaEscudo Balístico', 'Sandevistan SpeedwareWolvers']],
@@ -243,7 +243,7 @@ async def main():
         await clica(pg, '.sk-cria-opc[aria-label="Edgerunners"]'); await clica(pg, '.sk-cria-opc[aria-label="Solo"]')
         await pg.evaluate(PASSO, 'Perícias'); await pg.wait_for_timeout(2600)
         er = await pg.evaluate("[document.querySelector('.sk-cria-cont b')?.textContent,[...document.querySelectorAll('.sk-cria-per')].map(p=>p.textContent)]")
-        checar(er[0] == '10 de 86' and er[1] == ['Atletismo2', 'Briga2', 'Evasão2', 'Disparo Automáticox22'], f'Edgerunners: pontos nas perícias do Papel, começando no 2: {er}')
+        checar(er[0] == '10 de 86' and er[1] == ['Atletismo2', 'Briga2', 'Disparo Automáticox22', 'Evasão2'], f'Edgerunners: pontos nas perícias do Papel, em ordem alfabética, começando no 2: {er}')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
 
         # ---------- o modelo novo pra quem tinha o de antes ----------
