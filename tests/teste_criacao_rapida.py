@@ -6,6 +6,7 @@ antes (Tabelas) vira etapas, a página do livro aparece no guia e no celular nad
 import asyncio
 import os
 import sys
+import unicodedata
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -278,6 +279,22 @@ async def main():
         await pg.click('.sk-cria-opc:has-text("Pacote Completo")'); await pg.click('.sk-cria-opc:has-text("Solo")'); await pg.wait_for_timeout(100)
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         checar(nav == ['Papel', 'Lifepath', 'Lifepath do Solo', 'Atributos', 'Perícias', 'Compras', 'Estilo de Vida', 'Pronto'], f'Pacote Completo do Solo: {nav}')
+        # as perícias aparecem em ordem alfabética (a criação guardada continua na ordem da ficha) e o nível fica na perícia certa
+        await pg.click('.sk-cria-passos li:nth-child(5) button'); await pg.wait_for_timeout(1200)
+        NOMES = "[...document.querySelectorAll('.sk-cria-per .sk-cria-pn')].map(x=>x.firstChild.textContent)"
+        sem_acento = lambda t: ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if not unicodedata.combining(c))
+        per = await pg.evaluate(NOMES)
+        checar(len(per) == 71 and [sem_acento(x[:8]) for x in per] == sorted(sem_acento(x[:8]) for x in per) and per[0] == 'Apostar' and per.index('Educação') < per.index('Eletrônica/Tec. de Segurança'),
+               f'perícias em ordem alfabética, sem o acento atrapalhar: {per}')
+        guardada = await pg.evaluate("__criacaoDados.atual().etapas.find(e=>e.id==='per-pc').blocos[0].itens.slice(0,2).map(i=>i.nome)")
+        checar(guardada == ['Concentração', 'Ocultar/Revelar Objeto'], f'a criação guardada não muda de ordem: {guardada}')
+        await pg.click('[aria-label="Aumentar Percepção"]'); await pg.wait_for_timeout(150)
+        nv = await pg.evaluate("Object.entries(__criacaoRapida.estado().ex['per-pc:p']||{})")
+        checar(nv == [['NVL 4 ATENÇÃO', 3]] and await pg.evaluate(NOMES) == per, f'o + sobe a perícia da linha, e a lista não se mexe: {nv}')
+        await pg.click('.sk-cria-passos li:nth-child(4) button'); await pg.wait_for_timeout(1200)
+        atr = await pg.evaluate(NOMES)
+        checar(atr == [i['nome'] for i in await pg.evaluate("SISTEMA.criacao.modelo.etapas.find(e=>e.id==='atr-pc').blocos[0].itens")], f'os atributos continuam na ordem da ficha: {atr}')
+        await pg.click('.sk-cria-passos li:nth-child(1) button'); await pg.wait_for_timeout(1200)
         await pg.click('.sk-cria-opc:has-text("Ratos de Rua")'); await pg.wait_for_timeout(100)
         nav = await pg.evaluate("[...document.querySelectorAll('.sk-cria-passos span')].map(s=>s.textContent)")
         checar(nav == ['Papel', 'Lifepath', 'Lifepath do Solo', 'Atributos', 'Perícias', 'Modelo do Papel', 'Estilo de Vida', 'Pronto'], f'Ratos de Rua do Solo, no caminho do livro: {nav}')
