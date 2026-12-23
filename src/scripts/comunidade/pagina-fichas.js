@@ -157,7 +157,7 @@
     const m = h('div', { class: 'cm-fx-menu', role: 'group', 'aria-label': `Ações de ${nomeFx(x)}` },
       h('p', null, h('b', { text: nomeFx(x) }), ' ' + quandoFx(x)),
       capa ? null : [item('Abrir', () => abrirGuardada(x.id)), item('Usar nas sessões', () => usarFx(x))],
-      item(x.padrao ? 'Deixar de ser padrão' : 'Tornar padrão', () => padraoFx(x), '', x.padrao ? 'Não abre mais sozinha' : 'Abre nas sessões em que você é mestre'),
+      item(x.padrao ? 'Deixar de ser padrão' : 'Tornar padrão', () => padraoFx(x), '', x.padrao ? 'Não abre mais sozinha' : 'Abre quando você é mestre'),
       item('Baixar', () => baixarFx([x])),
       prepararDrive(item('Salvar no Drive', () => driveFx([x]))),
       item(FX.marc.has(x.id) ? 'Desmarcar' : 'Marcar', () => marcarFx(x.id)),
