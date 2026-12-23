@@ -48,8 +48,8 @@
   html.cpr-escuro .sheet{box-shadow:0 10px 40px rgba(0,0,0,.5)}
   html.cpr-escuro img{color-scheme:light}
 
-  /* em cima do claro (aba ligada, perigo com o mouse) o ícone volta a ser o desenho preto */
-  html.cpr-escuro :where(#comu,.cm-modal,.jn) .cm-btn.cm-aba.on .ic,html.cpr-escuro :where(#comu,.cm-modal,.jn) .cm-btn.cm-perigo:hover .ic{filter:none}
+  /* em cima do claro (aba ligada, perigo e excluir com o mouse) o ícone volta a ser o desenho preto */
+  html.cpr-escuro :where(#comu,.cm-modal,.jn) .cm-btn.cm-aba.on .ic,html.cpr-escuro :where(#comu,.cm-modal,.jn) .cm-btn.cm-perigo:hover .ic,html.cpr-escuro .bm-del:hover .ic{--ic-cam:initial;--ic-chao:initial;--ic-mis:initial;--ic-masc:initial}
   /* a cor secundária (destaque) aparece mais no escuro: o losango dos títulos, o nome da sessão no rodapé e um a
      cada três números do glitch (no papel branco o amarelo não dava leitura) */
   html.cpr-escuro .cm-h h2::before{background:var(--acc2)}

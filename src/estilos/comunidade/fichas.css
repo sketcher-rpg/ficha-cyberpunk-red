@@ -45,7 +45,6 @@
 .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(84px,5.25vw);line-height:.95}
 .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(60px,3.8vw);line-height:1}
 /* a capa é escura nos dois modos */
-.cm-fx-capa .ic{filter:invert(1)}
 .cm-fx-capa .cm-btn{color:#fff;background:rgba(8,8,11,.7)}
 .cm-fx-capa .cm-btn:hover{background:color-mix(in srgb,var(--red) 45%,#0b0b0e)}
 .cm-fx-capa .cm-btn.cm-pri{background:var(--red)}
@@ -54,7 +53,7 @@
 .cm-fx-capa.cm-fx-vazia{background:var(--red);color:var(--fx-tinta)}
 .cm-fx .cm-fx-vazia .cm-fx-tit>h2{max-width:none}
 .cm-fx-capa.cm-fx-vazia .cm-btn.cm-pri,.cm-fx-capa.cm-fx-vazia .cm-btn.cm-pri:hover{background:#fff;color:#0d0d0d;border-color:#fff}
-.cm-fx-vazia .cm-btn .ic{filter:none}
+.cm-fx-vazia .cm-btn .ic{--ic-cam:initial;--ic-chao:initial;--ic-mis:initial;--ic-masc:initial}
 
 /* ---------- ⋮ e o menu dele ---------- */
 .cm-fx-mais{position:relative;flex:none;display:block}
