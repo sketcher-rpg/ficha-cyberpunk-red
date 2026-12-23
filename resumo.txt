@@ -1,0 +1,21 @@
+mudou 1.67%  celular-claro-1-criacao-sortear-e-editar.png
+mudou 45.56%  celular-claro-2-criacao-alerta.png
+mudou 0.50%  celular-claro-3-livros-vincular.png
+mudou 0.68%  celular-claro-4-combate-ordem.png
+mudou 0.72%  celular-claro-5-conta-trocar.png
+mudou 1.67%  celular-escuro-1-criacao-sortear-e-editar.png
+mudou 26.50%  celular-escuro-2-criacao-alerta.png
+mudou 0.51%  celular-escuro-3-livros-vincular.png
+mudou 1.17%  celular-escuro-4-combate-ordem.png
+mudou 0.65%  celular-escuro-5-conta-trocar.png
+mudou 0.61%  pc-claro-1-criacao-sortear-e-editar.png
+mudou 50.20%  pc-claro-2-criacao-alerta.png
+mudou 5.41%  pc-claro-3-livros-vincular.png
+mudou 0.18%  pc-claro-4-combate-ordem.png
+mudou 0.20%  pc-claro-5-conta-trocar.png
+mudou 0.61%  pc-escuro-1-criacao-sortear-e-editar.png
+mudou 16.78%  pc-escuro-2-criacao-alerta.png
+mudou 5.40%  pc-escuro-3-livros-vincular.png
+mudou 0.31%  pc-escuro-4-combate-ordem.png
+mudou 0.20%  pc-escuro-5-conta-trocar.png
+antes 30d73f170eccfeb7facb639d9c7f27e9c6da983d, depois 4fc41fa40853ad97fc43f5667bb1490c26b6f726
