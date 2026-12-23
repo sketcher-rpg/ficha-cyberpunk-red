@@ -108,6 +108,20 @@ async def main():
         await p1.wait_for_timeout(2500)
         checar(len(gravou) == n and n <= 6, f'os dois aparelhos param de gravar: {n} e depois {len(gravou)}')
 
+        # os dois gravam no mesmo milésimo (o relógio das páginas anda de 3 em 3 segundos) e as duas
+        # mudanças ficam. São como as de um botão (dado, dano): ninguém digitou no campo
+        for pg in (p1, c1):
+            await pg.evaluate("() => { const hora = window.__hora = Date.now.bind(Date); Date.now = () => Math.floor(hora() / 3000) * 3000; }")
+        botao = "([k, v]) => { document.querySelector(`[data-f=\"${k}\"]`).value = v; save(); }"
+        await p1.evaluate("() => new Promise((ok) => setTimeout(ok, 3050 - __hora() % 3000))")  # começo de um passo do relógio
+        await asyncio.gather(p1.evaluate(botao, ['ARMA 3', 'botão do PC']), c1.evaluate(botao, ['ARMA 4', 'botão do celular']))
+        await p1.wait_for_timeout(6000)
+        for quem, pg, f in (('PC', p1, CAMPO), ('celular', c1, CAMPO), ('mestre', gm, NO_MESTRE)):
+            v = [await pg.evaluate(f, k) for k in ('ARMA 3', 'ARMA 4')]
+            checar(v == ['botão do PC', 'botão do celular'], f'no mesmo milésimo, {quem} fica com as duas mudanças: {v}')
+        for pg in (p1, c1):
+            await pg.evaluate("() => { Date.now = window.__hora; }")
+
         # o que o mestre muda continua chegando nos dois
         await gm.evaluate("""() => { const f = __comuEstado.d.fichas.find(f => f.id === 'p1'), sid = __comuEstado.sess.id;
           return __cmSala.col(sid, 'fichas').doc('p1').set({ dados: { ...f.dados, 'NOTAS 4': 'do mestre' }, ts: Date.now(), por: 'gm', nome: 'Kira Navalha' }); }""")

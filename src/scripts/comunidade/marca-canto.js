@@ -42,7 +42,7 @@
     if (!S.sess || !S.mestre || (!nova && !registroDe(tipo, id))) return;
     sairGuardada(false);
     sairRemota(false);
-    R.tipo = tipo; R.id = id; R.base = null;
+    R.tipo = tipo; R.id = id; R.base = R.horas = null;
     R.ref = refFicha(tipo, id);
     window.__fichaRemota = {
       salvou: (d) => { R.pend = limparDados(d); clearTimeout(R.t); R.t = setTimeout(enviarRemota, 600); },
@@ -51,10 +51,12 @@
     document.body.classList.add('cm-remota');
     R.unsub = R.ref.onSnapshot((s) => {
       if (!s.exists) { if (R.base === null && nova) return; toast('Ficha', 'Essa ficha não existe mais.'); sairRemota(true); return; }
-      const d = s.data() || {}, remoto = d.dados || {};
+      const d = s.data() || {}, remoto = d.dados || {}, antes = R.horas || {}, horas = (tipo === 'player' && carimbosDe(d)) || null;
+      R.horas = horas;
       if (R.base === null) { window.__fichaAplicar(remoto); R.base = assinatura(remoto); return; }
       if (d.por === S.me) { R.base = assinatura(remoto); return; }
-      const mud = difere(R.base, remoto); R.base = assinatura(remoto);
+      // o que mudei aqui e o player ainda não tinha visto quando gravou: fica (o aparelho dele junta e manda de volta)
+      const mud = difere(R.base, remoto).filter((k) => !horas || (horas[k] || 0) >= (antes[k] || 0)); R.base = assinatura(remoto);
       const ks = naoDigitando(mud); if (ks.length) window.__fichaAplicar(remoto, ks); // o player mexeu ao mesmo tempo
     }, () => { toast('Ficha', 'Não deu pra abrir essa ficha.'); sairRemota(true); });
     fechar();
@@ -66,8 +68,9 @@
   function enviarRemota() {
     const d = R.pend; R.pend = null;
     if (!d || !R.ref) return;
-    R.base = assinatura(d);
-    const reg = { dados: d, ts: agora(), por: S.me, nome: d.NOME || '' };
+    const player = R.tipo === 'player';
+    const reg = player ? fichaDoMestre(d, { dados: R.base, ts: 0, carimbos: { ts: 0, c: R.horas } }) : { dados: d, ts: agora(), por: S.me, nome: d.NOME || '' };
+    R.base = assinatura(d); if (player) R.horas = (reg.carimbos || {}).c || null;
     if (R.tipo !== 'player') { reg.tipo = R.tipo; const f = fichaM(R.id); if (f && f.lado) reg.lado = f.lado; if (f && f.demo) reg.demo = true; }
     R.ref.set(reg).catch(falhou);
   }
@@ -85,7 +88,7 @@
     if (!R.id) return;
     clearTimeout(R.t); if (R.pend) enviarRemota();
     if (R.unsub) R.unsub();
-    Object.assign(R, { tipo: null, id: null, ref: null, unsub: null, base: null, pend: null });
+    Object.assign(R, { tipo: null, id: null, ref: null, unsub: null, base: null, horas: null, pend: null });
     window.__fichaRemota = null;
     document.body.classList.remove('cm-remota');
     if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
