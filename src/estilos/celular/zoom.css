@@ -10,7 +10,7 @@
 body.zm-ampliada .stage{overflow-x:auto;-webkit-overflow-scrolling:touch}
 body.zm-ampliada .scaler{margin-left:0;margin-right:0}
 /* a ficha ampliada rolou de lado: Anotações e Quadro, que têm a largura da tela, vão junto (nucleo/sequencia.js) */
-body.zm-ampliada .scaler.fl{left:var(--lado,0)}
+@media screen{body.zm-ampliada .scaler.fl{left:var(--lado,0)}}
 body.zm-toca .sheet.pdfpage .pdflayer{pointer-events:none}
 body.zm-toca .sheet.pdfpage{cursor:zoom-in}
 body.land .zmc{bottom:8px;right:8px;padding:3px}

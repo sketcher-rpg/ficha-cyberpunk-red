@@ -120,6 +120,12 @@ async def pc(b, erros):
     await pg.evaluate('showPage(4)'); await pg.wait_for_timeout(300)
     checar(not await pg.evaluate(CAPA), 'PC: aberto pelo menu, o Quadro já vem em uso')
 
+    # no papel: cada página da ficha inteira, sem o espaço que separa elas na tela
+    await pg.emulate_media(media='print')
+    papel = await pg.evaluate("[0,1,2].map((i)=>{const s=document.querySelectorAll('#stage > .scaler')[i],c=getComputedStyle(s);return [c.display,c.marginTop,getComputedStyle(s.querySelector('.sheet')).contentVisibility]})")
+    await pg.emulate_media(media='screen')
+    checar(papel == [['block', '0px', 'visible']] * 3, f'PC: impressão igual a antes ({papel})')
+
     # Livros: o leitor sozinho, e a fila volta depois
     await pg.evaluate('showPage(5)'); await pg.wait_for_timeout(500)
     checar(await pg.evaluate("document.body.classList.contains('reading')") and [x[0] for x in await pg.evaluate(FILA)] == [5], 'PC: Livros é o leitor, sem a fila por baixo')
