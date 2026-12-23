@@ -1,6 +1,5 @@
 /* ============ CELULAR EM PÉ (tela estreita): ficha com zoom livre, Anotações e Livros fluidos ============ */
-body.mob .scaler.pp .sheet.active{display:block}
-body.mob .stage{padding:10px 8px 40px}
+body.mob .stage{padding:10px 8px 40px;--entre-paginas:12px}
 body.mob .scaler{max-width:100%}
 /* Anotações e Livros ocupam a largura do celular */
 body.mob .scaler.fl .sheet{position:relative;transform:none;width:100%;height:calc(100vh - 110px);min-height:460px;border-width:3px;padding:8px;

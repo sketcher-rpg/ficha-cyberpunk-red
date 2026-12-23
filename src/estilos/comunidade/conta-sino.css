@@ -38,6 +38,7 @@
 .cm-seg-b+.cm-seg-b{border-left:2px solid var(--red)}
 .cm-seg.cm-tons{grid-template-columns:repeat(3,1fr)}
 .cm-tons .cm-seg-b{padding:8px 2px;font-size:12px;letter-spacing:.06em}
+.cm-paginas .cm-seg-b{padding:9px 4px;font-size:12px;letter-spacing:.06em}
 .cm-seg-b:hover{background:var(--tint2)}
 .cm-seg-b.on{background:var(--red);color:#fff}
 :where(.cm-pop) .cm-conta-atual{display:flex;flex-direction:column;border-left:4px solid var(--red);padding:2px 0 2px 10px}

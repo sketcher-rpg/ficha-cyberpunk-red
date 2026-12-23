@@ -70,6 +70,13 @@
       barra,
       h('div', { class: 'cm-conta-tam-marcas', 'aria-hidden': 'true' }, h('span', { text: '50%' }), h('span', { text: '100%' }), h('span', { text: '300%' })));
   }
+  // as páginas da ficha separadas, uma por vez, ou rolando como num PDF (nucleo/sequencia.js guarda e aplica)
+  function jeitoPaginas() {
+    const atual = sequencia.modo();
+    return h('div', { class: 'cm-cores cm-paginas' }, h('div', { class: 'cm-cores-tit', text: 'Páginas da ficha' }),
+      h('div', { class: 'cm-seg', role: 'group', 'aria-label': 'Páginas da ficha' }, [['separadas', 'Separadas'], ['rolar', 'Rolar como PDF']].map(([m, nome]) =>
+        h('button', { type: 'button', class: 'cm-seg-b' + (m === atual ? ' on' : ''), 'data-modo': m, 'aria-pressed': String(m === atual), onclick: () => { sequencia.escolher(m); pintarConta(); } }, nome))));
+  }
   function chaveEscuro() {
     const on = escuroOn();
     return h('button', { type: 'button', role: 'switch', 'aria-checked': String(on), class: 'cm-switch' + (on ? ' on' : ''), onclick: () => { if (window.__cprEscuro) window.__cprEscuro(!escuroOn()); pintarConta(); } },

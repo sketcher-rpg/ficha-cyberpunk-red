@@ -18,7 +18,7 @@
   const menos = b('−', 'Diminuir', () => passo(-1));
   const pct = document.createElement('span'); pct.className = 'zmc-pct';
   const mais = b('+', 'Aumentar', () => passo(1));
-  const inteira = b('Página inteira', 'Ver a página inteira', () => aplicar(null), 'zmc-largo');
+  const inteira = b('Página inteira', 'Ver a página inteira', () => { aplicar(null); sequencia.rolarPara(sequencia.atual()); }, 'zmc-largo');
   const ampliar = b('Ampliar', 'Ampliar a ficha', () => aplicar(PADRAO, centro()), 'zmc-largo zmc-pri');
   const dica = document.createElement('span'); dica.className = 'zmc-dica'; dica.textContent = 'ou toque na ficha';
   ctl.append(ampliar, dica, menos, pct, mais, inteira);
@@ -42,7 +42,7 @@
   window.__cprAjudaCel = (el, etapa) => {
     if (!el || !celular() || !ehPdf()) return false;
     const sh = folha(); if (!sh || !sh.contains(el)) return false;
-    if (etapa === 'inteira') { if (ampliada()) aplicar(null); window.scrollTo({ top: 0, behavior: 'instant' }); return true; }
+    if (etapa === 'inteira') { if (ampliada()) aplicar(null); sequencia.rolarPara(sequencia.atual()); return true; }
     const r = el.getBoundingClientRect(), esc = sh.getBoundingClientRect().width / 1920;
     if (!r.width || !esc) return false;
     const v = Math.max(0.35, Math.min(1, (innerWidth - 28) / (r.width / esc)));
@@ -65,7 +65,7 @@
     document.body.classList.toggle('zm-ctl', mostra);
     const amp = ampliada();
     document.body.classList.toggle('zm-ampliada', amp && celular());
-    document.body.classList.toggle('zm-toca', !amp && emPe() && ehPdf());
+    document.body.classList.toggle('zm-toca', !amp && emPe());
     ampliar.hidden = dica.hidden = amp;
     dica.hidden = amp || !emPe();
     menos.hidden = pct.hidden = mais.hidden = inteira.hidden = !amp;
@@ -83,8 +83,9 @@
     if (!ampliada() || !celular() || !ehPdf()) return;
     if (e.target.closest('input,textarea,select,button,label,[contenteditable]')) return;
     aplicar(null);
+    sequencia.rolarPara(sequencia.atual());
   });
-  // girou o celular ou mudou de página: volta pro encaixe automático
+  // girou o celular: volta pro encaixe automático
   let larg = innerWidth;
   addEventListener('resize', () => { if (Math.abs(innerWidth - larg) > 80 && ampliada() && celular()) { larg = innerWidth; aplicar(null); } else { larg = innerWidth; pintar(); } });
   addEventListener('sk:pagina', () => setTimeout(pintar, 0));
@@ -98,12 +99,13 @@
   /* ===== zoom na ficha com Ctrl + rodinha (ou pinça do touchpad) e Ctrl + / Ctrl −, aproximando onde está o mouse =====
      Só a ficha aumenta (a barra de cima fica do tamanho normal) e o ponto embaixo do mouse continua no lugar. */
   const toque = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
-  const fichaAberta = () => { const sh = document.querySelector('.sheet.active'); return sh && sh.classList.contains('pdfpage') && !document.body.classList.contains('comu-on') && !document.body.classList.contains('cartoes') ? sh : null; };
+  // a página embaixo do ponto (com as páginas em sequência, duas podem estar na tela); no vão entre elas, a aberta
+  const fichaAberta = (x, y) => { const e = x == null ? null : document.elementFromPoint(x, y), sh = (e && e.closest('.sheet')) || document.querySelector('.sheet.active'); return sh && sh.classList.contains('pdfpage') && !document.body.classList.contains('comu-on') && !document.body.classList.contains('cartoes') ? sh : null; };
   let mx = innerWidth / 2, my = innerHeight / 2;
   addEventListener('mousemove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
   let ancora = null;
   function zoomEm(fator, cx, cy) {
-    const sh = fichaAberta(); if (!sh) return false;
+    const sh = fichaAberta(cx, cy); if (!sh) return false;
     const r = sh.getBoundingClientRect();
     const atual = r.width / 1920;
     const fit = encaixe();
@@ -112,9 +114,9 @@
     // enquanto a ficha ainda é mais estreita que a tela ela fica centralizada e não dá pra segurar o ponto,
     // mas assim que der pra rolar ele volta pra baixo do mouse.
     let px, py;
-    if (ancora && Math.abs(ancora.cx - cx) < 4 && Math.abs(ancora.cy - cy) < 4 && Date.now() - ancora.t < 1500) { px = ancora.px; py = ancora.py; }
+    if (ancora && ancora.sh === sh && Math.abs(ancora.cx - cx) < 4 && Math.abs(ancora.cy - cy) < 4 && Date.now() - ancora.t < 1500) { px = ancora.px; py = ancora.py; }
     else { px = Math.min(1920, Math.max(0, (cx - r.left) / atual)); py = Math.min(1080, Math.max(0, (cy - r.top) / atual)); }
-    ancora = { px, py, cx, cy, t: Date.now() };
+    ancora = { sh, px, py, cx, cy, t: Date.now() };
     // passando pelo tamanho que cabe na tela, ele "gruda" ali um instante; dá pra continuar afastando até 20%
     if (Math.abs(novo - fit) < 0.015) { zoomMode = 'fit'; } else { zoomMode = 'manual'; zoomVal = novo; }
     applyScale();
@@ -134,28 +136,28 @@
     clearTimeout(tSelo); tSelo = setTimeout(() => { badge.hidden = true; }, 900);
   }
   addEventListener('wheel', (e) => {
-    if (!e.ctrlKey || toque() || !fichaAberta()) return;
+    if (!e.ctrlKey || toque() || !fichaAberta(e.clientX, e.clientY)) return;
     e.preventDefault();
     // rodinha: ~10% por clique; pinça do touchpad manda passos pequenos
     const passo = Math.max(-1, Math.min(1, -e.deltaY / (e.deltaMode === 1 ? 3 : 100)));
     zoomEm(Math.pow(1.12, passo), e.clientX, e.clientY);
   }, { passive: false });
   addEventListener('keydown', (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || toque() || !fichaAberta()) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || toque() || !fichaAberta(mx, my)) return;
     const k = e.key;
     if (k === '+' || k === '=' || k === 'Add') { e.preventDefault(); zoomEm(1.15, mx, my); }
     else if (k === '-' || k === '_' || k === 'Subtract') { e.preventDefault(); zoomEm(1 / 1.15, mx, my); }
-    else if (k === '0' && zoomMode === 'manual') { e.preventDefault(); zoomMode = 'fit'; applyScale(); window.scrollTo(0, 0); const st = document.querySelector('.stage'); if (st) st.scrollLeft = 0; selo(Math.round((document.querySelector('.sheet.active').getBoundingClientRect().width / 1920) * 100)); }
+    else if (k === '0' && zoomMode === 'manual') { e.preventDefault(); zoomMode = 'fit'; applyScale(); sequencia.rolarPara(sequencia.atual()); const st = document.querySelector('.stage'); if (st) st.scrollLeft = 0; selo(Math.round((document.querySelector('.sheet.active').getBoundingClientRect().width / 1920) * 100)); }
   });
 
   /* ===== mãozinha: segurar o botão direito e arrastar move a ficha, como num leitor de PDF =====
-     Só no PC (mouse) e só quando a ficha não cabe na tela (com zoom). Um clique direito sem arrastar continua
+     Só no PC (mouse) e só quando a página não cabe na tela (com zoom). Um clique direito sem arrastar continua
      abrindo o menu do navegador (no Windows ele aparece ao soltar o botão). No Mac/Linux o menu abre ao apertar,
      então ali ele só fica de fora em cima de um campo, pra copiar e colar continuar funcionando. */
   const MEXEU = 4; // px até virar arrasto
   let mao = null, arrastou = false;
   const editavel = (el) => !!(el && el.closest && el.closest('input,textarea,select,[contenteditable]'));
-  const rola = (st) => st.scrollWidth > st.clientWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1;
+  const rola = (st, sh) => st.scrollWidth > st.clientWidth + 1 || sh.getBoundingClientRect().height > innerHeight - sequencia.barra();
   function soltar() {
     if (!mao) return;
     if (mao.capa) mao.capa.remove();
@@ -164,9 +166,9 @@
     setTimeout(() => { arrastou = false; }, 400); // o menu do Windows chega logo depois de soltar
   }
   addEventListener('pointerdown', (e) => {
-    if (e.button !== 2 || e.pointerType !== 'mouse' || toque() || !fichaAberta()) return;
-    const st = e.target.closest && e.target.closest('.stage');
-    if (!st || !rola(st)) return;
+    if (e.button !== 2 || e.pointerType !== 'mouse' || toque()) return;
+    const st = e.target.closest && e.target.closest('.stage'), sh = st && fichaAberta(e.clientX, e.clientY);
+    if (!sh || !rola(st, sh)) return;
     mao = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: st.scrollLeft, sy: scrollY, st, mexeu: false, capa: null };
   }, true);
   addEventListener('pointermove', (e) => {
