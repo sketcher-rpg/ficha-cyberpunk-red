@@ -1,0 +1,5 @@
+mudou 5.35%  celular-claro-barra-setima.png
+mudou 5.35%  celular-escuro-barra-setima.png
+mudou 0.21%  pc-claro-barra-setima.png
+mudou 0.21%  pc-escuro-barra-setima.png
+antes 5f1604cfc918276a295303823b840e6ae29b079d, depois c9912f4982da4b7bdea4bcb74959e67510d97155
