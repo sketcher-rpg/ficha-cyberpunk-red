@@ -1,0 +1,41 @@
+igual  celular-claro-0-entrada.png
+mudou 0.63%  celular-claro-1-historia.png
+mudou 0.26%  celular-claro-2-missoes.png
+mudou 0.26%  celular-claro-3-ficha.png
+mudou 0.72%  celular-claro-4-menu.png
+mudou 7.93%  celular-claro-5-anotacoes.png
+mudou 0.30%  celular-claro-6-quadro.png
+mudou 0.15%  celular-claro-7-livros.png
+mudou 0.26%  celular-claro-8-conta.png
+mudou 0.06%  celular-claro-9-criacao.png
+mudou 0.42%  celular-escuro-0-entrada.png
+mudou 0.66%  celular-escuro-1-historia.png
+mudou 0.29%  celular-escuro-2-missoes.png
+mudou 0.27%  celular-escuro-3-ficha.png
+mudou 0.71%  celular-escuro-4-menu.png
+mudou 7.87%  celular-escuro-5-anotacoes.png
+mudou 0.31%  celular-escuro-6-quadro.png
+mudou 0.19%  celular-escuro-7-livros.png
+mudou 0.27%  celular-escuro-8-conta.png
+mudou 0.06%  celular-escuro-9-criacao.png
+igual  pc-claro-0-entrada.png
+mudou 0.31%  pc-claro-1-historia.png
+mudou 0.08%  pc-claro-2-missoes.png
+mudou 0.08%  pc-claro-3-ficha.png
+mudou 0.18%  pc-claro-4-menu.png
+mudou 2.29%  pc-claro-5-anotacoes.png
+mudou 0.15%  pc-claro-6-quadro.png
+mudou 0.16%  pc-claro-7-livros.png
+mudou 0.08%  pc-claro-8-conta.png
+mudou 0.02%  pc-claro-9-criacao.png
+mudou 0.20%  pc-escuro-0-entrada.png
+mudou 0.31%  pc-escuro-1-historia.png
+mudou 0.09%  pc-escuro-2-missoes.png
+mudou 0.08%  pc-escuro-3-ficha.png
+mudou 0.18%  pc-escuro-4-menu.png
+mudou 3.35%  pc-escuro-5-anotacoes.png
+mudou 0.12%  pc-escuro-6-quadro.png
+mudou 0.17%  pc-escuro-7-livros.png
+mudou 0.08%  pc-escuro-8-conta.png
+mudou 0.02%  pc-escuro-9-criacao.png
+antes 30d73f170eccfeb7facb639d9c7f27e9c6da983d, depois 01c1a961743a41d81edd0558773ce443dce199c2
