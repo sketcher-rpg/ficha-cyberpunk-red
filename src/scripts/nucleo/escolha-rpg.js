@@ -5,7 +5,8 @@
 // cima, nas coordenadas do desenho. A composição inteira aumenta ou diminui pra caber (zoom em --ini-z).
 // Tocar num card marca o sistema; "Começar" (ou "Bora jogar?") entra. D&D e Ordem Paranormal estão no desenho e ainda
 // não existem no site: aparecem e avisam que estão chegando — pra ligar um, basta registrar o mesmo id em SISTEMAS.
-// Escolher o RPG que já está aberto só fecha a tela; escolher outro chama trocarSistema (recarrega).
+// Escolher o RPG que já está aberto fecha a tela e vai pra entrada das sessões; escolher outro chama trocarSistema (recarrega
+// e abre na mesma entrada).
 
 // o RPG aberto aparece no título da aba, na barra e no menu ☰
 document.title = `Sketcher · ${SISTEMA.nome}`;
@@ -257,11 +258,11 @@ const escolhaRpg = (() => {
     if (id !== SISTEMA.id) { trocarSistema(id); return; }
     // o RPG que já está carregado: só anota a escolha e segue
     try { localStorage.setItem('sk-sistema', id); } catch { /* sem armazenamento */ }
-    const primeira = primeiraVez();
     raiz.classList.remove('sk-escolher');
     fechar();
-    // primeira visita: depois do RPG vem a entrada da Comunidade (sessões); os Termos já vieram antes (nucleo/termos.js)
-    if (primeira) dispatchEvent(new Event('sk-rpg-escolhido'));
+    // depois do RPG vem sempre a entrada da Comunidade (sessões; irEntrada em comunidade/painel.js), de onde quer que a
+    // pessoa tenha aberto esta tela. Fechar com o Esc ou o voltar, sem escolher, continua onde ela estava
+    dispatchEvent(new Event('sk-rpg-escolhido'));
   }
 
   aoEsc(90, () => {

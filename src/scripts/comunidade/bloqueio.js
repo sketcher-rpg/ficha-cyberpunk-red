@@ -14,9 +14,9 @@
   }
   addEventListener('cm-sinal', conferirBloqueio);
   // telas que dependem do banco (a entrada e as Fichas continuam abertas)
-  const telaBarrada = () => !!S.barrado && (!!S.sess || !!S.lob.papel) && !S.lob.fichas;
+  const telaBarrada = () => !!S.barrado && (!!S.sess || !!S.lob.papel) && !S.lob.fichas && !S.lob.entrada;
   // o sinal só é pedido na abertura: tentar de novo é recarregar, voltando pro mesmo perfil
-  const tentarDeNovo = () => { voltarAqui(); location.reload(); };
+  const tentarDeNovo = () => { try { sessionStorage.setItem('cpr-com-poslogin', papelVisto() ? 'repete:' + papelVisto() : ''); } catch { /* ok */ } location.reload(); };
   function avisoBloqueio() {
     return [
       h('div', { class: 'cm-h' }, h('h2', { text: S.sess ? S.sess.nome || 'Sessão' : S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), S.sess ? null : btn('Trocar perfil', () => trocarPapel(null), 'cm-mini')),

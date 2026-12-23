@@ -112,7 +112,7 @@ async def main():
         await preencher(pg, email='ana@exemplo.com', senha='segredo2')
         await pg.click(f'{JANELA} button[type=submit]'); await pg.wait_for_timeout(2200)
         checar('"nome":"Ana"' in await pg.evaluate(CONTA), 'entrou como Ana')
-        checar(not await pg.evaluate("escolhaRpg.aberta()") and await pg.evaluate("__comuEstado.aberto"), 'voltou pra Comunidade (sem a tela inicial)')
+        checar(not await pg.evaluate("escolhaRpg.aberta()") and await pg.evaluate("__comuLugar.atual()") == 'entrada', 'voltou pra entrada da Comunidade (sem a tela inicial)')
 
         # 8) excluir a conta de e-mail: pede a senha; errada não apaga nada
         await pg.click('#comu .cm-bar .cm-conta'); await pg.wait_for_timeout(300)

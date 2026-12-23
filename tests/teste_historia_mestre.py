@@ -75,7 +75,10 @@ async def main():
 
         # ---------- a barra ----------
         doca = await gm.evaluate("[...document.querySelectorAll('.cm-qdoca .cm-qdb')].filter(b=>b.offsetParent).map(b=>b.dataset.f)")
-        checar(doca == ['mover', 'texto', 'lapis', 'borracha', 'imagem', 'marca', 'laser', 'mao', 'laco', 'link', 'nota', 'desfazer', 'refazer', 'limpar'], f'o mestre tem todas as ferramentas: {doca}')
+        checar(doca == ['mover', 'mao', 'texto', 'nota', 'lapis', 'borracha', 'marca', 'laser', 'imagem', 'limpar', 'desfazer', 'refazer', 'laco', 'link'], f'o mestre tem todas as ferramentas: {doca}')
+        fil = await gm.evaluate("""(()=>{const m=new Map();for(const b of document.querySelectorAll('.cm-qdoca .cm-qdb')){if(!b.offsetParent)continue;const y=Math.round(b.getBoundingClientRect().top);m.set(y,(m.get(y)||[]).concat(b.dataset.f))}
+            return [...m].sort((a,b)=>a[0]-b[0]).map(x=>x[1].join('+'))})()""")
+        checar(fil == ['mover+mao', 'texto+nota', 'lapis+borracha', 'marca+laser', 'imagem+limpar', 'desfazer+refazer', 'laco+link'], f'em fileiras de duas, na ordem certa: {fil}')
         dp = await p1.evaluate("[...document.querySelectorAll('.cm-qdoca .cm-qdb')].map(b=>b.dataset.f)")
         checar(dp == ['mover', 'marca', 'laser'], f'o player continua só com Mover, Marcar e Laser: {dp}')
         cabe = await gm.evaluate("""(()=>{const c=document.querySelector('.cm-qcena').getBoundingClientRect(),d=document.querySelector('.cm-qdoca').getBoundingClientRect();return d.top>=c.top&&d.bottom<=c.bottom})()""")
@@ -185,7 +188,7 @@ async def main():
         await g2.evaluate("__comuAbrir('historia')"); await g2.wait_for_timeout(800)
         checar(await g2.evaluate("(__comuEstado.sess||{}).id") == sid, 'o mestre abriu a mesma sala no celular')
         vis = "[...document.querySelectorAll('.cm-qdoca .cm-qdb')].filter(b=>b.offsetParent).length"
-        checar(await g2.evaluate(vis) == 8, 'no celular, a coluna de sempre e o Mais')
+        checar(await g2.evaluate(vis) == 9, 'no celular, as quatro primeiras fileiras e o Mais')
         await g2.tap('.cm-qmaisb'); await g2.wait_for_timeout(300)
         checar(await g2.evaluate(vis) == 15, 'o Mais abre as outras')
         await g2.tap('.cm-qmaisb'); await g2.tap('.cm-qdb[data-f="lapis"]'); await g2.wait_for_timeout(200)

@@ -95,7 +95,7 @@
     const L = S.ui.lob; if (!L) return;
     if (S.lob.fichas) { rc(L, telaFichas()); return; } // "Fichas" (pagina-fichas.js): as fichas deste aparelho, sem sessão nem conta
     if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
-    if (!S.lob.papel) { rc(L, telaEscolha()); return; }
+    if (!papelVisto()) { rc(L, telaEscolha()); return; }
     if (!S.me) {
       if (window.__cmLogin && (S.db || S.erro || S.semConta)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre na sua conta pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), h('div', { class: 'cm-row cm-login-bts' }, btn('Entrar com Google', () => { voltarAqui(); window.__cmLogin(); }, 'cm-pri'), btn('Entrar com e-mail', () => contaEmail.abrir('entrar', { antes: voltarAqui }))))); return; }
       rc(L, h('div', { class: 'cm-vazio', text: S.db ? 'Entre na sua conta pra usar a Comunidade.' : 'Conectando…' })); return;
@@ -103,7 +103,7 @@
     rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
     resolverNomes();
   }
-  function trocarPapel(p) { S.lob.fichas = false; sairRemota(true); sairGuardada(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
+  function trocarPapel(p) { S.lob.fichas = S.lob.entrada = false; sairRemota(true); sairGuardada(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
   function telaEscolha() {
     // entrada da Comunidade no estilo do livro (igual à sala): nome grande, régua com degrau, etiquetas de margem
     // e uma lista numerada (01 Mestre, 02 Player, 03 Fichas e, por último, 04 Continuar a última sessão)
@@ -111,7 +111,8 @@
       h('b', { class: 'cm-esc-n', 'aria-hidden': 'true', text: n }),
       h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: tit }), h('span', { class: 'cm-esc-sub' }, sub)),
       h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
-    const cartao = (cls, tit, sub, p) => linha(`sk-escolha ${cls}`, p === 'mestre' ? '01' : '02', tit, S.lob.ultimo === p ? [sub, h('em', { text: ' · última vez' })] : sub, () => trocarPapel(p));
+    const cartao = (cls, tit, sub, p) => linha(`sk-escolha ${cls}`, p === 'mestre' ? '01' : '02', tit, (S.lob.papel || S.lob.ultimo) === p ? [sub, h('em', { text: ' · última vez' })] : sub,
+      () => (S.sess && papelAtual() !== p ? mudarPapel(p) : trocarPapel(p))); // com uma sala aberta no outro papel, sai dela (igual ao menu da conta)
     let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
       ? linha('cm-continuar', '04', 'Continuar', [h('b', { text: u.nome || 'Última sessão' }), ' · como ' + (u.papel === 'mestre' ? 'Mestre' : 'Player'),
