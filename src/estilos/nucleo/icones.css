@@ -43,9 +43,9 @@
 .btool .ic-lista{width:22px;height:22px;margin:-2px -2px}
 .hamb .ic,#lvb-app .ic,#lvb-menu .ic,.cm-app .ic{width:30px;height:30px;vertical-align:middle}
 body.land .hamb .ic,body.land #lvb-app .ic{width:24px;height:24px}
-/* em fundo escuro o corpo preto do desenho some: a camada branca (difference) inverte o desenho e a de cima (multiply)
-   pinta o corpo com --ic-cor. É a cor secundária; onde o fundo já é a cor do site, fica branco (nucleo/destaque.css).
+/* em fundo escuro o corpo preto do desenho some: a camada branca (difference) inverte o desenho, a cinza (color-dodge)
+   clareia o meio-tom, senão os ícones de linha fina apagam, e a de cima (multiply) pinta o corpo com --ic-cor. É a cor secundária; onde o fundo já é a cor do site, fica branco (nucleo/destaque.css).
    Pra voltar ao desenho preto num fundo claro: as quatro variáveis em initial. */
-.toolbar .ic,#menu .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,#cm-remota .ic,.jn-hd .ic,.bk-x .ic,.tm-bt .ic,.tm-fb .ic,.qd-bt .ic,#cm-conta-painel .ic,.cm-fx-capa .ic,.cm-fx-barra .ic,.cm-net-flut-cab .ic,html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic,html.cpr-escuro .ic{--ic-cam:linear-gradient(var(--ic-cor),var(--ic-cor)),linear-gradient(#fff,#fff),;--ic-chao:#fff;--ic-mis:multiply,difference,normal;--ic-masc:var(--ic) center/contain no-repeat}
+.toolbar .ic,#menu .ic,.lvbar .ic,.cm-bar .ic,.cm-sino .ic,.zoomfab .ic,.zoompop .ic,.qe-nav .ic,.cm-fb-x .ic,.cm-ml-recolher .ic,#cm-aba-lado .ic,#cm-remota .ic,.jn-hd .ic,.bk-x .ic,.tm-bt .ic,.tm-fb .ic,.qd-bt .ic,#cm-conta-painel .ic,.cm-fx-capa .ic,.cm-fx-barra .ic,.cm-net-flut-cab .ic,html:not(.cpr-escuro) .cm-btn.cm-perigo:hover .ic,html.cpr-escuro .ic{--ic-cam:linear-gradient(var(--ic-cor),var(--ic-cor)),linear-gradient(#4d4d4d,#4d4d4d),linear-gradient(#fff,#fff),;--ic-chao:#fff;--ic-mis:multiply,color-dodge,difference,normal;--ic-masc:var(--ic) center/contain no-repeat}
 .cm-fb-x .ic{width:18px;height:18px}.cm-ml-recolher .ic{width:22px;height:22px}#cm-aba-lado .ic{width:20px;height:20px}
 /* "fechar" usa o X limpo (remover); o X na porta (sair.svg) o artista fez pra "Sair" da conta */
