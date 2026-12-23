@@ -17,8 +17,8 @@ Estes arquivos resolvem os dois. Eles vão num repositório **separado**, o site
 | `ficha-cyberpunk-red/index.html` | o endereço antigo usa o `mudou.js` |
 | `404.html` | qualquer outra página antiga (`/sketcher/…` etc.) também |
 
-O backup é o mesmo arquivo do menu → **Ficha → Salvar backup completo**: no endereço novo, a pessoa abre o
-menu → **Ficha → Carregar backup**. Os PDFs dos Livros não vão no backup (ficam no aparelho; é só adicionar
+O backup é o mesmo arquivo do menu → **RPG → Salvar backup completo**: no endereço novo, a pessoa abre o
+menu → **RPG → Carregar backup**. Os PDFs dos Livros não vão no backup (ficam no aparelho; é só adicionar
 de novo).
 
 ## Passo a passo (feito pelo Matheus no GitHub)

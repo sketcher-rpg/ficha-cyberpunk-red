@@ -28,8 +28,12 @@
     const g = JSON.parse(sessionStorage.getItem(ANDAMENTO) || 'null');
     if (g && typeof g === 'object') for (const k of GUARDA) if (typeof g[k] === typeof est[k] && g[k] !== null) est[k] = g[k];
   } catch { /* nada guardado: começa do zero */ }
+  // mestre: cada criação começa em branco e sai numa ficha nova (comunidade/marca-canto.js); a que está aberta não entra na conta
+  const fichaNova = () => !!(window.__cmCriacao && window.__cmCriacao.fichaNova());
+  const fichaBase = () => (fichaNova() ? Object.fromEntries(fields.map((f) => [f.dataset.f, f.type === 'checkbox' ? false : ''])) : collect());
   const respondeu = () => [est.lp, est.lpN, est.ex].some((o) => Object.values(o).some((v) => v != null && v !== '' && v !== false));
   const comecou = () => est.passo > 0 || respondeu();
+  let retomar = comecou(); // a página recarregou no meio: a primeira abertura continua de onde parou
   function lembrar() {
     try {
       if (comecou()) sessionStorage.setItem(ANDAMENTO, JSON.stringify(Object.fromEntries(GUARDA.map((k) => [k, est[k]]))));
@@ -108,7 +112,7 @@
       h('div', { class: 'sk-cria-topo' },
         h('h2', { id: 'sk-cria-tit' }, h('small', { text: 'Criação rápida' }), h('span', { text: 'Criar personagem' })),
         h('div', { class: 'sk-cria-topo-bts' }, btConfig,
-          h('button', { type: 'button', class: 'sk-cria-x', 'aria-label': 'Fechar a criação rápida', title: 'Fechar', onclick: () => fechar() }, icone('fechar')))),
+          h('button', { type: 'button', class: 'sk-cria-x', 'aria-label': 'Fechar a criação rápida', title: 'Fechar', onclick: () => { fechar(); if (fichaNova()) { zerar(); lembrar(); } } }, icone('fechar')))),
       passosNav, avisoTopo, vidro,
       h('div', { class: 'sk-cria-rodape' }, btVoltar, btSeguir)));
     // a luz acompanha o mouse: no fundo e, mais forte, dentro da tela (acendendo a grade); no toque fica parada em cima
@@ -143,6 +147,7 @@
   function abrir() {
     if (!raiz) montar();
     openMenu(false);
+    retomar = false;
     volta.hidden = true;
     raiz.hidden = false;
     document.body.classList.add('sk-criando');
@@ -809,7 +814,7 @@
       const cheios = emOrdem(v.filter((x) => String(x.v).trim() !== ''));
       return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: cheios.length ? cheios.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
     });
-    return [...titulo('Pronto', 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),
+    return [...titulo('Pronto', fichaNova() ? 'Confira e preencha. Sai numa ficha nova, e a que estava aberta não muda.' : 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),
       avisos.length ? h('ul', { class: 'sk-cria-avisos' }, avisos.map((a) => h('li', { text: a }))) : null,
       h('dl', { class: 'sk-cria-resumo' }, resumo)];
   }
@@ -826,7 +831,7 @@
       const junta = x.campo.endsWith('+'), k = semMais(x.campo), lista = k === 'FLUXO DE VIDA' || k === 'NOTAS';
       const v = String(x.v).trim(), txt = lista && x.nome ? `${x.nome}: ${v}` : v;
       let antes = o[k];
-      if (antes == null && x.soma) { ficha = ficha || collect(); antes = ficha[k]; }
+      if (antes == null && x.soma) { ficha = ficha || fichaBase(); antes = ficha[k]; }
       antes = String(antes == null ? '' : antes).trim();
       if (x.soma && numero(v) && (!antes || numero(antes))) o[k] = String(Math.round((n(antes) + n(v)) * 100) / 100);
       else if ((x.soma || junta || lista) && antes) o[k] = antes + (lista ? '\n' : ' · ') + txt;
@@ -838,17 +843,22 @@
   function dados() {
     const o = {}, mexeu = dadosEtapas(o), regras = SISTEMA.criacao;
     // as contas do sistema que a ficha não faz sozinha (ex.: Pontos de Vida a partir do BODY no Cyberpunk RED)
-    if (regras && regras.depois && mexeu.size) regras.depois(o, mexeu, collect);
+    if (regras && regras.depois && mexeu.size) regras.depois(o, mexeu, fichaBase);
     for (const k of Object.keys(o)) if (k.startsWith('__')) delete o[k]; // contas do sistema (ex.: a Humanidade perdida)
     return o;
   }
   async function aplicar() {
-    const novos = dados(), atual = collect();
+    const novos = dados(), atual = collect(), nova = fichaNova();
     if (!Object.keys(novos).length) { avisar('Nada pra preencher ainda: as etapas não mandaram nenhum valor pra ficha.'); return; }
-    const troca = Object.keys(novos).some((k) => String(atual[k] == null ? '' : atual[k]).trim() !== '' && String(atual[k]) !== novos[k]);
+    if (nova) {
+      btSeguir.disabled = true; // tocar duas vezes não cria duas fichas
+      const ok = await window.__cmCriacao.criarFicha(novos);
+      btSeguir.disabled = false;
+      if (!ok) { avisar('Não deu pra criar a ficha nova agora. Suas respostas continuam aqui: tente de novo.'); return; }
+    }
+    const troca = !nova && Object.keys(novos).some((k) => String(atual[k] == null ? '' : atual[k]).trim() !== '' && String(atual[k]) !== novos[k]);
     if (troca && !(await confirmar('A ficha já tem coisas preenchidas. Trocar pelos valores da criação?', 'Preencher'))) return;
-    window.__fichaAplicar({ ...atual, ...novos }, Object.keys(novos));
-    save();
+    if (!nova) { window.__fichaAplicar({ ...atual, ...novos }, Object.keys(novos)); save(); }
     fechar();
     zerar();
     lembrar();
@@ -923,7 +933,7 @@
   }
 
   // ---------- menu ----------
-  $('#btn-criar').addEventListener('click', () => abrir());
+  $('#btn-criar').addEventListener('click', () => { if (fichaNova() && !retomar) zerar(); abrir(); });
   // uma tabela do livro (página impressa e qual tabela dela), lida do PDF da pessoa; null sem o livro ou se não achou.
   // A Comunidade usa pras lesões críticas no Dano.
   async function tabelaDoLivro(pag, tab = 0) {

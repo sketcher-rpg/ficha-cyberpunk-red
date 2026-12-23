@@ -74,10 +74,19 @@
     if (R.tipo !== 'player') { reg.tipo = R.tipo; const f = fichaM(R.id); if (f && f.lado) reg.lado = f.lado; if (f && f.demo) reg.demo = true; }
     R.ref.set(reg).catch(falhou);
   }
-  async function novaFicha(tipo) {
+  async function novaFicha(tipo, dados = {}) {
     let ref = null;
-    const ok = await salvar(async () => { ref = await col('fichasMestre').add({ tipo, dados: {}, ts: agora(), por: S.me, nome: '' }); });
-    if (ok && ref && ref.id) abrirFicha(tipo, ref.id, true);
+    const ok = await salvar(async () => { ref = await col('fichasMestre').add({ tipo, dados, ts: agora(), por: S.me, nome: dados.NOME || '' }); });
+    if (!ok || !ref || !ref.id) return false;
+    abrirFicha(tipo, ref.id, true);
+    return true;
+  }
+  // a Criação rápida do mestre sai sempre numa ficha nova, sem mexer na que está aberta: na sessão, uma de NPC; fora
+  // dela, uma guardada na página Fichas. Um NPC ou monstro ainda em branco já é a ficha nova: preenche ele
+  async function fichaDaCriacao(dados) {
+    if (R.id && R.tipo !== 'player' && fxVazia(collect())) { window.__fichaAplicar(dados); save(); return true; }
+    if (S.sess && S.mestre) return novaFicha('npc', dados);
+    try { abrirGuardada(fxAdicionar(SISTEMA.id, dados).id); return true; } catch { return false; }
   }
   async function apagarFicha(tipo, id) {
     if (!(await confirmar(`Apagar a ficha “${tituloFicha(tipo, id)}”? Isso não tem volta.`, 'Apagar'))) return;

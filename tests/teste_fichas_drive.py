@@ -197,6 +197,21 @@ async def main():
         guard = await pg.evaluate("JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1'))")
         checar(any(g['dados'].get('NOME') == 'Malandro Jr' for g in guard), 'a mudança foi pra cópia')
         checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'a ficha das sessões continua igual')
+        # Limpar ficha: pergunta, limpa só a cópia aberta e ela continua na lista
+        copia = "JSON.parse(localStorage.getItem('sk-fichas-guardadas-v1')).find((g) => g.id === %s).dados"
+        cid = json.dumps(next(g['id'] for g in guard if g['dados'].get('NOME') == 'Malandro Jr'))
+        antes = await pg.evaluate(copia % cid)
+        ordem = await pg.evaluate("[[...document.querySelectorAll('#menu .m-sec')].pop().dataset.fold, ...['ficha', 'rpg'].map((k) => [...document.querySelectorAll('#fold-' + k + ' button')].map((b) => b.id).join(' '))]")
+        checar(ordem == ['fold-rpg', 'btn-criar btn-clear', 'btn-rpg btn-savebak btn-loadbak btn-drive-salvar btn-drive-abrir'], f'RPG no fim do menu, com o backup; Limpar no grupo Ficha: {ordem}')
+        for sim in (False, True):
+            await pg.evaluate("openMenu(true)"); await pg.wait_for_timeout(700)
+            await pg.click('#btn-clear'); await pg.wait_for_timeout(300)
+            checar('Malandro Jr' in (await txt(pg, '.cfm p') or ''), 'Limpar pergunta, com o nome da ficha')
+            await pg.click('.cfm .ok' if sim else '.cfm .no'); await pg.wait_for_timeout(700)
+            checar(await pg.evaluate(copia % cid + '.NOME') == ('' if sim else 'Malandro Jr'), f'Limpar ficha, {"sim" if sim else "cancelar"}')
+        checar(await pg.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Yuii', 'Limpar a cópia não mexe na ficha das sessões')
+        await pg.evaluate("(d) => { __fichaAplicar(d); save(); }", antes); await pg.wait_for_timeout(300)
+        await pg.evaluate("openMenu(false)"); await pg.wait_for_timeout(400)
         await pg.click('.cm-fx-marca'); await pg.wait_for_timeout(700)
         checar(await pg.evaluate("__voltar.lugar()") == 'fichas' and not await pg.evaluate("document.body.classList.contains('cm-guardada')"), 'a marca volta pra lista')
         checar(await pg.evaluate("document.querySelector('[data-f=\"NOME\"]').value") == 'Yuii', 'voltar pra lista devolve a ficha do aparelho na tela')

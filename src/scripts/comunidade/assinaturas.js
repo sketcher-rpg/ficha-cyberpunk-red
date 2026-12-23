@@ -108,6 +108,8 @@
     naSala: () => !!S.sess,
     mestre: () => !!(S.sess && S.mestre),
     nome: () => (S.sess && S.sess.nome) || '',
+    fichaNova: () => !S.comoPlayer && !!(S.mestre || S.lob.papel === 'mestre'), // o mestre cria sempre numa ficha nova
+    criarFicha: (dados) => fichaDaCriacao(dados),
     tabelas: () => (S.sess && S.d.criacao) || null,
     salvar: (o) => dok('conteudo', 'criacao').set({ dados: String(o.dados || ''), autor: S.me, ts: agora() }),
   };

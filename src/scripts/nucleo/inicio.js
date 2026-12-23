@@ -82,6 +82,16 @@ $('#backup-file').addEventListener('change', (e) => {
 prepararDrive($('#btn-drive-salvar')).addEventListener('click', () => { openMenu(false); salvarNoDrive(); });
 prepararDrive($('#btn-drive-abrir')).addEventListener('click', () => { openMenu(false); carregarDoDrive(); });
 $('#btn-clear').addEventListener('click', async () => {
+  if (comGuardada()) { // uma ficha guardada (ou a padrão do mestre): limpa só ela
+    const nome = nomeDaFicha(collect());
+    if (!(await confirmar(`Limpar a ficha ${nome ? `“${nome}”` : 'aberta'}? Tudo o que está escrito nela some, e isso não tem volta. Suas outras fichas não mudam.`, 'Limpar'))) return;
+    if (!comGuardada()) return;
+    window.__fichaAplicar({});
+    save();
+    openMenu(false);
+    status.textContent = 'Ficha limpa — comece de novo';
+    return;
+  }
   if (window.__fichaRemota) return; // o botão some enquanto o mestre edita a ficha de um player
   if (!(await confirmar('Apagar TODA a ficha salva neste navegador? Isso não tem volta.'))) return;
   localStorage.removeItem(KEY);
