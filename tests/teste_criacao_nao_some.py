@@ -106,7 +106,7 @@ async def main():
 
         # ---------- as respostas ----------
         ctx = await aparelho(); pg = await nova(ctx); await abrir(pg)
-        await pg.fill('[aria-label="Nome do personagem"]', 'Kira Volt')
+        await pg.fill('.sk-cria-corpo [aria-label="Nome do personagem"]', 'Kira Volt')
         await pg.evaluate('''document.querySelector('.sk-cria-opc[aria-label="Solo"]').click()'''); await pg.wait_for_timeout(200)
         await pg.click('.sk-cria-rodape .pri'); await pg.wait_for_timeout(400)
         await recarregar(pg); await abrir(pg)
