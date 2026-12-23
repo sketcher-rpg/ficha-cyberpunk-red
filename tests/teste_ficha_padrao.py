@@ -2,10 +2,12 @@
 
 - Livros: o botão da página Fichas abre o leitor e o voltar traz de volta; com uma ficha guardada aberta o menu ☰ tem
   "4 · Livros", e a ficha continua aberta depois de ler (nas páginas separadas e rolando como PDF).
-- Tornar padrão (menu ⋮): uma ficha por vez, com a marca na lista; não muda a ordem nem a ficha das sessões.
-- Mestre com padrão: entra em qualquer sessão dele e cai nela; o que muda vai pra cópia e não vai pro servidor; a marca leva pra
+- Tornar padrão (menu ⋮): a pessoa escolhe uma ou mais sessões em que é mestre; cada sessão tem uma ficha só, e a marca na
+  lista diz onde. Não muda a ordem nem a ficha das sessões.
+- Mestre com padrão: cai nela nas sessões escolhidas, e na sala nas outras; o que muda vai pra cópia e não vai pro servidor; a marca leva pra
   sala; a ficha de NPC passa na frente e a padrão volta depois; backup do menu é o dela.
-- Trocar de padrão, tirar e apagar: vale na próxima entrada; sem padrão o mestre cai na sala, como antes.
+- Trocar, tirar e apagar: vale na próxima entrada; sem padrão o mestre cai na sala, como antes.
+- Quem marcou na primeira versão (padrao: true, valia em todas) continua com ela em todas até escolher as sessões.
 - Player: a ficha padrão não entra na sessão em que a pessoa joga como player.
 """
 import asyncio
@@ -29,7 +31,9 @@ CHAVE = 'sk-fichas-guardadas-v1'
 GUARD = [{'id': i, 'sistema': 'cpr', 'salvoEm': f'2026-12-{d}T12:00:00Z', 'dados': {'NOME': n, 'PAPEL': 'Solo'}}
          for i, d, n in (('a', 21, 'Yuii'), ('b', 15, 'Kira'), ('c', 10, 'Doc'))]
 LISTA = f"JSON.parse(localStorage.getItem('{CHAVE}'))"
-PADRAO = f"{LISTA}.filter((x) => x.padrao).map((x) => x.id)"
+# id da ficha -> nomes das sessões em que ela é a padrão
+PADRAO = f"Object.fromEntries({LISTA}.filter((x) => x.padraoEm).map((x) => [x.id, x.padraoEm.map((i) => (__comuEstado.lob.minhas.find((s) => s.id === i) || {{}}).nome).sort()]))"
+SELOS = "Object.fromEntries([...document.querySelectorAll('#comu .cm-fx-padrao')].map((e) => [e.closest('[data-fx]').dataset.fx, e.textContent]))"
 NOME = "document.querySelector('[data-f=\"NOME\"]').value"
 LUGAR = "__voltar.lugar()"
 CLASSES = "['cm-padrao', 'cm-guardada', 'cm-semficha', 'comu-on'].filter((c) => document.body.classList.contains(c))"
@@ -52,6 +56,15 @@ async def abrir(b, erros, quem, tela=(1400, 900), cel=False, rolar=False):
 async def menu_da(pg, fx, acao):
     await pg.locator(f'#comu [data-fx="{fx}"] .cm-fx-pts').click()
     await pg.locator('#comu .cm-fx-menu button').filter(has_text=acao).click(); await pg.wait_for_timeout(400)
+
+
+async def padrao_da(pg, fx, sessoes, acao='Tornar padrão'):
+    """pelo menu ⋮: deixa marcadas só essas sessões e salva"""
+    await menu_da(pg, fx, acao)
+    for op in await pg.locator('.cm-fxp-op').all():
+        if (await op.get_attribute('aria-pressed') == 'true') != (await op.locator('b').inner_text() in sessoes):
+            await op.click()
+    await pg.click('.cm-modal-padrao button:has-text("Salvar")'); await pg.wait_for_timeout(500)
 
 
 async def livros(b, erros, tela, cel, rolar):
@@ -105,34 +118,43 @@ async def mestre(b, erros):
     await gm.click('.sk-escolha.mestre'); await gm.wait_for_timeout(400)
     codigo = await criar(gm, 'Mesa Um')
     await criar(gm, 'Mesa Dois')
+    await criar(gm, 'Mesa Três')
 
     # sem padrão: cai na sala, como sempre
     await entrar(gm, 'Mesa Um')
     checar((await gm.evaluate(LUGAR)).startswith('sala:'), f'sem padrão, o mestre cai na sala: {await gm.evaluate(LUGAR)}')
 
-    # tornar padrão: uma só, com a marca, sem mexer na ordem nem na ficha das sessões
+    # tornar padrão: escolhe as sessões, com a marca, sem mexer na ordem nem na ficha das sessões
     await fichas(gm)
     ordem = await gm.evaluate("[...document.querySelectorAll('#comu [data-fx]')].map((e) => e.dataset.fx)")
     await menu_da(gm, 'b', 'Tornar padrão')
-    checar(await gm.evaluate(PADRAO) == ['b'] and 'ficha padrão' in (await txt(gm, '#comu .cm-fx-status') or ''), f'Kira é a padrão: {await txt(gm, "#comu .cm-fx-status")}')
-    await menu_da(gm, 'a', 'Tornar padrão')
-    checar(await gm.evaluate(PADRAO) == ['a'] and await gm.evaluate("[...document.querySelectorAll('#comu .cm-fx-padrao')].map((e) => e.closest('[data-fx]').dataset.fx)") == ['a'], 'tornar outra padrão tira a de antes, e a marca vai junto')
-    await menu_da(gm, 'b', 'Tornar padrão')
+    ops = await gm.evaluate("[...document.querySelectorAll('.cm-fxp-op')].map((e) => [e.querySelector('b').textContent, e.querySelector('small').textContent, e.getAttribute('aria-pressed')])")
+    checar(sorted(ops) == [[m, 'Hoje abre na sala', 'false'] for m in ('Mesa Dois', 'Mesa Três', 'Mesa Um')], f'a janela mostra as sessões em que é mestre: {ops}')
+    checar(await gm.locator('.cm-modal-padrao button:has-text("Salvar")').is_disabled(), 'sem escolher nada, não tem o que salvar')
+    await gm.keyboard.press('Escape'); await gm.wait_for_timeout(300)
+    checar(await gm.locator('.cm-modal-padrao').count() == 0 and await gm.evaluate(PADRAO) == {}, 'Esc fecha sem mudar nada')
+    await padrao_da(gm, 'b', ['Mesa Um', 'Mesa Dois'])
+    checar(await gm.evaluate(PADRAO) == {'b': ['Mesa Dois', 'Mesa Um']} and await gm.evaluate(SELOS) == {'b': 'Padrão em 2 sessões'}, f'uma ficha em duas sessões: {await gm.evaluate(SELOS)}')
+    recado = await txt(gm, '#comu .cm-fx-status') or ''
+    checar('Mesa Um' in recado and 'Mesa Dois' in recado, f'o recado diz onde: {recado}')
+    await padrao_da(gm, 'a', ['Mesa Dois'])
+    checar(await gm.evaluate(PADRAO) == {'a': ['Mesa Dois'], 'b': ['Mesa Um']} and await gm.evaluate(SELOS) == {'a': 'Padrão em Mesa Dois', 'b': 'Padrão em Mesa Um'}, f'cada sessão tem uma só: {await gm.evaluate(SELOS)}')
     checar(await gm.evaluate("[...document.querySelectorAll('#comu [data-fx]')].map((e) => e.dataset.fx)") == ordem, 'a ordem da lista não muda')
     await gm.screenshot(path=os.path.join(SAIDA, 'ficha_padrao_lista.png'))
 
-    # abre nas sessões em que é mestre, em qualquer uma
-    for mesa in ('Mesa Dois', 'Mesa Um'):
+    # cada sessão abre com a dela; a que não foi escolhida, na sala
+    await padrao_da(gm, 'c', ['Mesa Três'])
+    for mesa, nome in (('Mesa Dois', 'Yuii'), ('Mesa Três', 'Doc'), ('Mesa Um', 'Kira')):
         await gm.evaluate("__comuLugar.ir('lobby:mestre')"); await gm.wait_for_timeout(400)
         await entrar(gm, mesa)
-        checar(await gm.evaluate(NOME) == 'Kira' and await gm.evaluate(CLASSES) == ['cm-padrao'], f'{mesa}: a padrão abre sozinha: {await gm.evaluate(NOME)} {await gm.evaluate(CLASSES)}')
+        checar(await gm.evaluate(NOME) == nome and await gm.evaluate(CLASSES) == ['cm-padrao'], f'{mesa}: abre {nome}: {await gm.evaluate(NOME)} {await gm.evaluate(CLASSES)}')
         checar(await gm.evaluate("[__comuEstado.sess.nome, __comuEstado.mestre, __comuEstado.lob.papel]") == [mesa, True, 'mestre'], f'{mesa}: continua mestre, dentro da sessão')
     checar(not await gm.evaluate("document.querySelector('.sheet.sk-ficha [data-f=\"NOME\"]').closest('[inert]')"), 'os campos dela funcionam')
     await gm.screenshot(path=os.path.join(SAIDA, 'ficha_padrao_sessao.png'))
 
     # o que muda vai pra cópia, não pra ficha de player nem pro servidor
     await gm.fill('[data-f="NOME"]', 'Kira Mudada'); await gm.wait_for_timeout(1500)
-    checar(await gm.evaluate(f"{LISTA}.find((x) => x.id === 'b').dados.NOME") == 'Kira Mudada' and await gm.evaluate(PADRAO) == ['b'], 'a mudança vai pra cópia, que continua a padrão')
+    checar(await gm.evaluate(f"{LISTA}.find((x) => x.id === 'b').dados.NOME") == 'Kira Mudada' and (await gm.evaluate(PADRAO))['b'] == ['Mesa Um'], 'a mudança vai pra cópia, que continua a padrão')
     checar(await gm.evaluate("JSON.parse(localStorage.getItem('cpr-ficha-v1')).NOME") == 'Do Player', 'a ficha de player não muda')
     checar(await gm.evaluate(NO_SERVIDOR, 'Kira Mudada') == [], 'e nada dela vai pro servidor')
     async with gm.expect_download() as d:
@@ -173,19 +195,31 @@ async def mestre(b, erros):
     await fichas(gm)
     await gm.locator('#comu [data-fx="b"] .cm-fx-pts').click()
     await gm.locator('#comu .cm-fx-menu button:text-is("Apagar")').click(); await gm.wait_for_timeout(400)
-    checar('ficha padrão' in (await txt(gm, '.cfm p') or ''), f'apagar avisa que é a padrão: {await txt(gm, ".cfm p")}')
+    checar('ficha padrão em Mesa Um' in (await txt(gm, '.cfm p') or ''), f'apagar avisa onde é a padrão: {await txt(gm, ".cfm p")}')
     await gm.click('.cfm .ok'); await gm.wait_for_timeout(500)
     await gm.evaluate("__comuLugar.ir('lobby:mestre')"); await gm.wait_for_timeout(400)
     await entrar(gm, 'Mesa Um')
-    checar((await gm.evaluate(LUGAR)).startswith('sala:') and await gm.evaluate(PADRAO) == [], 'sem a padrão, o mestre cai na sala')
+    checar((await gm.evaluate(LUGAR)).startswith('sala:'), 'sem a padrão dela, a Mesa Um abre na sala')
 
-    # tirar a marca sem apagar
+    # tirar sem apagar
     await fichas(gm)
-    await menu_da(gm, 'a', 'Tornar padrão'); await menu_da(gm, 'a', 'Deixar de ser padrão')
-    checar(await gm.evaluate(PADRAO) == [] and await gm.locator('#comu .cm-fx-padrao').count() == 0, 'Deixar de ser padrão tira a marca')
+    await padrao_da(gm, 'a', [], 'Mudar padrão'); await padrao_da(gm, 'c', [], 'Mudar padrão')
+    checar(await gm.evaluate(PADRAO) == {} and await gm.evaluate(SELOS) == {}, 'desmarcar as sessões tira a padrão')
+
+    # marcada na primeira versão: vale em todas, até escolher as sessões
+    await gm.evaluate(f"(() => {{ const l = {LISTA}; l.find((x) => x.id === 'a').padrao = true; localStorage.setItem('{CHAVE}', JSON.stringify(l)); }})()")
+    await fichas(gm)
+    checar(await gm.evaluate(SELOS) == {'a': 'Padrão em todas as sessões'}, f'da primeira versão: {await gm.evaluate(SELOS)}')
+    await gm.evaluate("__comuLugar.ir('lobby:mestre')"); await gm.wait_for_timeout(400)
+    await entrar(gm, 'Mesa Três')
+    checar(await gm.evaluate(NOME) == 'Yuii' and await gm.evaluate(CLASSES) == ['cm-padrao'], 'da primeira versão: continua abrindo')
+    await fichas(gm)
+    await padrao_da(gm, 'c', ['Mesa Três'])
+    checar(await gm.evaluate(SELOS) == {'a': 'Padrão em 2 sessões', 'c': 'Padrão em Mesa Três'}, f'a escolhida passa na frente dela: {await gm.evaluate(SELOS)}')
+    await padrao_da(gm, 'a', ['Mesa Um'], 'Mudar padrão')
+    checar(await gm.evaluate(PADRAO) == {'a': ['Mesa Um'], 'c': ['Mesa Três']} and not await gm.evaluate(f"{LISTA}.some((x) => x.padrao)"), f'escolheu: deixa de valer em todas: {await gm.evaluate(PADRAO)}')
 
     # como player a padrão não entra: vale a ficha das sessões
-    await menu_da(gm, 'a', 'Tornar padrão')
     p1 = await ctx.new_page(); p1.on('pageerror', lambda e: erros.append(str(e)))
     await p1.goto('https://ficha.test/index.html#u=p1&login=1'); await p1.wait_for_timeout(1500)
     await p1.click('.sk-escolha.player'); await buscar(p1, codigo)
@@ -198,6 +232,14 @@ async def main():
     erros = []
     async with async_playwright() as p:
         b = await lancar(p)
+        # sem conta: a janela explica
+        ctx = await b.new_context(viewport={'width': 1400, 'height': 900}); await ctx.route('**/*', handler)
+        await ctx.add_init_script("try{localStorage.setItem(%r,%r)}catch(e){}" % (CHAVE, json.dumps(GUARD)))
+        pg = await ctx.new_page(); pg.on('pageerror', lambda e: erros.append(str(e)))
+        await pg.goto('https://ficha.test/index.html#u=p1'); await pg.wait_for_timeout(1500)
+        await fichas(pg); await menu_da(pg, 'b', 'Tornar padrão')
+        checar('Entre na sua conta' in (await txt(pg, '.cm-fxp') or ''), f'sem conta: {await txt(pg, ".cm-fxp")}')
+        await ctx.close()
         for tela, cel in (((1400, 900), False), ((393, 852), True)):
             for rolar in (False, True):
                 await livros(b, erros, tela, cel, rolar)

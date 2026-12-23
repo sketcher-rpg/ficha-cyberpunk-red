@@ -174,10 +174,11 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,
   Esc desmarca. O voltar do aparelho também desmarca (`CAMADAS` em `nucleo/voltar.js`). O botão Livros abre o leitor; com uma
   ficha guardada aberta, o menu ☰ tem as páginas dela e Livros.
-- **Ficha padrão do mestre** (`fichas-guardadas.js`, `porPadrao()`): no menu ⋮ de cada ficha, "Tornar padrão" marca a cópia
-  (`padrao: true`, uma por RPG, só neste aparelho). Em toda sessão em que a pessoa é mestre, ela cai nessa ficha ao entrar, como o
-  player, com a sala a um toque; o que ela muda vai pra cópia e os players não veem. A ficha de um player ou NPC aberta pelo mestre
-  passa na frente, e a padrão volta quando ele fecha. Sem padrão (ou com ela apagada) o mestre cai na sala. É separada de "Usar nas
+- **Ficha padrão do mestre** (`fichas-guardadas.js`, `porPadrao()`): no menu ⋮ de cada ficha, "Tornar padrão" abre as
+  sessões em que a pessoa é mestre, e ela escolhe uma ou mais (`padraoEm: [ids]` na cópia, só neste aparelho; cada sessão tem uma só).
+  Nelas, o mestre cai nessa ficha ao entrar, como o player, com a sala a um toque; o que ela muda vai pra cópia e os players não veem. A ficha de um player ou NPC aberta pelo mestre
+  passa na frente, e a padrão volta quando ele fecha. Sem padrão (ou com ela apagada) o mestre cai na sala.
+  `padrao: true` é da primeira versão, que valia em todas: segue valendo onde não tem uma escolhida, até a pessoa abrir a janela e salvar. É separada de "Usar nas
   sessões", que troca a ficha com que a pessoa joga como player. Classe no `body`: `cm-padrao` (a guardada solta é `cm-guardada`).
 - **Ficha rápida do mestre** (`scripts/comunidade/ficha-rapida.js`): 1 clique num card de Fichas ou Combate abre a janela curta;
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
