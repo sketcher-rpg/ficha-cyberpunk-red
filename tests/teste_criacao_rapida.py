@@ -97,7 +97,7 @@ async def main():
         sem = await pg.evaluate("document.querySelector('.sk-cria-passos').hidden && document.querySelector('.sk-cria-rodape .pri').hidden")
         checar(vazio == 'Criação vazia' and sem, f'sem etapas do mestre, nada de passo pronto: {vazio}')
         bts = await pg.evaluate("[...document.querySelectorAll('.sk-cria-topo-bts button')].map(b=>b.getAttribute('aria-label')||b.textContent)")
-        checar(len(bts) == 2 and bts[0].startswith('Configurar'), f'no topo, Configurar e o ✕ (Tabelas saiu): {bts}')
+        checar(bts == ['Fechar a criação rápida'], f'no topo, só o ✕: {bts}')
         await pg.screenshot(path=os.path.join(SAIDA, 'criacao-vazia.png'))
 
         # ---------- o mestre monta no Configurar ----------
@@ -260,7 +260,7 @@ async def main():
             larg = await pg.evaluate("(()=>{const c=document.querySelector('.sk-cria-corpo');return [c.scrollWidth,c.clientWidth]})()")
             checar(larg[0] <= larg[1] + 1, f'celular, passo {passo + 1}: sem rolagem de lado {larg}')
             await pg.screenshot(path=os.path.join(SAIDA, f'criacao-celular-{passo + 1}.png'))
-        await pg.click('.sk-cria-topo-bts button:has-text("Configurar")'); await pg.wait_for_timeout(200)
+        await pg.click('.sk-cria-passo-mais button'); await pg.wait_for_timeout(200)
         await pg.evaluate("document.querySelectorAll('.sk-cria-et').forEach(d=>d.open=true)"); await pg.wait_for_timeout(150)
         larg = await pg.evaluate("(()=>{const c=document.querySelector('.sk-cria-corpo');return [c.scrollWidth,c.clientWidth]})()")
         checar(larg[0] <= larg[1] + 1, f'celular, Configurar: sem rolagem de lado {larg}')

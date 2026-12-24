@@ -94,7 +94,7 @@
   const numDo = (id) => passos().findIndex((p) => p.id === id) + 1;
 
   // ---------- montar a tela ----------
-  let raiz = null, corpo = null, vidro = null, passosNav = null, btVoltar = null, btSeguir = null, btConfig = null, livroBox = null, volta = null, avisoTopo = null;
+  let raiz = null, corpo = null, vidro = null, passosNav = null, btVoltar = null, btSeguir = null, livroBox = null, volta = null, avisoTopo = null;
   function h(tag, props, ...kids) { return D.h(tag, props, ...kids); }
   function montar() {
     raiz = h('div', { class: 'sk-cria', id: 'sk-cria', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sk-cria-tit', hidden: true });
@@ -105,13 +105,11 @@
     if (window.__criacaoHud) hudMoldura = window.__criacaoHud.moldura(vidro);
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
-    btConfig = h('button', { type: 'button', class: 'sk-cria-bt mini sk-cria-tabs', title: 'Monte a criação: etapas com roleta, escolha, pontos e o resto', 'aria-label': 'Configurar a criação',
-      onclick: () => { est.editando = !est.editando; if (est.editando) window.__criacaoEtapas.sortearTema(); pintar(); corpo.scrollTop = 0; varrer(); focarTitulo(); } }, h('span', { text: 'Configurar' }));
     avisoTopo = h('p', { class: 'sk-cria-aviso', role: 'status', hidden: true });
     raiz.append(h('div', { class: 'sk-cria-folha' },
       h('div', { class: 'sk-cria-topo' },
         h('h2', { id: 'sk-cria-tit' }, h('small', { text: 'Criação rápida' }), h('span', { text: 'Criar personagem' })),
-        h('div', { class: 'sk-cria-topo-bts' }, btConfig,
+        h('div', { class: 'sk-cria-topo-bts' },
           h('button', { type: 'button', class: 'sk-cria-x', 'aria-label': 'Fechar a criação rápida', title: 'Fechar', onclick: () => { fechar(); if (fichaNova()) { zerar(); lembrar(); } } }, icone('fechar')))),
       passosNav, avisoTopo, vidro,
       h('div', { class: 'sk-cria-rodape' }, btVoltar, btSeguir)));
@@ -184,15 +182,12 @@
   function pintar() {
     pintarTela();
     lembrar();
-    if (D.naoCoube()) avisar('A mudança não coube neste aparelho e some quando a página recarregar. Libere espaço (fotos das Anotações e do quadro ocupam mais) ou use Configurar → Salvar arquivo.');
+    if (D.naoCoube()) avisar('A mudança não coube neste aparelho e some quando a página recarregar. Libere espaço (fotos das Anotações e do quadro ocupam mais) ou toque no + dos passos → Salvar arquivo.');
   }
   function pintarTela() {
     livroBox = null;
     const pode = D.podeEditar() && !!window.__criacaoEtapas;
     if (est.editando && !pode) est.editando = false;
-    btConfig.hidden = !pode;
-    btConfig.classList.toggle('on', !!est.editando);
-    btConfig.setAttribute('aria-pressed', est.editando ? 'true' : 'false');
     btVoltar.hidden = false;
     if (est.editando) {
       passosNav.hidden = true;
@@ -226,7 +221,7 @@
     btSeguir.replaceChildren(h('span', { text: fim ? 'Preencher a ficha' : 'Próximo' }), icone(fim ? 'concluido' : 'proximo'));
   }
   // etapa nova do mestre: entra na criação deste aparelho (antes do Pronto) e abre no Configurar, já aberta pra pôr os
-  // blocos; numa sessão, vai pra mesa quando ele mandar (Configurar → Mandar pra mesa)
+  // blocos; numa sessão, vai pra mesa quando ele mandar (Mandar pra mesa, ali no Configurar)
   function etapaNova() {
     const c = D.local(), e = { id: `e${Date.now().toString(36)}`, nome: 'Nova etapa', texto: '', conds: [], blocos: [] };
     c.etapas.push(e); D.mudou();
@@ -492,7 +487,7 @@
   const acharBl = (c, eid, bid) => { const e = c.etapas.find((x) => x.id === eid); return e && e.blocos.find((x) => x.id === bid); };
   async function gravarOpcao(eid, bid, fn) {
     const ok = await D.editar((c) => { const b = acharBl(c, eid, bid); if (b) fn(b, c); });
-    if (!ok) avisar('Não deu pra mandar a mudança pra mesa. Use Configurar → Mandar pra mesa.');
+    if (!ok) avisar('Não deu pra mandar a mudança pra mesa. Toque no + dos passos → Mandar pra mesa.');
     if (raiz && !raiz.hidden && !est.editando) pintarMantendo();
   }
   // um quadradinho de opção: o botão (marcar) e, pro mestre, o lápis
@@ -564,7 +559,7 @@
             sorteaveis.push(sorte);
             bt = botaoSorte(`Sortear: ${nome}`, 'Sortear', () => sortear([sorte]));
           }
-          const mestre = mestreAqui();
+          const mestre = mestreAqui() && k !== 'papel:jeito'; // o Jeito de criar não tem lápis nem +
           const grade = b.opcoes.flatMap((o, i) => {
             const op = comSobre(e, b, opcao(o)), on = v === op.txt, ch = `${k}#${i}`;
             const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,

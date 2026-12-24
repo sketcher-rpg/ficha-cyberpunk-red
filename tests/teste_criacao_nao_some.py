@@ -97,8 +97,8 @@ async def main():
         checar(r == ['Meu Papel', 'Lifepath'], f'trazer de volta não mexe no que a pessoa mudou: {r}')
 
         # ---------- arquivo errado ----------
+        await pg.evaluate("document.querySelector('.sk-cria-passo-mais button').click()"); await pg.wait_for_timeout(300)
         n0 = await pg.evaluate('__criacaoDados.local().etapas.length')
-        await pg.evaluate("document.querySelector('.sk-cria-tabs').click()"); await pg.wait_for_timeout(300)
         for nome, corpo in (('ficha.json', '{"app":"cpr-ficha","versao":1,"ficha":{"NOME":"Kira"}}'), ('vazia.json', '{"v":2,"etapas":[]}')):
             await pg.set_input_files('.sk-cria-corpo input[type=file]', {'name': nome, 'mimeType': 'application/json', 'buffer': corpo.encode()}); await pg.wait_for_timeout(400)
             if await pg.query_selector('.cfm .ok'):
@@ -143,7 +143,7 @@ async def main():
         # o mestre com a criação encolhida: Mandar pra mesa avisa, e cancelar não muda nada
         await gm.evaluate(IR_FICHA); await gm.wait_for_timeout(400)
         await gm.evaluate("__criacaoDados.trocar({v:2,etapas:[{id:'n',nome:'Nova etapa',blocos:[{tipo:'livre',id:'x',nome:'Apelido',campo:'NOME'}]}]})")
-        await abrir(gm); await gm.evaluate("document.querySelector('.sk-cria-tabs').click()"); await gm.wait_for_timeout(300)
+        await abrir(gm); await gm.evaluate("document.querySelector('.sk-cria-passo-mais button').click()"); await gm.wait_for_timeout(300)
         await gm.click('.sk-cria-ed-mesa button:has-text("Mandar pra mesa")'); await gm.wait_for_timeout(600)
         aviso = await gm.evaluate("document.querySelector('.cfm p')?.textContent||''")
         checar('Lifepath' in aviso, f'mandar uma criação encolhida avisa o que some: {aviso}')
