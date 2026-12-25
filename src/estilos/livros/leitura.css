@@ -74,8 +74,15 @@ body.lv-limpa .lvachados{top:10px}
 #lvreader .lvachados button:active{background:var(--red)}
 @media (max-width:699px){
   .lvachados,body.reading.gaveta .lvachados{right:auto;left:50%;translate:-50%} /* no meio: a beirada direita é de puxar o painel */
-  #lvreader .lvachados button{width:36px;height:36px}
 }
+/* no dedo (celular e tablet) ela é maior. Com número comprido ou tela estreita, os botões encolhem antes de cobrir a alça da direita */
+@media (max-width:699px),(pointer:coarse){
+  .lvachados{padding-left:18px;max-width:calc(100vw - 88px);box-sizing:border-box}
+  .lvachados span{margin-right:6px;font-size:21px}
+  #lvreader .lvachados button{flex:0 1 auto;min-width:0;width:48px;height:48px}
+  #lvreader .lvachados .ic{width:27px;height:27px}
+}
+@media (min-width:700px) and (pointer:coarse){.lvachados{right:50px}}
 @media print{.lvachados{display:none!important}}
 
 /* ---- o painel ---- */
