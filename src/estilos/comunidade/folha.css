@@ -33,7 +33,7 @@
   background:linear-gradient(to bottom right,transparent calc(50% - var(--ln) * .5),var(--linha) calc(50% - var(--ln) * .5),var(--linha) calc(50% + var(--ln) * .5),transparent calc(50% + var(--ln) * .5))}
 
 /* botões (iguais aos da ficha) */
-.cm-btn{background:var(--cartao);border:var(--ln) solid var(--red);color:var(--ink);font:700 14px var(--font);letter-spacing:.8px;text-transform:uppercase;padding:6px 14px;min-height:38px;cursor:pointer;white-space:nowrap}
+.cm-btn{background:var(--c-botao,var(--cartao));border:var(--ln) solid var(--c-botao-fio,var(--red));color:var(--ink);font:700 14px var(--font);letter-spacing:.8px;text-transform:uppercase;padding:6px 14px;min-height:38px;cursor:pointer;white-space:nowrap}
 .cm-btn:hover{background:var(--tint2)}
 .cm-btn.cm-pri{background:var(--red);color:#fff}
 .cm-btn.cm-pri:hover{background:var(--red-dark);border-color:var(--red-dark)}

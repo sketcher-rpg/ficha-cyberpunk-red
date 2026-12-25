@@ -8,7 +8,7 @@
 .jn-hd span{flex:1}
 .jn-hd button{background:var(--red);border:0;color:#fff;font:700 20px var(--font);width:40px;height:36px}
 .jn-bd{padding:12px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
-.jn-op{display:block;text-align:left;border:3px solid var(--red);background:var(--cartao);padding:10px 12px;font-family:var(--font);color:var(--ink)}
+.jn-op{display:block;text-align:left;border:3px solid var(--c-botao-fio,var(--red));background:var(--c-botao,var(--cartao));padding:10px 12px;font-family:var(--font);color:var(--ink)}
 .jn-op b{display:block;font-size:17px;text-transform:uppercase;letter-spacing:.5px}
 .jn-op small{font-size:14px;color:var(--tx2)}
 .jn-op:active,.jn-op:focus-visible{background:var(--tint)}

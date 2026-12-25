@@ -5,7 +5,7 @@
 :where(.p6) .btool:disabled{opacity:.35;cursor:default}
 :where(.p6) .btool:disabled:hover{background:var(--cartao);color:var(--ink)}
 :where(.p6) .btool.fmt{min-width:46px;font-size:18px}
-:where(.p6) .btool{background:var(--cartao);border:3px solid var(--red);color:var(--ink);padding:6px 16px;font-size:16px;font-weight:700;
+:where(.p6) .btool{background:var(--c-botao,var(--cartao));border:3px solid var(--c-botao-fio,var(--red));color:var(--ink);padding:6px 16px;font-size:16px;font-weight:700;
   text-transform:uppercase;letter-spacing:.5px;transition:background .15s,color .15s}
 @media (hover:hover){:where(.p6) .btool:hover{background:color-mix(in srgb,var(--red) 14%,var(--cartao))}}
 :where(.p6) .btool.active{background:var(--red);color:#fff}

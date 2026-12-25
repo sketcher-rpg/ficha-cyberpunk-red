@@ -53,10 +53,11 @@ CSS (com e sem `@scope`) e um script no `<head>` carrega a certa (`window.CSSSco
 
 As cores neutras das telas saem de variáveis em `estilos/nucleo/base.css`: superfícies (`--bg`, `--campo`, `--paper`,
 `--cartao`, `--janela`, `--barra`, `--faixa`), textos (`--ink`, `--tx1`, `--tx2`, `--tx3`), contornos (`--linha`,
-`--risco`, `--contorno`) e a cor do site como letra (`--red-tx`). O modo escuro (`estilos/nucleo/tema-escuro.css`) só troca
-o valor delas, com uma paleta própria; nenhuma regra é copiada. Regra nova usa a variável: `background:#fff` numa tela fica
-branco também no escuro. As variáveis `--e-*` só existem no escuro e aparecem com o valor do claro do lado
-(`var(--e-recuo,#efefef)`). O que é sempre escuro nos dois modos (Anotações, Quadro, Criação, menus de vidro, ficha rápida)
+`--risco`, `--contorno`) e a cor do site como letra (`--red-tx`). O branco e o preto de lá valem na impressão; na tela
+quem dá o valor é `estilos/nucleo/tema-claro.css` (cinza-lilás, contorno no grupo, cor do site só no que importa) ou
+`estilos/nucleo/tema-escuro.css`, cada um com uma paleta própria; nenhuma regra é copiada. Regra nova usa a variável: `background:#fff` numa tela fica
+branco também no escuro. As variáveis `--e-*` (dos temas) e `--c-*` (só do claro) aparecem com o valor de
+base do lado (`var(--e-recuo,#efefef)`). O que é sempre escuro nos dois modos (Anotações, Quadro, Criação, menus de vidro, ficha rápida)
 tem as próprias cores. A impressão sai sempre no claro.
 Quem nunca escolheu tema segue o do aparelho (`prefers-color-scheme`), inclusive se ele mudar com o site aberto; a chave
 "Modo escuro" do menu da conta grava a escolha em `cpr-escuro`, e daí em diante vale ela (script no `<head>` de `pagina.html`).

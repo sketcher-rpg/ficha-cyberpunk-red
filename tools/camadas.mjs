@@ -8,7 +8,7 @@
 //   nucleo   peças da plataforma: barra de cima, menu ☰, palco, escolhas, janelas, impressão
 //   telas    cada tela: ficha, anotações, história, livros, Comunidade, criação
 //   celular  ajustes do celular em pé e deitado (body.mob / body.land) e o zoom do celular
-//   escuro   a paleta do modo escuro (estilos/nucleo/tema-escuro.css)
+//   escuro   as paletas da tela, claro e escuro (estilos/nucleo/tema-claro.css e tema-escuro.css)
 //   ajustes  arquivos por assunto que mexem em várias telas de propósito (cor de destaque, setas, menu, botões, a sala do jogo)
 //
 // A divisão foi feita pra nenhuma tela mudar: a comparação de quem ganhava antes (especificidade + ordem) com quem
@@ -34,7 +34,7 @@ export const CAMADA = {
   'estilos/nucleo/menu-principal.css': A, 'estilos/nucleo/menu-scouter.css': A, 'estilos/nucleo/glitch.css': A,
   'estilos/nucleo/dobra.css': A, 'estilos/nucleo/botoes.css': A, 'estilos/comunidade/sala-cyber.css': A,
   'estilos/celular/em-pe.css': C, 'estilos/celular/deitado.css': C, 'estilos/celular/zoom.css': C,
-  'estilos/nucleo/tema-escuro.css': 'escuro',
+  'estilos/nucleo/tema-claro.css': 'escuro', 'estilos/nucleo/tema-escuro.css': 'escuro',
   // telas: o resto (sistemas/, anotacoes/, historia/, livros/, comunidade/, criacao/)
 };
 export function camadaDoArquivo(arq) {
