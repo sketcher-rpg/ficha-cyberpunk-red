@@ -5,14 +5,16 @@
    atr/base calculados, img retrato), r = [x, y, largura, altura] em px. */
 const FIELDMAP = {{> sistemas/cpr/ficha/campos.json}};
 
-/* Armadura de cabeça ou de corpo: vale a marca da pessoa ("LOCAL ARMADURA n": 'cabeca' ou 'corpo', o ícone de cabeça ao
+/* Armadura de cabeça ou de corpo: vale a marca da pessoa ("LOCAL ARMADURA n": 'cabeca' ou 'corpo', o crânio ao
    lado do PB); sem marca, o palpite pelo nome. Todo lugar que precisa saber (Dano, ficha rápida, Combate) pergunta aqui. */
 const NOME_DE_CABECA = /cabe|capacete|elmo|head|helm/i;
 function localDaArmadura(dados, n) {
   const d = dados || {}, marca = d[`LOCAL ARMADURA ${n}`], marcada = marca === 'cabeca' || marca === 'corpo';
   return { marcada, cabeca: marcada ? marca === 'cabeca' : NOME_DE_CABECA.test(String(d[`ARMADURA ${n}`] || '')) };
 }
-const ICONE_CABECA = '<svg viewBox="0 0 28 32" aria-hidden="true"><path d="M7 2h14l5 6v11l-6 5v7H8v-7l-6-5V8zM6 11v4h16v-4z" fill="currentColor" fill-rule="evenodd"/></svg>';
+// o crânio que o artista fez pras reações do chat (src/icones/reacao-caveira.svg), com os traços mais grossos e sem as
+// linhas de falha, que embolavam neste tamanho. As cores e o aceso/apagado são do ficha.css
+const ICONE_CABECA = `{{> sistemas/cpr/ficha/cranio.svg}}`;
 const armadurasNaTela = []; // por linha: { n, nome, pb, marca (o campo escondido que guarda), bt }
 function montarMarcasDeCabeca(layer) {
   for (let n = 1; n <= 4; n++) {
