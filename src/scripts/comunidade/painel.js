@@ -19,7 +19,7 @@
   const botaoVez = h('button', { type: 'button', class: 'cm-vez-bt', onclick: () => abrirListaOrdem() });
   const faixaVez = h('div', { class: 'cm-vezbarra', hidden: true }, voltarVez, h('span', { style: 'flex:1' }), botaoVez);
   // Resumo (PC): as outras seções da sala, num painel à direita que empurra a tela, só quando a pessoa pede. No combate não tem
-  const resumoBt = h('button', { type: 'button', class: 'cm-resumo-bt', hidden: true, 'aria-expanded': 'false', onclick: () => alternarResumo() }, icone('anterior'), h('span', { text: 'Resumo' }));
+  const resumoBt = h('button', { type: 'button', class: 'cm-resumo-bt', hidden: true, 'aria-expanded': 'false', text: 'Resumo', onclick: () => alternarResumo() });
   const naMesa = h('span', { class: 'cm-leit' }, h('small', { text: 'Na mesa' }), h('b'));
   function alternarResumo(v = !S.resumo) {
     S.resumo = v && !!S.sess && !noLobby();
@@ -33,10 +33,9 @@
     painel.classList.toggle('cm-com-resumo', on);
     resumoBt.setAttribute('aria-expanded', String(on));
   }
-  // onde o botão mora: 'borda' (puxador na beirada direita, onde o painel abre) ou 'titulo' (ao lado do nome da tela)
+  // o puxador fica na beirada direita, onde o painel abre
   function porResumo(principal) {
-    const tit = S.resumoLugar === 'titulo' && principal.querySelector('.cm-h h2');
-    if (tit) tit.after(resumoBt); else principal.parentElement.append(h('div', { class: 'cm-resumo-alca' }, resumoBt));
+    principal.parentElement.append(h('div', { class: 'cm-resumo-alca' }, resumoBt));
     pintarResumo();
   }
   aoEsc(55, () => { if (!S.resumo) return false; alternarResumo(false); resumoBt.focus(); return true; });
