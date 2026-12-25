@@ -122,7 +122,10 @@ async def main():
         await a.click('#comu button:has-text("Confirmar entrada")'); await a.wait_for_timeout(1500)
         await a.evaluate(IR_FICHA); await a.wait_for_timeout(500)
         await escrever(a, 'NOME', 'Kira Navalha'); await a.wait_for_timeout(2000)
-        z = await nova(ctx, 'p1', '&login=1&solo=1'); await z.wait_for_timeout(1500)
+        z = await nova(ctx, 'p1', '&login=1&solo=1')
+        if await z.locator('.sk-escolha.player').is_visible():
+            await z.click('.sk-escolha.player')
+        await z.wait_for_timeout(2000)
         checar(await z.evaluate("Object.keys(__cmFichasSync()).length") == 1, 'a 2ª aba também está ligada na sessão')
         await a.evaluate(MUDA, ['NOTAS 1', 'nota da 1ª aba']); await a.wait_for_timeout(2500)
         await z.evaluate(MUDA, ['VÍCIOS', 'vício da 2ª aba']); await a.wait_for_timeout(3000)
