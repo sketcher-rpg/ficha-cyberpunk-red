@@ -65,56 +65,74 @@ try {
     return pdfjs().then((L) => L.getDocument({ data: new Uint8Array(r.bytes), isEvalSupported: false }).promise);
   }).catch((e) => { delete docs[b]; throw e; }));
 
-  async function desenhar(b, p) {
-    const doc = await getDoc(b);
-    const page = await doc.getPage(p);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: LARGURA / base.width });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
-    try {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('sem-memoria');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      // uma página que trava (celular sem fôlego) não prende a fila: desiste e a página pede de novo depois
-      const tarefa = page.render({ canvas, canvasContext: ctx, viewport });
-      const trava = setTimeout(() => tarefa.cancel(), 30000);
-      try { await tarefa.promise; } finally { clearTimeout(trava); page.cleanup(); }
-      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
-      if (!blob) throw new Error('sem-memoria'); // o navegador não conseguiu gerar a imagem (memória cheia)
-      return URL.createObjectURL(blob);
-    } finally { canvas.width = canvas.height = 0; }
+  // ---------- as páginas saem de um worker (livros_fundo.js), pra desenhar uma página pesada não segurar a rolagem ----------
+  // Navegador que não deixa, ou página que o worker não consegue: sai na própria tela, com o mesmo código (livros_paginas.js)
+  let fundo = null, semFundo = false, vezes = 0;
+  const pedidos = new Map();
+  function cairFundo(e) { // o worker não abriu ou morreu: o que ele devia é refeito na tela
+    semFundo = true; if (fundo) fundo.terminate(); fundo = null;
+    for (const [, q] of [...pedidos]) q.rej(e);
+    pedidos.clear();
   }
-  window.__livroTexto = async (b, p, div) => {
+  function noFundo(tipo, id, p, extra) {
+    if (semFundo || !window.Worker || !window.OffscreenCanvas || !OffscreenCanvas.prototype.convertToBlob) return Promise.reject(new Error('sem-fundo'));
+    try {
+      if (!fundo) {
+        fundo = new Worker(new URL('./livros_fundo.js', location.href), { type: 'module' });
+        fundo.onmessage = ({ data }) => { const q = pedidos.get(data.n); if (!q) return; pedidos.delete(data.n); if (data.erro) q.rej(new Error(data.erro)); else q.res(data.res); };
+        fundo.onerror = (e) => { e.preventDefault(); cairFundo(new Error('sem-fundo')); };
+      }
+      return new Promise((res, rej) => {
+        const n = ++vezes, trava = setTimeout(() => { if (pedidos.has(n)) cairFundo(new Error('sem-fundo')); }, 60000); // o worker sumiu sem avisar
+        pedidos.set(n, { res: (v) => { clearTimeout(trava); res(v); }, rej: (e) => { clearTimeout(trava); rej(e); } });
+        fundo.postMessage({ n, tipo, id, p, ...extra });
+      });
+    } catch (e) { semFundo = true; return Promise.reject(e); }
+  }
+  async function pagina(tipo, b, p) { // tipo: desenhar, texto ou letras
     if (!temLocal(b)) throw new Error('sem-pdf');
-    const doc = await getDoc(b);
-    const page = await doc.getPage(p);
+    try { return await noFundo(tipo, b, p, { largura: LARGURA }); } catch { /* vai na tela */ }
+    const [L, { fazer }, doc] = [await pdfjs(), await import('./livros_paginas.js'), await getDoc(b)];
+    return fazer(L, doc, tipo, p, { largura: LARGURA, tela: (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }) });
+  }
+  function esquecerDoc(id) {
+    const d = docs[id]; delete docs[id];
+    if (d) d.then((x) => x.loadingTask.destroy()).catch(() => {});
+    if (fundo) fundo.postMessage({ tipo: 'esquecer', id });
+  }
+  const desenhar = async (b, p) => URL.createObjectURL(await pagina('desenhar', b, p));
+  // a camada de texto (seleção e cópia), montada aos poucos nos momentos livres, com o div ainda fora da página
+  const folga = () => new Promise((ok) => { if (window.requestIdleCallback) requestIdleCallback(ok, { timeout: 200 }); else setTimeout(ok, 16); });
+  window.__livroTexto = async (b, p, div) => {
+    const [L, t] = await Promise.all([pdfjs(), pagina('texto', b, p)]);
+    let i = 0;
+    const textContentSource = new ReadableStream({
+      async pull(c) {
+        if (i && i >= t.items.length) { c.close(); return; }
+        await folga();
+        c.enqueue({ items: t.items.slice(i, i += 30), styles: t.styles, lang: t.lang });
+      },
+    }, { highWaterMark: 0 });
     // 1.0007 e não 1: o pdf.js mede errado a letra que dá exatamente 30 px (30 pt, ou 10 pt num celular de tela 3x) e o
     // texto sai 3 vezes mais largo que a página. A escala só entra nessa medida, o lugar das palavras não muda.
-    const viewport = page.getViewport({ scale: 1.0007 });
-    const textContentSource = await page.getTextContent();
-    const tl = new (await pdfjs()).TextLayer({ textContentSource, container: div, viewport });
+    const tl = new L.TextLayer({ textContentSource, container: div, viewport: { scale: 1.0007, rotation: t.giro, rawDims: t.medidas } });
+    div.style.width = `round(down, var(--total-scale-factor) * ${t.medidas.pageWidth}px, var(--scale-round-x))`;
+    div.style.height = `round(down, var(--total-scale-factor) * ${t.medidas.pageHeight}px, var(--scale-round-y))`;
     await tl.render();
     const fim = document.createElement('div'); fim.className = 'endOfContent'; div.append(fim);
-    return page.getViewport({ scale: 1 }).width;
+    return t.largura;
   };
+  // onde está cada letra da página (livros_paginas.js): a marca da busca usa isto
+  window.__livroLetras = (b, p) => pagina('letras', b, p);
   // o texto de uma página só (a Criação rápida acha no PDF a página com o número impresso do livro)
   window.__livroTextoPag = async (b, p) => {
-    if (!temLocal(b)) throw new Error('sem-pdf');
-    const doc = await getDoc(b);
-    const page = await doc.getPage(p);
-    const tc = await page.getTextContent();
-    page.cleanup();
+    const tc = await pagina('texto', b, p);
     return tc.items.map((x) => x.str).join(' ').replace(/\s+/g, ' ').trim();
   };
   // pedaços de texto com posição, na ordem do PDF (a Criação rápida lê as tabelas de rolagem com isso: criacao/pdf.js;
   // os Geradores do mestre, as fichas prontas e os encontros: geradores/ler.js). h: altura da letra; rot: texto girado
   window.__livroItensPag = async (b, p) => {
-    if (!temLocal(b)) throw new Error('sem-pdf');
-    const doc = await getDoc(b);
-    const page = await doc.getPage(p);
-    const tc = await page.getTextContent();
-    page.cleanup();
+    const tc = await pagina('texto', b, p);
     return tc.items.filter((x) => x.str).map((x) => ({ s: x.str, x: x.transform[4], y: x.transform[5], w: x.width, h: x.height, f: x.fontName, rot: Math.abs(x.transform[1]) > 0.01 }));
   };
   // índice de busca: tirado do próprio PDF na primeira busca e guardado no aparelho
@@ -122,14 +140,8 @@ try {
     if (!temLocal(b)) return [];
     const salvo = await op('idx', 'readonly', (s) => s.get(b)).catch(() => null);
     if (salvo && salvo.p) return salvo.p;
-    const doc = await getDoc(b);
     const p = [];
-    for (let i = 1; i <= doc.numPages; i++) {
-      const pg = await doc.getPage(i);
-      const tc = await pg.getTextContent();
-      p.push(tc.items.map((x) => x.str).join(' ').replace(/\s+/g, ' ').trim());
-      pg.cleanup();
-    }
+    for (let i = 1; i <= LIVROS[b].paginas; i++) p.push(await window.__livroTextoPag(b, i));
     op('idx', 'readwrite', (s) => s.put({ id: b, p })).catch(() => {});
     return p;
   };
@@ -209,8 +221,8 @@ try {
     await op('pdfs', 'readwrite', (s) => s.put({ id, bytes }));
     await op('meta', 'readwrite', (s) => s.put(meta));
     await op('idx', 'readwrite', (s) => s.delete(id)).catch(() => {});
-    esquecerProntas(id);
-    docs[id] = Promise.resolve(doc);
+    esquecerProntas(id); esquecerDoc(id);
+    doc.loadingTask.destroy(); // só servia pra contar as páginas; quem lê o livro abre de novo
     const mesa = LIVROS[id] && LIVROS[id].mesa;
     registrar(meta);
     if (mesa) LIVROS[id].mesa = mesa;
@@ -242,8 +254,7 @@ try {
     await op('pdfs', 'readwrite', (s) => s.delete(id));
     await op('meta', 'readwrite', (s) => s.delete(id));
     await op('idx', 'readwrite', (s) => s.delete(id)).catch(() => {});
-    delete docs[id];
-    esquecerProntas(id);
+    esquecerProntas(id); esquecerDoc(id);
     if (fixo(id) || LIVROS[id].mesa) LIVROS[id].local = false; else delete LIVROS[id];
     opcoes();
     dispatchEvent(new CustomEvent('livros-mudaram', { detail: { ids: [id] } }));

@@ -188,14 +188,19 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
 - **Ficha rápida do mestre** (`scripts/comunidade/ficha-rapida.js`): 1 clique num card de Fichas ou Combate abre a janela curta;
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
+- **Páginas dos livros em segundo plano** (`publico/livros_fundo.js`, um worker que abre o PDF do IndexedDB): desenha a página, lê o texto e
+  acha as letras fora da linha da tela, pra rolagem não engasgar. O trabalho em si está em `publico/livros_paginas.js`, que a tela usa
+  (`pagina` em `livros_local.js`) quando o navegador não tem worker com `OffscreenCanvas` ou a página usa troca de tons. A camada de
+  texto é montada aos poucos, nos momentos livres.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
 - **Leitor de livros** (`paginas/livros-leitor.html`, `estilos/livros/leitura.css`): a página fica entre duas barras: em cima o livro (menu, nome, busca, painel, conta), embaixo a leitura (`#lvpe`: régua, página, letra, salvar). No PC, quando
   cabe (`umaBarra` em `livros/marcacoes.js`, `.lv-uma`), a leitura sobe pro centro da barra de cima, a régua vira a linha de baixo dela e `--lv-pe` é 0. As alturas
   são `--lv-topo` e `--lv-pe`; tocar na página esconde as duas (`body.lv-limpa`). A régua mostra o quanto já passou e as páginas
   salvas na cor do grupo. O painel (`#lvdrawer`: Páginas salvas, Buscar, Estante) cobre a tela até 699 px e é uma coluna à
   direita dali pra cima. A Estante e o aviso de tela cheia sem livro (`#lv-falta`, `body.lv-sem`) são de `publico/livros_local.js`.
-- **Palavras pesquisadas marcadas na página, na cor secundária** (`marcarBusca` em `livros/marcacoes.js`): um `::highlight(lv-busca)` do navegador em cima da camada de
-  texto da página, com a mesma regra da busca (sem acento nem maiúscula). Some ao limpar a busca. PDF só de imagem não tem o que marcar.
+- **Palavras pesquisadas marcadas na página, na cor secundária** (`marcarBusca` em `livros/marcacoes.js`): caixas em `.lv-marcas`, em %
+  da página, no lugar que cada letra tem no próprio PDF (`__livroLetras`, que refaz as contas do desenho do pdf.js; a camada de texto
+  usa outra fonte e não serve). Mesma regra da busca (sem acento nem maiúscula). Some ao limpar a busca. PDF só de imagem não tem o que marcar.
 - **Girar o celular lendo um livro** (`livros/marcacoes.js`, o ponto de leitura): a cada rolagem o leitor anota a página, quanto dela já passou e o meio pro lado (zoom); quando a área de leitura muda de tamanho, um `ResizeObserver` volta pra esse ponto antes de a tela ser desenhada. Rolagem sem gesto nos 600 ms depois da mudança é do navegador e é desfeita.
 - **Puxador do livro no celular** (`livros/puxador.js`): na leitura, só no celular, um puxador grande na borda direita
   desce e sobe o livro (arrastar, com a página num balão; tocar no trilho pula pra lá). Some com a gaveta aberta.
