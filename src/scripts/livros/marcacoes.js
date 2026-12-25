@@ -82,21 +82,28 @@ function setupLivros() {
   let buscadas = [];
   const SEM_LETRA = /[\s\u0000-\u001f\u00ad\u200b-\u200d\ufeff]/; // espaços e sinais invisíveis: não contam pra casar o texto com o desenho
   function desmarcarBusca(d) { if (d._marcas) d._marcas.remove(); d._marcas = null; }
-  // cada pedaço de texto da página, sem os espaços, com as palavras achadas nele e o canto dele, em fração da página: { txt, achados: [[começo, fim]], x, y }
+  // cada pedaço de texto da página, sem os espaços, com as palavras achadas nele e o canto dele, em fração da página: { txt, achados: [[começo, fim, ordem na página]], x, y }
+  // as palavras buscadas num texto já sem acento, na ordem: [[começo, fim]]. Serve pra página aberta (marcas) e pro livro todo (setas)
+  function ocorrencias(t) {
+    const o = [];
+    for (const b of new Set(buscadas)) {
+      for (let k = t.indexOf(b); k >= 0; k = t.indexOf(b, k + b.length)) {
+        // palavrinha de 1 ou 2 letras ("de") só marca inteira, senão a página toda ficaria marcada
+        if (b.length < 3 && (/[\p{L}\p{N}]/u.test(t[k - 1] || '') || /[\p{L}\p{N}]/u.test(t[k + b.length] || ''))) continue;
+        o.push([k, k + b.length]);
+      }
+    }
+    return o.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  }
   function acharBuscadas(d) {
+    let n = 0; // a ordem de cada uma na página
     const pedacos = [], nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
     while (nos.nextNode()) {
-      const t = norm(nos.currentNode.data), pos = [], achados = [];
+      const t = norm(nos.currentNode.data), pos = [];
       let txt = '';
       for (const c of t.split('')) { pos.push(txt.length); if (!SEM_LETRA.test(c)) txt += c; }
       pos.push(txt.length);
-      for (const b of buscadas) {
-        for (let k = t.indexOf(b); k >= 0; k = t.indexOf(b, k + b.length)) {
-          // palavrinha de 1 ou 2 letras ("de") só marca inteira, senão a página toda ficaria marcada
-          if (b.length < 3 && (/[\p{L}\p{N}]/u.test(t[k - 1] || '') || /[\p{L}\p{N}]/u.test(t[k + b.length] || ''))) continue;
-          achados.push([pos[k], pos[k + b.length]]);
-        }
-      }
+      const achados = ocorrencias(t).map(([a, b]) => [pos[a], pos[b], n++]);
       const { left, top } = nos.currentNode.parentElement.style;
       if (achados.length) pedacos.push({ txt, achados, x: parseFloat(left) / 100, y: parseFloat(top) / 100 });
     }
@@ -120,8 +127,8 @@ function setupLivros() {
     if (vez !== buscadas || im._txt !== d) return; // mudou a busca, ou a página ficou longe
     const lugar = (i) => { const o = pg.onde; return { ini: [o[i], o[i + 1]], fim: [o[i + 2], o[i + 3]], alto: [o[i + 4], o[i + 5]] }; };
     const caixa = el('div', 'lv-marcas'); caixa.setAttribute('aria-hidden', 'true');
-    const poe = (de, ate) => { // da altura do acento até o rabo do "g"; texto girado gira a marca junto
-      const [x, y] = de.ini, dx = ate.fim[0] - x, dy = ate.fim[1] - y, larg = Math.hypot(dx, dy) || 1, m = el('i');
+    const poe = (de, ate, n) => { // da altura do acento até o rabo do "g"; texto girado gira a marca junto
+      const [x, y] = de.ini, dx = ate.fim[0] - x, dy = ate.fim[1] - y, larg = Math.hypot(dx, dy) || 1, m = el('i'); m.dataset.n = n;
       const alto = (dx * de.alto[1] - dy * de.alto[0]) / larg; // só a altura em cima da linha: letra inclinada não empurra a marca pro lado
       m.style.cssText = `left:${((x - (dy / larg) * alto * 0.88) / pg.w) * 100}%;top:${((y + (dx / larg) * alto * 0.88) / pg.h) * 100}%;width:${(larg / pg.w) * 100}%;`
         + `height:${((Math.abs(alto) * 1.12) / pg.h) * 100}%;transform:rotate(${Math.atan2(dy, dx)}rad)`;
@@ -135,18 +142,74 @@ function setupLivros() {
         if (d2 < menor) { menor = d2; onde = k; }
       }
       if (menor > 4) continue; // longe demais (em alturas de letra): não é este
-      for (const [a, b] of achados) {
+      for (const [a, b, n] of achados) {
         let de = lugar(letra[onde + a]), ult = de;
         for (const l of letra.slice(onde + a + 1, onde + b).map(lugar)) {
-          if (Math.hypot(l.ini[0] - ult.fim[0], l.ini[1] - ult.fim[1]) > Math.hypot(...l.alto)) { poe(de, ult); de = l; } // quebrou de linha
+          if (Math.hypot(l.ini[0] - ult.fim[0], l.ini[1] - ult.fim[1]) > Math.hypot(...l.alto)) { poe(de, ult, n); de = l; } // quebrou de linha
           ult = l;
         }
-        poe(de, ult);
+        poe(de, ult, n);
       }
     }
     d._marcas = caixa; d.after(caixa); posTexto(im);
+    if (atual && +im.dataset.pg === atual.p) mostrarAtual();
   }
-  function buscar(termos) { buscadas = termos; view.querySelectorAll('.lv-stack img').forEach((im) => { if (im._txt) marcarBusca(im._txt, im); }); }
+  // ---- as setas de anterior e próxima pulam de palavra em palavra achada (a barrinha #lvachados, em cima do livro) ----
+  // Elas andam pelas páginas da lista da busca, neste livro. A primeira vez, e depois que a pessoa rola pra outro lugar, partem
+  // da página que está na tela.
+  let achadas = [], totalAchadas = 0, atual = null, levou = false; // achadas: [{ p, de, n }] (de: quantas vieram antes); atual: { p, n }; levou: foi a seta que pôs a tela aqui
+  const barraAchados = $('#lvachados');
+  function pintarAchados() {
+    barraAchados.hidden = !totalAchadas;
+    const pos = atual ? achadas.find((a) => a.p === atual.p).de + atual.n + 1 : 0;
+    $('#lva-n').textContent = pos ? `${pos} de ${totalAchadas}` : `${totalAchadas} ${totalAchadas > 1 ? 'achadas' : 'achada'}`;
+  }
+  function esquecerAchados() { achadas = []; totalAchadas = 0; atual = null; pintarAchados(); }
+  async function contarAchados() {
+    const vez = buscadas, livro = curBook;
+    if (!vez.length || !temLivro()) { esquecerAchados(); return; }
+    const pages = await loadIdx(livro), prontos = preparo(pages), lista = [];
+    let de = 0, fatia = performance.now();
+    for (let i = 0; i < pages.length; i++) {
+      if (performance.now() - fatia > 10) { await new Promise((ok) => setTimeout(ok)); fatia = performance.now(); }
+      if (vez !== buscadas || livro !== curBook) return;
+      const t = (prontos[i] ??= norm(pages[i])), n = vez.every((b) => t.includes(b)) ? ocorrencias(t).length : 0;
+      if (n) { lista.push({ p: i + 1, de, n }); de += n; }
+    }
+    if (vez !== buscadas || livro !== curBook) return;
+    achadas = lista; totalAchadas = de; atual = null; pintarAchados();
+  }
+  // a palavra da vez ganha destaque e vem pra tela. Se a página ainda não chegou, isto roda de novo quando as marcas dela entram
+  function mostrarAtual() {
+    view.querySelectorAll('.lv-marcas .atual').forEach((m) => m.classList.remove('atual'));
+    const im = folhas[atual.p - 1], ms = im && im._txt && im._txt._marcas ? [...im._txt._marcas.querySelectorAll(`[data-n="${atual.n}"]`)] : [];
+    ms.forEach((m) => m.classList.add('atual'));
+    if (!levou || !im) return;
+    if (!ms.length) { ponto = { p: atual.p, f: 0.5, y: 0.5, x: meioX() }; porNoPonto(); return; }
+    const m = ms[0].style, a = parseFloat(m.left) / 100, b = a + parseFloat(m.width) / 100, w = im.offsetWidth;
+    const de = im.offsetLeft + a * w - view.scrollLeft, ate = im.offsetLeft + b * w - view.scrollLeft; // com zoom, a palavra pode estar fora pro lado
+    ponto = { p: atual.p, f: (parseFloat(m.top) + parseFloat(m.height) / 2) / 100, y: 0.4,
+      x: de >= 12 && ate <= view.clientWidth - 12 ? meioX() : (im.offsetLeft + (a + b) / 2 * w) / (view.scrollWidth || 1) };
+    porNoPonto();
+  }
+  function pularAchado(d) {
+    if (!totalAchadas) return;
+    const k = atual && levou ? achadas.findIndex((a) => a.p === atual.p) : -1;
+    if (k >= 0) {
+      const n = atual.n + d;
+      if (n >= 0 && n < achadas[k].n) atual = { p: atual.p, n };
+      else { const a = achadas[(k + d + achadas.length) % achadas.length]; atual = { p: a.p, n: d > 0 ? 0 : a.n - 1 }; } // depois da última, volta pra primeira
+    } else if (d > 0) atual = { p: (achadas.find((a) => a.p >= curPage) || achadas[0]).p, n: 0 };
+    else { const a = achadas.findLast((x) => x.p <= curPage) || achadas.at(-1); atual = { p: a.p, n: a.n - 1 }; }
+    idas++; levou = true;
+    mostrarAtual(); pintarAchados(); lvbPg();
+  }
+  let idas = 0; // cada ida pra um lugar cancela o que a anterior ainda ia fazer (irPara)
+  $('#lva-ant').addEventListener('click', () => pularAchado(-1));
+  $('#lva-prox').addEventListener('click', () => pularAchado(1));
+  $('#lva-x').addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); });
+
+  function buscar(termos) { buscadas = termos; esquecerAchados(); view.querySelectorAll('.lv-stack img').forEach((im) => { if (im._txt) marcarBusca(im._txt, im); }); }
 
   let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
@@ -261,6 +324,7 @@ function setupLivros() {
   }
   function scrollToPage(p) {
     if (!folhas[p - 1]) return;
+    levou = false;
     ponto = { p, f: 0, y: 0, x: meioX() };
     porNoPonto();
   }
@@ -379,6 +443,7 @@ function setupLivros() {
     if (!book) { syncPageUi(); if (window.__livroAviso) window.__livroAviso(null); return; } // estante vazia: fica onde está
     const trocou = book !== curBook;
     curBook = book;
+    if (trocou && buscadas.length) contarAchados();
     curPage = Math.min(Math.max(1, page | 0 || 1), LIVROS[curBook].paginas);
     syncPageUi();
     if (scrollMode) {
@@ -404,7 +469,7 @@ function setupLivros() {
     if (gesto || !scrollMode || !folhas.length || !view.clientHeight || foiOLeitor()) return;
     if (ponto && tamanho() !== medida) return; // o tamanho acabou de mudar: quem põe no lugar é o observador, logo em seguida
     if (mudouEm && performance.now() - mudouEm < ASSENTAR) { porNoPonto(); return; }
-    posto = null; medida = tamanho();
+    posto = null; medida = tamanho(); levou = false;
     ponto = medirPonto();
     if (ponto.p !== curPage) { curPage = ponto.p; $('#lv-page').value = curPage; }
   });
@@ -504,8 +569,9 @@ function setupLivros() {
   // espera o layout novo antes de rolar (senão a página lida pelo meio da tela fica errada)
   function irPara(p) {
     curPage = p;
-    requestAnimationFrame(() => requestAnimationFrame(() => { scrollToPage(p); curPage = p; lvbPg(); }));
-    setTimeout(() => { scrollToPage(p); curPage = p; lvbPg(); }, 250);
+    const vez = ++idas, ir = () => { if (vez !== idas) return; scrollToPage(p); curPage = p; lvbPg(); };
+    requestAnimationFrame(() => requestAnimationFrame(ir));
+    setTimeout(ir, 250);
   }
   function sairLeitura() {
     if (!lendo) return;
@@ -647,6 +713,7 @@ function setupLivros() {
   // anterior, então um resultado atrasado nunca entra por cima; e ela trabalha em fatias, pra digitação não travar.
   let vezBusca = 0, digitando = 0, avisoBusca = 0;
   const semAcento = new WeakMap(); // o texto das páginas de cada livro já preparado pra comparar
+  function preparo(pages) { if (!semAcento.has(pages)) semAcento.set(pages, []); return semAcento.get(pages); }
   function pararBusca() { clearTimeout(digitando); clearTimeout(avisoBusca); return ++vezBusca; }
   async function runSearch() {
     const vez = pararBusca();
@@ -662,8 +729,7 @@ function setupLivros() {
     for (const b of books) {
       const pages = await loadIdx(b);
       if (vez !== vezBusca) return;
-      if (!semAcento.has(pages)) semAcento.set(pages, []);
-      const prontos = semAcento.get(pages);
+      const prontos = preparo(pages);
       for (let i = 0; i < pages.length; i++) {
         if (performance.now() - fatia > 10) {
           await new Promise((ok) => setTimeout(ok));
@@ -693,6 +759,7 @@ function setupLivros() {
       }
     }
     clearTimeout(avisoBusca);
+    contarAchados();
     box.innerHTML = '';
     if (!total) { box.append(el('div', 'lv-empty', `Nada encontrado pra “${raw}”.`)); return; }
     const conta = el('div', 'lv-conta'), limpa = el('button', 'lv-limpar', 'Limpar'); limpa.type = 'button';

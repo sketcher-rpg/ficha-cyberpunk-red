@@ -45,7 +45,6 @@ body.reading.lv-sem .lvpe{display:none}
 .lvregua::before{content:'';position:absolute;left:0;top:0;height:3px;width:var(--p,0);background:#fff}
 .lvregua i{position:absolute;top:0;width:4px;margin-left:-2px;height:8px;background:#9b9995}
 @media (max-width:699px){
-  #lvreader #lvb-busca{display:none} /* no celular não cabe: a busca é a aba Buscar do painel */
   .lvbar.lvpe{justify-content:space-between}
   .lvbar input.lvb-pg{width:46px}
   #lvreader .lvpe button{padding:0 4px}
@@ -60,6 +59,24 @@ body.reading.lv-sem .lvpe{display:none}
 .lv-uma .lvregua::before{top:auto;bottom:0;height:2px}
 .lv-uma .lvregua i{top:auto;bottom:0;height:7px}
 .lv-uma body.reading:not(.lv-sem) #lvreader #lvb-titulo{max-width:calc(50% - 265px * var(--zb))}
+
+/* ---- as palavras achadas pela busca: quantas são e as setas pra cima e pra baixo, que pulam de uma em uma ---- */
+.lvachados{display:none;position:fixed;top:calc(var(--lv-topo) + 10px);right:26px;z-index:153;align-items:center;padding:0 2px 0 14px;background:#000;color:#fff;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+body.reading:not(.lv-sem) .lvachados:not([hidden]){display:flex}
+body.reading.gaveta .lvachados{right:calc(var(--gw) + 26px)}
+body.lv-limpa .lvachados{top:10px}
+.lvachados span{margin-right:8px;font:700 15px/1 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+#lvreader .lvachados button{flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;background:none;border:0;color:#fff}
+#lvreader .lvachados .ic{width:18px;height:18px;margin:0}
+#lva-ant .ic,#lva-prox .ic{transform:rotate(90deg)}
+@media (hover:hover){#lvreader .lvachados button:hover{background:color-mix(in srgb,var(--red) 45%,#000)}}
+#lvreader .lvachados button:active{background:var(--red)}
+@media (max-width:699px){
+  .lvachados,body.reading.gaveta .lvachados{right:auto;left:50%;translate:-50%} /* no meio: a beirada direita é de puxar o painel */
+  #lvreader .lvachados button{width:36px;height:36px}
+}
+@media print{.lvachados{display:none!important}}
 
 /* ---- o painel ---- */
 /* o leitor fica dentro de um .p6 próprio (herda os estilos do livro), mas sem caixa: os filhos são fixos na tela */

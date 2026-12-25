@@ -17,6 +17,7 @@
 :root{--lv-marca:oklch(from var(--acc2) max(l,.72) c h / .4);--lv-marca-risco:oklch(from var(--acc2) min(l,.62) c h)}
 .lv-stack .lv-marcas{position:absolute;overflow:clip;pointer-events:none;z-index:1}
 .lv-stack .lv-marcas i{position:absolute;transform-origin:0 0;background:linear-gradient(var(--lv-marca-risco) 0 0) bottom/100% 8% no-repeat var(--lv-marca)}
+.lv-stack .lv-marcas .atual{background-color:oklch(from var(--lv-marca) l c h / .62);outline:2px solid var(--lv-marca-risco);outline-offset:1px} /* a da vez, pelas setas */
 .lv-stack .textLayer br::selection{background:transparent}
 .lv-stack .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 .lv-stack .textLayer.selecting .endOfContent{top:0}
