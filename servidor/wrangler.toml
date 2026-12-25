@@ -9,6 +9,20 @@ preview_urls = false
 [vars]
 PROJETO = "ficha-cpr"
 ORIGENS = "https://sketcher-rpg.github.io"
+# até quando a página aberta antes de 25/12/2026 (que conecta sem mandar o login junto) ainda entra na sala
+ENTRADA_ANTIGA_ATE = "2027-01-02T03:00:00Z"
+
+# conexões novas com a sala, por minuto: de um mesmo endereço de internet (uma casa ou uma rede de celular) e de uma
+# mesma conta. A conta é aproximada e separada em cada cidade da Cloudflare
+[[ratelimits]]
+name = "LIMITE_ENDERECO"
+namespace_id = "2501"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LIMITE_CONTA"
+namespace_id = "2502"
+simple = { limit = 20, period = 60 }
 
 [[durable_objects.bindings]]
 name = "SALA"

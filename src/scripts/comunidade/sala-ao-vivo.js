@@ -44,7 +44,7 @@
 
     class Conexao {
       constructor(sid) {
-        Object.assign(this, { sid, ws: null, pronto: false, parado: false, tent: 0, semAcesso: 0, usos: 0, tRe: 0, tPing: 0, tRen: 0 });
+        Object.assign(this, { sid, ws: null, pronto: false, parado: false, tent: 0, abrindo: false, semLogin: false, semAcesso: 0, usos: 0, tRe: 0, tPing: 0, tRen: 0 });
         this.pendentes = new Map(); // ref → { ok, falha, t }
         this.esperando = []; // quem quer mandar enquanto a conexão volta
         this.chat = []; this.quadro = []; this.quadroConf = null; this.carregou = false; this.chegando = null;
@@ -71,16 +71,24 @@
         this.tRe = setTimeout(() => this.conectar(), (espera !== undefined ? espera : RELIGAR_S[Math.min(this.tent++, RELIGAR_S.length - 1)]) * 1000);
       }
       mandar(obj) { try { this.ws.send(JSON.stringify(obj)); return true; } catch { return false; } }
-      conectar() {
+      // o login vai junto com o pedido de conexão, na lista de "protocolos" (o navegador não deixa pôr cabeçalho): sem
+      // ele o servidor nem abre a sala. Se a conexão nem abre, a tentativa seguinte vai sem ele (semLogin): é o que o
+      // servidor de antes de 25/12/2026 entende, enquanto o site novo já subiu e o servidor novo ainda não
+      async conectar() {
+        if (this.parado || this.abrindo || !ativo()) return;
+        this.abrindo = true;
+        let t = 0;
+        const tk = await Promise.race([token(this.tent > 2), new Promise((r) => { t = setTimeout(() => r(null), ESPERA_MS); })]);
+        clearTimeout(t); this.abrindo = false;
         if (this.parado || !ativo()) return;
+        if (!tk) { this.religar(); return; }
         if (this.ws) { try { this.ws.onclose = null; this.ws.close(1000, 'religar'); } catch { /* ok */ } }
-        let w;
-        try { w = new WebSocket(base() + '/sala/' + encodeURIComponent(this.sid)); } catch { this.religar(); return; }
+        let w, abriu = false;
+        const url = base() + '/sala/' + encodeURIComponent(this.sid);
+        try { w = this.semLogin ? new WebSocket(url) : new WebSocket(url, ['sketcher', 'login.' + tk]); } catch { this.religar(); return; }
         this.ws = w; this.pronto = false;
         w.onopen = async () => {
-          const tk = await token(this.tent > 2);
-          if (this.ws !== w) return;
-          if (!tk) { try { w.close(1000, 'sem-login'); } catch { /* ok */ } return; }
+          abriu = true; this.semLogin = false;
           const ac = await appCheck();
           if (this.ws !== w) return;
           this.mandar(ac ? { t: 'oi', token: tk, ac } : { t: 'oi', token: tk });
@@ -88,6 +96,7 @@
         w.onmessage = (ev) => { if (this.ws === w) this.receber(ev.data); };
         w.onclose = (ev) => {
           if (this.ws !== w) return;
+          if (!abriu) this.semLogin = !this.semLogin;
           this.ws = null; this.pronto = false; this.chegando = null; this.chegandoDocs = null; this.limparTimers();
           this.falharTudo('conexao');
           if (ev.code === 4004) { this.parado = true; return; } // a sala foi apagada
