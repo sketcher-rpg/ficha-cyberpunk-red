@@ -48,22 +48,25 @@ function setupLivros() {
   }
 
   // ---- texto selecionável: uma camada invisível por página, alinhada à imagem ----
-  const roTexto = new ResizeObserver((es) => es.forEach((e) => posTexto(e.target)));
+  // Se o tamanho muda, ela é posta de novo em cima da imagem antes de a tela ser desenhada. A pilha também conta: com o zoom do
+  // navegador ou o painel abrindo numa tela larga, a página só anda pro lado, sem mudar de tamanho; e uma página de outro
+  // formato, ao chegar, empurra as de baixo.
+  const roTexto = new ResizeObserver((es) => es.forEach(({ target: t }) => { if (t === pilha) folhas.forEach(posTexto); else posTexto(t); }));
   function posTexto(im) {
     const d = im._txt;
     if (!d || !d._pw) return;
     d.style.top = `${im.offsetTop}px`;
     d.style.left = `${im.offsetLeft}px`;
     d.style.setProperty('--total-scale-factor', im.offsetWidth / d._pw);
+    if (d._marcas) d._marcas.style.cssText = `top:${im.offsetTop}px;left:${im.offsetLeft}px;width:${im.offsetWidth}px;height:${im.offsetHeight}px`;
   }
   function poeTexto(im) {
     if (im._txt || !window.__livroTexto) return;
     const d = el('div', 'textLayer');
     im._txt = d;
-    im.after(d);
     window.__livroTexto(im.dataset.book, +im.dataset.pg, d).then((pw) => {
       if (im._txt !== d) return; // a página ficou longe e soltou o texto
-      d._pw = pw; posTexto(im); roTexto.observe(im); marcarBusca(d);
+      d._pw = pw; im.after(d); posTexto(im); roTexto.observe(im); marcarBusca(d, im);
     }).catch(() => { d.remove(); if (im._txt === d) im._txt = null; });
   }
   // marca "selecionando" enquanto arrasta (evita a seleção pular pro fim da página)
@@ -71,40 +74,77 @@ function setupLivros() {
   document.addEventListener('pointerup', () => view.querySelectorAll('.textLayer.selecting').forEach((d) => d.classList.remove('selecting')));
 
   // ---- as palavras pesquisadas ficam marcadas na página, na cor secundária, como num leitor de PDF ----
-  // A marca é um ::highlight do navegador em cima do texto da camada, então acompanha o zoom, a rolagem e o giro sozinha.
-  // Acha a palavra do mesmo jeito que a busca (sem ligar pra acento e maiúscula). Página que é só imagem não tem texto.
-  // Navegador antigo, sem ::highlight, continua sem a marca.
+  // Acha a palavra no texto da página do mesmo jeito que a busca (sem ligar pra acento e maiúscula) e pega o lugar de cada
+  // letra no próprio PDF (__livroLetras). As marcas ficam em % da página, então acompanham o zoom, a rolagem e o giro
+  // sozinhas. Página que é só imagem não tem texto pra marcar.
   let buscadas = [];
-  const luzBusca = window.Highlight && window.CSS && CSS.highlights ? new Highlight() : null;
-  if (luzBusca) CSS.highlights.set('lv-busca', luzBusca);
-  function desmarcarBusca(d) { for (const r of d._marcas || []) luzBusca.delete(r); d._marcas = null; }
-  function marcarBusca(d) {
-    if (!luzBusca) return;
-    desmarcarBusca(d);
-    if (!buscadas.length) return;
-    d._marcas = [];
-    const nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+  const SEM_LETRA = /[\s\u0000-\u001f\u00ad\u200b-\u200d\ufeff]/; // espaços e sinais invisíveis: não contam pra casar o texto com o desenho
+  function desmarcarBusca(d) { if (d._marcas) d._marcas.remove(); d._marcas = null; }
+  // cada pedaço de texto da página, sem os espaços, com as palavras achadas nele e o canto dele, em fração da página: { txt, achados: [[começo, fim]], x, y }
+  function acharBuscadas(d) {
+    const pedacos = [], nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
     while (nos.nextNode()) {
-      const no = nos.currentNode, onde = []; // onde[i]: a letra do texto de onde saiu a letra i sem acento
-      let t = '', i = 0;
-      for (const c of no.data) { const s = norm(c); for (let k = 0; k < s.length; k++) onde.push(i); t += s; i += c.length; }
-      onde.push(i);
+      const t = norm(nos.currentNode.data), pos = [], achados = [];
+      let txt = '';
+      for (const c of t.split('')) { pos.push(txt.length); if (!SEM_LETRA.test(c)) txt += c; }
+      pos.push(txt.length);
       for (const b of buscadas) {
         for (let k = t.indexOf(b); k >= 0; k = t.indexOf(b, k + b.length)) {
           // palavrinha de 1 ou 2 letras ("de") só marca inteira, senão a página toda ficaria marcada
           if (b.length < 3 && (/[\p{L}\p{N}]/u.test(t[k - 1] || '') || /[\p{L}\p{N}]/u.test(t[k + b.length] || ''))) continue;
-          const r = new StaticRange({ startContainer: no, startOffset: onde[k], endContainer: no, endOffset: onde[k + b.length] });
-          luzBusca.add(r); d._marcas.push(r);
+          achados.push([pos[k], pos[k + b.length]]);
         }
       }
+      const { left, top } = nos.currentNode.parentElement.style;
+      if (achados.length) pedacos.push({ txt, achados, x: parseFloat(left) / 100, y: parseFloat(top) / 100 });
     }
+    return pedacos;
   }
-  function buscar(termos) { buscadas = termos; view.querySelectorAll('.textLayer').forEach(marcarBusca); }
+  async function marcarBusca(d, im) {
+    desmarcarBusca(d);
+    if (!buscadas.length || !d._pw) return;
+    const vez = buscadas, pedacos = acharBuscadas(d);
+    if (!pedacos.length) return;
+    let pg;
+    try { pg = await (d._letras ||= window.__livroLetras(im.dataset.book, +im.dataset.pg)); } catch { d._letras = null; return; }
+    if (vez !== buscadas || im._txt !== d) return; // mudou a busca, ou a página ficou longe
+    let desenho = ''; const letra = []; // letra[i]: de onde saiu a letra i do desenho
+    pg.letras.forEach((x, i) => {
+      for (const c of norm(x).split('')) if (!SEM_LETRA.test(c)) { desenho += c; letra.push(i * 6); }
+    });
+    const lugar = (i) => { const o = pg.onde; return { ini: [o[i], o[i + 1]], fim: [o[i + 2], o[i + 3]], alto: [o[i + 4], o[i + 5]] }; };
+    const caixa = el('div', 'lv-marcas'); caixa.setAttribute('aria-hidden', 'true');
+    const poe = (de, ate) => { // da altura do acento até o rabo do "g"; texto girado gira a marca junto
+      const [x, y] = de.ini, dx = ate.fim[0] - x, dy = ate.fim[1] - y, larg = Math.hypot(dx, dy) || 1, m = el('i');
+      const alto = (dx * de.alto[1] - dy * de.alto[0]) / larg; // só a altura em cima da linha: letra inclinada não empurra a marca pro lado
+      m.style.cssText = `left:${((x - (dy / larg) * alto * 0.88) / pg.w) * 100}%;top:${((y + (dx / larg) * alto * 0.88) / pg.h) * 100}%;width:${(larg / pg.w) * 100}%;`
+        + `height:${((Math.abs(alto) * 1.12) / pg.h) * 100}%;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+      caixa.append(m);
+    };
+    // o mesmo texto pode estar em vários lugares da página (célula de tabela): vale o desenho que está no canto deste pedaço
+    for (const { txt, achados, x, y } of pedacos) {
+      let onde = -1, menor = Infinity;
+      for (let k = desenho.indexOf(txt); k >= 0; k = desenho.indexOf(txt, k + 1)) {
+        const { ini, alto } = lugar(letra[k]), d2 = Math.hypot(ini[0] + alto[0] * 0.8 - x * pg.w, ini[1] + alto[1] * 0.8 - y * pg.h) / Math.hypot(...alto);
+        if (d2 < menor) { menor = d2; onde = k; }
+      }
+      if (menor > 4) continue; // longe demais (em alturas de letra): não é este
+      for (const [a, b] of achados) {
+        let de = lugar(letra[onde + a]), ult = de;
+        for (const l of letra.slice(onde + a + 1, onde + b).map(lugar)) {
+          if (Math.hypot(l.ini[0] - ult.fim[0], l.ini[1] - ult.fim[1]) > Math.hypot(...l.alto)) { poe(de, ult); de = l; } // quebrou de linha
+          ult = l;
+        }
+        poe(de, ult);
+      }
+    }
+    d._marcas = caixa; d.after(caixa); posTexto(im);
+  }
+  function buscar(termos) { buscadas = termos; view.querySelectorAll('.lv-stack img').forEach((im) => { if (im._txt) marcarBusca(im._txt, im); }); }
 
   let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
     roTexto.disconnect();
-    if (luzBusca) luzBusca.clear();
     view.querySelector('.lv-stack')?.remove();
     folhas = [];
     if (!temLivro()) return;
@@ -164,6 +204,7 @@ function setupLivros() {
     for (let i = 1; i <= LIVROS[curBook].paginas; i++) {
       const im = el('img');
       im.dataset.book = curBook;
+      im.decoding = 'async'; // abrir a imagem da página não segura a rolagem
       obs.observe(im);
       im.alt = `${LIVROS[curBook].nome} — página ${i}`;
       im.dataset.pg = i;
@@ -175,6 +216,7 @@ function setupLivros() {
     }
     stack.append(frag);
     view.append(stack);
+    roTexto.observe(stack);
   }
 
   // ---- o ponto de leitura: sobrevive a girar o celular e a mudar o tamanho da janela ----

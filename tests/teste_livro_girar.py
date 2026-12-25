@@ -41,6 +41,8 @@ def pdf(paginas=60, w=612, h=792):
 
 
 PAG = "[document.querySelector('#lvb-pg')?.value||'',document.querySelector('#lv-page').value]"
+# as páginas são desenhadas num worker, que a CPU lenta da tela não atrasa: aqui cada resposta dele chega 1,5 s depois
+WORKER_LENTO = """const W = Worker; window.Worker = class extends W { set onmessage(f) { super.onmessage = (e) => setTimeout(() => f.call(this, e), 1500); } };"""
 EM_PE, DEITADO = {'width': 390, 'height': 844}, {'width': 844, 'height': 390}
 # onde a leitura está: a página no meio da tela, quanto dela já passou, e o meio pro lado (com zoom)
 PONTO = """window.__ponto = () => { const v = document.querySelector('#lv-view'), m = v.getBoundingClientRect().top + v.clientHeight / 2; let p = null, r = null;
@@ -62,6 +64,8 @@ def rolar(p, f):
 async def aparelho(b, erros, tela, arq, lento=0):
     c = await b.new_context(viewport=tela, is_mobile=True, has_touch=True, device_scale_factor=2)
     await c.route('**/*', handler)
+    if lento:
+        await c.add_init_script(WORKER_LENTO)
     pg = await c.new_page()
     pg.on('pageerror', lambda e: erros.append(str(e)))
     await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1200)
