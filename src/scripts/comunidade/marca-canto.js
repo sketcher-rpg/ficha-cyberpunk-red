@@ -74,7 +74,7 @@
     if (R.tipo !== 'player') { reg.tipo = R.tipo; const f = fichaM(R.id); if (f && f.lado) reg.lado = f.lado; if (f && f.demo) reg.demo = true; }
     R.ref.set(reg).catch(falhou);
   }
-  async function novaFicha(tipo, dados = { __boneco: sortearBoneco({ monstro: tipo === 'monstro' }) }) {
+  async function novaFicha(tipo, dados = { __boneco: sortearBoneco({ monstro: tipo === 'monstro', menos: (S.d.fichasM || []).map((f) => (f.dados || {}).__boneco) }) }) {
     let ref = null;
     const ok = await salvar(async () => { ref = await col('fichasMestre').add({ tipo, dados, ts: agora(), por: S.me, nome: dados.NOME || '' }); });
     if (!ok || !ref || !ref.id) return false;

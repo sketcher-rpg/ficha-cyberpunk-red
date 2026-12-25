@@ -77,7 +77,7 @@ async def main():
         await gm.click('.cm-tab[data-ferr="fichas"]'); await gm.wait_for_timeout(700)
         await gm.locator('.cm-fb-novo').first.click(); await gm.wait_for_timeout(1500)
         fichas = await gm.evaluate("Object.entries(__FAKE.store).filter(([k])=>k.includes('/fichasMestre/')).map(([,v])=>[BONECOS.some(b=>b.id===v.dados.__boneco),!!v.dados.__img])")
-        checar(fichas == [[True, False]] and await gm.evaluate(qual, '#portrait-img') not in ('', 'foto'), f'ficha nova de NPC já vem com um boneco: {fichas}')
+        checar(fichas.count([True, False]) == 1 and len(fichas) > 1 and await gm.evaluate(qual, '#portrait-img') not in ('', 'foto'), f'ficha nova de NPC já vem com um boneco, e as do exemplo ficam como estavam: {fichas}')
         print('errors', errs)
         await b.close()
 

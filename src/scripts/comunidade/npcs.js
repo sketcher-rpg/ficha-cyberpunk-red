@@ -72,7 +72,7 @@
     local.value = n.local || '';
     const oculto = h('input', { type: 'checkbox' }); oculto.checked = !!n.oculto;
     // NPC novo já vem com um boneco; o que já existia só ganha um se o mestre puser
-    const img = campoImagem(n.img, 'Retrato do NPC', { boneco: n.boneco || (n.id ? '' : sortearBoneco()) });
+    const img = campoImagem(n.img, 'Retrato do NPC', { boneco: n.boneco || (n.id ? '' : sortearBoneco({ menos: S.d.npcs.map((x) => x.boneco) })) });
     const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
     
     const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, lbl('Nome', campos.nome), lbl('Papel', campos.papel), lbl('Personalidade', campos.personalidade), lbl('Biografia', bio), lbl('Onde encontrar', local), img.el,
