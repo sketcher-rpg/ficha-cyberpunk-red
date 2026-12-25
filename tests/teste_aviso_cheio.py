@@ -17,7 +17,7 @@ FAIXA = """(()=>{const f=document.querySelector('.av-cheio');if(!f||f.hidden)ret
   const luz=(c)=>{const [a,d,e]=cor(c);return .2126*a+.7152*d+.0722*e},razao=(a,d)=>{const x=luz(a),y=luz(d);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
   const e=getComputedStyle(f),g=getComputedStyle(b),m=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2);
   return {tit:f.querySelector('b').textContent,txt:f.querySelector('span').textContent,bt:b.textContent,
-    dentro:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&q.right<=innerWidth,encosta:Math.abs(r.top-t.bottom)<2,
+    dentro:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&q.right<=innerWidth,encosta:Math.abs(r.top-(t.height>t.width?0:t.bottom))<2,
     alt:Math.round(r.height),toca:m===b,dedo:q.height>=44,letra:+razao(e.color,e.backgroundColor).toFixed(1),botao:+razao(g.color,g.backgroundColor).toFixed(1)}})()"""
 FICHA = "JSON.parse(localStorage.getItem('cpr-ficha-v1')||'{}').NOME"
 NOTAS = "localStorage.getItem(Object.keys(localStorage).find(k=>/notas/.test(k))||'')||''"
@@ -48,13 +48,12 @@ async def volta(b, nome, tam, escuro, cel):
     if not f:
         await ctx.close(); return
     checar(f['dentro'] and f['toca'] and f['dedo'], f'{nome}: a faixa cabe na tela e o botão dá pra tocar')
-    checar(nome == 'deitado' or f['encosta'], f'{nome}: fica encostada na barra')
+    checar(f['encosta'], f'{nome}: fica encostada na barra')
     checar(f['letra'] >= 4.5 and f['botao'] >= 4.5, f'{nome}: dá pra ler a letra e o botão')
     await pg.screenshot(path=os.path.join(SAIDA, f'cheio_{nome}.png'))
-    if nome != 'deitado':
-        await pg.evaluate("scrollTo(0,500)"); await pg.wait_for_timeout(300)
-        g = await pg.evaluate(FAIXA)
-        checar(g['encosta'] and g['toca'], f'{nome}: rolando a página, continua embaixo da barra')
+    await pg.evaluate("scrollTo(0,500)"); await pg.wait_for_timeout(300)
+    g = await pg.evaluate(FAIXA)
+    checar(g['encosta'] and g['toca'], f'{nome}: rolando a página, continua embaixo da barra')
     # as anotações também
     await pg.evaluate("showPage(3)"); await pg.wait_for_timeout(900)
     await pg.evaluate("(t)=>{const e=document.querySelector('#npedit');e.innerHTML='<div>'+t+'</div>';e.dispatchEvent(new Event('input',{bubbles:true}))}", 'pista ' + 'w' * 4000)
