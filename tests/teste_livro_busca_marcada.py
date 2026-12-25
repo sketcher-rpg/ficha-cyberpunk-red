@@ -1,6 +1,6 @@
 """Busca no livro: as palavras pesquisadas ficam marcadas na página, na cor secundária (livros/marcacoes.js, marcarBusca). Acha com ou sem
 acento, como a busca; a marca fica em cima da palavra em qualquer zoom e depois de girar; some ao limpar a busca.
-O lugar é o de cada letra no PDF: texto justificado, fonte embutida, negrito, itálico, hífen e letra espaçada."""
+O lugar é o de cada letra no PDF: texto justificado, fonte embutida, negrito, itálico, hífen, letra espaçada e tabela."""
 import asyncio
 import base64
 import os
@@ -54,15 +54,16 @@ async def pdf_justificado(b):
     fonte = lambda n: 'url(data:font/woff2;base64,' + base64.b64encode(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'fontes', n), 'rb').read()).decode() + ')'  # noqa: E731
     pg = await b.new_page(viewport={'width': 612, 'height': 792}); await pg.emulate_media(media='print')
     await pg.set_content(f"""<style>@page{{size:612px 792px;margin:0}}@font-face{{font-family:A;src:{fonte('ficha-sans.woff')};font-weight:200 900}}
-      @font-face{{font-family:B;src:{fonte('oxanium.woff2')};font-weight:200 800}}body{{margin:0;width:612px;font:15px/1.6 A}}p{{margin:40px 60px;text-align:justify}}h2{{font:700 26px B;margin:30px 60px}}</style>
+      @font-face{{font-family:B;src:{fonte('oxanium.woff2')};font-weight:200 800}}body{{margin:0;width:612px;font:15px/1.6 A}}p{{margin:20px 60px;text-align:justify}}table{{margin:0 60px;width:492px;border-collapse:collapse}}td{{border:1px solid;padding:3px 8px}}td+td{{text-align:right}}.e td{{letter-spacing:.09em;word-spacing:.5em}}h2{{font:700 26px B;margin:30px 60px}}</style>
       <h2>A trilha da ilha</h2><p>No segundo, vire à esquerda numa trilha. Os acampados ali brilham, nas terras planas entre as colinas, e a <b>maravilha</b> da ilha
       fica pra trás dos estilhaços que ninguém ju&shy;ntou. Conte os moinhos de vento velhos à esquerda, a trilha <b>trilhada</b> e a trilha <i>brilhante</i>.</p>
       <p style="font-family:B">Um bando de nômades escolta comboios costa acima, costa abaixo. Apontei o acampamento deles, na trilha que brilha, e a família saiu da
-      ilha com a mobília inteira.</p>""")
+      ilha com a mobília inteira.</p><table><tr><td>Faca da ilha</td><td>10</td><td>ilha</td><td>50</td></tr><tr><td>Fuzil da trilha</td><td>500</td><td>ilha</td><td>50</td></tr>
+      <tr class="e"><td>Pilha e mobília</td><td>10</td><td>da ilha</td><td>500</td></tr><tr class="e"><td><b>Trilha</b></td><td>1</td><td>ilha</td><td>ilha</td></tr></table>""")
     await pg.wait_for_timeout(300)
     certo = await pg.evaluate("""() => { const o = [], w = document.createTreeWalker(document.body, 4);
       while (w.nextNode()) { const n = w.currentNode, t = n.data.toLowerCase();
-        for (let k = t.indexOf('ilha'); k >= 0; k = t.indexOf('ilha', k + 4)) { const r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + 4); const q = r.getBoundingClientRect(); o.push([q.x / 612, q.width / 612]); } }
+        for (let k = t.indexOf('ilha'); k >= 0; k = t.indexOf('ilha', k + 4)) { const r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + 4); const q = r.getBoundingClientRect(); o.push([q.x / 612, (q.width - (parseFloat(getComputedStyle(n.parentElement).letterSpacing) || 0)) / 612]); } }
       return o; }""")
     dados = await pg.pdf(width='612px', height='792px', print_background=True)
     await pg.close()
@@ -70,7 +71,7 @@ async def pdf_justificado(b):
 
 
 def pdf_espacado():
-    """letra e palavra espaçadas, 80% da largura (Tc, Tw, Tz) e um acerto no meio da palavra (TJ); as larguras são as da Helvetica"""
+    """uma linha de tabela inteira num pedaço só, e letra e palavra espaçadas, 80% da largura (Tc, Tw, Tz) e um acerto no meio da palavra (TJ); as larguras são as da Helvetica"""
     larg = dict(n=556, u=556, m=833, a=556, t=278, r=333, i=222, l=222, h=556, **{' ': 278})
     frase, x, xs = 'numa trilha illi ilha', 60, []
     for c in frase:
@@ -78,7 +79,17 @@ def pdf_espacado():
     k1, k2 = frase.index('ilha'), frase.rindex('ilha')
     empurra = 40 * .012 * .8  # o -40 antes do último "ha"
     certo = [[xs[k1] / 612, (xs[k1 + 3] + larg['a'] * .0096 - xs[k1]) / 612], [xs[k2] / 612, (xs[k2 + 3] + empurra + larg['a'] * .0096 - xs[k2]) / 612]]
-    return pdf(1, b'BT /F1 12 Tf 20 Tw 1 Tc 80 Tz 1 0 0 1 60 700 Tm [(numa trilha illi il) -40 (ha)] TJ ET'), certo
+    # a linha de tabela: [(célula) -vão (célula)] TJ, sem espaço nenhum no texto do PDF
+    larg.update(T=611, d=556, e=556, f=278, z=500, **{'1': 556, '0': 556})
+    tabela, x = [('Trilha', 700), ('ilha de fuzil', 900), ('10', 1500), ('ilha', 0)], 60
+    for cel, vao in tabela:
+        for i, c in enumerate(cel):
+            if cel[i:i + 4] == 'ilha':
+                certo.append([x / 612, sum(larg[q] for q in 'ilha') * .012 / 612])
+            x += larg[c] * .012
+        x += vao * .012
+    linha = b' '.join(f'({cel}) {-vao}'.encode() for cel, vao in tabela)
+    return pdf(1, b'BT /F1 12 Tf 20 Tw 1 Tc 80 Tz 1 0 0 1 60 700 Tm [(numa trilha illi il) -40 (ha)] TJ ET BT 0 Tw 0 Tc 100 Tz 1 0 0 1 60 500 Tm [' + linha + b'] TJ ET'), certo
 
 
 async def buscar_no_livro(pg, texto):
