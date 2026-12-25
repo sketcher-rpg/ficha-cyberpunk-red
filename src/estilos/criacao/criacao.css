@@ -383,7 +383,7 @@
   .sk-cria-rodape .sk-cria-bt:not(.pri){padding-left:0;color:var(--vd-texto2)}
   .sk-cria-rodape .sk-cria-bt:not(.pri):hover{--linha:transparent;--miolo:transparent;color:#fff}
 
-  .sk-cria-passos,.sk-cria-passos.com-mais{grid-area:passos;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent}
+  .sk-cria-passos:not([hidden]){grid-area:passos;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent}
   .sk-cria-passos li{flex:0 0 auto}
   .sk-cria-passos button{--forma:polygon(0 0,100% 4px,100% 100%,0 calc(100% - 4px));align-items:center;gap:12px;min-height:46px;padding:4px 8px 4px 18px;font-size:18px}
   .sk-cria-passos button::before{inset:4px auto 4px 0;width:4px;height:auto}
@@ -442,7 +442,7 @@
   .sk-cria-avisos,.sk-cria-val,.sk-cria-sem{background:none;border-width:0 0 0 3px}
   .sk-cria-val{margin:14px 0 18px;padding:2px 14px}
   .sk-cria-avisos{padding:2px 14px 2px 34px;margin-bottom:26px;font-size:16px}
-  .sk-cria-semlivro{padding:0;border:0;font-size:16px}
+  .sk-cria-semlivro{max-width:none;padding:0;border:0;font-size:16px}
   .sk-cria-resumo{grid-template-columns:minmax(180px,auto) minmax(0,1fr);gap:0 32px;font-size:16px}
   .sk-cria-resumo dt,.sk-cria-resumo dd{padding:9px 0;border:0}
   .sk-cria-resumo dd{max-width:90ch}
