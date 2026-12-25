@@ -140,6 +140,7 @@ html.cpr-escuro .cm-jogo .cm-body{background-image:repeating-linear-gradient(0de
 .cm-jogo .cm-chat-envio::before{content:">";font:800 22px/56px var(--cj-m);padding-left:var(--cj-pad);color:var(--red-tx)}
 .cm-jogo .cm-chat-envio .cm-ta{border:0;background:none;min-height:56px;padding:15px 12px;font-size:17px}
 .cm-jogo .cm-chat-envio:focus-within{background:var(--campo)}
+.cm-jogo .cm-chat-envio .cm-ta:focus{outline:0;box-shadow:none;background:none}
 .cm-jogo .cm-chat-envio .cm-btn{min-height:45px;padding:0 24px;font-size:12.5px;align-self:stretch}
 
 /* ---------- missões, NPCs e perfis ---------- */
