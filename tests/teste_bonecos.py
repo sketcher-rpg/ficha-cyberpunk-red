@@ -23,6 +23,7 @@ def checar(ok, msg):
 FICHA = "(()=>{const f=__fichaLocal();return [f.__boneco||'',(f.__img||'').slice(0,11),f.PAPEL||'']})()"
 QUAL = "(s)=>{const i=document.querySelector(s);return i&&i.src?(BONECOS.find(b=>bonecoUrl(b.id)===i.src)||{id:'outra'}).id:''}"
 VISIVEL = "(s)=>{const e=document.querySelector(s);return !!e&&e.getClientRects().length>0}"
+ULTIMO = "[...document.querySelectorAll('.sk-cria-passos li:not(.sk-cria-passo-mais) button')].pop().click()"
 CRIA, CARTA = '.sk-cria-boneco img', '#portrait-img'
 
 
@@ -44,7 +45,7 @@ async def main():
         async def pronto():
             await pg.click('#btn-menu'); await pg.wait_for_timeout(250)
             await pg.click('#btn-criar'); await pg.wait_for_timeout(500)
-            await pg.click('.sk-cria-passos li:last-child button'); await pg.wait_for_timeout(2000)
+            await pg.evaluate(ULTIMO); await pg.wait_for_timeout(2000)
 
         async def preencher():
             await pg.click('.sk-cria-rodape .pri'); await pg.wait_for_timeout(700)
@@ -69,7 +70,7 @@ async def main():
         # Criação rápida: vem um, troca, e recarregar no meio não perde
         await pg.click('#btn-menu'); await pg.wait_for_timeout(250); await pg.click('#btn-criar'); await pg.wait_for_timeout(500)
         await pg.evaluate("document.querySelector('.sk-cria-opc[aria-label=\"Solo\"]').click()"); await pg.wait_for_timeout(300)
-        await pg.click('.sk-cria-passos li:last-child button'); await pg.wait_for_timeout(2000)
+        await pg.evaluate(ULTIMO); await pg.wait_for_timeout(2000)
         um = await pg.evaluate(QUAL, CRIA)
         checar(um not in ('', 'outra'), f'o Pronto já mostra um boneco: {um}')
         await pg.click('.sk-cria-boneco button'); await pg.wait_for_timeout(200)
@@ -103,7 +104,7 @@ async def main():
         await pg.evaluate("__criacaoRapida.estado().boneco='moicano'")  # nem com um que sobrou na criação
         await pg.click('.sk-cria-passos li:first-child button'); await pg.wait_for_timeout(1800)
         await pg.evaluate("document.querySelector('.sk-cria-opc[aria-label=\"Fixer\"]').click()"); await pg.wait_for_timeout(300)
-        await pg.click('.sk-cria-passos li:last-child button'); await pg.wait_for_timeout(2000)
+        await pg.evaluate(ULTIMO); await pg.wait_for_timeout(2000)
         await preencher()
         f = await pg.evaluate(FICHA)
         checar(f == ['', 'data:image/', 'Fixer'] and await pg.evaluate('__fichaLocal().__img') == minha, f'gerar outro personagem na mesma ficha não troca a foto: {f}')
