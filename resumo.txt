@@ -1,0 +1,3 @@
+mudou 17.20%  pc-escuro-1-lista.png
+mudou 17.20%  pc-escuro-2-player.png
+antes 6b7440d07cb74535bd2eac77541ae9ed0bc62aab, depois d21a1ad78c23f93b76ad9a49bfcbe02d04155f0b
