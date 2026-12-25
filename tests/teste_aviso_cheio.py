@@ -35,7 +35,7 @@ async def volta(b, nome, tam, escuro, cel):
     await ctx.route('**/*', handler)
     await ctx.add_init_script("try{localStorage.setItem('cpr-escuro','%d')}catch(e){}" % escuro)
     pg = await ctx.new_page(); erros = []; pg.on('pageerror', lambda e: erros.append(str(e)))
-    await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1200)
+    await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1200); await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(400)
     escrever = "(t)=>{const e=document.querySelector('[data-f=\"NOME\"]');e.value=t;e.dispatchEvent(new Event('input',{bubbles:true}))}"
     await pg.evaluate(escrever, 'Kira'); await pg.wait_for_timeout(700)
     checar(await pg.evaluate(FICHA) == 'Kira' and await pg.evaluate(FAIXA) is None, f'{nome}: com espaço, salva e não avisa')
