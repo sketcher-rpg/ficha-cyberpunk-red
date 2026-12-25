@@ -390,10 +390,11 @@
   .sk-cria-passos button b{min-width:1.1ch;font-size:15px}
   .sk-cria-passos .on button{font-size:21px}
   .sk-cria-passo-mais button{justify-content:flex-start}
+  .sk-cria-passo-mais button b{font-size:20px}
 
   .sk-cria-corpo{margin:0;padding:4px 24px 32px 18px}
   .sk-cria-corpo h3{font-size:clamp(34px,3vw,46px)}
-  .sk-cria-txt{font-size:17px}
+  .sk-cria-txt{font-size:17px;max-width:84ch}
   .sk-cria-grupo{margin-top:34px}
   .sk-cria-corpo h4,.sk-cria-rtopo>b{font-size:21px}
   /* o Sortear encosta no título, em vez de ir pra outra ponta da tela */
@@ -411,7 +412,7 @@
   .sk-cria-opc.on{--linha:var(--hud);--miolo:linear-gradient(315deg,transparent 9px,var(--hud) 9.5px 17px,transparent 17.5px),var(--hud-marca)}
   .sk-cria-novo{width:44px;padding:0;text-align:center;background:none}
   .sk-cria-opcs:not(.sk-cria-linhas) .sk-cria-opc-sobre{display:none}
-  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:10px 0 0;max-width:76ch;font-size:17px;line-height:1.5;color:var(--vd-texto2)}
+  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:10px 0 0;max-width:84ch;font-size:17px;line-height:1.5;color:var(--vd-texto2)}
   .sk-cria-mais{order:2}
   .sk-cria-mais:not(.editar){margin-top:4px;padding:0;border:0;background:none}
   /* o lápis do mestre só aparece na opção em que o mouse (ou o foco) está */
@@ -420,6 +421,7 @@
   /* campos: nome de um lado, linha pra escrever do outro */
   .sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard.vazio{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,560px);align-items:center;gap:4px 28px;margin:0 0 6px}
   .sk-cria-corpo>.sk-cria-campo>span{margin:0;font:700 19px/1.2 var(--font-titulo)}
+  .sk-cria-rcard:not(.vazio){margin:28px 0 30px}
   .sk-cria-rcard.vazio .sk-cria-rtopo>b{font-size:19px}
   .sk-cria-rcard.vazio small{display:none} /* o aviso do livro já está no topo do passo */
   :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in{max-width:none;margin:0;padding:6px 2px;font-size:17px;background:none;border-width:0 0 1px}
