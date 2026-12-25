@@ -1,0 +1,5 @@
+igual  celular-claro-entrada.png
+igual  celular-escuro-entrada.png
+mudou 1.82%  pc-claro-entrada.png
+mudou 1.82%  pc-escuro-entrada.png
+antes 92a7479303be790ec94353299f1d415ddb97b384, depois 45e7e31b56b3b507f98c736a68c91c67d7270978
