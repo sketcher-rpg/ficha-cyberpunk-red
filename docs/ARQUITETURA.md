@@ -330,7 +330,7 @@ campo vai pras Notas). O livro usado é o Livro Básico (`livro: 'red'`) ou, sem
 (`comunidade/ordem-lado.js`) vira uma coluna à direita, que o X fecha e o botão "Ordem de jogada" abre; no celular o botão
 abre a lista em tela cheia. A ordem de verdade continua em `mestreEstado/ordem` (só o mestre); a mesa vê um resumo
 (`vivo.ordem`: nomes, tipo e a vez; ficha oculta vai como `???`), que `publicarOrdem` grava quando muda. As outras seções
-(antes a coluna do lado) ficam no botão Resumo. No ataque, quem ataca e quem recebe saem das fichas tocadas, de qualquer
+(antes a coluna do lado) ficam no Resumo, um painel que empurra a tela, aberto pelo puxador na beirada direita (`porResumo`). No ataque, quem ataca e quem recebe saem das fichas tocadas, de qualquer
 lado: no player vira um ataque pendente; em NPC, monstro e demonstração o dano é aplicado na hora e fica anotado em
 `ataques` com `estado: 'aplicado'`.
 
