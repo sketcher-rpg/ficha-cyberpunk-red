@@ -77,7 +77,7 @@ function setupLivros() {
   let buscadas = [];
   const SEM_LETRA = /[\s\u0000-\u001f\u00ad\u200b-\u200d\ufeff]/; // espaços e sinais invisíveis: não contam pra casar o texto com o desenho
   function desmarcarBusca(d) { if (d._marcas) d._marcas.remove(); d._marcas = null; }
-  // cada pedaço de texto da página, sem os espaços, com as palavras achadas nele: { txt, achados: [[começo, fim]] }
+  // cada pedaço de texto da página, sem os espaços, com as palavras achadas nele e o canto dele, em fração da página: { txt, achados: [[começo, fim]], x, y }
   function acharBuscadas(d) {
     const pedacos = [], nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
     while (nos.nextNode()) {
@@ -92,7 +92,8 @@ function setupLivros() {
           achados.push([pos[k], pos[k + b.length]]);
         }
       }
-      if (txt) pedacos.push({ txt, achados });
+      const { left, top } = nos.currentNode.parentElement.style;
+      if (achados.length) pedacos.push({ txt, achados, x: parseFloat(left) / 100, y: parseFloat(top) / 100 });
     }
     return pedacos;
   }
@@ -100,7 +101,7 @@ function setupLivros() {
     desmarcarBusca(d);
     if (!buscadas.length || !d._pw) return;
     const vez = buscadas, pedacos = acharBuscadas(d);
-    if (!pedacos.some((p) => p.achados.length)) return;
+    if (!pedacos.length) return;
     let pg;
     try { pg = await (d._letras ||= window.__livroLetras(im.dataset.book, +im.dataset.pg)); } catch { d._letras = null; return; }
     if (vez !== buscadas || im._txt !== d) return; // mudou a busca, ou a página ficou longe
@@ -117,12 +118,14 @@ function setupLivros() {
         + `height:${((Math.abs(alto) * 1.12) / pg.h) * 100}%;transform:rotate(${Math.atan2(dy, dx)}rad)`;
       caixa.append(m);
     };
-    // o texto e o desenho vêm na mesma ordem: cada pedaço é procurado perto de onde o anterior acabou
-    let fim = 0;
-    for (const { txt, achados } of pedacos) {
-      let onde = desenho.indexOf(txt, fim);
-      if (onde >= 0 && onde - fim < 400) fim = onde + txt.length; else onde = desenho.indexOf(txt);
-      if (onde < 0) continue;
+    // o mesmo texto pode estar em vários lugares da página (célula de tabela): vale o desenho que está no canto deste pedaço
+    for (const { txt, achados, x, y } of pedacos) {
+      let onde = -1, menor = Infinity;
+      for (let k = desenho.indexOf(txt); k >= 0; k = desenho.indexOf(txt, k + 1)) {
+        const { ini, alto } = letra[k], d2 = Math.hypot(ini[0] + alto[0] * 0.8 - x * pg.w, ini[1] + alto[1] * 0.8 - y * pg.h) / Math.hypot(...alto);
+        if (d2 < menor) { menor = d2; onde = k; }
+      }
+      if (menor > 4) continue; // longe demais (em alturas de letra): não é este
       for (const [a, b] of achados) {
         let de = lugar(letra[onde + a]), ult = de;
         for (const l of letra.slice(onde + a + 1, onde + b).map(lugar)) {
