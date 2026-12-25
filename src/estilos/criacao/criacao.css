@@ -333,6 +333,11 @@
   .sk-cria-resumo dt{padding:12px 0 2px;border-bottom:0}
   .sk-cria-resumo dd{padding:0 0 12px}
 }
+/* tela estreita: "Preencher a ficha" cabe numa linha ao lado do Voltar */
+@media (max-width:380px){
+  .sk-cria-rodape .sk-cria-bt{padding:6px 12px;font-size:14px}
+  .sk-cria-rodape .pri{padding:6px 8px;font-size:15px;letter-spacing:.03em}
+}
 @media (prefers-reduced-motion:reduce){
   .sk-cria-vidro.liga .sk-hud,.sk-cria-vidro.oscila{animation:none}
 }
