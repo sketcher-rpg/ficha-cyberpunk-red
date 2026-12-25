@@ -104,7 +104,7 @@ body.reading.gaveta .lv-view.reading{right:var(--gw)}
 .lvdrawer .bbtns,.lvdrawer .lv-livro-acoes{display:flex;flex-wrap:wrap;gap:0 16px}
 .lvdrawer .bbtns{grid-column:1/-1;padding:0 0 4px 42px}
 .lvdrawer .bbtns[hidden]{display:none}
-#lvreader .bbtns button,#lvreader .lv-livro-acoes button,#lvreader .lv-grupo-mais{min-height:35px;padding:0;background:none;border:0;color:var(--ink);font:700 13px var(--font);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--linha)}
+#lvreader .bbtns button,#lvreader .lv-livro-acoes button,#lvreader .lv-limpar,#lvreader .lv-grupo-mais{min-height:35px;padding:0;background:none;border:0;color:var(--ink);font:700 13px var(--font);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--linha)}
 #lvreader .bbtns .danger,#lvreader .lv-livro-acoes .perigo{color:#cf2b21}
 html.cpr-escuro #lvreader .bbtns .danger,html.cpr-escuro #lvreader .lv-livro-acoes .perigo{color:#ff8a80}
 #lvreader .lv-grupo{flex:none;display:flex;align-items:center;gap:8px;width:100%;min-height:35px;margin-top:8px;padding:0;background:none;border:0 solid var(--risco);border-bottom-width:1px;color:var(--ink);font:700 13px var(--font-titulo,var(--font))}
@@ -127,7 +127,7 @@ html.cpr-escuro #lvreader .bbtns .danger,html.cpr-escuro #lvreader .lv-livro-aco
 .lvdrawer #lv-qgo::before{content:"";display:inline-block;width:20px;height:20px;background:var(--ic-busca) center/contain no-repeat;filter:invert(1)}
 #lvreader .lv-allbooks{gap:10px;min-height:44px;padding:0 14px;font-size:15px;font-weight:400;color:var(--tx1)}
 #lvreader .lv-allbooks input{width:20px;height:20px}
-.lvdrawer .lv-conta{flex:none;padding:4px 0 10px;color:var(--tx2);font-size:15px}
+.lvdrawer .lv-conta{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 10px;color:var(--tx2);font-size:15px}
 #lvreader .bres{zoom:1;flex:none;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);padding:11px 0;background:none;border:0 solid var(--risco);border-top-width:1px;text-align:left}
 .lvdrawer .bres .bl{font-size:13px;color:var(--tx2)}
 .lvdrawer .bres .bs{font-size:15px;line-height:1.4;color:var(--tx1);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}

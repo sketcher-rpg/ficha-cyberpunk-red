@@ -189,6 +189,8 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   são `--lv-topo` e `--lv-pe`; tocar na página esconde as duas (`body.lv-limpa`). A régua mostra o quanto já passou e as páginas
   salvas na cor do grupo. O painel (`#lvdrawer`: Páginas salvas, Buscar, Estante) cobre a tela até 699 px e é uma coluna à
   direita dali pra cima. A Estante e o aviso de tela cheia sem livro (`#lv-falta`, `body.lv-sem`) são de `publico/livros_local.js`.
+- **Palavras pesquisadas marcadas na página, na cor secundária** (`marcarBusca` em `livros/marcacoes.js`): um `::highlight(lv-busca)` do navegador em cima da camada de
+  texto da página, com a mesma regra da busca (sem acento nem maiúscula). Some ao limpar a busca. PDF só de imagem não tem o que marcar.
 - **Girar o celular lendo um livro** (`livros/marcacoes.js`, o ponto de leitura): a cada rolagem o leitor anota a página, quanto dela já passou e o meio pro lado (zoom); quando a área de leitura muda de tamanho, um `ResizeObserver` volta pra esse ponto antes de a tela ser desenhada. Rolagem sem gesto nos 600 ms depois da mudança é do navegador e é desfeita.
 - **Puxador do livro no celular** (`livros/puxador.js`): na leitura, só no celular, um puxador grande na borda direita
   desce e sobe o livro (arrastar, com a página num balão; tocar no trilho pula pra lá). Some com a gaveta aberta.
