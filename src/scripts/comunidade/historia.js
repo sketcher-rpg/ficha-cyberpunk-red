@@ -63,8 +63,12 @@
   const qConf = () => ({ fundo: '#0d1016', grade: 'tema', des: 'grade', ...((S.d.quadroConf) || {}) });
   const qGrade = (g) => (!g || g === 'tema' ? 'color-mix(in srgb,var(--red) 45%,transparent)' : g);
   // cor "auto": preto em fundo claro, branco em fundo escuro (continua legível se o mestre trocar o fundo)
-  const qTinta = () => { const f = (qConf().fundo || '#ffffff').replace('#', ''); const n = parseInt(f.length === 3 ? f.replace(/./g, '$&$&') : f, 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l < 0.5 ? '#f2f2f2' : '#111111'; };
-  const qCorReal = (c) => (!c || c === 'auto' ? qTinta() : c);
+  // no modo claro, o fundo padrão aparece claro (e as cores fixas mais escuras, pra ler); o que está gravado não muda
+  const Q_ESCURO = '#0d1016', qVer = (f) => (f === Q_ESCURO && !document.documentElement.classList.contains('cpr-escuro') ? '#e6e7ee' : f);
+  const qDia = () => qVer(qConf().fundo) !== qConf().fundo;
+  const qTinta = () => { const f = (qVer(qConf().fundo) || '#ffffff').replace('#', ''); const n = parseInt(f.length === 3 ? f.replace(/./g, '$&$&') : f, 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l < 0.5 ? '#f2f2f2' : '#111111'; };
+  const qCorReal = (c) => (!c || c === 'auto' ? qTinta() : qDia() ? `color-mix(in srgb,${c} 50%,#1c1a28)` : c);
+  addEventListener('cpr-escuro', () => { if (S.ui && S.ui.qTabua) pintarQuadro(); });
   const qPts = (pts, cortes) => { const c = new Set(cortes || []); let d = ''; for (let i = 0; i < pts.length; i += 2) d += (i && !c.has(i) ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1]; return d; };
   function qCoord(e) {
     const t = S.ui.qMundo.getBoundingClientRect(), z = S.qz || 0.4;
@@ -325,8 +329,9 @@
     const t = S.ui.qTabua; if (!t || !t.isConnected) return;
     if (t.querySelector('.cm-qeditor')) return; // texto sendo escrito: o quadro espera terminar pra redesenhar
     const c = qConf();
-    t.style.setProperty('--q-fundo', c.fundo); t.style.setProperty('--q-grade', qGrade(c.grade));
-    if (S.ui.qCena) { S.ui.qCena.style.setProperty('--q-fundo', c.fundo); S.ui.qCena.style.setProperty('--q-grade', qGrade(c.grade)); }
+    const fundoVer = qVer(c.fundo);
+    t.style.setProperty('--q-fundo', fundoVer); t.style.setProperty('--q-grade', qGrade(c.grade));
+    if (S.ui.qCena) { S.ui.qCena.classList.toggle('cm-qdia', qDia()); S.ui.qCena.style.setProperty('--q-fundo', fundoVer); S.ui.qCena.style.setProperty('--q-grade', qGrade(c.grade)); }
     t.dataset.ferr = S.qFerr;
     if (!S.ui.qGrade) S.ui.qGrade = h('div', { class: 'cm-qgrade', 'aria-hidden': 'true' });
     S.ui.qGrade.dataset.des = c.des || 'grade';
@@ -409,9 +414,9 @@
     let fundo = c.fundo, grade = c.grade || 'tema', des = c.des || 'grade';
     const corTema = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--red').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#cf2b21'; };
     const prev = h('div', { class: 'cm-qprev' });
-    const pinta = () => { prev.style.setProperty('--q-fundo', fundo); prev.style.setProperty('--q-grade', qGrade(grade)); prev.dataset.des = des;
+    const pinta = () => { prev.style.setProperty('--q-fundo', qVer(fundo)); prev.style.setProperty('--q-grade', qGrade(grade)); prev.dataset.des = des;
       rc(desB, Q_DESENHOS.map(([v, n]) => h('button', { type: 'button', class: 'cm-btn cm-mini cm-qdes' + (v === des ? ' on' : ''), 'aria-pressed': String(v === des), text: n, onclick: () => { des = v; pinta(); } })));
-      rc(opcs, ...Q_FUNDOS.map(([n, f, g]) => h('button', { type: 'button', class: 'cm-qfp' + (f === fundo && g === grade ? ' on' : ''), style: `--f:${f};--g:${qGrade(g)}`, onclick: () => { fundo = f; grade = g; fI.value = f; gI.value = g === 'tema' ? corTema() : g; pinta(); } }, h('i'), h('span', { text: n })))); };
+      rc(opcs, ...Q_FUNDOS.map(([n, f, g]) => h('button', { type: 'button', class: 'cm-qfp' + (f === fundo && g === grade ? ' on' : ''), style: `--f:${qVer(f)};--g:${qGrade(g)}`, onclick: () => { fundo = f; grade = g; fI.value = f; gI.value = g === 'tema' ? corTema() : g; pinta(); } }, h('i'), h('span', { text: n })))); };
     const opcs = h('div', { class: 'cm-qfps' }), desB = h('div', { class: 'cm-row' });
     const fI = h('input', { type: 'color', value: fundo, oninput: () => { fundo = fI.value; pinta(); } });
     const gI = h('input', { type: 'color', value: grade === 'tema' ? corTema() : grade, oninput: () => { grade = gI.value; pinta(); } });

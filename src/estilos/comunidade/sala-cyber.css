@@ -172,7 +172,7 @@ html.cpr-escuro .cm-jogo .cm-body{background-image:repeating-linear-gradient(0de
 /* ---------- História: o quadro continua escuro ---------- */
 .cm-jogo .cm-qcena{clip-path:none;border:1px solid var(--cj-fio);border-inline:0;width:auto;margin-inline:calc(var(--cj-pad)*-1)}
 .cm-jogo .cm-qcena.cm-qcheia{margin:0;border:0}
-.cm-jogo :is(.cm-qdoca,.cm-qopc,.cm-qselb,.cm-qzoomb){background:#111214;border-color:#34363b;box-shadow:none}
+.cm-jogo :is(.cm-qdoca,.cm-qopc,.cm-qselb,.cm-qzoomb){background:var(--q-doca,#111214);border-color:#34363b;box-shadow:none}
 .cm-jogo .cm-qdb.on{box-shadow:none}
 
 /* ---------- fichas e combate ---------- */
@@ -517,8 +517,8 @@ body.zm-ctl .cm-net-flut{bottom:72px;max-height:calc(100vh - 150px)}
 .cm-jogo .cm-qgrade::before{opacity:.42}
 .cm-jogo :is(.cm-qcx,.cm-qcy){opacity:.6}
 .cm-jogo .cm-qdoca{background:none;border:0}
-.cm-jogo .cm-qdoca::before{content:"";position:absolute;inset:0;z-index:-1;--k:13px;clip-path:polygon(0 0,calc(100% - var(--k)) 0,100% var(--k),100% 100%,var(--k) 100%,0 calc(100% - var(--k)));background:#1b1e23}
-.cm-jogo :is(.cm-qopc,.cm-qselb,.cm-qzoomb,.cm-qdica){border:0;background:#1b1e23;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.cm-jogo .cm-qdoca::before{content:"";position:absolute;inset:0;z-index:-1;--k:13px;clip-path:polygon(0 0,calc(100% - var(--k)) 0,100% var(--k),100% 100%,var(--k) 100%,0 calc(100% - var(--k)));background:var(--q-doca,#1b1e23)}
+.cm-jogo :is(.cm-qopc,.cm-qselb,.cm-qzoomb,.cm-qdica){border:0;background:var(--q-doca,#1b1e23);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .cm-jogo .cm-qzoomb :is(.cm-qzfundo,.cm-qzcheia){border-left:0}
 /* o canto é do fundo, não um clip-path: o nome da ferramenta fica pra fora do botão */
 .cm-jogo .cm-qdb.on{background:linear-gradient(-45deg,transparent 7px,var(--red) 7.5px)}

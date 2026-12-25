@@ -1,7 +1,7 @@
 /* ============ PÁGINA 5 — HISTÓRIA (QUADRO): a mesa tática (scripts/historia/quadro.js) ============
    O quadro cresce em pedaços de 1024 × 1024 (canvas .qd-tile dentro de #qd-mundo) e aparece com zoom dentro da tela de
    HUD (moldura de scripts/criacao/hud.js). O tamanho do #board vem do script (os pedaços gerados).
-   A tela é sempre escura; as cores neutras ficam em variáveis (--qd-*) pro gerador do modo escuro não inverter.
+   A tela é escura (no modo claro, nucleo/tema-claro.css); as cores neutras ficam em variáveis (--qd-*) pro gerador do modo escuro não inverter.
    O .btool e o .board-hint são da página de Livros e ficam em livros/livros.css. A impressão usa .p5 .board sem .qd. */
 .p5{padding:14px;display:flex;flex-direction:column;gap:8px}
 .p5 .phead{background:var(--faixa);color:#fff;font-weight:700;font-size:26px;letter-spacing:2px;text-transform:uppercase;

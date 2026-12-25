@@ -1,4 +1,4 @@
-/* Ficha rápida do mestre: painel de HUD sempre escuro, na cor do site (--red) e na de destaque (--acc2).
+/* Ficha rápida do mestre: painel de HUD escuro (no modo claro, nucleo/tema-claro.css), na cor do site (--red) e na de destaque (--acc2).
    As cores escuras ficam em variáveis pra o modo escuro gerado não clarear. */
 .cm-fr-fundo{--fr-chao:#141418;--fr-peca:#222228;--fr-preto:#0d0d0d;--fr-luz:var(--acc2);--fr-txt:#fff;--fr-sub:#c4c2bd;--fr-risco:#3a3a43;--fr-perigo:#ff6b5e;--fr-veu:rgba(10,10,13,.66);
   position:fixed;inset:0;z-index:390;overflow:hidden}

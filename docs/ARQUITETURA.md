@@ -57,8 +57,9 @@ As cores neutras das telas saem de variáveis em `estilos/nucleo/base.css`: supe
 quem dá o valor é `estilos/nucleo/tema-claro.css` (cinza-lilás, contorno no grupo, cor do site só no que importa) ou
 `estilos/nucleo/tema-escuro.css`, cada um com uma paleta própria; nenhuma regra é copiada. Regra nova usa a variável: `background:#fff` numa tela fica
 branco também no escuro. As variáveis `--e-*` (dos temas) e `--c-*` (só do claro) aparecem com o valor de
-base do lado (`var(--e-recuo,#efefef)`). O que é sempre escuro nos dois modos (Anotações, Quadro, Criação, menus de vidro, ficha rápida)
-tem as próprias cores. A impressão sai sempre no claro.
+base do lado (`var(--e-recuo,#efefef)`). O que é sempre escuro nos dois modos (barra de cima, menus de vidro, barras da leitura)
+tem as próprias cores. As telas de HUD (Anotações, Quadro, Criação rápida, ficha rápida) têm variáveis próprias, trocadas no
+`tema-claro.css`; o que a pessoa escreveu ou desenhou nelas é gravado sempre na cor clara e no claro só aparece mais escuro. A impressão sai sempre no claro.
 Quem nunca escolheu tema segue o do aparelho (`prefers-color-scheme`), inclusive se ele mudar com o site aberto; a chave
 "Modo escuro" do menu da conta grava a escolha em `cpr-escuro`, e daí em diante vale ela (script no `<head>` de `pagina.html`).
 O escuro tem três tons: Grafite (o principal), Preto e Vinho. A escolha aparece embaixo da chave quando o escuro está ligado e
@@ -264,7 +265,7 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
 **Criação rápida** (menu ☰ → Ficha → Criar personagem, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (tela de
 HUD: uma moldura só, em SVG de `hud.js`, refeita quando muda de tamanho; o quadro usa a versão cheia dela; passos numa
 barra por passo; só o botão de seguir é cheio, sortear é contorno; a partir de 1000 px de
-largura some a moldura, os passos viram um menu na esquerda e as opções, texto solto; tudo a partir de `--red` e `--acc2`, sempre escura). Trocar de
+largura some a moldura, os passos viram um menu na esquerda e as opções, texto solto; tudo a partir de `--red` e `--acc2`). Trocar de
 passo atravessa um túnel de anéis com números, queda de energia e dano (`passagem.js`, canvas por cima; o passo novo já
 está na tela na hora), e a moldura se desgasta a cada passo (pixels mortos, rachadura). Nada
 vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
