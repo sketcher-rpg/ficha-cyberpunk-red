@@ -122,7 +122,7 @@ function setupLivros() {
     for (const { txt, achados, x, y } of pedacos) {
       let onde = -1, menor = Infinity;
       for (let k = desenho.indexOf(txt); k >= 0; k = desenho.indexOf(txt, k + 1)) {
-        const { ini, alto } = letra[k], d2 = Math.hypot(ini[0] + alto[0] * 0.8 - x * pg.w, ini[1] + alto[1] * 0.8 - y * pg.h) / Math.hypot(...alto);
+        const { ini, alto } = lugar(letra[k]), d2 = Math.hypot(ini[0] + alto[0] * 0.8 - x * pg.w, ini[1] + alto[1] * 0.8 - y * pg.h) / Math.hypot(...alto);
         if (d2 < menor) { menor = d2; onde = k; }
       }
       if (menor > 4) continue; // longe demais (em alturas de letra): não é este
