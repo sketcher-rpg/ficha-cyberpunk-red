@@ -65,6 +65,7 @@ async def mouse(pg, quem):
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
     n = (await pg.evaluate(ESTADO))['itens']
     x, y = await pg.evaluate(MEIO)
+    if quem == 'player': x -= 260  # longe da marca que o mestre pôs
     await pg.mouse.click(x, y); await pg.wait_for_timeout(500)
     f = await pg.evaluate(ESTADO)
     checar(f['on'] and f['itens'] == n, f'{quem}: com Marcar na mão, o clique que liga não marca: {f}')
