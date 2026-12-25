@@ -325,6 +325,9 @@
   .sk-cria-base:empty{display:none}
   .sk-cria-per .sk-cria-stepper{grid-column:2}
   .sk-cria-base:not(:empty)~.sk-cria-stepper{grid-row:1/3}
+  /* os números (atributos) ocupam a coluna deles, em vez da largura fixa, que passava por cima do vizinho */
+  .sk-cria-nums{gap:8px 6px}
+  .sk-cria-num .sk-cria-in.sk-cria-in.mini{width:100%;margin:0;padding-inline:2px}
   .sk-cria-bt{padding:6px 15px}
   /* seguir é o botão grande, na mão */
   .sk-cria-rodape .pri{flex:1 1 auto;min-width:0;letter-spacing:.05em;white-space:nowrap}
