@@ -20,28 +20,48 @@ function collect() {
 // A ficha guardada é uma só pra todas as abas, e cada aba salva a ficha inteira da tela dela. Por isso cada uma lembra
 // `vista` (o que estava guardado quando olhou pela última vez) e `naTela` (os campos dela nessa hora): o que mudou no
 // guardado e não mudou aqui veio de outra aba e entra na tela, em vez de ser apagado pelo próximo salvamento.
-let vista = null, naTela = {};
+// Duas abas que salvam no mesmo instante podem não ver a gravação uma da outra: por isso cada uma lembra também o que acabou
+// de salvar (`recentes`). Se logo depois a outra trouxer o valor de antes, ela ainda não tinha visto: fica o daqui, salvo de novo.
+let vista = null, naTela = {}, recentes = {};
+const RECENTE = 3000;
+function igualCampo(x, y) {
+  const n = (v) => (v === undefined || v === null || v === false ? '' : v);
+  return n(x) === n(y) || JSON.stringify(n(x)) === JSON.stringify(n(y));
+}
 function guardada() { try { return localStorage.getItem(KEY); } catch { return null; } }
 function marcarVista(texto) { vista = texto; naTela = collect(); }
+function marcarRecentes(tela) {
+  const t = Date.now();
+  for (const k of new Set([...Object.keys(tela), ...Object.keys(naTela)])) {
+    if (igualCampo(tela[k], naTela[k])) continue;
+    const r = recentes[k];
+    if (r && r.repetida) delete recentes[k]; // só uma vez, pra duas abas nunca ficarem trocando
+    else recentes[k] = { t, de: [...(r && t - r.t < RECENTE ? r.de : []), naTela[k]] };
+  }
+}
+// devolve true se ficou algo daqui que o guardado perdeu (falta salvar de novo)
 function juntarOutraAba(texto) {
-  if (texto === vista) return;
+  if (texto === vista) return false;
   let la, antes;
-  try { la = JSON.parse(texto) || {}; antes = JSON.parse(vista) || {}; } catch { return; /* corrompido */ }
-  const vazio = (v) => (v === undefined || v === null || v === false ? '' : v);
-  const igual = (x, y) => vazio(x) === vazio(y) || JSON.stringify(vazio(x)) === JSON.stringify(vazio(y));
-  const tela = collect();
-  const vieram = [...new Set([...Object.keys(antes), ...Object.keys(la)])]
-    .filter((k) => !igual(antes[k], la[k]) && igual(tela[k], naTela[k]) && !igual(la[k], tela[k]));
+  try { la = JSON.parse(texto) || {}; antes = JSON.parse(vista) || {}; } catch { return false; /* corrompido */ }
+  const tela = collect(), t = Date.now();
+  const mudaram = [...new Set([...Object.keys(antes), ...Object.keys(la)])]
+    .filter((k) => !igualCampo(antes[k], la[k]) && igualCampo(tela[k], naTela[k]) && !igualCampo(la[k], tela[k]));
+  const naoViu = texto === null ? [] : mudaram.filter((k) => recentes[k] && t - recentes[k].t < RECENTE && recentes[k].de.some((v) => igualCampo(v, la[k])));
+  const vieram = mudaram.filter((k) => !naoViu.includes(k));
   vista = texto;
-  if (!vieram.length) return;
-  window.__fichaAplicar(la, vieram);
-  const agora = collect();
-  for (const k of vieram) naTela[k] = agora[k];
+  if (vieram.length) {
+    window.__fichaAplicar(la, vieram);
+    const agora = collect();
+    for (const k of vieram) naTela[k] = agora[k];
+  }
+  for (const k of naoViu) { naTela[k] = la[k]; recentes[k] = { t: 0, repetida: true }; } // volta a contar como mudança desta aba
+  return naoViu.length > 0;
 }
 window.addEventListener('storage', (e) => {
   if ((e.key !== KEY && e.key !== null) || window.__fichaRemota || window.__gravandoBackup) return; // (com outra ficha na tela, a volta lê a atual)
   const texto = guardada();
-  if (texto !== null || e.newValue === null) juntarOutraAba(texto); // null: a outra aba limpou a ficha
+  if ((texto !== null || e.newValue === null) && juntarOutraAba(texto)) save(); // null: a outra aba limpou a ficha
 });
 
 function save() {
@@ -50,8 +70,9 @@ function save() {
   try {
     const la = guardada();
     if (la !== null) juntarOutraAba(la);
-    const texto = JSON.stringify(collect());
+    const tela = collect(), texto = JSON.stringify(tela);
     localStorage.setItem(KEY, texto);
+    marcarRecentes(tela);
     marcarVista(texto);
     const h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     status.textContent = `Salvo automaticamente às ${h}`;

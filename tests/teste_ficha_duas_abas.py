@@ -87,6 +87,14 @@ async def main():
         await escrever(z, 'NOTAS 3', 'depois de apagar')
         await as_duas(a, z, ['NOTAS 2', 'NOTAS 3'], ['', 'depois de apagar'], 'o que uma apaga não volta pela outra')
 
+        # uma aba apaga logo depois de a outra salvar: não vira pingue-pongue, e vale quem mexeu por último
+        await a.evaluate("() => { window.__n = 0; const s = localStorage.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'cpr-ficha-v1') window.__n++; return s.call(this, k, v); }; }")
+        await a.evaluate(MUDA, ['NOTAS 6', 'some já']); await a.wait_for_timeout(500)
+        await z.evaluate("() => { document.querySelector('[data-f=\"NOTAS 6\"]').value = ''; save(); }"); await a.wait_for_timeout(1500)
+        await as_duas(a, z, ['NOTAS 6'], [''], 'apagado logo em seguida')
+        n = await a.evaluate('__n')
+        checar(n <= 3, f'uma aba não fica respondendo a outra: {n} gravações')
+
         # a 2ª aba com outra ficha na tela (a do player, ou uma guardada): a dela não muda, e na volta vem a atual
         await z.evaluate("() => { window.__fichaRemota = { salvou: () => '' }; __fichaAplicar({ 'NOTAS 1': 'outra ficha' }); }")
         await escrever(a, 'NOTAS 1', 'com a outra aberta')
