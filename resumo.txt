@@ -1,0 +1,12 @@
+só depois  celular-escuro-c1-mestre.png
+só depois  celular-escuro-c2-ordem.png
+só depois  celular-escuro-c3-dano.png
+só depois  celular-escuro-c4-fichas.png
+só depois  celular-escuro-c5-ataque.png
+só depois  celular-escuro-c6-player.png
+só depois  pc-escuro-c1-mestre.png
+só depois  pc-escuro-c3-dano.png
+só depois  pc-escuro-c4-fichas.png
+só depois  pc-escuro-c5-ataque.png
+só depois  pc-escuro-c6-player.png
+antes f3aea1c7b5e89ad2764fe17e70c5b32c95381705, depois aaa520b97c8626a19c8c5c5c0554d85e055a406b
