@@ -63,24 +63,24 @@ function setupLivros() {
     im.after(d);
     window.__livroTexto(im.dataset.book, +im.dataset.pg, d).then((pw) => {
       if (im._txt !== d) return; // a página ficou longe e soltou o texto
-      d._pw = pw; posTexto(im); roTexto.observe(im); amarelar(d);
+      d._pw = pw; posTexto(im); roTexto.observe(im); marcarBusca(d);
     }).catch(() => { d.remove(); if (im._txt === d) im._txt = null; });
   }
   // marca "selecionando" enquanto arrasta (evita a seleção pular pro fim da página)
   view.addEventListener('pointerdown', (e) => { const d = e.target.closest('.textLayer'); if (d) d.classList.add('selecting'); });
   document.addEventListener('pointerup', () => view.querySelectorAll('.textLayer.selecting').forEach((d) => d.classList.remove('selecting')));
 
-  // ---- as palavras pesquisadas ficam de amarelo na página, como num leitor de PDF ----
+  // ---- as palavras pesquisadas ficam marcadas na página, na cor secundária, como num leitor de PDF ----
   // A marca é um ::highlight do navegador em cima do texto da camada, então acompanha o zoom, a rolagem e o giro sozinha.
   // Acha a palavra do mesmo jeito que a busca (sem ligar pra acento e maiúscula). Página que é só imagem não tem texto.
   // Navegador antigo, sem ::highlight, continua sem a marca.
   let buscadas = [];
-  const amarelo = window.Highlight && window.CSS && CSS.highlights ? new Highlight() : null;
-  if (amarelo) CSS.highlights.set('lv-busca', amarelo);
-  function desamarelar(d) { for (const r of d._marcas || []) amarelo.delete(r); d._marcas = null; }
-  function amarelar(d) {
-    if (!amarelo) return;
-    desamarelar(d);
+  const luzBusca = window.Highlight && window.CSS && CSS.highlights ? new Highlight() : null;
+  if (luzBusca) CSS.highlights.set('lv-busca', luzBusca);
+  function desmarcarBusca(d) { for (const r of d._marcas || []) luzBusca.delete(r); d._marcas = null; }
+  function marcarBusca(d) {
+    if (!luzBusca) return;
+    desmarcarBusca(d);
     if (!buscadas.length) return;
     d._marcas = [];
     const nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
@@ -91,20 +91,20 @@ function setupLivros() {
       onde.push(i);
       for (const b of buscadas) {
         for (let k = t.indexOf(b); k >= 0; k = t.indexOf(b, k + b.length)) {
-          // palavrinha de 1 ou 2 letras ("de") só marca inteira, senão a página toda ficaria amarela
+          // palavrinha de 1 ou 2 letras ("de") só marca inteira, senão a página toda ficaria marcada
           if (b.length < 3 && (/[\p{L}\p{N}]/u.test(t[k - 1] || '') || /[\p{L}\p{N}]/u.test(t[k + b.length] || ''))) continue;
           const r = new StaticRange({ startContainer: no, startOffset: onde[k], endContainer: no, endOffset: onde[k + b.length] });
-          amarelo.add(r); d._marcas.push(r);
+          luzBusca.add(r); d._marcas.push(r);
         }
       }
     }
   }
-  function buscar(termos) { buscadas = termos; view.querySelectorAll('.textLayer').forEach(amarelar); }
+  function buscar(termos) { buscadas = termos; view.querySelectorAll('.textLayer').forEach(marcarBusca); }
 
   let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
     roTexto.disconnect();
-    if (amarelo) amarelo.clear();
+    if (luzBusca) luzBusca.clear();
     view.querySelector('.lv-stack')?.remove();
     folhas = [];
     if (!temLivro()) return;
@@ -122,7 +122,7 @@ function setupLivros() {
       if (im.dataset.want && !im.getAttribute('src') && window.__livroCancelar) window.__livroCancelar(im.dataset.book, +im.dataset.pg);
       delete im.dataset.want;
       if (im.getAttribute('src')) { im.removeAttribute('src'); im.classList.remove('ok'); }
-      if (im._txt) { roTexto.unobserve(im); desamarelar(im._txt); im._txt.remove(); im._txt = null; }
+      if (im._txt) { roTexto.unobserve(im); desmarcarBusca(im._txt); im._txt.remove(); im._txt = null; }
     }
     // falhou: tenta de novo daqui a pouco, esperando mais a cada falha seguida (até 8 s), sem desistir enquanto estiver
     // perto da tela. Livro que não está no aparelho ou página fora do livro não adiantam tentar.

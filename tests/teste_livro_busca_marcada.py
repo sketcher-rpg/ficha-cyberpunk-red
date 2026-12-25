@@ -1,4 +1,4 @@
-"""Busca no livro: as palavras pesquisadas ficam de amarelo na página (livros/marcacoes.js, amarelar). Acha com ou sem
+"""Busca no livro: as palavras pesquisadas ficam marcadas na página, na cor secundária (livros/marcacoes.js, marcarBusca). Acha com ou sem
 acento, como a busca; a marca fica em cima da palavra em qualquer zoom e depois de girar; some ao limpar a busca."""
 import asyncio
 import os
@@ -76,6 +76,12 @@ async def main():
             m = await pg.evaluate(MARCAS)
             checar([x[0] for x in m] == ['Munição', 'munição'], f'{nome}: "MUNICAO" marca as duas da página, com acento: {m}')
             checar(m and abs(m[0][1] - 80 / 612) < .02 and .19 < m[0][2] < .26 and .1 < m[0][3] < .25, f'{nome}: a marca está em cima da palavra: {m[:1]}')
+            cor = "getComputedStyle(document.documentElement).getPropertyValue('--lv-marca') && (() => { const d = document.createElement('i'); d.style.color = 'var(--lv-marca)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()"
+            antes = await pg.evaluate(cor)
+            await pg.evaluate("__cprDestaque('#00f0ff')")
+            depois = await pg.evaluate(cor)
+            checar(antes != depois and '0.4' in depois, f'{nome}: trocou a cor secundária, a marca troca junto: {antes} -> {depois}')
+            await pg.evaluate("__cprDestaque('')")
             await pg.click('#lvb-mais'); await pg.click('#lvb-mais'); await pg.wait_for_timeout(1200)
             z = await pg.evaluate(MARCAS)
             checar(perto(m, z), f'{nome}: com zoom continua em cima da palavra: {z}')
