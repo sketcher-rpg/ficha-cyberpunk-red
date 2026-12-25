@@ -39,6 +39,8 @@ function setupLivros() {
   };
 
   let scrollMode = false;
+  let lvz = 1; // o zoom da página do livro
+  try { lvz = Math.min(4, Math.max(1, parseFloat(localStorage.getItem('cpr-lv-zoom')) || 1)); } catch { /* ok */ }
   const view = $('#lv-view');
 
   function syncPageUi() {
@@ -164,7 +166,7 @@ function setupLivros() {
     const perto = new Set(), falhas = new WeakMap(), liberada = new WeakMap(); // liberada: quando pode tentar de novo
     function soltar(im) {
       if (im.dataset.want && !im.getAttribute('src') && window.__livroCancelar) window.__livroCancelar(im.dataset.book, +im.dataset.pg);
-      delete im.dataset.want;
+      delete im.dataset.want; soltarNitida(im);
       if (im.getAttribute('src')) { im.removeAttribute('src'); im.classList.remove('ok'); }
       if (im._txt) { roTexto.unobserve(im); desmarcarBusca(im._txt); im._txt.remove(); im._txt = null; }
     }
@@ -214,8 +216,8 @@ function setupLivros() {
       im.dataset.pg = i;
       im.style.aspectRatio = `${w} / ${h}`;
       // até carregar, a página aparece como um quadro "carregando"
-      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); liberada.delete(im); im.classList.add('ok'); poeTexto(im); });
-      im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); falhou(im); });
+      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); liberada.delete(im); im.classList.add('ok'); poeTexto(im); if (lvz > 1) agendarNitidez(); });
+      im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); soltarNitida(im); falhou(im); });
       frag.append(im); folhas.push(im);
     }
     stack.append(frag);
@@ -248,6 +250,7 @@ function setupLivros() {
     return { p: i + 1, f: Math.min(1, Math.max(0, (mid - im.offsetTop) / (im.offsetHeight || 1))), y: 0.5, x: meioX() };
   }
   function porNoPonto() {
+    largarZoom();
     const im = ponto && folhas[ponto.p - 1];
     if (!im || !view.clientHeight) return; // escondido: volta quando aparecer
     medida = tamanho();
@@ -268,6 +271,107 @@ function setupLivros() {
   }).observe(view);
   // um gesto da pessoa: a rolagem volta a ser dela
   for (const g of ['pointerdown', 'touchmove', 'wheel', 'keydown']) addEventListener(g, () => { mudouEm = 0; }, { capture: true, passive: true });
+
+  // ---- zoom: Ctrl + rodinha, dois dedos e os botões ----
+  // O lugar do livro que está embaixo do cursor (ou entre os dedos; nos botões, no meio da tela) não sai de lá. Durante o gesto
+  // só a pilha é esticada (transform), com texto e marcas junto, sem refazer o tamanho das páginas a cada passo; quando ele
+  // acaba, o zoom vira o tamanho de verdade (--lvz), com a rolagem no mesmo lugar.
+  const ZOOMS = [1, 1.1, 1.25, 1.4, 1.6, 1.8, 2, 2.25, 2.5, 2.75, 3, 3.5, 4], ZMAX = 4;
+  let gesto = null, largou = -1e4, fimRodinha = 0;
+  function pegarZoom(x, y) { // x, y: o ponto, contado do canto da área de leitura
+    const alto = y + rolado(), im = folhas.findLast((f) => f.offsetTop <= alto) || folhas[0];
+    gesto = { pilha, im, x, y, z0: lvz, z: lvz, sy: pilha.offsetTop, alt: pilha.offsetHeight, ix: im.offsetLeft, iy: im.offsetTop, w: im.offsetWidth, h: im.offsetHeight,
+      fx: (x + view.scrollLeft - im.offsetLeft) / im.offsetWidth, fy: (alto - im.offsetTop) / im.offsetHeight };
+    pilha.style.transformOrigin = '0 0'; pilha.style.willChange = 'transform';
+  }
+  function esticarZoom(z, x = gesto.x, y = gesto.y) {
+    const g = gesto, k = (z = Math.min(ZMAX, Math.max(1, z))) / g.z0, w = g.w * k, vw = view.clientWidth;
+    Object.assign(g, { z, x, y });
+    // onde a página e o começo da pilha ficam na tela, sem passar das beiradas do livro
+    const l = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, x - g.fx * w));
+    const t = Math.min(g.sy, Math.max(view.clientHeight - g.alt * k, y - (g.iy + g.fy * g.h) * k));
+    if (w <= vw) view.scrollLeft = 0;
+    for (let i = 0; i < 3; i++) { // encolher a pilha pode encurtar a rolagem: aí refaz a conta
+      const { scrollLeft: a, scrollTop: b } = view;
+      g.pilha.style.transform = `translate(${l + a - g.ix * k}px,${t + b - g.sy}px) scale(${k})`;
+      if (view.scrollLeft === a && view.scrollTop === b) break;
+    }
+  }
+  function largarZoom() {
+    const g = gesto;
+    if (!g) return;
+    clearTimeout(fimRodinha); gesto = null; largou = performance.now();
+    for (const q of ['transform', 'transformOrigin', 'willChange']) g.pilha.style[q] = '';
+    if (!g.im.isConnected) return; // trocou de livro no meio
+    lvz = Math.round(g.z * 1000) / 1000;
+    aplicarZoom();
+    view.scrollTop = pilha.offsetTop + g.im.offsetTop + g.fy * g.im.offsetHeight - g.y;
+    view.scrollLeft = g.im.offsetLeft + g.fx * g.im.offsetWidth - g.x;
+    medida = tamanho(); posto = { t: rolado(), l: view.scrollLeft }; mudouEm = 0;
+    ponto = medirPonto(); curPage = ponto.p; $('#lv-page').value = curPage;
+    lvbPg(); agendarNitidez();
+  }
+  const daZoom = () => lendo && scrollMode && folhas.length > 0;
+  view.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) { largarZoom(); return; }
+    if (!daZoom()) return;
+    e.preventDefault(); // só em cima do livro: fora dele, Ctrl + rodinha continua sendo o zoom do navegador
+    const r = view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (gesto && Math.hypot(gesto.x - x, gesto.y - y) > 2) largarZoom(); // o cursor mudou de lugar
+    if (!gesto) pegarZoom(x, y);
+    const d = e.deltaY * (e.deltaMode ? 33 : 1);
+    esticarZoom(gesto.z * Math.exp(-Math.max(-12, Math.min(12, d)) / 100)); // a rodinha anda uns 12% por passo; o touchpad, aos pouquinhos
+    clearTimeout(fimRodinha); fimRodinha = setTimeout(largarZoom, 180);
+  }, { passive: false });
+  // dois dedos: o ouvinte que segura a tela só existe enquanto eles estão nela, pra rolagem com um dedo seguir solta
+  let pinca = 0;
+  const dedos = (e) => {
+    const [a, b] = e.touches, r = view.getBoundingClientRect();
+    return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top };
+  };
+  const pincar = (e) => {
+    if (e.touches.length !== 2 || !gesto) return;
+    if (e.cancelable) e.preventDefault();
+    const q = dedos(e); esticarZoom(gesto.z0 * q.d / pinca, q.x, q.y);
+  };
+  const soltarPinca = () => { if (!pinca) return; pinca = 0; view.removeEventListener('touchmove', pincar); largarZoom(); };
+  view.addEventListener('touchstart', (e) => {
+    soltarPinca();
+    if (e.touches.length !== 2 || !daZoom()) return;
+    largarZoom();
+    const q = dedos(e); pinca = q.d; pegarZoom(q.x, q.y);
+    view.addEventListener('touchmove', pincar, { passive: false });
+  }, { passive: true });
+  for (const f of ['touchend', 'touchcancel']) view.addEventListener(f, soltarPinca);
+
+  // Com zoom, a página que está na tela é desenhada de novo no tamanho em que aparece, só depois que o zoom e a rolagem param.
+  // Fora da tela ela volta pra imagem normal: imagem grande demais enche a memória do celular.
+  const NORMAL = 1600, MAIOR = 3200; // largura das páginas (publico/livros_local.js) e o máximo com zoom
+  let nitidaEm = 0;
+  function soltarNitida(im) { if (im._nitida) URL.revokeObjectURL(im._nitida.url); im._nitida = null; im._querNitida = 0; }
+  function agendarNitidez() { clearTimeout(nitidaEm); if (lendo && window.__livroNitida) nitidaEm = setTimeout(nitidez, 300); }
+  function nitidez() {
+    if (gesto || !lendo) return;
+    const r = view.getBoundingClientRect();
+    for (const im of folhas) {
+      if (!im.classList.contains('ok')) continue;
+      const q = im.getBoundingClientRect();
+      if (lvz === 1 || q.bottom < r.top || q.top > r.bottom) {
+        const u = im._nitida && livroPageUrl(im.dataset.book, +im.dataset.pg);
+        if (u) { im.src = u; soltarNitida(im); }
+        continue;
+      }
+      const larg = Math.min(MAIOR, Math.ceil(q.width * devicePixelRatio / 200) * 200);
+      if (larg < Math.max(NORMAL, im._querNitida || 0, im._nitida ? im._nitida.larg : 0) * 1.12) continue; // já está boa, ou já foi pedida
+      im._querNitida = larg;
+      window.__livroNitida(im.dataset.book, +im.dataset.pg, larg).then(async (url) => {
+        const pre = new Image(); pre.src = url;
+        await pre.decode().catch(() => {}); // a troca não pisca
+        if (im._querNitida !== larg || !im.getAttribute('src')) { URL.revokeObjectURL(url); return; } // saiu da tela, ou já quer outra
+        soltarNitida(im); im._nitida = { url, larg }; im.src = url;
+      }).catch(() => { /* fica a normal */ });
+    }
+  }
 
   // mostrar=false: só troca o livro (a lista mudou sozinha), sem ir pra página dos Livros
   function openBook(book, page, mostrar = true) {
@@ -296,7 +400,8 @@ function setupLivros() {
 
   // rolagem contínua: acompanha qual página está no meio da tela
   view.addEventListener('scroll', () => {
-    if (!scrollMode || !folhas.length || !view.clientHeight || foiOLeitor()) return;
+    if (lvz > 1) agendarNitidez();
+    if (gesto || !scrollMode || !folhas.length || !view.clientHeight || foiOLeitor()) return;
     if (ponto && tamanho() !== medida) return; // o tamanho acabou de mudar: quem põe no lugar é o observador, logo em seguida
     if (mudouEm && performance.now() - mudouEm < ASSENTAR) { porNoPonto(); return; }
     posto = null; medida = tamanho();
@@ -321,9 +426,6 @@ function setupLivros() {
   });
 
   // ---------- modo leitura: tela cheia, rolagem contínua, letra ajustável ----------
-  const ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-  let lvz = 1;
-  try { lvz = parseFloat(localStorage.getItem('cpr-lv-zoom')) || 1; } catch { /* ok */ }
   const casaView = { pai: view.parentNode, depois: view.nextSibling };
   let lendo = false;
   const lvbPg = () => {
@@ -417,12 +519,11 @@ function setupLivros() {
     irPara(p);
   }
   function mudarZoom(d) {
-    const p = curPage;
-    const i = ZOOMS.indexOf(lvz);
-    lvz = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, (i < 0 ? 0 : i) + d))];
-    aplicarZoom();
-    irPara(p);
-    requestAnimationFrame(() => { view.scrollLeft = 0; });
+    largarZoom();
+    const z = d > 0 ? ZOOMS.find((v) => v > lvz + 0.02) : ZOOMS.findLast((v) => v < lvz - 0.02);
+    if (!z) return;
+    if (!daZoom()) { lvz = z; aplicarZoom(); return; }
+    pegarZoom(view.clientWidth / 2, view.clientHeight / 2); esticarZoom(z); largarZoom();
   }
   const noCelular = () => document.body.classList.contains('mob') || document.body.classList.contains('land')
     || window.innerWidth <= MOB_MAX
@@ -454,7 +555,7 @@ function setupLivros() {
   });
   $('#lv-book').addEventListener('change', () => { if (lendo) irPara(1); });
   // tocar na página esconde/mostra a barra (mais espaço pra ler)
-  view.addEventListener('click', () => { if (!lendo || view.classList.contains('lv-semlivro') || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
+  view.addEventListener('click', () => { if (!lendo || performance.now() - largou < 350 || view.classList.contains('lv-semlivro') || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
   // a aba Livros agora é sempre o modo leitura (celular e PC); sair da aba sai da leitura
   addEventListener('sk:trocando-pagina', (e) => { if (e.detail.pagina !== 5) sairLeitura(); });
   addEventListener('sk:pagina', (e) => { if (e.detail.pagina === 5) entrarLeitura(); });
