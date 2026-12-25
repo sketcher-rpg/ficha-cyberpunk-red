@@ -37,15 +37,14 @@
   // (arma branca, artes marciais), a armadura segura só metade do PB, arredondada pra cima; o desgaste segue no PB
   // inteiro. A lesão crítica vai pra LESÕES CRÍTICAS.
   const LESOES = 'LESÕES CRÍTICAS';
-  const CABECA = /cabe|capacete|elmo|head|helm/i;
   function armadurasDe(dados) {
-    return [1, 2, 3, 4].map((n) => ({ campo: `PB ${n}`, nome: String((dados || {})[`ARMADURA ${n}`] || '').trim(), pb: parseInt((dados || {})[`PB ${n}`], 10) }))
+    return [1, 2, 3, 4].map((n) => ({ campo: `PB ${n}`, nome: String((dados || {})[`ARMADURA ${n}`] || '').trim(), pb: parseInt((dados || {})[`PB ${n}`], 10), ...localDaArmadura(dados, n) }))
       .filter((a) => !isNaN(a.pb));
   }
   function armaduraPadrao(dados, local) {
     const l = armadurasDe(dados); if (!l.length) return '';
-    const cab = l.find((a) => CABECA.test(a.nome));
-    return local === 'cabeca' ? (cab || l[0]).campo : (l.find((a) => !CABECA.test(a.nome)) || l[0]).campo;
+    // nenhuma deste lugar: a primeira, menos as que a pessoa marcou como do outro (aí o golpe pega sem armadura)
+    return (l.find((a) => a.cabeca === (local === 'cabeca')) || l.find((a) => !a.marcada) || { campo: '' }).campo;
   }
   function contaDano(dados, a, danoN) {
     const dano = Math.max(0, parseInt(danoN == null ? a.dano : danoN, 10) || 0);
@@ -139,10 +138,11 @@
     const armadura = h('div', { class: 'cm-dano-arms' });
     const pintaArmas = () => {
       rc(armadura, usa === 'nada' ? null : alvos.map((u) => {
-        const l = armadurasDe(dadosDe(u));
+        const l = armadurasDe(dadosDe(u)), padrao = armaduraPadrao(dadosDe(u), local);
         const sel = armSel[u] = h('select', { class: 'cm-in', 'aria-label': `Armadura de ${nomeCurto(u)}` },
-          l.length ? l.map((a) => h('option', { value: a.campo, text: `${a.nome || a.campo.replace('PB', 'Armadura')} (PB ${a.pb})` })) : h('option', { value: '', text: 'Sem armadura na ficha' }));
-        sel.value = armaduraPadrao(dadosDe(u), local);
+          padrao ? null : h('option', { value: '', text: l.length ? `Sem armadura ${local === 'cabeca' ? 'na cabeça' : 'no corpo'}` : 'Sem armadura na ficha' }),
+          l.map((a) => h('option', { value: a.campo, text: `${a.nome || a.campo.replace('PB', 'Armadura')} (PB ${a.pb})` })));
+        sel.value = padrao;
         sel.addEventListener('change', () => pintaConta());
         return h('label', { class: 'cm-lbl' }, alvos.length > 1 ? `Armadura de ${nomeCurto(u)}` : 'Qual armadura', sel);
       }));
