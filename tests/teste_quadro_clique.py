@@ -179,9 +179,6 @@ async def main():
         await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
         await mouse(gm, 'mestre')
         await mouse(p1, 'player')
-        await notas(gm)
-        for sec in ['historia', 'combate', 'npcs', 'chat', 'missoes', 'perfis']: await parados(gm, sec)
-        await gm.evaluate("__comuAbrir('historia')"); await gm.wait_for_timeout(700)
 
         # tela cheia: sempre ligado
         await gm.bring_to_front(); await gm.evaluate(PAG0); await gm.click('.cm-qzcheia'); await gm.wait_for_timeout(500)
@@ -225,6 +222,9 @@ async def main():
         r = await g2.evaluate("(()=>{const v=document.querySelector('.cm-qvista').getBoundingClientRect(),t=document.querySelector('.cm-qeditor').getBoundingClientRect();return [v.x+v.width-30,Math.min(v.bottom-30,t.bottom+40)]})()")
         await g2.touchscreen.tap(*r); await g2.wait_for_timeout(700)
         checar(await g2.evaluate(CAIXA) is None and 'toque\nlinha' in await g2.evaluate(TEXTOS), 'celular: tocar fora fecha e guarda, sem abrir outra')
+        await notas(gm)
+        for sec in ['historia', 'combate', 'npcs', 'chat', 'missoes', 'perfis']: await parados(gm, sec)
+        await gm.evaluate("__comuAbrir('historia')"); await gm.wait_for_timeout(700)
         checar(not erros, f'sem erros na página: {erros}')
         await b.close()
     ponte.proc.stdin.close()
