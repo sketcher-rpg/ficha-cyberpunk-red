@@ -1,0 +1,14 @@
+só depois  celular-escuro-1-mestre.png
+só depois  celular-escuro-2-player.png
+só depois  celular-escuro-4-lista.png
+só depois  celular-escuro-5-dano.png
+só depois  pc-escuro-1-mestre.png
+só depois  pc-escuro-2-player.png
+só depois  pc-escuro-3-quadro-celular.png
+só depois  pc-escuro-5-dano.png
+só depois  pc-escuro-6-resumo.png
+só depois  pc-escuro-7-fichas.png
+só depois  pc-escuro-8-fechada-mestre.png
+só depois  pc-escuro-8-fechada-player.png
+só depois  pc-escuro-9-aberta.png
+antes 315ced2b227fa95969085554a721b05430993a40, depois 315ced2b227fa95969085554a721b05430993a40
