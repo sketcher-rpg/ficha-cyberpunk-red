@@ -51,7 +51,12 @@ async def em_pe(b, larg, alt, erros):
 
     # rolar de lado com o dedo para no começo de uma coluna
     cdp = await ctx.new_cdp_session(m)
-    await cdp.send('Input.synthesizeScrollGesture', {'x': larg // 2, 'y': 400, 'xDistance': -int(530 * escala) + 40, 'yDistance': 0, 'speed': 500, 'preventFling': True, 'gestureSourceType': 'touch'})
+    dx = int(530 * escala) + 10
+    for k in range(25):
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if k else 'touchStart', 'touchPoints': [{'x': larg - 8 - min(dx, larg - 16) * k / 24, 'y': 330}]})
+        await m.wait_for_timeout(16)
+    await m.wait_for_timeout(150)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     await m.wait_for_timeout(900)
     x = await m.evaluate("document.querySelector('.stage').scrollLeft / zoomVal")
     checar(abs(x - 530) < 4, f'{larg}: de lado, para no começo da coluna das perícias ({x:.0f}, esperado 530)')

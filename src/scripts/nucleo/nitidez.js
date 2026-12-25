@@ -19,6 +19,7 @@
   const lendo = () => ampliada() && emPe() && Math.abs(zoomVal - leitura()) < 0.001;
   const colunas = () => (SISTEMA.colunas || [])[sequencia.atual()] || [0];
   let querInteira = false; // escolheu ver a página inteira: girar o celular não desfaz
+  let auto = false;        // está no tamanho de leitura: ele acompanha a largura da tela
 
   const b = (txt, tit, fn, cls) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'zmc-b' + (cls ? ' ' + cls : ''); e.textContent = txt; e.title = tit; e.setAttribute('aria-label', tit); e.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); }); return e; };
   const ctl = document.createElement('div'); ctl.className = 'zmc'; ctl.hidden = true;
@@ -37,6 +38,7 @@
     let rel = null;
     if (ancora && sh) { const r = sh.getBoundingClientRect(); rel = { x: (ancora.x - r.left) / r.width, y: (ancora.y - r.top) / r.height, cx: ancora.x, cy: ancora.y }; }
     if (v == null) zoomMode = 'fit'; else { zoomMode = 'manual'; zoomVal = v; }
+    auto = lendo();
     applyScale();
     if (rel && sh) {
       const r = sh.getBoundingClientRect();
@@ -100,12 +102,13 @@
     verInteira();
   });
   // girou o celular: deitado a página inteira já dá pra ler; em pé volta pro tamanho de leitura
+  // (alguns avisam da posição nova antes de trocar a largura, por isso o tamanho é conferido de novo)
   let estavaEmPe = null, larg = innerWidth;
   function conferir() {
-    const pe = emPe(), virou = pe !== estavaEmPe, estava = document.body.classList.contains('zm-colunas');
+    const pe = emPe(), virou = pe !== estavaEmPe;
     const mudou = Math.abs(innerWidth - larg) > 80;
     estavaEmPe = pe; larg = innerWidth;
-    if (pe && !querInteira && (virou || (estava && !lendo()))) aplicar(leitura());
+    if (pe && !querInteira && (virou || (auto && ampliada() && !lendo()))) aplicar(leitura());
     else if (celular() && !pe && ampliada() && (virou || mudou)) aplicar(null);
     else pintar();
   }
@@ -115,7 +118,7 @@
   });
   addEventListener('resize', conferir);
   addEventListener('sk:pagina', (e) => { if (celular() && !e.detail.rolando) stage.scrollLeft = 0; setTimeout(pintar, 0); });
-  new MutationObserver(() => { if (emPe() !== estavaEmPe) conferir(); else pintar(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(conferir).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const mn = document.getElementById('menu'); if (mn) new MutationObserver(pintar).observe(mn, { attributes: true, attributeFilter: ['class'] });
   conferir();
 })();
