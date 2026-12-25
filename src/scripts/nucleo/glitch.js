@@ -21,17 +21,19 @@
   let atual = null;
 
   // ---------- o que é fatiado: o texto (vira <span class="gl-txt">) e os ícones ----------
+  // nome que flutua fora do botão (o das ferramentas do quadro) não entra: fatiado, ele viraria parte do botão e empurraria o ícone
+  const flutua = (n) => /absolute|fixed/.test(getComputedStyle(n).position);
   function rotuloDe(el) {
     const nome = el.querySelector('.cm-conta-nome'); // botão da conta: só o nome
     if (nome) { nome.classList.add('gl-txt'); return nome; }
     for (const n of el.childNodes) {
       if (n.nodeType === 3 && n.textContent.trim()) {
         const s = document.createElement('span');
-        s.className = 'gl-txt'; s.dataset.glSolto = '1';
+        s.className = 'gl-txt'; s.dataset.glSolto = '1'; s.style.margin = '0'; // sem a margem de "ícone + span"
         n.replaceWith(s); s.append(n);
         return s;
       }
-      if (n.nodeType === 1 && n.tagName === 'SPAN' && !n.children.length && n.textContent.trim() && !n.classList.contains('cm-av') && !n.hasAttribute('aria-hidden')) {
+      if (n.nodeType === 1 && n.tagName === 'SPAN' && !n.children.length && n.textContent.trim() && !n.classList.contains('cm-av') && !n.hasAttribute('aria-hidden') && !flutua(n)) {
         n.classList.add('gl-txt');
         return n;
       }

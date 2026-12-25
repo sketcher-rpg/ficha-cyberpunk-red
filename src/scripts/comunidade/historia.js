@@ -194,6 +194,11 @@
       S.ui.qTabua = h('div', { class: 'cm-qtabua', style: `width:${QW}px;height:${QH}px` }, h('div', { class: 'cm-qbase' }), S.ui.qMundo);
       S.ui.qVista.append(S.ui.qTabua);
       S.ui.qCena = h('div', { class: 'cm-qcena' }, S.ui.qVista, h('div', { class: 'cm-qvinheta', 'aria-hidden': 'true' }), h('div', { class: 'cm-qlado' }, S.ui.qDoca, S.ui.qOpc), S.ui.qSelB, S.ui.qZoomB, S.ui.qMira, S.ui.qVazioCel);
+      S.ui.qDica = h('span', { class: 'cm-qdica', 'aria-hidden': 'true', text: matchMedia('(hover:none)').matches ? 'Toque no quadro pra navegar' : 'Clique no quadro pra navegar' });
+      S.ui.qCena.append(S.ui.qDica);
+      // escolher ferramenta, cor ou zoom também liga o quadro
+      S.ui.qCena.addEventListener('click', (e) => { if (e.target.closest('.cm-qlado,.cm-qselb,.cm-qzoomb')) qAcender(true); }, true);
+      qAcender(false);
       w.append(S.ui.qCena);
       qEventos(S.ui.qVista);
       // lugares da cidade: NPCs e missões continuam ligados a eles
@@ -373,7 +378,8 @@
     setTimeout(() => ta.focus(), 0);
     let feito = false;
     const fim = async (salvarTxt) => {
-      if (feito) return; feito = true; S.qArrasto = null;
+      if (feito) return; feito = true; S.qArrasto = null; S.ui.qFecharTexto = null;
+      document.removeEventListener('click', fora, true);
       const txt = ta.value.trim(); ta.remove();
       if (salvarTxt && txt) {
         if (novo) await salvar(() => qPor({ tipo: 'texto', texto: txt, x: it.x, y: it.y, w: Math.max(300, it.w || 360), cor: S.qCor, tam: S.qTam, ...(it.nota ? { nota: true } : {}), autor: S.me, ts: agora() }));
@@ -381,8 +387,22 @@
       } else if (salvarTxt && !txt && !novo) await qApagar(it.id);
       pintarQuadro();
     };
-    ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); fim(false); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fim(true); } e.stopPropagation(); });
+    // no quadro, quem fecha é o qEventos; aqui, o toque num lugar que não tira o foco do texto (celular)
+    const fora = (e) => { if (!e.target.closest('.cm-qvista')) fim(true); };
+    // Enter guarda; Ctrl, Cmd ou Shift+Enter descem uma linha. No toque não tem essas teclas: Enter desce, tocar fora guarda
+    const soToque = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    ta.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); fim(false); return; }
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        // execCommand guarda o desfazer (Ctrl+Z); o setRangeText é pra quem não tiver
+        if (!document.execCommand('insertText', false, '\n') && ta.value.length < ta.maxLength) ta.setRangeText('\n', ta.selectionStart, ta.selectionEnd, 'end');
+      } else if (!soToque) { e.preventDefault(); fim(true); }
+    });
     ta.addEventListener('blur', () => fim(true));
+    document.addEventListener('click', fora, true); S.ui.qFecharTexto = () => fim(true);
   }
   function qFundo() {
     const c = qConf();
@@ -423,7 +443,14 @@
       if (e.pointerType !== 'touch' || e.target.closest('.cm-qeditor')) return;
       if (e.isPrimary) { dedos.clear(); gesto = null; }
       dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (dedos.size === 2) { cancelar(); gesto = doisDedos(); try { v.setPointerCapture(e.pointerId); } catch { /* ok */ } }
+      if (dedos.size === 2) { cancelar(); toque = null; qAcender(true); gesto = doisDedos(); try { v.setPointerCapture(e.pointerId); } catch { /* ok */ } }
+    }, true);
+    // a barra de rolagem é da tela, não do quadro
+    const naBarra = (e) => { if (e.target !== v || e.pointerType !== 'mouse') return false; const r = v.getBoundingClientRect(); return e.clientX - r.left >= v.clientWidth || e.clientY - r.top >= v.clientHeight; };
+    // ----- texto ou nota aberta: o clique fora só fecha e guarda (não abre outra, não desenha, não pega nada) -----
+    v.addEventListener('pointerdown', (e) => {
+      if (!S.ui.qFecharTexto || e.target.closest('.cm-qeditor') || naBarra(e)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); S.ui.qFecharTexto();
     }, true);
     v.addEventListener('pointermove', (e) => {
       if (!dedos.has(e.pointerId)) return;
@@ -434,6 +461,21 @@
       if (gesto.d > 0 && Math.abs(g.d / gesto.d - 1) > 0.01) qZoom(g.d / gesto.d, g.mx, g.my); else g.d = gesto.d;
       gesto = g;
     });
+    // ----- apagado (qAcender): o primeiro clique só liga o quadro, sem usar a ferramenta nem pegar nada. Com o mouse, já dá
+    // pra segurar e arrastar a vista; com o dedo, só o toque parado liga, porque arrastar é a página rolando -----
+    let toque = null;
+    v.addEventListener('pointerdown', (e) => {
+      if (qAceso() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.stopImmediatePropagation();
+      if (e.pointerType === 'touch') { toque = { x: e.clientX, y: e.clientY }; return; }
+      qAcender(true); vista(e); v.focus({ preventScroll: true });
+    }, true);
+    v.addEventListener('pointerup', (e) => {
+      const t = toque; toque = null;
+      if (t && !gesto && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 10) qAcender(true);
+    }, true);
+    v.addEventListener('pointercancel', () => { toque = null; }, true);
+    v.addEventListener('keydown', (e) => { if (e.target === v && !qAceso() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); qAcender(true); } });
     const tiraDedo = (e) => { dedos.delete(e.pointerId); if (!dedos.size) gesto = null; };
     v.addEventListener('pointerup', tiraDedo); v.addEventListener('pointercancel', tiraDedo);
 
@@ -443,8 +485,7 @@
     v.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (gesto || e.target.closest('.cm-qeditor')) return;
-      // a barra de rolagem é da tela, não do quadro
-      if (e.target === v && e.pointerType === 'mouse') { const r = v.getBoundingClientRect(); if (e.clientX - r.left >= v.clientWidth || e.clientY - r.top >= v.clientHeight) return; }
+      if (naBarra(e)) return;
       const f = S.qFerr, p = qCoord(e), mestre = S.escreve && S.mestre;
       if (f === 'mao') { vista(e); return; }
       if (f === 'laco' && mestre) {
@@ -536,7 +577,7 @@
     };
     v.addEventListener('pointerup', (e) => { if (!gesto) solta(e); }); v.addEventListener('pointercancel', (e) => { if (ar && ['texto', 'marca'].includes(ar.modo)) cancelar(); else if (!gesto) solta(e); });
     v.addEventListener('dblclick', (e) => { const alvo = itemEm(e), it = alvo && (S.d.quadro || []).find((x) => x.id === alvo.dataset.id); if (it && it.tipo === 'texto' && qPode(it) && S.qFerr === 'mover') qEditarTexto(it); });
-    v.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); qZoom(Math.pow(1.15, Math.max(-1, Math.min(1, -e.deltaY / 100))), e.clientX, e.clientY); }, { passive: false });
+    v.addEventListener('wheel', (e) => { if (!e.ctrlKey || !qAceso()) return; e.preventDefault(); e.stopPropagation(); qZoom(Math.pow(1.15, Math.max(-1, Math.min(1, -e.deltaY / 100))), e.clientX, e.clientY); }, { passive: false });
     v.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && S.qSel && !e.target.closest('textarea')) { const it = (S.d.quadro || []).find((x) => x.id === S.qSel); if (it && qPode(it)) { e.preventDefault(); qApagar(it.id); } } });
   }
   // ----- laser: um traço que brilha e some; passa pela sala ao vivo (não fica guardado) -----
