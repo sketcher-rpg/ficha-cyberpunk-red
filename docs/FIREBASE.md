@@ -188,8 +188,8 @@ Pra levar pra outro aparelho use o backup (exportar/importar) do menu.
 ## Atualizar o site depois
 
 No repositório do GitHub: **Add file → Upload files** → arraste os arquivos novos → **Commit changes**.
-Se mudar o `firestore.rules`, rode antes os testes das regras no emulador (`cd firebase && npm install && npm run teste`,
-precisa de Java 11 ou mais novo; todos têm que passar) e depois cole de novo no Firebase (passo 3, aba Regras → Publicar).
+Se mudar o `firestore.rules`, os testes das regras no emulador rodam sozinhos no rascunho do GitHub (check "Regras do
+Firestore"; todos têm que passar), e depois cole de novo no Firebase (passo 3, aba Regras → Publicar).
 Confira que o console ficou com o mesmo número de linhas do arquivo.
 **Cuidado** pra não subir de novo um `firebase-config.js` com `COLE_AQUI`.
 

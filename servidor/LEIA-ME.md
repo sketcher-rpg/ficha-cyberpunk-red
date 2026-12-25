@@ -99,6 +99,11 @@ configuração fica no painel da Cloudflare, em Workers & Pages → `sketcher-sa
 `/servidor`, sem comando de build, publicação com `npx wrangler deploy`. Nenhum token fica no GitHub. O
 andamento de cada publicação aparece em Deployments.
 
+Antes de publicar, o `npx wrangler deploy` roda os testes do servidor (`[build]` no `wrangler.toml`). Se um falhar, a
+publicação para e o servidor continua na versão de antes: o erro aparece no check "Workers Builds: sketcher-sala" da
+`main`. Pra tentar de novo sem mudar nada, "Retry build" no painel. Os testes do site e os das regras não seguram essa
+publicação: eles só rodam no rascunho.
+
 Endereço: `wss://sketcher-sala.matheus95533.workers.dev`. Ele fica em `salaUrl`, no
 `src/publico/firebase-config.js`. Com `salaUrl` vazio, o site volta a usar o Firestore pro chat. Isso serve de
 plano B se o servidor der problema.
@@ -114,4 +119,5 @@ roda no `tests/rodar.py`): lógica
 da sala, token (chaves RSA geradas na hora), conferência de acesso (Firestore falso) e o Durable Object com
 SQLite de verdade (`node:sqlite`). O site com o servidor: `python3 tests/teste_sala_ao_vivo.py`.
 As regras do Firestore (que o servidor usa pra conferir quem é da mesa) têm testes próprios no emulador: ver
-`firebase/teste/`.
+`firebase/teste/`. No GitHub, a ação Regras e servidor (`.github/workflows/regras-e-servidor.yml`) roda em todo rascunho
+esses testes e a publicação de mentira do servidor (`wrangler deploy --dry-run`).

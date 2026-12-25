@@ -1,5 +1,5 @@
 // Testes do firestore.rules no emulador do Firestore (as regras de verdade, não a cópia em JS dos testes do site).
-// Rodar: cd firebase && npm install && npm run teste   (precisa de Java 11 ou mais novo)
+// Rodar: cd firebase && npm install && npm run teste   (precisa de Java 21 ou mais novo)
 import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
