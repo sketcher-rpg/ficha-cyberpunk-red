@@ -1,0 +1,19 @@
+mudou 96.57%  celular-claro-atributos.png
+mudou 3.01%  celular-escuro-atributos.png
+mudou 96.09%  estreito-claro-atributos.png
+mudou 4.50%  estreito-escuro-atributos.png
+mudou 99.24%  pc-claro-atributos.png
+igual  pc-escuro-atributos.png
+antes: erro na página (celular-escuro): MEDIDA {"tela": 393, "larg": 85, "sobrepoe": true, "passa": true}
+antes: erro na página (celular-claro): MEDIDA {"tela": 393, "larg": 85, "sobrepoe": true, "passa": true}
+antes: erro na página (estreito-claro): MEDIDA {"tela": 360, "larg": 85, "sobrepoe": true, "passa": true}
+antes: erro na página (estreito-escuro): MEDIDA {"tela": 360, "larg": 85, "sobrepoe": true, "passa": true}
+antes: erro na página (pc-claro): MEDIDA {"tela": 1400, "larg": 85, "sobrepoe": false, "passa": false}
+antes: erro na página (pc-escuro): MEDIDA {"tela": 1400, "larg": 85, "sobrepoe": false, "passa": false}
+depois: erro na página (celular-claro): MEDIDA {"tela": 393, "larg": 64, "sobrepoe": false, "passa": false}
+depois: erro na página (celular-escuro): MEDIDA {"tela": 393, "larg": 64, "sobrepoe": false, "passa": false}
+depois: erro na página (estreito-claro): MEDIDA {"tela": 360, "larg": 58, "sobrepoe": false, "passa": false}
+depois: erro na página (estreito-escuro): MEDIDA {"tela": 360, "larg": 58, "sobrepoe": false, "passa": false}
+depois: erro na página (pc-claro): MEDIDA {"tela": 1400, "larg": 85, "sobrepoe": false, "passa": false}
+depois: erro na página (pc-escuro): MEDIDA {"tela": 1400, "larg": 85, "sobrepoe": false, "passa": false}
+antes 4215e047f84b2a2a68cf34e5c26ca6f10e2ebfa1, depois c5e5e92d128e025facaa3c4b3b69b885409914b4
