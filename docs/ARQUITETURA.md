@@ -169,7 +169,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   navegador, `cpr-com-ficha-horas-<rpg>`): quando duas gravações se cruzam, em cada campo vale a mais nova, e quem percebe que
   falta algo no servidor manda de novo. O mestre grava com `fichaDoMestre()`. Quem gravar uma ficha de player sem os carimbos
   (página antiga) cai na conta de antes, pela `base`. Só vai pelo servidor da sala: as regras do Firestore não aceitam o campo.
-- **Bonecos** (`scripts/nucleo/bonecos.js`): 40 retratos em meio-tom desenhados por conta, sem arquivo de imagem. Todo personagem criado (Criação
+- **Bonecos** (`scripts/nucleo/bonecos.js`): 38 retratos em meio-tom desenhados por conta, no jeito dos 9 da sala de exemplo, sem arquivo de imagem. Todo personagem criado (Criação
   rápida, Geradores do mestre, ficha nova e Novo NPC da sala) já vem com um sorteado, e dá pra trocar no Pronto, no cartão do inimigo e no canto do retrato da ficha. A ficha
   guarda só o nome (`__boneco`); a foto da pessoa (`__img`) sempre ganha, e pôr uma foto tira o boneco. Quem mostra o retrato de uma ficha usa
   `retratoDe(dados)`, nunca `dados.__img` direto. Ficha que já existia não ganha boneco sozinha. No NPC da sala é o mesmo com `boneco` e `img`
