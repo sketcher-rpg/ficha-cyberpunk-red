@@ -137,6 +137,27 @@ test('imagens na sala: só quem é da mesa envia; tipo conferido; cota do dia; f
   assert.equal(arqs['contas-x'].logica.banco.contaPegar('x'), null);
 });
 
+test('limite de 1 GB de livros por mestre: 507 no que não cabe, e o /espaco-livros', async () => {
+  const { env } = ambiente();
+  const tk = { gm: await token(k, { sub: 'gm' }), p1: await token(k, { sub: 'p1' }) };
+  const pedir = (caminho, quem, op = {}) => worker.fetch(new Request('https://sala.x' + caminho, { ...op, headers: quem ? { Authorization: 'Bearer ' + tk[quem] } : {} }), env);
+  const espaco = async (quem) => (await pedir('/espaco-livros', quem)).json();
+  const reservar = async (mb, nome) => { // só os hashes: o envio que começou já conta
+    const hashes = await Promise.all(Array.from({ length: mb }, (_, i) => sha256(nome + i))), id = await idDeHashes(hashes);
+    return { id, r: await pedir(`/arquivo/${id}/inicio?sala=s1&livro=${nome}`, 'gm', { method: 'POST', body: JSON.stringify({ hashes, tamanho: mb * PEDACO, tipo: 'application/pdf' }) }) };
+  };
+  const GB = 1024 * PEDACO;
+  assert.deepEqual(await espaco('gm'), { usado: 0, limite: GB });
+  const l = []; for (const n of ['a', 'b', 'c']) { l.push(await reservar(300, n)); assert.equal(l.at(-1).r.status, 200); }
+  const nao = await reservar(125, 'd');
+  assert.equal(nao.r.status, 507); assert.deepEqual(await nao.r.json(), { erro: 'espaco', usado: 900 * PEDACO, limite: GB });
+  assert.deepEqual(await espaco('gm'), { usado: 900 * PEDACO, limite: GB });
+  assert.deepEqual(await espaco('p1'), { usado: 0, limite: GB }, 'cada um vê o seu');
+  assert.equal((await pedir('/espaco-livros', null)).status, 401);
+  assert.equal((await pedir(`/arquivo/${l[0].id}?sala=s1&livro=a`, 'gm', { method: 'DELETE' })).status, 200);
+  assert.equal((await reservar(125, 'd')).r.status, 200, 'tirou um, coube');
+});
+
 async function conectar(sala, tk) {
   await sala.fetch(new Request('https://x/sala/s1', { headers: { Upgrade: 'websocket' } }));
   const ws = [...sala.ctx.sockets].at(-1);
