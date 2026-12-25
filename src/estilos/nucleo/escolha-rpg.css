@@ -23,7 +23,7 @@
 .ini:focus{outline:none}
 .ini :focus-visible{outline:2px solid var(--ini-foco2);outline-offset:2px}
 .ini-pagina{position:relative;min-height:100%;display:flex;justify-content:center;align-items:center;
-  background:var(--ini-fundo) url("../inicio/fundo.webp") center/cover no-repeat}
+  background:var(--ini-fundo) url("../inicio/noite.webp") center top/calc(1100px * var(--ini-z,1)) auto}
 .ini-moldura{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ini-moldura path{stroke-width:1.15}
 .ini-canto{position:absolute;width:calc(58px * var(--ini-z,1));height:calc(56px * var(--ini-z,1));pointer-events:none}
@@ -33,10 +33,32 @@
 .ini-canto.c4{right:calc(14px * var(--ini-z,1));bottom:calc(15px * var(--ini-z,1));transform:scale(-1)}
 
 /* a composição do desenho, no tamanho dele; o JS dá o zoom (--ini-z) e escolhe o modo (pc, tab, cel) */
-.ini-palco{position:relative;flex:0 0 auto;width:1440px;height:924px;zoom:var(--ini-z,1)}
+.ini-palco{position:relative;isolation:isolate;flex:0 0 auto;width:1440px;height:924px;zoom:var(--ini-z,1)}
 .ini[data-modo=tab] .ini-palco{width:820px;height:1159px}
 .ini[data-modo=cel] .ini-palco{width:390px;height:1509px}
 .ini-arte{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+
+/* o papel do artista: a folha amassada (papel.webp) dentro da borda rasgada com o filete roxo (faixa.webp, em 9 fatias).
+   --e é a escala da borda: menor nas faixas finas. O fundo da página (noite.webp) é o mesmo papel, tingido de roxo. */
+.ini-folha{--e:.5;position:absolute;z-index:-1;pointer-events:none;filter:drop-shadow(0 4px 1px var(--ini-sombra-perg))}
+.ini-folha::before{content:'';position:absolute;inset:calc(20px * var(--e));background:url("../inicio/papel.webp") center/cover}
+.ini-folha::after{content:'';position:absolute;inset:0;box-sizing:border-box;border:solid transparent;
+  border-width:calc(90px * var(--e)) calc(130px * var(--e));border-image:url("../inicio/faixa.webp") 90 130 round}
+.ini-folha.lema{--e:.27;left:80px;top:306px;width:356px;height:62px}
+.ini-folha.sist{left:86px;top:513px;width:902px;height:270px}
+.ini-folha.conta{left:1000px;top:513px;width:354px;height:266px}
+.ini-folha.pe{--e:.27;left:74px;top:815px;width:1292px;height:61px}
+.ini-folha.bora{display:none}
+.ini[data-modo=tab] .ini-folha.lema{left:32px;top:261px;width:286px;height:54px}
+.ini[data-modo=tab] .ini-folha.sist{left:38px;top:436px;width:744px;height:270px}
+.ini[data-modo=tab] .ini-folha.conta{left:38px;top:711px;width:744px;height:268px}
+.ini[data-modo=tab] .ini-folha.pe{left:26px;top:1006px;width:768px;height:61px}
+.ini[data-modo=tab] .ini-folha.bora{--e:.2;display:block;left:628px;top:1066px;width:154px;height:37px}
+.ini[data-modo=cel] .ini-folha.lema{--e:.24;left:10px;top:206px;width:254px;height:50px}
+.ini[data-modo=cel] .ini-folha.sist{left:16px;top:601px;width:358px;height:363px}
+.ini[data-modo=cel] .ini-folha.conta{left:16px;top:970px;width:358px;height:248px}
+.ini[data-modo=cel] .ini-folha.pe{--e:.4;left:16px;top:1251px;width:358px;height:166px}
+.ini[data-modo=cel] .ini-folha.bora{--e:.2;display:block;left:122px;top:1417px;width:152px;height:36px}
 .ini-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .ini button{font-family:var(--ini-serif);-webkit-tap-highlight-color:transparent}
 
@@ -103,7 +125,7 @@ button.ini-card:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2
 .ini-bt.claro{background:var(--ini-bt-claro);border:1px solid var(--ini-bt-claro-borda);color:var(--ini-tinta);box-shadow:0 1.6px 0 var(--ini-bt-claro-sombra)}
 .ini-bt.claro::before{background:url("../inicio/papel.webp") center/cover;opacity:.6}
 .ini-bt.roxo{background:var(--ini-bt-roxo);border:1px solid var(--ini-bt-roxo-borda);color:var(--ini-claro);box-shadow:0 1.6px 0 var(--ini-bt-roxo-sombra)}
-.ini-bt.roxo::before{background:url("../inicio/fundo.webp") center/cover;opacity:.26}
+.ini-bt.roxo::before{background:url("../inicio/noite.webp") center/cover;opacity:.26}
 .ini-bt:hover{filter:brightness(1.07)}
 .ini-bt:active{transform:translateY(1px);box-shadow:none}
 .ini-bt:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2px}
