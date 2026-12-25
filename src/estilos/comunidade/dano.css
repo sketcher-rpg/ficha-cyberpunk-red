@@ -18,7 +18,9 @@
 .cm-dn-via i{position:relative;height:3px;background:var(--red);margin:0 9px 20px 0}
 .cm-dn-via i::after{content:'';position:absolute;right:-9px;top:-6px;border:7.5px solid transparent;border-left:10px solid var(--red);border-right:0}
 .cm-at-final{background:var(--red);padding:8px 14px 10px;margin:-2px 0;min-width:76px;box-sizing:border-box;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
-.cm-at-final small,.cm-at-dano .cm-at-final b{color:var(--dn-txt)}
+/* letra em cima da cor cheia: branca nas cores escuras (vermelho, roxo), preta nas claras (amarelo, azul), nos dois modos */
+.cm-at-final small,.cm-at-dano .cm-at-final b{color:#fff}
+@supports (color:oklch(from red l c h)){.cm-at-final small,.cm-at-dano .cm-at-final b{color:oklch(from var(--red) clamp(0,(.62 - l) * 1000,1) 0 0)}}
 /* a vida: o que fica, o que sai neste golpe e o que já faltava */
 .cm-dn-vida{display:flex;flex-direction:column;gap:7px}
 .cm-dn-vida>span{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
