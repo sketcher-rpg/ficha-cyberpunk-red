@@ -48,7 +48,10 @@ function setupLivros() {
   }
 
   // ---- texto selecionável: uma camada invisível por página, alinhada à imagem ----
-  const roTexto = new ResizeObserver((es) => es.forEach((e) => posTexto(e.target)));
+  // Se o tamanho muda, ela é posta de novo em cima da imagem antes de a tela ser desenhada. A pilha também conta: com o zoom do
+  // navegador ou o painel abrindo numa tela larga, a página só anda pro lado, sem mudar de tamanho; e uma página de outro
+  // formato, ao chegar, empurra as de baixo.
+  const roTexto = new ResizeObserver((es) => es.forEach(({ target: t }) => { if (t === pilha) folhas.forEach(posTexto); else posTexto(t); }));
   function posTexto(im) {
     const d = im._txt;
     if (!d || !d._pw) return;
@@ -210,6 +213,7 @@ function setupLivros() {
     }
     stack.append(frag);
     view.append(stack);
+    roTexto.observe(stack);
   }
 
   // ---- o ponto de leitura: sobrevive a girar o celular e a mudar o tamanho da janela ----
