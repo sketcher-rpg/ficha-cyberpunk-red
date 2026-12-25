@@ -63,13 +63,11 @@ async def main():
         m = await p1.evaluate(MEDE)
         checar(m[0] <= 1 and not m[1] and not m[2], f'as cinco abas do player cabem numa tela de 360: {m}')
         await ir(gm, 'historia'); m = await gm.evaluate(MEDE)
-        checar(m == [m[0], False, True] and m[0] > 4, f'pro mestre, sobra aba à direita e a beirada avisa: {m}')
-        await ir(gm, 'perfil'); m = await gm.evaluate(MEDE)
-        v = await gm.evaluate("(()=>{" + R + "return R('.cm-tab.on').right<=R('.cm-interruptor').left+1})()")
-        checar(m[1] and v, f'a última aba aberta aparece inteira, fora de baixo do Mestre, e a beirada esmaece à esquerda: {m} {v}')
-        await gm.evaluate("document.querySelector('.cm-tabs').scrollLeft=0"); await gm.wait_for_timeout(200)
-        await gm.evaluate("dispatchEvent(new Event('focus'))"); await gm.wait_for_timeout(800)
-        checar(await gm.evaluate("document.querySelector('.cm-tabs').scrollLeft") < 5, 'quem rolou as abas com o dedo não é puxado de volta')
+        checar(m[0] <= 1 and not m[1] and not m[2], f'pro mestre, as cinco abas também cabem numa tela de 360: {m}')
+        v = await gm.evaluate("(()=>{" + R + "const t=R('.cm-tab.on'),i=R('.cm-interruptor');return [t.bottom<=i.top+1,Math.round(i.width)]})()")
+        checar(v == [True, 360], f'o interruptor Mestre fica na linha de baixo, na largura toda: {v}')
+        await ir(gm, 'perfil'); v = await gm.evaluate("(()=>{" + R + "const t=R('.cm-tab.on');return t.left>=0&&t.right<=361})()")
+        checar(v, 'a última aba aparece inteira')
 
         # ---------- quadro ----------
         QUADRO = ("(()=>{" + R + BATE + "const v=R('.cm-qvista'),c=R('.cm-qcena'),d=R('.cm-qlado'),z=R('.cm-qzoomb'),m=R('.cm-qvazio-cel');"
