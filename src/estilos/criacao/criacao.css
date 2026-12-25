@@ -162,6 +162,11 @@
 .sk-cria-base{font-size:13px;color:var(--vd-texto2);white-space:nowrap}
 
 /* Pronto */
+.sk-cria-boneco{display:flex;align-items:center;gap:16px;margin:0 0 16px}
+.sk-cria-boneco img{flex:none;width:120px;height:120px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.sk-cria-boneco div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.sk-cria-boneco b{font-size:17px}
+.sk-cria-boneco small{font-size:14px;line-height:1.4;color:var(--vd-texto2)}
 .sk-cria-resumo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;margin:0;font-size:15px;line-height:1.45}
 .sk-cria-resumo dt,.sk-cria-resumo dd{padding:8px 0;border-bottom:1px dashed var(--hud-fio)}
 .sk-cria-resumo dt{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--hud)}

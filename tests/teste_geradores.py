@@ -261,7 +261,7 @@ async def main():
         # tenente: a ficha criada
         await clica(gm, '[aria-label="Nível dos inimigos"] button:nth-child(2)')
         await clica(gm, '.cm-ger-corpo .cm-row .cm-pri', 500)
-        card = await gm.evaluate("(()=>{const c=document.querySelector('.cm-ger-npc');return [[...c.querySelector('.cm-ger-npc-topo').children].map(e=>e.textContent).join(' '),[...c.querySelectorAll('.cm-ger-atr b')].map(b=>b.textContent).join(' '),c.querySelector('.cm-ger-txt').innerText]})()")
+        card = await gm.evaluate("(()=>{const c=document.querySelector('.cm-ger-npc');return [[...c.querySelector('.cm-ger-npc-topo').children].filter(e=>e.tagName!=='BUTTON').map(e=>e.textContent).join(' '),[...c.querySelectorAll('.cm-ger-atr b')].map(b=>b.textContent).join(' '),c.querySelector('.cm-ger-txt').innerText]})()")
         checar(card[0] == 'Hacker Tenente' and card[1] == '7 5 4 7 4 5 — 5 3 4' and 'Bodyweight Suit · PB 11 cabeça, 11 corpo' in card[2], f'o cartão do tenente: {card}')
         await clica(gm, '.cm-ger-npc .cm-ger-npc-pe .cm-pri', 1500)
         f = await gm.evaluate("(()=>{const f=(__comuEstado.d.fichasM||[]).find(x=>x.nome==='Hacker');return f?[f.tipo,f.lado,f.dados]:null})()")
@@ -274,6 +274,13 @@ async def main():
                   and d.get('ARMA 1') == 'Very Heavy Pistol' and d.get('DANO 1') == '4d6' and d.get('EQUIPAMENTO NEURAL 1') == 'Neural Link (Interface Plugs)'
                   and d.get('EQUIPAMENTO 1') == 'Flashlight' and 'Weird Trick 3' in d.get('NOTAS', ''))
             checar(ok, f'a ficha: atributos, vida, Papel, perícia = base − atributo, armadura, armas, cyberware; o que não tem campo vai pras notas: {d}')
+            # o boneco: já vem um no cartão, tocar troca, e a ficha leva o que está na tela
+            foto = "document.querySelector('.cm-ger-npc .cm-ger-foto img').src"
+            ids = "(src)=>BONECOS.map(b=>b.id).filter(id=>bonecoUrl(id)===src)"
+            checar(await gm.evaluate(ids, await gm.evaluate(foto)) == [d.get('__boneco')] and '__img' not in d, f'a ficha criada leva só o nome do boneco do cartão: {d.get("__boneco")}')
+            antes = await gm.evaluate(foto)
+            await clica(gm, '.cm-ger-npc .cm-ger-foto')
+            checar(await gm.evaluate(foto) != antes, 'tocar no boneco do cartão troca por outro')
         # minichefe com "8 (6)": o atributo sem armadura e a penalidade; criar de novo numera
         await clica(gm, '[aria-label="Nível dos inimigos"] button:nth-child(3)')
         await clica(gm, '[aria-label="Criar a ficha como"] button:nth-child(2)')

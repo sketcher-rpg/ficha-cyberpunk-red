@@ -132,6 +132,8 @@ async def main():
         await gm.click('.sk-cria-rodape .pri'); await gm.wait_for_timeout(1500)
         checar(await gm.locator('.cfm').count() == 0, 'mestre: não pergunta se troca, porque nada é trocado')
         checar(sorted(await gm.evaluate(fichas)) == [['npc', ''], ['npc', 'Já Existia']], f'mestre: a criação saiu numa ficha nova: {await gm.evaluate(fichas)}')
+        bon = await gm.evaluate("Object.entries(__FAKE.store).filter(([k]) => k.includes('/fichasMestre/')).map(([, v]) => [(v.dados || {}).NOME || '', BONECOS.some((b) => b.id === v.dados.__boneco), !!v.dados.__img])")
+        checar(sorted(bon) == [['', True, False], ['Já Existia', False, False]], f'mestre: a ficha gerada já vem com um boneco, e a que existia fica como estava: {bon}')
         tela = await gm.evaluate("[document.body.classList.contains('cm-remota'), ...['NOME', 'PAPEL'].map((k) => document.querySelector(`[data-f=\"${k}\"]`).value)]")
         checar(tela == [True, '', 'Solo'], f'mestre: a ficha nova fica aberta: {tela}')
         checar(not erros, f'sem erro de página: {erros}')

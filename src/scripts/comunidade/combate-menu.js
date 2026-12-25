@@ -69,7 +69,7 @@
         op.tirar ? h('button', { type: 'button', class: 'cm-fb-x', title: 'Tirar do combate', 'aria-label': 'Tirar do combate', onclick: (e) => { e.stopPropagation(); tirarDoCombate({ tipo, id }); } }, icone('remover')) : null,
         !op.lado && tipo !== 'player' ? h('button', { type: 'button', class: 'cm-fb-x', title: 'Apagar ficha', 'aria-label': 'Apagar ficha', onclick: (e) => { e.stopPropagation(); apagarFicha(tipo, id); } }, icone('remover')) : null),
       h('div', { class: 'cm-fb-corpo' },
-        h('div', { class: 'cm-fb-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(tit), morreu ? caveira('cm-caveira cm-fb-cav') : null),
+        h('div', { class: 'cm-fb-foto' }, retratoDe(d) ? h('img', { src: retratoDe(d), alt: '' }) : iniciais(tit), morreu ? caveira('cm-caveira cm-fb-cav') : null),
         h('div', { class: 'cm-fb-txt' }, h('b', { text: tit }), linhas.map((l) => h('small', { text: l })),
           stats.length ? h('span', { class: 'cm-fb-stats' }, stats.map(([k, v], i) => [i ? h('i', { text: ' • ' }) : null, h('span', {}, h('em', { text: k }), ' ' + v)])) : null)),
       favorita(tipo, id) ? h('span', { class: 'cm-fb-fav', title: 'Sempre na frente' }, icone('estrela')) : null,

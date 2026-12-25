@@ -56,7 +56,12 @@ function buildPdfPages() {
         box.setAttribute('aria-label', 'Enviar imagem do personagem');
         box.append(el('span', 'ph', 'Clique para enviar a imagem do personagem'));
         const img = el('img'); img.id = 'portrait-img'; img.alt = 'Imagem do personagem';
-        box.append(img); layer.append(box);
+        // com um boneco no lugar da foto: trocar por outro, no canto do retrato (nucleo/retrato.js)
+        const canto = el('div', 'boneco-canto'), troca = el('button');
+        canto.style.cssText = pos; troca.id = 'boneco-trocar'; troca.type = 'button'; troca.hidden = true;
+        troca.title = 'Trocar o boneco'; troca.setAttribute('aria-label', 'Trocar o boneco'); troca.append(icone('sortear'));
+        canto.append(troca);
+        box.append(img); layer.append(box, canto);
         continue;
       }
       if (d.t === 'atr' || d.t === 'base') {

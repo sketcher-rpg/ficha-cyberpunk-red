@@ -5,7 +5,7 @@
   const partesF = (k) => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
   const nomeF = (k) => (k ? nomeOrdem({ tipo: partesF(k)[0], id: partesF(k)[1] }) : 'Sem ficha');
   const dadosF = (k) => (k && (registroDe(...partesF(k)) || {}).dados) || {};
-  const retratoF = (k, cls) => h('span', { class: `${cls} cm-oj-${k ? partesF(k)[0] : 'nada'}`, 'aria-hidden': 'true' }, dadosF(k).__img ? h('img', { src: dadosF(k).__img, alt: '' }) : k ? iniciais(nomeF(k)) : '×');
+  const retratoF = (k, cls) => h('span', { class: `${cls} cm-oj-${k ? partesF(k)[0] : 'nada'}`, 'aria-hidden': 'true' }, retratoDe(dadosF(k)) ? h('img', { src: retratoDe(dadosF(k)), alt: '' }) : k ? iniciais(nomeF(k)) : '×');
   // quem ataca, sem o mestre escolher: a ficha aberta (de NPC ou monstro); no combate, quem está na vez
   function atacantePadrao() {
     if (R.id) return R.tipo !== 'player' ? `${R.tipo}:${R.id}` : '';

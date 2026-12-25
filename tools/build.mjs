@@ -29,6 +29,7 @@ import vm from 'node:vm';
 import { ORDEM, partirEmCamadas, escopar } from './camadas.mjs';
 import { svgEnxuto, urlSvg } from './svg.mjs';
 import { conferirBarreiras } from './barreiras.mjs';
+import { folhaBonecos } from './folha-bonecos.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(RAIZ, 'src');
@@ -159,6 +160,7 @@ for (const [nome, codigo] of Object.entries({ ...ARQUIVOS, ...COPIAS })) writeFi
 writeFileSync(join(saida, 'index.html'), html);
 cpSync(PUBLICO, saida, { recursive: true });
 writeFileSync(join(saida, '.nojekyll'), '');
+if (process.env.GITHUB_REF !== 'refs/heads/main') writeFileSync(join(saida, 'bonecos.html'), folhaBonecos(ler('scripts/nucleo/bonecos.js'))); // só no rascunho
 
 if (conferir) {
   const vazam = conferirBarreiras(join(RAIZ, 'src'));

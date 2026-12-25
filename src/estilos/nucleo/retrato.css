@@ -4,3 +4,12 @@
 .portrait .ph{color:var(--red-tx);font-size:17px;font-weight:700;text-align:center;padding:20px;text-transform:uppercase;opacity:0;transition:opacity .15s}
 .portrait:hover .ph,.portrait:focus-visible .ph{opacity:.8}
 .portrait.hasimg .ph{display:none}
+/* trocar o boneco (nucleo/bonecos.js): um botão no canto do retrato, só enquanto não tem foto da pessoa */
+.boneco-canto{position:absolute;display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none}
+#boneco-trocar{pointer-events:auto;width:48px;height:48px;margin:0;padding:0;border:0;display:flex;align-items:center;justify-content:center;background:#14110f;color:#fff;cursor:pointer;
+  clip-path:polygon(12px 0,100% 0,100% 100%,0 100%,0 12px);transition:background .15s}
+#boneco-trocar[hidden]{display:none}
+#boneco-trocar .ic{width:28px;height:28px;filter:invert(1)}
+#boneco-trocar:hover{background:var(--red)}
+#boneco-trocar:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+@media print{.boneco-canto{display:none}}

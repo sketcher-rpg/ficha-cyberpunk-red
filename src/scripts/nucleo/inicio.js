@@ -97,8 +97,7 @@ $('#btn-clear').addEventListener('click', async () => {
   localStorage.removeItem(KEY);
   savedExtra = {};
   for (const f of fields) { if (f.type === 'checkbox') f.checked = false; else f.value = ''; }
-  const img = $('#portrait-img');
-  if (img) { img.removeAttribute('src'); $('#portrait').classList.remove('hasimg'); }
+  mostrarRetrato();
   if (window.__clearBoard) window.__clearBoard();
   if (window.__clearNotes) window.__clearNotes();
   recalc();

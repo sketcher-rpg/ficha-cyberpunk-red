@@ -5,6 +5,8 @@ function setupPortrait() {
   const open = () => file.click();
   box.addEventListener('click', open);
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  const troca = $('#boneco-trocar');
+  if (troca) troca.addEventListener('click', () => { savedExtra.__boneco = trocarBoneco(savedExtra.__boneco); mostrarRetrato('', savedExtra.__boneco); scheduleSave(); });
   file.addEventListener('change', () => {
     const f = file.files && file.files[0];
     if (!f) return;
@@ -19,7 +21,8 @@ function setupPortrait() {
           cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
           img.src = cv.toDataURL('image/jpeg', 0.85);
         } else img.src = rd.result;
-        box.classList.add('hasimg');
+        delete savedExtra.__boneco; // a foto entra no lugar do boneco
+        mostrarRetrato(img.src);
         scheduleSave();
       };
       im.src = rd.result;

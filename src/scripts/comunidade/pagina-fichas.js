@@ -225,7 +225,7 @@
 
   // ----- peças -----
   const fotoFx = (x, cls = '') => {
-    const f = x.dados.__img, tem = typeof f === 'string' && f.startsWith('data:image/');
+    const f = retratoDe(x.dados), tem = typeof f === 'string' && f.startsWith('data:image/');
     return h('span', { class: `cm-fx-foto ${cls}${tem ? '' : ' cm-fx-sem'}`, 'aria-hidden': 'true' }, tem ? h('img', { src: f, alt: '', draggable: 'false' }) : h('b', { text: iniciais(nomeFx(x)) }));
   };
   const faixaFx = (t, n, fim) => h('div', { class: 'cm-fx-faixa' }, h('h3', { text: t }), n == null ? null : h('i', { text: String(n).padStart(2, '0') }), fim || null);

@@ -100,7 +100,7 @@
     if (!reg || !S.sess || !S.mestre || !S.aberto || S.sec !== 'ferramentas') { fecharRapida(false); return; }
     const d = reg.dados || {}, r = SISTEMA.fichaRapida.resumo(d);
     if (FR.pv != null) r.pv = FR.pv;
-    const morreu = r.pv === 0 || marcada('mortas', FR.tipo, FR.id), chave = JSON.stringify([r, morreu, d.NOME, d.PAPEL, d.NIVEL, (d.__img || '').length]);
+    const morreu = r.pv === 0 || marcada('mortas', FR.tipo, FR.id), chave = JSON.stringify([r, morreu, d.NOME, d.PAPEL, d.NIVEL, (d.__img || '').length, d.__boneco]);
     if (chave !== FR.chave) {
       FR.chave = chave;
       const dentro = FR.el.querySelector('.cm-fr-dentro'), foco = dentro.contains(document.activeElement) && document.activeElement.dataset.fr;
@@ -114,7 +114,7 @@
       FR.el.querySelector('.cm-fr').className = 'cm-fr' + (morreu ? ' cm-fr-morta' : ferido ? ' cm-fr-ferida' : '');
       rc(dentro,
         h('div', { class: 'cm-fr-topo' },
-          h('span', { class: 'cm-fr-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(tit)),
+          h('span', { class: 'cm-fr-foto' }, retratoDe(d) ? h('img', { src: retratoDe(d), alt: '' }) : iniciais(tit)),
           h('div', { class: 'cm-fr-quem' }, h('h2', { text: tit }), h('span', { text: quem })),
           bt('x', 'Fechar', h('span', { class: 'cm-fr-x', 'aria-hidden': 'true' }), () => fecharRapida())),
         h('div', { class: 'cm-fr-vida' },

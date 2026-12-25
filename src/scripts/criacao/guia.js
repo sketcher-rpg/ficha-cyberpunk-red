@@ -19,10 +19,10 @@
 
   // ---------- estado (fechar e abrir, ou recarregar a página, continua de onde parou) ----------
   // as respostas ficam no sessionStorage da aba: o celular recarrega a página sozinho quando a pessoa troca de app
-  const ANDAMENTO = `sk-cria-andamento-${SISTEMA.id}`, GUARDA = ['passo', 'lp', 'lpN', 'lpR', 'ex', 'desgaste'];
+  const ANDAMENTO = `sk-cria-andamento-${SISTEMA.id}`, GUARDA = ['passo', 'lp', 'lpN', 'lpR', 'ex', 'desgaste', 'boneco'];
   let est, hudMoldura = null;
   // desgaste: a cada passo passado a infraestrutura fica mais avariada (passagem.js e a cicatriz na moldura, hud.js)
-  function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false, desgaste: 0 }; if (hudMoldura) hudMoldura.desgaste(0); }
+  function zerar() { est = { passo: 0, lp: {}, lpN: {}, lpR: {}, ex: {}, editando: false, desgaste: 0, boneco: '' }; if (hudMoldura) hudMoldura.desgaste(0); }
   zerar();
   try {
     const g = JSON.parse(sessionStorage.getItem(ANDAMENTO) || 'null');
@@ -802,6 +802,19 @@
   }
 
   // ---------- Pronto ----------
+  // o personagem já vem com um boneco (nucleo/bonecos.js) no lugar da foto, e a pessoa vai trocando. Ficha que já tem
+  // foto fica com ela; preenchendo de novo uma ficha com boneco, começa pelo dela
+  const levaBoneco = () => fichaNova() || !collect().__img;
+  function boneco() {
+    if (!levaBoneco()) return null;
+    if (!est.boneco) est.boneco = (!fichaNova() && collect().__boneco) || sortearBoneco();
+    const img = h('img', { alt: '', width: '120', height: '120' }), nome = h('b', { role: 'status' });
+    const mostrar = () => { img.src = bonecoUrl(est.boneco); nome.textContent = (BONECOS.find((b) => b.id === est.boneco) || { nome: 'Boneco' }).nome; };
+    mostrar();
+    return h('div', { class: 'sk-cria-boneco' }, img, h('div', null, nome,
+      h('button', { type: 'button', class: 'sk-cria-bt mini', 'aria-label': 'Trocar o boneco', onclick: () => { est.boneco = trocarBoneco(est.boneco); mostrar(); lembrar(); } }, icone('sortear'), h('span', { text: 'Trocar' })),
+      h('small', { text: 'Vai no retrato da ficha. Lá dá pra pôr a sua foto no lugar.' })));
+  }
   function passoPronto() {
     const avisos = avisosEtapas(), curto = (x) => (x.length > 60 ? x.slice(0, 58) + '…' : x);
     const resumo = etapasValendo().flatMap((e) => {
@@ -810,6 +823,7 @@
       return [h('dt', { text: e.nome || 'Etapa' }), h('dd', { text: cheios.length ? cheios.map((x) => `${x.nome || rotuloCampo(x.campo)}: ${x.soma ? '+' : ''}${curto(String(x.v))}`).join(' · ') : 'nada pra ficha' })];
     });
     return [...titulo('Pronto', fichaNova() ? 'Confira e preencha. Sai numa ficha nova, e a que estava aberta não muda.' : 'Confira e preencha a ficha. Depois dá pra mexer em tudo direto nela.'),
+      boneco(),
       avisos.length ? h('ul', { class: 'sk-cria-avisos' }, avisos.map((a) => h('li', { text: a }))) : null,
       h('dl', { class: 'sk-cria-resumo' }, resumo)];
   }
@@ -845,13 +859,14 @@
   async function aplicar() {
     const novos = dados(), atual = collect(), nova = fichaNova();
     if (!Object.keys(novos).length) { avisar('Nada pra preencher ainda: as etapas não mandaram nenhum valor pra ficha.'); return; }
+    if (est.boneco && levaBoneco()) novos.__boneco = est.boneco;
     if (nova) {
       btSeguir.disabled = true; // tocar duas vezes não cria duas fichas
       const ok = await window.__cmCriacao.criarFicha(novos);
       btSeguir.disabled = false;
       if (!ok) { avisar('Não deu pra criar a ficha nova agora. Suas respostas continuam aqui: tente de novo.'); return; }
     }
-    const troca = !nova && Object.keys(novos).some((k) => String(atual[k] == null ? '' : atual[k]).trim() !== '' && String(atual[k]) !== novos[k]);
+    const troca = !nova && Object.keys(novos).some((k) => k !== '__boneco' && String(atual[k] == null ? '' : atual[k]).trim() !== '' && String(atual[k]) !== novos[k]);
     if (troca && !(await confirmar('A ficha já tem coisas preenchidas. Trocar pelos valores da criação?', 'Preencher'))) return;
     if (!nova) { window.__fichaAplicar({ ...atual, ...novos }, Object.keys(novos)); save(); }
     fechar();

@@ -5,7 +5,7 @@
   const FX_KEY = 'sk-fichas-guardadas-v1', FX_ABRIR = 'sk-abrir-guardada';
   // mestre: a cópia aberta é a ficha padrão, dentro de uma sessão em que a pessoa é mestre (porPadrao, mais embaixo)
   const FXG = { id: null, mestre: false };
-  const fxVazia = (f) => !f || !Object.entries(f).some(([k, v]) => k !== '__layout' && v !== '' && v !== false && v != null);
+  const fxVazia = (f) => !f || !Object.entries(f).some(([k, v]) => k !== '__layout' && k !== '__boneco' && v !== '' && v !== false && v != null);
   const fxId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const fxAgora = () => new Date().toISOString();
   function fxLer() {

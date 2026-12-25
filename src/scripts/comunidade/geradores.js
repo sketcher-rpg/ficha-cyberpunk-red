@@ -73,6 +73,8 @@
     if (!n) return 1;
     return n.total || Math.max(1, Math.floor(players() * n.porPlayer));
   }
+  // cada inimigo sorteado já vem com um boneco (nucleo/bonecos.js), sem repetir os que estão na tela
+  const comBoneco = (npc) => ({ ...npc, boneco: sortearBoneco({ monstro: G.como === 'monstro', menos: G.sorteados.map((x) => x.boneco) }) });
   async function pintarInimigos(box) {
     lendo(box);
     const npcs = await lerGer('inimigos');
@@ -93,10 +95,11 @@
     const doNivel = (k) => npcs.filter((n) => k === 'todos' || n.nivel === k);
     const sortear = () => {
       const lista = doNivel(G.nivel), n = Math.max(1, Math.min(20, parseInt(qt.value, 10) || 1));
-      G.sorteados = lista.length ? Array.from({ length: n }, () => lista[dado(lista.length) - 1]) : [];
+      G.sorteados = [];
+      for (let i = 0; i < n && lista.length; i++) G.sorteados.push(comBoneco(lista[dado(lista.length) - 1]));
       pintarInimigos(box);
     };
-    const cartoes = G.sorteados.map((npc, i) => cartaoNpc(npc, () => { const lista = doNivel(G.nivel); G.sorteados[i] = lista[dado(lista.length) - 1]; pintarInimigos(box); }));
+    const cartoes = G.sorteados.map((npc, i) => cartaoNpc(npc, () => { const lista = doNivel(G.nivel); G.sorteados[i] = comBoneco(lista[dado(lista.length) - 1]); pintarInimigos(box); }));
     rc(box,
       h('div', { class: 'cm-ger-ctrl' },
         campoG('Nível', segDe([...niveis.map(([k, n]) => [k, n.nome]), ['todos', 'Qualquer']], G.nivel, (k) => { G.nivel = k; G.quantos = ''; G.sorteados = []; pintarInimigos(box); }, 'Nível dos inimigos')),
@@ -109,12 +112,18 @@
   }
   const ROT_ATR = [['INT', 'INT'], ['REF', 'REF'], ['DES', 'DES'], ['TEC', 'TEC'], ['COOL', 'CAR'], ['FVO', 'VON'], ['SOR', 'SOR'], ['MOV', 'MOV'], ['TCO', 'BODY'], ['EMP', 'EMP']];
   const tituloNpc = (t) => String(t || '').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+  // o boneco no cartão: tocar nele troca, sem redesenhar a tela
+  function fotoGer(npc) {
+    const img = h('img', { src: bonecoUrl(npc.boneco), alt: '' });
+    return h('button', { type: 'button', class: 'cm-ger-foto', title: 'Trocar o boneco', 'aria-label': `Trocar o boneco de ${tituloNpc(npc.nome)}`,
+      onclick: () => { npc.boneco = trocarBoneco(npc.boneco); img.src = bonecoUrl(npc.boneco); } }, img, icone('sortear'));
+  }
   function cartaoNpc(npc, trocar) {
     const nv = NIVEIS_G()[npc.nivel], a = npc.armadura || {};
     const linhaG = (rot, txt) => (txt ? h('p', { class: 'cm-ger-lin' }, h('b', { text: rot }), ' ', txt) : null);
     const arm = a.tipo || a.corpo != null ? `${a.tipo || '—'} · PB ${a.cabeca ?? '—'} cabeça, ${a.corpo ?? '—'} corpo${npc.penalidade ? ` · −${npc.penalidade} REF/DES/MOV` : ''}` : '';
     return h('article', { class: 'cm-ger-npc', 'aria-label': tituloNpc(npc.nome) },
-      h('div', { class: 'cm-ger-npc-topo' }, h('b', { text: tituloNpc(npc.nome) }), nv ? h('small', { text: nv.um }) : null),
+      h('div', { class: 'cm-ger-npc-topo' }, fotoGer(npc), h('b', { text: tituloNpc(npc.nome) }), nv ? h('small', { text: nv.um }) : null),
       h('div', { class: 'cm-ger-atr' }, ROT_ATR.map(([k, r]) => h('span', null, h('small', { text: r }), h('b', { text: npc.stats[k] == null ? '—' : String(npc.stats[k]) })))),
       h('div', { class: 'cm-ger-vida' }, h('span', null, h('small', { text: 'PV' }), h('b', { text: String(npc.hp ?? '—') })),
         h('span', null, h('small', { text: 'Grav. ferido' }), h('b', { text: String(npc.ferido ?? '—') })),
@@ -149,7 +158,7 @@
     const nomes = nomesNovos(lista), tipo = G.como === 'monstro' ? 'monstro' : 'npc';
     const ok = await salvar(async () => {
       for (const [i, npc] of lista.entries()) {
-        const dados = cfg.ficha(npc, nomes[i]);
+        const dados = { ...cfg.ficha(npc, nomes[i]), __boneco: npc.boneco };
         await col('fichasMestre').add({ tipo, lado: 'inimigo', dados, ts: agora() + i, por: S.me, nome: dados.NOME });
       }
     });
@@ -170,14 +179,15 @@
     }
     if (G.tabela >= tabs.length) G.tabela = 0;
     const t = tabs[G.tabela];
-    const escolher = (e, r) => { G.encontro = { tabela: G.tabela, e, r }; pintarEncontro(box); };
+    const escolher = (e, r) => { G.encontro = { tabela: G.tabela, e, r, quem: null }; pintarEncontro(box); };
     const rolar = () => {
       const r = dado(100);
       const e = t.entradas.find((x) => r >= x.de && r <= x.ate) || t.entradas.filter((x) => x.de <= r).pop() || t.entradas[0];
       escolher(e, r);
     };
     const atual = G.encontro && G.encontro.tabela === G.tabela ? G.encontro : null;
-    const citados = atual && npcs ? npcsDoEncontro(atual.e.texto, npcs).map((nome) => npcs.find((n) => n.nome === nome)).filter(Boolean) : [];
+    if (atual && npcs && !atual.quem) atual.quem = npcsDoEncontro(atual.e.texto, npcs).map((nome) => npcs.find((n) => n.nome === nome)).filter(Boolean).map((n) => ({ ...n, boneco: sortearBoneco() }));
+    const citados = (atual && atual.quem) || [];
     const dd = (n) => (n === 100 ? '00' : String(n).padStart(2, '0'));
     const faixa = (e) => (e.de === e.ate ? dd(e.de) : `${dd(e.de)}–${dd(e.ate)}`);
     rc(box,
