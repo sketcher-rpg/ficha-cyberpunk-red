@@ -1,0 +1,4 @@
+mudou 63.59%  pc-escuro-1-papel-com-escolha.png
+mudou 63.52%  pc-escuro-1-papel-sem-escolha.png
+mudou 63.75%  pc-escuro-5-pericias.png
+antes 0016c4f30eeba27660798788a7d41035f2118ecd, depois e67f451c0719b5567330517ae223f7eccffe6011
