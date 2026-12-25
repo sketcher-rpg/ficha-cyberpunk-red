@@ -164,6 +164,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   capa que deixa a página rolar (`usar()` em `historia/quadro.js`); tocar nele, ou abrir pelo menu, põe em uso. Ficha guardada
   mostra só as páginas da ficha; mestre sem ficha, só a escolha. Página fora da tela não é desenhada (`content-visibility`) e o
   Quadro só monta quando falta uma tela pra chegar nele.
+- **Ficha no celular em pé** (`nucleo/nitidez.js`): abre no tamanho de leitura, com uma coluna do desenho na largura da tela, e a
+  rolagem de lado para no começo de cada coluna (`colunas` do sistema, em `nucleo/sistemas.js`). "Página inteira" vale até a
+  pessoa ampliar de novo; deitado abre na página inteira.
 - **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
   que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
   as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.
