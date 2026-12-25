@@ -378,7 +378,8 @@
     setTimeout(() => ta.focus(), 0);
     let feito = false;
     const fim = async (salvarTxt) => {
-      if (feito) return; feito = true; S.qArrasto = null;
+      if (feito) return; feito = true; S.qArrasto = null; S.ui.qFecharTexto = null;
+      document.removeEventListener('click', fora, true);
       const txt = ta.value.trim(); ta.remove();
       if (salvarTxt && txt) {
         if (novo) await salvar(() => qPor({ tipo: 'texto', texto: txt, x: it.x, y: it.y, w: Math.max(300, it.w || 360), cor: S.qCor, tam: S.qTam, ...(it.nota ? { nota: true } : {}), autor: S.me, ts: agora() }));
@@ -386,8 +387,22 @@
       } else if (salvarTxt && !txt && !novo) await qApagar(it.id);
       pintarQuadro();
     };
-    ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); fim(false); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fim(true); } e.stopPropagation(); });
+    // no quadro, quem fecha é o qEventos; aqui, o toque num lugar que não tira o foco do texto (celular)
+    const fora = (e) => { if (!e.target.closest('.cm-qvista')) fim(true); };
+    // Enter guarda; Ctrl, Cmd ou Shift+Enter descem uma linha. No toque não tem essas teclas: Enter desce, tocar fora guarda
+    const soToque = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    ta.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); fim(false); return; }
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        // execCommand guarda o desfazer (Ctrl+Z); o setRangeText é pra quem não tiver
+        if (!document.execCommand('insertText', false, '\n') && ta.value.length < ta.maxLength) ta.setRangeText('\n', ta.selectionStart, ta.selectionEnd, 'end');
+      } else if (!soToque) { e.preventDefault(); fim(true); }
+    });
     ta.addEventListener('blur', () => fim(true));
+    document.addEventListener('click', fora, true); S.ui.qFecharTexto = () => fim(true);
   }
   function qFundo() {
     const c = qConf();
@@ -430,6 +445,13 @@
       dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (dedos.size === 2) { cancelar(); toque = null; qAcender(true); gesto = doisDedos(); try { v.setPointerCapture(e.pointerId); } catch { /* ok */ } }
     }, true);
+    // a barra de rolagem é da tela, não do quadro
+    const naBarra = (e) => { if (e.target !== v || e.pointerType !== 'mouse') return false; const r = v.getBoundingClientRect(); return e.clientX - r.left >= v.clientWidth || e.clientY - r.top >= v.clientHeight; };
+    // ----- texto ou nota aberta: o clique fora só fecha e guarda (não abre outra, não desenha, não pega nada) -----
+    v.addEventListener('pointerdown', (e) => {
+      if (!S.ui.qFecharTexto || e.target.closest('.cm-qeditor') || naBarra(e)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); S.ui.qFecharTexto();
+    }, true);
     v.addEventListener('pointermove', (e) => {
       if (!dedos.has(e.pointerId)) return;
       dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -463,8 +485,7 @@
     v.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (gesto || e.target.closest('.cm-qeditor')) return;
-      // a barra de rolagem é da tela, não do quadro
-      if (e.target === v && e.pointerType === 'mouse') { const r = v.getBoundingClientRect(); if (e.clientX - r.left >= v.clientWidth || e.clientY - r.top >= v.clientHeight) return; }
+      if (naBarra(e)) return;
       const f = S.qFerr, p = qCoord(e), mestre = S.escreve && S.mestre;
       if (f === 'mao') { vista(e); return; }
       if (f === 'laco' && mestre) {

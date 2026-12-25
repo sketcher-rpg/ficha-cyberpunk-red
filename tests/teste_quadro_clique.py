@@ -1,6 +1,8 @@
 """O quadro da História só navega depois de um clique (qAcender, em scripts/comunidade/historia-ferramentas.js): apagado, a
 rodinha e o dedo por cima dele rolam a página; o clique que liga não desenha, não marca e não pega nada; ligado, a rodinha e o
-arrastar andam no quadro; ferramenta e zoom também ligam; clicar fora ou Esc apaga. Vale pro mestre e pro player."""
+arrastar andam no quadro; ferramenta e zoom também ligam; clicar fora ou Esc apaga. Vale pro mestre e pro player.
+Texto e nota abertos (qEditarTexto, em historia.js): clicar fora fecha e guarda, sem abrir outra nem usar a ferramenta; Enter
+guarda, Ctrl+Enter e Shift+Enter descem uma linha; no celular o Enter desce a linha."""
 import asyncio
 import os
 import sys
@@ -79,6 +81,51 @@ async def mouse(pg, quem):
     checar(await pg.evaluate(pos) == p0 and await pg.evaluate("!__comuEstado.qSel"), f'{quem}: segurar em cima de uma marca, apagado, não pega a marca')
 
 
+CAIXA = "(()=>{const t=document.querySelectorAll('.cm-qeditor');return t.length?[t.length,t[0].value]:null})()"
+TEXTOS = "__comuEstado.d.quadro.filter(q=>q.tipo==='texto').map(q=>q.texto)"
+
+
+async def notas(pg):
+    """mestre no PC: clicar fora fecha, Enter guarda, Ctrl+Enter e Shift+Enter descem a linha"""
+    await pg.bring_to_front(); await pg.keyboard.press('Escape'); await pg.evaluate(PAG0)
+    await pg.click('.cm-qzb[aria-label="Ver tudo"]') if await pg.locator('.cm-qzb[aria-label="Ver tudo"]').count() else None
+    x, y = await pg.evaluate(MEIO); x -= 420; y -= 40
+    for i, f in enumerate(['texto', 'nota']):
+        yy = y + i * 110
+        await pg.click(f'.cm-qdb[data-f="{f}"]'); await pg.wait_for_timeout(200)
+        await pg.mouse.click(x, yy); await pg.wait_for_timeout(300)
+        checar(await pg.evaluate(CAIXA) == [1, ''], f'{f}: o clique abre a caixa')
+        await pg.keyboard.type(f'fora {f}')
+        await pg.mouse.click(x + 520, yy + 60); await pg.wait_for_timeout(600)
+        t = await pg.evaluate(TEXTOS)
+        checar(await pg.evaluate(CAIXA) is None and t.count(f'fora {f}') == 1, f'{f}: clicar fora fecha e guarda, sem abrir outra: {t}')
+        checar((await pg.evaluate(ESTADO))['on'], f'{f}: o quadro continua ligado')
+        n = (await pg.evaluate(ESTADO))['itens']
+        await pg.mouse.click(x + 520, yy + 60); await pg.wait_for_timeout(300)
+        checar(await pg.evaluate(CAIXA) == [1, ''], f'{f}: o clique seguinte abre outra')
+        await pg.mouse.click(x + 300, yy + 60); await pg.wait_for_timeout(500)
+        checar(await pg.evaluate(CAIXA) is None and (await pg.evaluate(ESTADO))['itens'] == n, f'{f}: vazia, só fecha')
+        await pg.mouse.click(x + 520, yy + 60); await pg.wait_for_timeout(300)
+        await pg.keyboard.type('um'); await pg.keyboard.press('Control+Enter'); await pg.keyboard.type('dois'); await pg.keyboard.press('Shift+Enter'); await pg.keyboard.type('três')
+        checar(await pg.evaluate(CAIXA) == [1, 'um\ndois\ntrês'], f'{f}: Ctrl+Enter e Shift+Enter descem a linha')
+        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(600)
+        t = await pg.evaluate(TEXTOS)
+        checar(await pg.evaluate(CAIXA) is None and t.count('um\ndois\ntrês') == i + 1, f'{f}: Enter guarda e fecha: {t}')
+    # trocar de ferramenta com a caixa aberta: o clique fora não desenha nem marca
+    await pg.mouse.click(x + 200, y + 60); await pg.wait_for_timeout(300)
+    await pg.evaluate("__comuEstado.qFerr='marca'"); n = (await pg.evaluate(ESTADO))['itens']
+    await pg.mouse.click(x + 300, y + 200); await pg.wait_for_timeout(500)
+    checar(await pg.evaluate(CAIXA) is None and (await pg.evaluate(ESTADO))['itens'] == n, 'o clique que fecha não usa a ferramenta')
+    # clicar fora do quadro também fecha e guarda; Esc fecha
+    await pg.click('.cm-qdb[data-f="nota"]'); await pg.mouse.click(x + 200, y + 60); await pg.wait_for_timeout(300)
+    await pg.keyboard.type('fora do quadro'); await pg.click('.cm-h h2'); await pg.wait_for_timeout(600)
+    checar(await pg.evaluate(CAIXA) is None and 'fora do quadro' in await pg.evaluate(TEXTOS), 'clicar fora do quadro fecha e guarda')
+    await pg.click('.cm-qdb[data-f="nota"]'); await pg.mouse.click(x + 60, y + 200); await pg.wait_for_timeout(300)
+    await pg.keyboard.type('some'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+    checar(await pg.evaluate(CAIXA) is None and 'some' not in await pg.evaluate(TEXTOS), 'Esc fecha sem guardar')
+    await pg.click('.cm-qdb[data-f="mover"]')
+
+
 async def main():
     ponte = Ponte()
     await ponte.iniciar()
@@ -108,6 +155,7 @@ async def main():
         await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
         await mouse(gm, 'mestre')
         await mouse(p1, 'player')
+        await notas(gm)
 
         # tela cheia: sempre ligado
         await gm.bring_to_front(); await gm.evaluate(PAG0); await gm.click('.cm-qzcheia'); await gm.wait_for_timeout(500)
@@ -142,6 +190,15 @@ async def main():
         await dedo(-140)
         f = await g2.evaluate(ESTADO)
         checar(f['y'] > d['y'] + 40 and f['pag'] == d['pag'], f'celular: ligado, o dedo anda no quadro: {f}')
+        # nota no toque: Enter desce a linha, tocar fora fecha e guarda
+        await g2.evaluate("document.querySelector('.cm-qdb[data-f=nota]').click()"); await g2.wait_for_timeout(300)
+        x, y = await g2.evaluate(MEIO)
+        await g2.touchscreen.tap(x - 150, y - 60); await g2.wait_for_timeout(400)
+        await g2.keyboard.type('toque'); await g2.keyboard.press('Enter'); await g2.keyboard.type('linha')
+        checar(await g2.evaluate(CAIXA) == [1, 'toque\nlinha'], f'celular: Enter desce a linha: {await g2.evaluate(CAIXA)}')
+        r = await g2.evaluate("(()=>{const v=document.querySelector('.cm-qvista').getBoundingClientRect(),t=document.querySelector('.cm-qeditor').getBoundingClientRect();return [v.x+v.width-30,Math.min(v.bottom-30,t.bottom+40)]})()")
+        await g2.touchscreen.tap(*r); await g2.wait_for_timeout(700)
+        checar(await g2.evaluate(CAIXA) is None and 'toque\nlinha' in await g2.evaluate(TEXTOS), 'celular: tocar fora fecha e guarda, sem abrir outra')
         checar(not erros, f'sem erros na página: {erros}')
         await b.close()
     ponte.proc.stdin.close()
