@@ -323,6 +323,15 @@ do sistema fica em `SISTEMA.geradores` (no CPR, `sistemas/cpr/geradores.js`: as 
 nível = base − atributo; a habilidade do Papel vira Papel/Habilidade/Nível; cyberware no lugar dele; o que não tem
 campo vai pras Notas). O livro usado é o Livro Básico (`livro: 'red'`) ou, sem ele, o escolhido na Criação rápida.
 
+**Dentro do jogo** (sessão aberta): o visual fica em `estilos/comunidade/sala-cyber.css`, só com `.cm-jogo` no painel e
+`.cm-jogo-on` no `<body>` (postas por `pintarTopo`). No combate, as abas dão lugar ao Voltar e a ordem de jogada
+(`comunidade/ordem-lado.js`) vira uma coluna à direita, que o X fecha e o botão "Ordem de jogada" abre; no celular o botão
+abre a lista em tela cheia. A ordem de verdade continua em `mestreEstado/ordem` (só o mestre); a mesa vê um resumo
+(`vivo.ordem`: nomes, tipo e a vez; ficha oculta vai como `???`), que `publicarOrdem` grava quando muda. As outras seções
+(antes a coluna do lado) ficam no botão Resumo. No ataque, quem ataca e quem recebe saem das fichas tocadas, de qualquer
+lado: no player vira um ataque pendente; em NPC, monstro e demonstração o dano é aplicado na hora e fica anotado em
+`ataques` com `estado: 'aplicado'`.
+
 **Netrun** (Comunidade › Ferramentas › Netrun; `comunidade/netrun.js` + `estilos/comunidade/netrun.css`, só nos sistemas
 com `geradores`): o mestre monta Arquiteturas NET num editor (principal + galhos que saem de um andar dele; cada andar tem
 tipo — Senha, Arquivo, Nó de Controle, Black ICE, Demon, Outro —, nome, DV, REZ, anotações e a página do livro) e guarda

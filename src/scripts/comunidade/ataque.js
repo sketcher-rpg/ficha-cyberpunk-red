@@ -1,34 +1,63 @@
-  // ----- ataque: o mestre manda, o player aceita ou não aceita -----
-  // 1º passo: mirar no player (um toque) — ou marcar vários; 2º passo: o dano
+  // ----- ataque: o mestre toca nas fichas de quem ataca e de quem recebe (inimigos e aliados, de qualquer lado) -----
+  // Um toque no alvo já leva pro dano; "Atacar vários" marca mais de um. No player, o ataque chega pra ele aceitar ou não;
+  // em NPC, monstro e ficha de demonstração, que são do mestre, o dano sai na hora.
   const MIRA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg>';
-  function atacantePadrao() { return R.id && R.tipo !== 'player' ? `${R.tipo}:${R.id}` : ''; }
-  function abrirAtaque(alvoFixo) {
-    if (alvoFixo) { abrirDano([alvoFixo]); return; }
-    const players = membrosSala();
-    if (!players.length) { toast('Ataque', 'Nenhum player na mesa ainda. O ataque só chega em quem entrou na sessão.'); return; }
-    const o = ordem();
-    const noComb = (u) => !!o && o.lista.some((x) => x.tipo === 'player' && x.id === u);
-    players.sort((a, b) => noComb(b) - noComb(a) || morta('player', a) - morta('player', b));
-    const quem = atacantePadrao();
-    const titulo = quem ? tituloFicha(...quem.split(':')) : 'Ataque';
-    let varios = false; const marc = new Set();
-    const area = h('div', { class: 'cm-mira' });
-    const pinta = () => rc(area, players.map((u) => {
-      const f = fichaDe(u), d = (f && f.dados) || {};
-      const alvo = h('button', { type: 'button', class: 'cm-mira-alvo' + (marc.has(u) ? ' on' : '') + (morta('player', u) ? ' cm-mira-morto' : '') + (naVez('player', u) ? ' cm-vez' : ''),
-        onclick: () => { if (!varios) { m.fechar(); abrirDano([u]); } else { if (marc.has(u)) marc.delete(u); else marc.add(u); pinta(); conta(); } } },
-        h('span', { class: 'cm-mira-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(d.NOME || nome(u))),
-        h('span', { class: 'cm-mira-txt' }, h('b', { text: tituloFicha('player', u) }),
-          h('small', { text: [d[PV] ? `PV ${d[PV]}` : 'PV —', morta('player', u) ? 'morta' : null, noComb(u) ? 'no combate' : null, f ? null : 'ficha ainda não chegou'].filter(Boolean).join(' · ') })));
-      const ic = h('span', { class: 'cm-mira-ic' }); ic.innerHTML = MIRA; alvo.append(ic);
-      return alvo;
-    }));
-    const btCont = btn('Continuar', () => { if (!marc.size) { toast('Ataque', 'Toque nos players que vão ser atacados.'); return; } m.fechar(); abrirDano([...marc]); }, 'cm-mini cm-pri');
-    const conta = () => { btCont.textContent = marc.size ? `Continuar (${marc.size})` : 'Continuar'; };
-    const btVarios = btn('Atacar vários', () => { varios = !varios; btVarios.textContent = varios ? 'Atacar um só' : 'Atacar vários'; btCont.hidden = !varios; dica.textContent = varios ? 'Toque nos players que vão ser atacados e depois em Continuar.' : 'Toque no player que vai ser atacado.'; marc.clear(); pinta(); conta(); }, 'cm-mini');
-    btCont.hidden = true;
-    const dica = h('div', { class: 'cm-sub', text: 'Toque no player que vai ser atacado.' });
-    const m = modal(quem ? `${titulo}: escolha o alvo` : 'Escolha o alvo', [dica, area], [btVarios, h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btCont], 'cm-modal-mira');
+  const partesF = (k) => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
+  const nomeF = (k) => (k ? nomeOrdem({ tipo: partesF(k)[0], id: partesF(k)[1] }) : 'Sem ficha');
+  const dadosF = (k) => (k && (registroDe(...partesF(k)) || {}).dados) || {};
+  const retratoF = (k, cls) => h('span', { class: `${cls} cm-oj-${k ? partesF(k)[0] : 'nada'}`, 'aria-hidden': 'true' }, dadosF(k).__img ? h('img', { src: dadosF(k).__img, alt: '' }) : k ? iniciais(nomeF(k)) : '×');
+  // quem ataca, sem o mestre escolher: a ficha aberta (de NPC ou monstro); no combate, quem está na vez
+  function atacantePadrao() {
+    if (R.id) return R.tipo !== 'player' ? `${R.tipo}:${R.id}` : '';
+    const o = ordem(), v = o && o.lista[o.vez];
+    return v && registroDe(v.tipo, v.id) ? `${v.tipo}:${v.id}` : '';
+  }
+  // os dois lugares do alto, iguais nas duas janelas: quem ataca, trocar, quem recebe
+  function vagasDano({ de, al, vez, aoDe, aoAl, aoTrocar }) {
+    const vaga = (rot, k, txt, on, fn, cls) => h('button', { type: 'button', class: 'cm-vaga ' + cls, 'aria-pressed': on == null ? null : String(on), onclick: fn }, retratoF(k, 'cm-vaga-foto'),
+      h('span', { class: 'cm-vaga-txt' }, h('small', { text: rot }), h('b', { text: txt })));
+    const troca = h('button', { type: 'button', class: 'cm-vaga-troca', title: 'Trocar os dois', 'aria-label': 'Trocar quem ataca com quem recebe', disabled: !aoTrocar, onclick: aoTrocar }, icone('trocar-conta'));
+    return h('div', { class: 'cm-vagas' }, vaga('Quem ataca', de, nomeF(de), vez && vez === 'de', aoDe, 'cm-dano-de'), troca,
+      vaga('Quem recebe', al[0] || '', al.length ? al.map(nomeF).join(', ') : 'Escolha', vez && vez === 'al', aoAl, 'cm-dano-alvo'));
+  }
+  function abrirAtaque(alvoFixo, op = {}) {
+    if (alvoFixo) { abrirDano([`player:${alvoFixo}`], atacantePadrao()); return; }
+    let de = op.de != null ? op.de : atacantePadrao(), vez = op.vez || 'al', varios = false; const marc = new Set();
+    const { aliados, inimigos } = porLado();
+    if (!aliados.length && !inimigos.length) { toast('Ataque', 'Nenhuma ficha na mesa ainda.'); return; }
+    const o = ordem(), noComb = (x) => !!o && o.lista.some((y) => y.tipo === x.tipo && y.id === x.id);
+    const peso = (x) => (noComb(x) ? 0 : 2) + (morta(x.tipo, x.id) ? 1 : 0);
+    const chave = (x) => `${x.tipo}:${x.id}`;
+    const topo = h('div', { style: 'display:contents' }), area = h('div', { class: 'cm-miras' });
+    const seguir = (al) => { m.fechar(); abrirDano(al, de); };
+    const alvo = (x) => {
+      const k = chave(x), f = registroDe(x.tipo, x.id), d = (f && f.dados) || {}, on = vez === 'de' ? k === de : marc.has(k);
+      const b = h('button', { type: 'button', class: 'cm-mira-alvo' + (on ? ' on' : '') + (morta(x.tipo, x.id) ? ' cm-mira-morto' : '') + (naVez(x.tipo, x.id) ? ' cm-vez' : ''), 'aria-pressed': String(on),
+        onclick: () => { if (vez === 'de') { de = k; marc.delete(k); vez = 'al'; } else if (!varios) { seguir([k]); return; } else if (marc.has(k)) marc.delete(k); else marc.add(k); pinta(); } },
+      retratoF(k, 'cm-mira-foto'),
+      h('span', { class: 'cm-mira-txt' }, h('b', { text: tituloFicha(x.tipo, x.id) }),
+        h('small', { text: [d[PV] ? `PV ${d[PV]}` : 'PV —', morta(x.tipo, x.id) ? 'morta' : null, noComb(x) ? 'no combate' : null, f ? null : 'ficha ainda não chegou'].filter(Boolean).join(' · ') })));
+      const ic = h('span', { class: 'cm-mira-ic' }); ic.innerHTML = MIRA; b.append(ic);
+      return b;
+    };
+    const grupo = (tit, cls, l) => {
+      const v = l.filter((x) => (vez === 'de' || chave(x) !== de) && (noComb(x) || !oculta(x.tipo, x.id))).sort((a, b) => peso(a) - peso(b));
+      return h('section', { class: 'cm-mira-lado' }, h('div', { class: `cm-faixa cm-faixa-${cls}`, text: `${tit} (${v.length})` }), v.length ? h('div', { class: 'cm-mira' }, v.map(alvo)) : h('div', { class: 'cm-vazio', text: 'Ninguém deste lado.' }));
+    };
+    const btCont = btn('Continuar', () => { if (!marc.size) { toast('Ataque', 'Toque nas fichas que vão ser atacadas.'); return; } seguir([...marc]); }, 'cm-mini cm-pri');
+    const btVarios = btn('Atacar vários', () => { varios = !varios; vez = 'al'; marc.clear(); pinta(); }, 'cm-mini');
+    const dica = h('div', { class: 'cm-sub cm-mira-dica' });
+    const btSem = btn('Dano sem ficha (queda, explosão…)', () => { de = ''; vez = 'al'; pinta(); }, 'cm-mini');
+    function pinta() {
+      rc(topo, vagasDano({ de, al: [...marc], vez, aoDe: () => { vez = 'de'; pinta(); }, aoAl: () => { vez = 'al'; pinta(); } }));
+      dica.textContent = vez === 'de' ? 'Toque na ficha de quem ataca. Vale qualquer lado.' : varios ? 'Toque em quem vai ser atacado e depois em Continuar.' : 'Toque em quem vai ser atacado. Vale qualquer lado.';
+      btVarios.textContent = varios ? 'Atacar um só' : 'Atacar vários'; btCont.hidden = !varios; btCont.textContent = marc.size ? `Continuar (${marc.size})` : 'Continuar';
+      btSem.hidden = vez !== 'de'; btVarios.hidden = vez === 'de';
+      // o outro lado de quem ataca vem primeiro
+      const inim = grupo('Inimigos', 'inimigo', inimigos), ali = grupo('Aliados', 'aliado', aliados);
+      rc(area, de && ladoDe(...partesF(de)) === 'aliado' ? [inim, ali] : [ali, inim]);
+    }
+    const m = modal('Atacar', [topo, dica, area], [btVarios, btSem, h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btCont], 'cm-modal-mira');
     pinta();
   }
   // ----- a conta do dano (livro, Combate): o que passa da armadura é dano − PB; na cabeça, o que passa dobra; quando
@@ -122,14 +151,11 @@
     } catch { return []; }
   }
 
-  function abrirDano(alvos) {
-    const { inimigos } = todasFichas();
-    const padrao = atacantePadrao();
-    const quem = h('select', { class: 'cm-in' }, h('option', { value: '', text: 'Mestre (sem ficha)' }),
-      inimigos.map((x) => h('option', { value: `${x.tipo}:${x.id}`, selected: `${x.tipo}:${x.id}` === padrao, text: `${TIPOS_FICHA[x.tipo]} · ${tituloFicha(x.tipo, x.id)}` })));
+  // as armas da ficha de quem ataca: tocar rola os dados do dano escrito nela (3d6, 2d6+2…)
+  const armasDe = (d) => [1, 2, 3, 4, 5, 6].map((n) => ({ nome: String(d[`ARMA ${n}`] || '').trim(), dano: String(d[`DANO ${n}`] || '').trim(), dados: /(\d+)\s*d\s*(\d+)\s*(?:\+\s*(\d+))?/i.exec(d[`DANO ${n}`] || '') })).filter((a) => a.nome && a.dados);
+  function abrirDano(alvos, de = '') {
     const dano = h('input', { class: 'cm-in cm-dano-in', type: 'number', min: '0', max: '999', inputmode: 'numeric', placeholder: '0' });
-    const dadosDe = (u) => (fichaDe(u) || {}).dados || {};
-    const nomeCurto = (u) => tituloFicha('player', u).replace(/ \(.*\)$/, '');
+    const dadosDe = dadosF, nomeCurto = nomeF;
     // onde acertou e a armadura (uma por alvo)
     let local = 'corpo';
     let usa = 'toda'; // da armadura: 'toda', 'metade' ou 'nada'
@@ -182,13 +208,24 @@
       if (eu !== lendo) return;
       lesoes = l; sorteia.hidden = !l.length; pintaLesoes();
     };
+    let enviando = false;
     const enviar = async () => {
       const n = parseInt(dano.value, 10);
       if (!(n >= 0)) { dano.focus(); return; }
-      const [t, i] = quem.value ? quem.value.split(':') : [null, null];
-      const de = t ? tituloFicha(t, i) : 'Mestre';
-      const ok = await salvar(async () => { for (const u of alvos) { const a = ataqueDe(u); await col('ataques').add({ alvo: u, de, deTipo: t || 'mestre', dano: n, local: a.local, arm: a.arm, ...(a.arm && a.meia ? { meia: true } : {}), ...(a.lesao ? { lesao: a.lesao } : {}), estado: 'pendente', ts: agora() }); } });
-      if (ok) { m.fechar(); toast('Ataque', alvos.length === 1 ? `Ataque enviado pra ${nome(alvos[0])}. Agora é com o player: aceitar ou não aceitar.` : `Ataque enviado pra ${alvos.length} players.`); }
+      const quem = de ? tituloFicha(...partesF(de)) : 'Mestre', deTipo = de ? partesF(de)[0] : 'mestre';
+      const players = alvos.filter((k) => partesF(k)[0] === 'player'), doMestre = alvos.filter((k) => !players.includes(k));
+      const base = (k) => { const a = ataqueDe(k); return { de: quem, deTipo, dano: n, local: a.local, arm: a.arm, ...(a.arm && a.meia ? { meia: true } : {}), ...(a.lesao ? { lesao: a.lesao } : {}), ts: agora() }; };
+      if (enviando) return; enviando = true;
+      const ditos = [];
+      const ok = await salvar(async () => {
+        for (const k of players) await col('ataques').add({ alvo: partesF(k)[1], ...base(k), estado: 'pendente' });
+        for (const k of doMestre) ditos.push(await aplicarDanoFicha(k, base(k)));
+      });
+      enviando = false;
+      if (!ok) return;
+      m.fechar();
+      if (players.length) toast('Ataque', players.length === 1 ? `Ataque enviado pra ${nome(partesF(players[0])[1])}. Agora é com o player: aceitar ou não aceitar.` : `Ataque enviado pra ${players.length} players.`);
+      if (ditos.length) toast('Dano', ditos.join(' · '));
     };
     dano.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
     const conta = h('div', { class: 'cm-dano-conta' + (alvos.length > 1 ? ' cm-dano-curta' : '') });
@@ -199,14 +236,22 @@
     dano.addEventListener('input', pintaConta);
     pintaLocal(); pintaUsa(); pintaArmas(); pintaLesoes(); pintaConta(); lerLesoes();
     sorteia.hidden = true;
-    const foto = (u) => { const d = dadosDe(u); return h('span', { class: 'cm-dano-foto' }, d.__img ? h('img', { src: d.__img, alt: '' }) : iniciais(d.NOME || nome(u))); };
-    // com vários alvos os resultados ficam compridos: quem ataca e a lesão vão pra coluna do golpe
+    // com vários alvos os resultados ficam compridos: a lesão vai pra coluna do golpe
     const varios = alvos.length > 1;
-    const resto = [h('label', { class: 'cm-lbl' }, 'Quem ataca', quem),
-      h('div', { class: 'cm-dano-col', style: 'gap:6px' }, h('div', { class: 'cm-lbl' }, 'Lesão crítica', h('div', { class: 'cm-row cm-dano-lesao' }, lesaoSel, sorteia), lesaoOutra), lesaoDica)];
+    const resto = [h('div', { class: 'cm-dano-col', style: 'gap:6px' }, h('div', { class: 'cm-lbl' }, 'Lesão crítica', h('div', { class: 'cm-row cm-dano-lesao' }, lesaoSel, sorteia), lesaoOutra), lesaoDica)];
+    const armas = armasDe(dadosDe(de)), rolou = h('div', { class: 'cm-sub cm-dano-rolou', role: 'status' });
+    const rolar = (a, b) => {
+      const [, q, faces, mais] = a.dados, l = Array.from({ length: Math.min(+q, 20) }, () => 1 + Math.floor(Math.random() * Math.max(1, +faces)));
+      dano.value = l.reduce((x, y) => x + y, 0) + (+mais || 0); pintaConta();
+      for (const x of b.parentNode.children) x.setAttribute('aria-pressed', String(x === b));
+      rolou.textContent = `${a.nome}: ${l.join(' + ')}${mais ? ` + ${mais}` : ''} = ${dano.value}`;
+    };
+    const mudar = (o) => { m.fechar(); abrirAtaque(null, { de, ...o }); };
+    const doMestreSo = alvos.every((k) => partesF(k)[0] !== 'player');
     const m = modal('Dano', [
-      h('div', { class: 'cm-dano-alvo' }, h('span', { class: 'cm-dano-fotos', 'aria-hidden': 'true' }, alvos.slice(0, 4).map(foto)),
-        h('span', { class: 'cm-dano-quem' }, h('small', { text: alvos.length > 1 ? `${alvos.length} alvos` : 'Alvo' }), h('b', { text: alvos.map((u) => tituloFicha('player', u)).join(', ') }))),
+      vagasDano({ de, al: alvos, aoDe: () => mudar({ vez: 'de' }), aoAl: () => mudar({ vez: 'al' }), aoTrocar: de && !varios ? () => { m.fechar(); abrirDano([de], alvos[0]); } : null }),
+      armas.length ? h('div', { class: 'cm-dano-armas', role: 'group', 'aria-label': `Rolar o dano de uma arma de ${nomeCurto(de)}` }, armas.map((a) => { const b = h('button', { type: 'button', class: 'cm-btn cm-mini', 'aria-pressed': 'false', onclick: () => rolar(a, b) }, h('span', { text: a.nome }), h('b', { text: a.dados[0] })); return b; })) : null,
+      armas.length ? rolou : null,
       h('div', { class: 'cm-dano-grade' },
         h('div', { class: 'cm-dano-col' },
           h('div', { class: 'cm-dano-golpe' },
@@ -216,9 +261,21 @@
           armadura, varios ? resto : null),
         conta),
       varios ? null : h('div', { class: 'cm-dano-grade' }, resto),
-      h('div', { class: 'cm-sub', text: 'O player vê o ataque na tela e escolhe aceitar ou não aceitar o dano. Se não aceitar, você decide se ele conseguiu se defender.' })],
-    [btn('Voltar', () => { m.fechar(); abrirAtaque(); }, 'cm-mini'), h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btn('Atacar', enviar, 'cm-mini cm-pri')], 'cm-modal-dano');
+      h('div', { class: 'cm-sub', text: doMestreSo ? 'Esta ficha é sua: o dano sai na hora.' : 'O player vê o ataque na tela e escolhe aceitar ou não aceitar o dano. Se não aceitar, você decide se ele conseguiu se defender.' })],
+    [btn('Voltar', () => mudar({}), 'cm-mini'), h('span', { style: 'flex:1' }), btn('Cancelar', () => m.fechar(), 'cm-mini'), btn(doMestreSo ? 'Aplicar dano' : 'Atacar', enviar, 'cm-mini cm-pri')], 'cm-modal-dano');
     setTimeout(() => dano.focus(), 50);
+  }
+  // dano numa ficha do mestre (NPC, monstro, demonstração): sai na hora e fica anotado em Últimos ataques. Devolve o recado
+  async function aplicarDanoFicha(k, a) {
+    const [tipo, id] = partesF(k), f = fichaM(id), n = nomeF(k); if (!f) return `${n}: ficha não encontrada.`;
+    const r = contaDano(f.dados || {}, a), { dados, mud } = fichaComDano(f.dados || {}, a, r);
+    if (mud.length) {
+      if (R.tipo === tipo && R.id === id) { window.__fichaAplicar(dados, mud); R.base = assinatura(dados); }
+      const { id: _i, ...resto } = f;
+      await dok('fichasMestre', id).set({ ...resto, dados, ts: agora(), por: S.me, nome: dados.NOME || '' });
+    }
+    await col('ataques').add({ ...a, alvo: id, alvoTipo: tipo, alvoNome: n, estado: 'aplicado', danoFinal: r.pv1 == null ? 0 : r.pv0 - r.pv1, fimTs: agora() });
+    return r.pv1 == null ? `${n} está sem Pontos de Vida na ficha. Ajuste na mão.` : r.passa ? `${n}: ${r.pv0} → ${r.pv1} PV` : `A armadura de ${n} segurou tudo.`;
   }
   const decidindo = new Set();
   function checarContestados() {

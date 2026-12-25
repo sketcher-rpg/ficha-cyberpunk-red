@@ -1,0 +1,443 @@
+/* =================================================================
+   DENTRO DO JOGO: a sala da sessão como terminal de campo
+   Vale só com uma sessão aberta: .cm-jogo no painel da Comunidade e .cm-jogo-on no <body>, pras janelas da mesa (as duas
+   classes vêm de pintarTopo, em assinaturas.js). Entrada, lista de sessões e Fichas continuam como eram.
+   Letra de título larga e apertada (Archivo), dado e botão em letra de máquina (JetBrains Mono), linhas de grade no lugar
+   de caixas, canto reto. As cores saem das variáveis do site: a cor da pessoa e as três paletas do escuro valem aqui.
+   Os <button> crescem com --zb (nucleo/botoes.css, 125% de fábrica): as medidas dentro deles são as de antes do zoom.
+   Camada: ajustes (tools/camadas.mjs), pra ganhar das telas sem !important.
+   ================================================================= */
+@font-face{font-family:"Sketcher Cartaz";src:url("{{arquivo fontes/archivo.woff2}}") format("woff2");font-weight:500 900;font-stretch:62% 100%;font-style:normal;font-display:swap}
+@font-face{font-family:"Sketcher Mono";src:url("{{arquivo fontes/jetbrains-mono.woff2}}") format("woff2");font-weight:500 800;font-style:normal;font-display:swap}
+.cm-jogo,.cm-jogo-on .cm-modal-fundo{--cj-t:"Sketcher Cartaz","Arial Narrow",var(--font);--cj-m:"Sketcher Mono",ui-monospace,Menlo,Consolas,monospace;
+  --cj-fio:var(--risco);--cj-faixa:var(--ink);--cj-faixa-tx:var(--paper);--cj-pad:24px}
+html:not(.cpr-escuro) .cm-jogo,html:not(.cpr-escuro) .cm-jogo-on .cm-modal-fundo{--paper:#f4f4f0;--cartao:#fbfbf8;--janela:#f4f4f0;--barra:#111214;--ink:#0b0b0b;--risco:#bdbbb3;--tx2:#4c4b47;--tx3:#5c5a55;
+  --tint:color-mix(in srgb,var(--red) 8%,#f4f4f0)}
+html.cpr-escuro .cm-jogo,html.cpr-escuro .cm-jogo-on .cm-modal-fundo{--barra:#0b0c0e;--janela:var(--paper);--cj-faixa:var(--risco);--cj-faixa-tx:var(--ink);--tint:color-mix(in srgb,var(--red) 14%,var(--paper))}
+.cm-jogo :focus-visible{outline:3px solid var(--ink);outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--red)}
+
+/* ---------- barra de cima e abas ---------- */
+.cm-jogo .cm-top{border-bottom:3px solid var(--red)}
+.cm-jogo .cm-bar{padding:0;gap:0;min-height:60px;align-items:stretch;border-bottom:1px solid #34363b}
+.cm-jogo .cm-bar>:is(button,.cm-leit){border:0;border-left:1px solid #34363b;height:auto;background:none;color:#f1eee8;clip-path:none;box-shadow:none}
+.cm-jogo .cm-bar>.cm-app{width:45px;border-left:0;border-right:1px solid #34363b;font-size:17px;display:grid;place-items:center}
+.cm-jogo .cm-bar>.cm-app .cm-dot{top:3px;right:3px;border:0;border-radius:0;height:16px;min-width:16px}
+.cm-jogo .cm-bar>button:hover,.cm-jogo .cm-bar>button.on{background:#26282d}
+.cm-jogo .cm-tit{justify-content:center;gap:4px;padding:0 16px}
+.cm-jogo .cm-tit small{order:2;font:500 12px/1 var(--cj-m);letter-spacing:0;text-transform:none;color:#a9a59d}
+.cm-jogo .cm-cidade{font:850 27px/1 var(--cj-t);font-stretch:68%;letter-spacing:0}
+.cm-leit{display:none}
+.cm-jogo .cm-leit{flex-direction:column;justify-content:center;gap:5px;padding:0 14px;font:700 15px/1 var(--cj-m)}
+.cm-jogo .cm-leit small{font:500 12px/1 var(--cj-m);color:#a9a59d}
+.cm-resumo-bt{display:none}
+.cm-jogo .cm-resumo-bt{padding:0 13px;font:700 11.5px/1 var(--cj-m)}
+.cm-jogo .cm-resumo-bt[aria-expanded=true]{background:var(--red);color:#fff}
+.cm-jogo .cm-sino{width:45px;display:grid;place-items:center}
+.cm-jogo .cm-bar .cm-conta{padding:0 12px;gap:9px}
+.cm-jogo .cm-conta .cm-av{border:0;clip-path:none;border-radius:0;background:var(--red)}
+.cm-jogo .cm-conta-nome{font:700 12px/1.1 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-conta .cm-conta-papel,.cm-jogo .cm-conta:not(:hover):not(.on) .cm-conta-papel{font:500 9.6px/1.2 var(--cj-m);letter-spacing:0;color:#a9a59d}
+.cm-jogo .cm-n{border-radius:0;font-family:var(--cj-m)}
+.cm-jogo .cm-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:0;padding:0}
+.cm-jogo .cm-tabs::before,.cm-jogo .cm-tabs::after{content:none}
+.cm-jogo .cm-tabs-fim{display:none}
+.cm-jogo :is(.cm-tab,.cm-interruptor){min-height:37px;padding:0 13px;border:0;border-right:1px solid #34363b;font:700 11.5px/1.1 var(--cj-m);letter-spacing:0;text-transform:none;color:#c4c0b8;background:none;position:relative}
+.cm-jogo .cm-tab:hover,.cm-jogo .cm-interruptor:hover{background:#26282d;color:#fff}
+.cm-jogo .cm-tab.on{background:var(--red);color:#fff}
+.cm-jogo .cm-tab-como{color:#a9a59d}
+.cm-jogo .cm-interruptor{justify-content:flex-end;border-right:0;color:#f1eee8}
+.cm-jogo .cm-int-trilho{clip-path:none;background:none;width:36px;height:19px;border-color:#8d8a83}
+.cm-jogo .cm-int-bola{top:2px;left:2px;width:11px;height:11px}
+.cm-jogo .cm-interruptor.on .cm-int-trilho{background:var(--red);border-color:var(--red)}
+.cm-jogo .cm-interruptor.on .cm-int-bola{left:19px;background:#fff}
+.cm-jogo .cm-como{border-left:0;font:600 13px/1.3 var(--cj-m)}
+/* no combate: Voltar no lugar das abas, e a ordem recolhida num botão */
+.cm-vezbarra{display:none}
+.cm-jogo .cm-vezbarra{display:flex;align-items:stretch;min-height:46px;color:#f1eee8}
+.cm-jogo .cm-vezbarra button{border:0;background:none;color:inherit;font:700 12px/1 var(--cj-m);cursor:pointer}
+.cm-jogo .cm-vez-volta{display:flex;align-items:center;gap:7px;padding:0 17px;border-right:1px solid #34363b}
+.cm-jogo .cm-vez-volta:hover{background:#26282d}
+.cm-jogo .cm-vezbarra .cm-vez-bt{display:flex;align-items:center;gap:12px;padding:5px 12px;max-width:62%;background:var(--red);color:#fff;text-align:left;min-height:40px}
+.cm-jogo .cm-vez-bt span{min-width:0}
+.cm-jogo .cm-vez-bt small{display:block;font:500 10.6px/1.15 var(--cj-m)}
+.cm-jogo .cm-vez-bt b{display:block;font:850 17px/1.05 var(--cj-t);font-stretch:68%;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-jogo .cm-vezbarra :is(.cm-vez-volta,.cm-vez-bt) .ic,.cm-jogo .cm-oj-fecha .ic{filter:invert(1)}
+
+/* ---------- a folha ---------- */
+.cm-jogo .cm-body:has(>.cm-folha>.cm-com-lado){padding:0;background-color:var(--paper);scrollbar-color:var(--red) var(--paper)}
+html.cpr-escuro .cm-jogo .cm-body{background-image:repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--ink) 2.2%,transparent) 3px 4px);background-attachment:local}
+.cm-jogo .cm-folha>.cm-wrap.cm-com-lado{padding:0;gap:0;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr;align-items:stretch}
+.cm-jogo .cm-com-lado>.cm-rodape{display:none}
+.cm-jogo .cm-principal{padding:0 var(--cj-pad) 28px;gap:14px}
+.cm-jogo .cm-h{margin-inline:calc(var(--cj-pad)*-1);padding:18px var(--cj-pad) 0;gap:12px 10px;align-items:flex-end}
+.cm-jogo .cm-h h2{display:block;font:900 clamp(50px,8.2vw,120px)/.8 var(--cj-t);font-stretch:62%;letter-spacing:-.025em;margin:0 auto 0 -.03em;padding:.16em 0 0;border:0;flex:1 1 260px;overflow-wrap:anywhere}
+.cm-jogo .cm-h h2::before,.cm-jogo .cm-h h2::after{content:none}
+.cm-jogo .cm-h::after{content:"";flex:0 0 calc(100% + 2*var(--cj-pad));margin-inline:calc(var(--cj-pad)*-1);height:14px;border-top:3px solid var(--red);
+  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 5px,var(--red) 5px 9px,transparent 9px 11px,var(--red) 11px 12px,transparent 12px 17px) right 0 top 0/190px 11px no-repeat}
+/* o quadro da História precisa da altura: título menor só nele */
+.cm-jogo .cm-principal:has(.cm-qcena) .cm-h{padding-top:10px}
+.cm-jogo .cm-principal:has(.cm-qcena) .cm-h h2{font-size:clamp(40px,4.6vw,64px)}
+
+/* faixa de ponta a ponta */
+.cm-jogo .cm-faixa,.cm-jogo-on .cm-modal .cm-faixa{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;padding:0 14px;background:var(--cj-faixa);color:var(--cj-faixa-tx);
+  font:700 14px/1.1 var(--cj-m);letter-spacing:0;text-transform:none;clip-path:none}
+.cm-jogo .cm-faixa::after,.cm-jogo-on .cm-modal .cm-faixa::after{content:none}
+.cm-jogo .cm-faixa.cm-faixa-inimigo,.cm-jogo-on .cm-modal .cm-faixa.cm-faixa-inimigo{background:var(--red);color:#fff}
+.cm-jogo button.cm-faixa{font-size:11.2px;min-height:28px}
+.cm-jogo button.cm-faixa:hover{background:var(--red);color:#fff}
+
+/* botões e campos */
+.cm-jogo .cm-btn,.cm-jogo-on .cm-modal .cm-btn{background:var(--paper);border:2px solid var(--ink);color:var(--ink);font:700 11.4px/1.15 var(--cj-m);letter-spacing:0;text-transform:none;min-height:36px;padding:4px 13px}
+.cm-jogo .cm-btn.cm-mini,.cm-jogo-on .cm-modal .cm-btn.cm-mini{min-height:34px;padding:3px 11px;font-size:11px}
+.cm-jogo .cm-btn:hover,.cm-jogo-on .cm-modal .cm-btn:hover{background:var(--tint)}
+.cm-jogo .cm-btn.cm-pri,.cm-jogo-on .cm-modal .cm-btn.cm-pri{background:var(--red);border-color:var(--red);color:#fff;padding-right:18px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.cm-jogo .cm-btn.cm-pri:hover,.cm-jogo-on .cm-modal .cm-btn.cm-pri:hover{background:var(--red-dark);border-color:var(--red-dark)}
+.cm-jogo .cm-btn.cm-perigo,.cm-jogo-on .cm-modal .cm-btn.cm-perigo{border-style:dashed}
+.cm-jogo .cm-btn.cm-aba.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.cm-jogo :is(.cm-in,.cm-ta,.cm-sel,.cm-ger-num,.cm-net-sel),.cm-jogo-on .cm-modal :is(.cm-in,.cm-ta){border:2px solid var(--ink);font-weight:500;font-size:16px;min-height:44px}
+.cm-jogo .cm-lbl,.cm-jogo-on .cm-modal .cm-lbl{font:600 13px/1.3 var(--cj-m);letter-spacing:0;text-transform:none;gap:5px}
+.cm-jogo .cm-sub{font-size:15px}
+.cm-jogo .cm-vazio{border:0;text-align:left;padding:20px 0;font-size:16px;color:var(--tx2)}
+.cm-jogo .cm-tag{font:700 12px/1.5 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-nota{max-width:none;clip-path:none;background:none;border-left:12px solid var(--red);padding:2px 0 2px 14px;color:var(--tx2)}
+.cm-jogo .cm-nota b{font:700 14px/1.3 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-nota p{font:400 15.5px/1.4 var(--font);max-width:80ch}
+.cm-jogo .cm-av{border:0;clip-path:none;border-radius:0;background:var(--red);color:#fff;font-family:var(--cj-t);font-stretch:68%}
+
+/* listas em linhas e caixas */
+.cm-jogo .cm-lista{border:0;border-top:1px solid var(--cj-fio);clip-path:none;background:none}
+.cm-jogo :is(.cm-lista,.cm-caixa,.cm-card,.cm-doc,.cm-ficha,.cm-fb)::after{content:none}
+.cm-jogo .cm-lista>.cm-linha,.cm-jogo .cm-lista>.cm-linha:nth-child(even),.cm-jogo .cm-lista>.cm-linha:nth-child(even):not(:hover){background:none;border-top:0;border-bottom:1px solid var(--cj-fio);min-height:48px}
+.cm-jogo .cm-lista>button.cm-linha:hover{background:var(--tint)}
+.cm-jogo .cm-rot{font:700 12.5px/22px var(--cj-m);letter-spacing:0;text-transform:none;padding:0 7px;background:var(--red);color:#fff}
+.cm-jogo button.cm-linha .cm-rot{font-size:10.5px;line-height:19px}
+.cm-jogo .cm-quando{font:500 12px/1.3 var(--cj-m);color:var(--tx2)}
+.cm-jogo button.cm-linha .cm-quando{font-size:10.5px}
+.cm-jogo .cm-caixa,.cm-jogo .cm-card{border:2px solid var(--ink);clip-path:none;background:var(--paper)}
+.cm-jogo .cm-caixa>.cm-faixa:first-child{margin:0 -12px}
+.cm-jogo .cm-num{font:800 34px/1 var(--cj-m)}
+
+/* ---------- chat: registro da mesa ---------- */
+.cm-jogo .cm-principal:has(>.cm-chat-mesa){padding-bottom:0;gap:0}
+.cm-jogo .cm-chat.cm-chat-mesa{border:0;padding:0;gap:0;margin-inline:calc(var(--cj-pad)*-1);justify-content:flex-start}
+.cm-jogo .cm-chat-mesa>.cm-vazio{padding-inline:var(--cj-pad);margin:0}
+.cm-jogo .cm-cmsg{display:grid;grid-template-columns:104px 138px minmax(0,1fr) auto auto;gap:4px 14px;align-items:start;align-self:stretch;max-width:none;margin:0;padding:11px var(--cj-pad);border-bottom:1px solid var(--cj-fio)}
+.cm-jogo .cm-cmsg.eu{background:var(--tint)}
+.cm-jogo .cm-cmsg>:is(.cm-av,.cm-av-vago){display:none}
+.cm-jogo .cm-cmsg .cm-msg{display:contents}
+.cm-jogo .cm-cmsg .cm-meta{grid-area:1/1/3/3;display:grid;grid-template-columns:104px 138px;gap:3px 14px;align-items:start;justify-items:start;font:700 14px/1.55 var(--cj-m)}
+.cm-jogo .cm-cmsg .cm-meta>span:last-child{grid-area:1/1;font:500 12.5px/1.75 var(--cj-m);color:var(--tx2)}
+.cm-jogo .cm-cmsg .cm-meta>b{grid-area:1/2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-jogo .cm-cmsg .cm-meta>.cm-tag{grid-area:2/2;border:0;padding:0 7px}
+.cm-jogo .cm-cmsg .cm-txt{grid-area:1/3;font-size:17px;max-width:66ch;min-width:0}
+.cm-jogo .cm-cmsg .cm-msg-mestre .cm-txt{font-weight:600}
+.cm-jogo .cm-cmsg .cm-reacoes{grid-area:2/3;margin:0;gap:6px}
+.cm-jogo .cm-chat-reagir{grid-area:1/4;align-self:start}
+.cm-jogo .cm-chat-apagar{grid-area:1/5;align-self:start}
+.cm-jogo .cm-reac{background:var(--paper);font-family:var(--cj-m)}
+.cm-jogo .cm-chat-envio{margin-inline:calc(var(--cj-pad)*-1);padding:0;gap:0;align-items:stretch;border-top:3px solid var(--ink);background:var(--paper)}
+.cm-jogo .cm-chat-envio::before{content:">";font:800 22px/56px var(--cj-m);padding-left:var(--cj-pad);color:var(--red-tx)}
+.cm-jogo .cm-chat-envio .cm-ta{border:0;background:none;min-height:56px;padding:15px 12px;font-size:17px}
+.cm-jogo .cm-chat-envio:focus-within{background:var(--campo)}
+.cm-jogo .cm-chat-envio .cm-btn{min-height:45px;padding:0 24px;font-size:12.5px;align-self:stretch}
+
+/* ---------- missões, NPCs e perfis ---------- */
+.cm-jogo .cm-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:1px;margin-inline:calc(var(--cj-pad)*-1);border-block:1px solid var(--cj-fio)}
+.cm-jogo .cm-docs>.cm-vazio{padding-inline:var(--cj-pad)}
+.cm-jogo .cm-doc{border:0;box-shadow:0 0 0 1px var(--cj-fio);clip-path:none;background:var(--paper);padding:16px var(--cj-pad) 18px;gap:12px}
+.cm-jogo .cm-doc>:not(.cm-doc-hd){margin-inline:0}
+.cm-jogo .cm-doc-hd{margin:0;padding:0;background:none;clip-path:none;color:var(--tx2);font:600 13px/1.4 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-doc-tit{font:850 34px/.94 var(--cj-t);font-stretch:68%;letter-spacing:0;overflow-wrap:anywhere}
+.cm-jogo .cm-doc>.cm-row:last-child{margin-top:auto}
+.cm-jogo .cm-feita{opacity:1}
+.cm-jogo .cm-feita .cm-doc-tit{text-decoration:line-through;text-decoration-thickness:4px;text-decoration-color:var(--red)}
+.cm-jogo .cm-campo{border:1px solid var(--cj-fio);margin:0 -1px -1px 0;padding:7px 12px}
+.cm-jogo .cm-campo small{font:500 13px/1.2 var(--cj-m);letter-spacing:0;text-transform:none;color:var(--tx2)}
+.cm-jogo .cm-campo b{font:800 21px/1.15 var(--cj-t);font-stretch:80%}
+.cm-jogo .cm-campo:first-child b{font-family:var(--cj-m);color:var(--red-tx)}
+.cm-jogo .cm-prog{height:16px;background:none;border:1px solid var(--tx2)}
+.cm-jogo .cm-fichas{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1px;margin-inline:calc(var(--cj-pad)*-1);border-block:1px solid var(--cj-fio)}
+.cm-jogo .cm-ficha{border:0;box-shadow:0 0 0 1px var(--cj-fio);clip-path:none;background:var(--paper)}
+.cm-jogo .cm-ficha:hover{background:var(--tint)}
+.cm-jogo .cm-retrato{background:var(--red);color:#fff;font:900 76px/1 var(--cj-t);font-stretch:62%}
+.cm-jogo .cm-ficha .cm-ficha-nome{background:none;color:var(--ink);font:850 21px/1 var(--cj-t);font-stretch:68%;letter-spacing:0;padding:10px 12px 0;white-space:normal;overflow-wrap:anywhere}
+.cm-jogo .cm-ficha-sub{font-size:12.5px;padding:3px 12px 12px}
+.cm-jogo .cm-ficha.cm-oculto{opacity:1}
+.cm-jogo .cm-ficha.cm-oculto .cm-retrato{filter:grayscale(1) brightness(.55);border-bottom:10px solid;border-image:repeating-linear-gradient(135deg,var(--red) 0 10px,#0b0b0b 10px 20px) 10}
+.cm-jogo .cm-npc-big{border:0;background:var(--red);color:#fff;font:900 64px/1 var(--cj-t);font-stretch:62%}
+.cm-jogo .cm-rel{font:600 13px/1 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-relbar i{width:22px;height:14px;background:none;border:1px solid var(--tx2)}
+.cm-jogo .cm-relbar i.on{background:var(--red);border-color:var(--red)}
+
+/* ---------- História: o quadro continua escuro ---------- */
+.cm-jogo .cm-qcena{clip-path:none;border:1px solid var(--cj-fio);border-inline:0;width:auto;margin-inline:calc(var(--cj-pad)*-1)}
+.cm-jogo .cm-qcena.cm-qcheia{margin:0;border:0}
+.cm-jogo :is(.cm-qdoca,.cm-qopc,.cm-qselb,.cm-qzoomb){background:#111214;border-color:#34363b;box-shadow:none}
+.cm-jogo .cm-qdb.on{box-shadow:none}
+
+/* ---------- fichas e combate ---------- */
+.cm-jogo .cm-fb-area,.cm-jogo .cm-fb-grupo{gap:0}
+.cm-jogo .cm-fb-area>:is(.cm-nota,.cm-row,.cm-cb-acoes){margin:0 0 16px}
+.cm-jogo .cm-fb-grupo{margin-inline:calc(var(--cj-pad)*-1)}
+.cm-jogo .cm-fb-grupo>.cm-faixa{padding-inline:var(--cj-pad)}
+.cm-jogo .cm-fb-grupo .cm-linha,.cm-jogo .cm-fb-grupo>:is(.cm-vazio,.cm-row){padding-inline:var(--cj-pad)}
+.cm-jogo .cm-fb-grupo>.cm-row{padding-block:12px}
+.cm-jogo .cm-fb-grade{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:1px;margin-bottom:1px}
+.cm-jogo .cm-fb-grade>.cm-vazio{padding-inline:var(--cj-pad)}
+.cm-jogo .cm-fb{display:grid;grid-template-columns:92px minmax(0,1fr);grid-template-rows:auto 1fr auto;min-height:128px;border:0;box-shadow:0 0 0 1px var(--cj-fio);clip-path:none;background:var(--paper)}
+.cm-jogo .cm-fb:is(:hover,:focus-visible){background:var(--tint)}
+.cm-jogo .cm-fb-corpo{display:contents}
+.cm-jogo .cm-fb-foto{grid-area:1/1/4/2;width:92px;height:100%;border:0;background:var(--red);color:#fff;font:900 44px/1 var(--cj-t);font-stretch:62%}
+.cm-jogo .cm-fb-foto img{position:absolute;inset:0}
+.cm-jogo .cm-fb-npc .cm-fb-foto{background:var(--cj-fio);color:var(--ink)}
+.cm-jogo .cm-fb-monstro .cm-fb-foto{background:#0b0b0b;color:color-mix(in srgb,var(--red) 85%,#fff)}
+.cm-jogo .cm-fb .cm-fb-topo{grid-area:1/2;background:none;color:var(--ink);padding:8px 6px 0 12px;min-height:38px;gap:2px;letter-spacing:0;text-transform:none}
+.cm-jogo .cm-fb-topo>span:not(.cm-caveira){flex:none;font:700 13px/22px var(--cj-m);letter-spacing:0;text-transform:none;background:var(--cj-faixa);color:var(--cj-faixa-tx);padding:0 7px;margin:0}
+.cm-jogo .cm-fb-topo>.cm-fb-num{padding-right:0}
+.cm-jogo .cm-fb-topo>span:not(.cm-fb-num){margin-right:auto}
+.cm-jogo .cm-fb-monstro .cm-fb-topo>span{background:var(--red);color:#fff}
+.cm-jogo .cm-fb-topo button{color:var(--ink);width:27px;height:27px;display:grid;place-items:center}
+.cm-jogo .cm-fb-topo button:hover{background:var(--tint2)}
+.cm-jogo .cm-fb-topo .cm-fb-lado{width:auto;height:auto;border:1px solid var(--tx2);font:700 10px/1 var(--cj-m);letter-spacing:0;text-transform:none;padding:5px 6px}
+html:not(.cpr-escuro) .cm-jogo .cm-fb-x .ic{filter:none}
+.cm-jogo .cm-fb-olho.cm-fb-matar svg>:not(:first-child){fill:var(--paper)}
+.cm-jogo .cm-fb-topo .cm-fb-olho.cm-fb-matar.on{background:var(--red);color:#fff}
+.cm-jogo .cm-fb-topo .cm-fb-olho.cm-fb-matar.on svg>:not(:first-child){fill:var(--red)}
+.cm-jogo .cm-fb-topo .cm-fb-estrela.on{color:var(--red-tx)}
+.cm-jogo .cm-fb-fav{display:none}
+.cm-jogo .cm-fb-txt{grid-area:2/2;padding:4px 12px 6px}
+.cm-jogo .cm-fb-txt b{font:850 25px/.95 var(--cj-t);font-stretch:68%;letter-spacing:0}
+.cm-jogo .cm-fb-txt small{font-size:14px}
+.cm-jogo .cm-fb-stats{font:600 13px/1.35 var(--cj-m);color:var(--tx2)}
+.cm-jogo .cm-fb-stats em{letter-spacing:0;font-weight:700;color:var(--ink)}
+.cm-jogo .cm-fb-pe{grid-area:3/2;flex-wrap:wrap;gap:4px 10px;border:0;background:none;padding:0 12px 10px;font:500 12px/1.3 var(--cj-m)}
+.cm-jogo .cm-fb-pv:not(.cm-fb-morto){background:none;color:var(--ink);font:800 18px/1 var(--cj-m);letter-spacing:0;padding:0}
+.cm-fb-vida{display:none}
+.cm-jogo .cm-fb-vida{display:flex;flex:1 1 90px;gap:3px;height:15px}
+.cm-jogo .cm-fb-vida i{flex:1;border:1px solid var(--tx2)}
+.cm-jogo .cm-fb-vida i.on{background:var(--red);border-color:var(--red)}
+.cm-jogo .cm-fb-pe>span:last-child{flex-basis:100%}
+.cm-jogo .cm-fb-w.cm-vez{filter:none}
+.cm-jogo .cm-fb-w.cm-vez .cm-fb{outline:4px solid var(--red);outline-offset:-4px;z-index:1}
+.cm-jogo .cm-fb-w.cm-vez .cm-fb-topo::after{background:var(--red);color:#fff;font:700 13px/22px var(--cj-m);margin:0 6px 0 0;order:-1;animation:none}
+.cm-jogo .cm-fb-w.cm-fb-morta .cm-fb{background:var(--paper)}
+.cm-jogo .cm-fb-w.cm-fb-morta .cm-fb-foto{filter:grayscale(1)}
+.cm-jogo .cm-fb-w.cm-fb-morta .cm-fb-topo{background:none}
+.cm-jogo .cm-fb-w.cm-fb-morta .cm-fb-txt b{text-decoration-color:var(--red);text-decoration-thickness:4px}
+.cm-jogo .cm-fb.cm-fb-novo{display:grid;place-content:center;text-align:center;min-height:103px;color:var(--ink);font:700 11.4px/1.3 var(--cj-m);letter-spacing:0;text-transform:none;width:100%;
+  background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--cj-fio) 55%,transparent) 7px 8px),var(--paper)}
+.cm-jogo .cm-fb.cm-fb-novo:hover{background-color:var(--tint)}
+.cm-jogo .cm-fb-novo b{font:300 32px/1 var(--cj-m)}
+.cm-jogo .cm-cb-vezbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:0;margin:0 calc(var(--cj-pad)*-1) 16px;padding:0;border:0;background:var(--red);color:#fff}
+.cm-jogo .cm-cb-rod{padding:14px 20px;border-right:2px solid #fff}
+.cm-jogo .cm-cb-vezbar small{display:block;font:600 14px/1.2 var(--cj-m);letter-spacing:0;text-transform:none;color:#fff}
+.cm-jogo .cm-cb-rod b{display:block;font:900 76px/.8 var(--cj-t);font-stretch:62%;margin-top:12px}
+.cm-jogo .cm-cb-vezbar .cm-ml-vez-tit{padding:14px 20px;justify-content:space-between;gap:12px;min-width:0}
+.cm-jogo .cm-cb-vezbar .cm-ml-vez-tit b{font:900 clamp(44px,6.4vw,92px)/.84 var(--cj-t);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere;color:#fff}
+.cm-jogo .cm-cb-vezbar .cm-ml-vez-tit b::before,.cm-jogo .cm-cb-vezbar .cm-ml-vez-tit b::after{content:none}
+.cm-jogo .cm-cb-passa{display:grid;grid-template-rows:1fr auto;border-left:2px solid #fff}
+.cm-jogo .cm-cb-passa .cm-btn{border:0;clip-path:none;min-height:42px;padding:0 18px;font-size:13.5px;color:#fff;background:#0b0b0b}
+.cm-jogo .cm-cb-passa .cm-btn+.cm-btn{min-height:36px;font-size:11.2px;background:var(--red);border-top:2px solid #fff}
+.cm-jogo .cm-cb-passa .cm-btn:hover{background:#26282d}
+.cm-jogo .cm-cb-passa .cm-btn .ic{filter:invert(1)}
+
+/* ---------- a ordem de jogada: coluna, e a lista em tela cheia do celular ---------- */
+.cm-ordem-lado{display:none}
+.cm-oj{list-style:none;margin:0;padding:0}
+.cm-oj li{border-bottom:1px solid var(--cj-fio)}
+.cm-oj .cm-oj-l{display:grid;grid-template-columns:34px 48px minmax(0,1fr);gap:0 12px;align-items:center;width:100%;min-height:64px;padding:8px 16px 8px 0;border:0;background:none;color:inherit;text-align:left;zoom:1}
+.cm-oj button.cm-oj-l:hover{background:var(--tint)}
+.cm-oj .cm-oj-n{font:900 30px/1 var(--cj-t);font-stretch:62%;text-align:right}
+.cm-oj .cm-av{width:48px;height:48px;border:0;clip-path:none;background:var(--red);color:#fff;font:900 24px/1 var(--cj-t);font-stretch:62%;display:grid;place-items:center}
+.cm-oj .cm-av.cm-oj-monstro{background:#0b0b0b;color:color-mix(in srgb,var(--red) 85%,#fff)}
+.cm-oj .cm-av.cm-oj-npc{background:var(--cj-fio);color:var(--ink)}
+.cm-oj-txt{min-width:0}
+.cm-oj-txt b{display:block;font:850 22px/1 var(--cj-t);font-stretch:68%;text-transform:uppercase;overflow-wrap:anywhere}
+.cm-oj-txt small{font:500 13px/1.4 var(--cj-m);color:var(--tx2)}
+.cm-oj .on{background:var(--red);color:#fff}
+.cm-oj .on .cm-oj-l{min-height:92px;grid-template-columns:34px 68px minmax(0,1fr)}
+.cm-oj .on button.cm-oj-l:hover{background:none}
+.cm-oj .on .cm-av{width:68px;height:68px;font-size:34px;background:#fff;color:var(--red-dark)}
+.cm-oj .on .cm-oj-txt b{font-size:29px}
+.cm-oj .on .cm-oj-txt small{color:#fff;font-weight:700}
+.cm-jogo .cm-oj-cab{padding-right:0;min-height:44px}
+.cm-jogo .cm-oj-cab>span:first-child{margin-right:auto}
+.cm-jogo .cm-faixa.cm-oj-cab{background:#0b0b0b;color:#fff}
+.cm-jogo .cm-oj-fecha{width:35px;height:35px;border:0;background:none;display:grid;place-items:center;font-size:15px;cursor:pointer}
+.cm-jogo .cm-oj-fecha:hover{background:var(--red)}
+.cm-jogo-on .cm-modal .cm-oj-cab{margin:0}
+
+/* o Resumo da sala: gaveta por cima, à direita */
+.cm-jogo .cm-com-lado>.cm-lado{display:none}
+
+@media (min-width:1001px){
+  .cm-jogo .cm-resumo-bt{display:block}
+  .cm-jogo .cm-leit{display:flex}
+  .cm-jogo.cm-com-resumo .cm-com-lado>.cm-lado{display:flex;flex-direction:column;gap:0;position:fixed;right:0;top:var(--cm-topo,110px);bottom:0;width:340px;z-index:12;overflow:auto;background:var(--paper);border-left:3px solid var(--red);padding:0}
+}
+.cm-jogo .cm-lado .cm-bloco>.cm-faixa{align-self:stretch}
+.cm-jogo .cm-lado .cm-lista .cm-linha,.cm-jogo .cm-lado .cm-lista .cm-linha:nth-child(even):not(:hover){background-image:none;padding:9px 14px;min-height:40px}
+.cm-jogo .cm-lado .cm-vazio{padding:12px 16px;font-size:15px}
+.cm-jogo .cm-lado .cm-mini-npc{padding:0 0 8px;font:600 10.5px var(--cj-m);text-transform:none;gap:6px}
+.cm-jogo .cm-lado .cm-mini-npc .cm-av{width:100%;height:auto;aspect-ratio:1;flex:none;font-size:26px}
+.cm-jogo .cm-lado .cm-mini-npc span{padding-inline:6px}
+@media (min-width:1081px){
+  .cm-jogo.cm-com-ordem .cm-folha>.cm-wrap.cm-com-lado{grid-template-columns:minmax(0,1fr) 312px}
+  .cm-jogo.cm-com-ordem .cm-ordem-lado:not([hidden]){display:block;border-left:1px solid var(--cj-fio)}
+  .cm-jogo .cm-oj-dentro{position:sticky;top:0;max-height:calc(100vh - 110px);overflow:auto;scrollbar-width:thin}
+  .cm-jogo.cm-com-ordem .cm-vez-bt,.cm-jogo.cm-com-ordem .cm-vezbarra.cm-so-ordem{display:none}
+}
+
+/* ---------- geradores e Netrun ---------- */
+.cm-jogo .cm-ger-seg{border:0;background:none;gap:0}
+.cm-jogo .cm-ger-seg-b{border:2px solid var(--ink);margin:0 -2px -2px 0;background:var(--paper);font:700 11.4px/1.1 var(--cj-m);letter-spacing:0;text-transform:none;min-height:36px}
+.cm-jogo .cm-ger-seg-b.on{background:var(--ink);color:var(--paper)}
+.cm-jogo .cm-ger-campo>span{font:600 13px/1.3 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-ger-npc{border:2px solid var(--ink);clip-path:none;background:var(--paper)}
+.cm-jogo .cm-ger-npc::after{content:none}
+.cm-jogo .cm-ger-npc-topo{background:var(--red);min-height:44px}
+.cm-jogo .cm-ger-npc-topo b{font:850 24px/1 var(--cj-t);font-stretch:68%;letter-spacing:0}
+.cm-jogo .cm-ger-npc-topo small{background:#0b0b0b;font-family:var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo :is(.cm-ger-atr,.cm-ger-vida) span{border-color:var(--cj-fio)}
+.cm-jogo :is(.cm-ger-atr,.cm-ger-vida) b{font:800 19px/1.1 var(--cj-t);font-stretch:75%}
+.cm-jogo :is(.cm-ger-atr,.cm-ger-vida) small{font:500 11px/1.3 var(--cj-m);letter-spacing:0}
+.cm-jogo .cm-ger-enc{border:2px solid var(--ink);max-width:900px}
+.cm-jogo .cm-ger-enc-topo span b{font:850 26px/1 var(--cj-t);font-stretch:68%;letter-spacing:0}
+.cm-jogo .cm-ger-rolagem{font:900 48px/1 var(--cj-t);font-stretch:62%}
+.cm-jogo .cm-ger-andar{border:2px solid var(--ink);background:var(--paper)}
+.cm-jogo .cm-ger-andar small{font:500 11.5px/1.3 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-ger-andar b{font:850 19px/1.05 var(--cj-t);font-stretch:72%;text-transform:uppercase}
+.cm-jogo button.cm-ger-andar small{font-size:10px}
+.cm-jogo button.cm-ger-andar b{font-size:16px}
+.cm-jogo .cm-ger-andar.lobby{background:var(--cj-faixa);border-color:var(--cj-faixa);color:var(--cj-faixa-tx)}
+.cm-jogo .cm-ger-andar.lobby small{color:inherit}
+.cm-jogo .cm-net-andar.aqui{background:var(--red);border-color:var(--red)}
+.cm-jogo .cm-net-andar.aqui :is(small,.cm-net-dv,b){color:#fff}
+.cm-jogo .cm-net-painel{clip-path:none;border:2px solid var(--ink);background:var(--paper)}
+.cm-jogo .cm-net-item{border:2px solid var(--ink);background:var(--paper)}
+.cm-jogo .cm-net-item-txt b{font:850 22px/1 var(--cj-t);font-stretch:68%;text-transform:uppercase}
+.cm-jogo .cm-net-fmt{border:2px solid var(--ink);clip-path:none;background:var(--paper)}
+
+/* ---------- janelas da mesa ---------- */
+.cm-jogo-on .cm-modal-fundo{background:rgba(0,0,0,.72)}
+.cm-jogo-on .cm-modal{clip-path:none;border:3px solid var(--red)}
+.cm-jogo-on .cm-modal::before{content:none}
+.cm-jogo-on .cm-modal .cm-modal-tit{background:var(--red);color:#fff;font:900 38px/.9 var(--cj-t);font-stretch:62%;letter-spacing:0;padding:14px 18px 12px;overflow-wrap:anywhere}
+.cm-jogo-on .cm-modal .cm-modal-tit::after{content:none}
+.cm-jogo-on .cm-modal .cm-modal-pe{padding:12px 16px;border-top:1px solid var(--cj-fio)}
+.cm-jogo-on .cm-modal-alerta .cm-alerta-txt{font:900 clamp(34px,6vw,60px)/.92 var(--cj-t);font-stretch:64%;text-transform:uppercase}
+.cm-jogo-on .cm-modal .cm-seg{border:2px solid var(--ink)}
+.cm-jogo-on .cm-modal .cm-seg-b{font:700 11.4px/1.1 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo-on .cm-modal .cm-seg-b+.cm-seg-b{border-left:2px solid var(--ink)}
+.cm-jogo-on .cm-modal .cm-add-item{border:0;border-bottom:1px solid var(--cj-fio);min-height:52px}
+.cm-jogo-on .cm-modal .cm-ordem-lista li{border:0;border-bottom:1px solid var(--cj-fio);min-height:48px}
+.cm-jogo-on .cm-modal .cm-ml-tag{font-family:var(--cj-m);letter-spacing:0}
+/* os lugares de quem ataca e de quem recebe */
+.cm-vagas{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);border-bottom:2px solid var(--ink);margin:-14px -16px 0;flex:none}
+.cm-modal-dano .cm-vagas{margin-top:-10px}
+.cm-vagas button{zoom:1;border:0;background:var(--cartao);color:var(--ink);cursor:pointer;text-align:left}
+.cm-vaga{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;min-height:76px;padding:0 10px 0 0}
+.cm-vagas .cm-vaga:hover{background:var(--tint)}
+.cm-vagas .cm-vaga[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:inset 0 -6px 0 var(--red)}
+.cm-vaga-foto{align-self:stretch;display:grid;place-items:center;overflow:hidden;position:relative;background:var(--red);color:#fff;font:900 34px/1 var(--cj-t,var(--font));font-stretch:62%}
+.cm-vaga-foto img,.cm-mira .cm-mira-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cm-vaga-foto.cm-oj-monstro,.cm-mira .cm-mira-foto.cm-oj-monstro{background:#0b0b0b;color:color-mix(in srgb,var(--red) 85%,#fff)}
+.cm-vaga-foto:is(.cm-oj-npc,.cm-oj-nada),.cm-mira .cm-mira-foto.cm-oj-npc{background:var(--risco);color:#0b0b0b}
+.cm-vaga-txt{min-width:0;padding-block:8px}
+.cm-vaga-txt small{display:block;font:500 13px/1.3 var(--cj-m,var(--font))}
+.cm-vaga-txt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:850 27px/.96 var(--cj-t,var(--font));font-stretch:66%;text-transform:uppercase;overflow-wrap:anywhere}
+.cm-vagas .cm-vaga-troca{display:grid;place-items:center;border-inline:2px solid var(--ink);font-size:20px}
+.cm-vagas .cm-vaga-troca:hover:not(:disabled){background:var(--tint)}
+.cm-vagas .cm-vaga-troca:disabled{cursor:default}
+.cm-vagas .cm-vaga-troca:disabled .ic{opacity:.35}
+.cm-modal-mira .cm-modal{width:min(1000px,100%)}
+.cm-miras{display:grid;grid-template-columns:1fr 1fr;margin:0 -16px -14px}
+.cm-mira-lado+.cm-mira-lado{border-left:1px solid var(--risco)}
+.cm-mira-lado>.cm-vazio{border:0;text-align:left;padding:14px 16px}
+.cm-miras .cm-mira{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px}
+.cm-miras .cm-mira-alvo{zoom:1;display:grid;grid-template-columns:60px minmax(0,1fr) 24px;gap:10px;min-height:64px;padding:0 8px 0 0;border:0;box-shadow:0 0 0 1px var(--risco);background:var(--paper);color:var(--ink)}
+.cm-miras .cm-mira-alvo:is(:hover,:focus-visible){background:var(--tint)}
+.cm-miras .cm-mira-alvo.on{outline:4px solid var(--red);outline-offset:-4px;background:var(--tint)}
+.cm-miras .cm-mira-alvo.on :is(small,.cm-mira-ic){color:var(--red-tx)}
+.cm-mira .cm-mira-foto{position:relative;width:60px;height:100%;border:0;background:var(--red);color:#fff;font:900 28px/1 var(--cj-t,var(--font));font-stretch:62%}
+.cm-mira .cm-mira-txt{padding-block:7px}
+.cm-mira .cm-mira-txt b{font:850 20px/1 var(--cj-t,var(--font));font-stretch:68%;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere}
+.cm-mira .cm-mira-txt small{font:500 13px/1.4 var(--cj-m,var(--font));color:var(--tx2)}
+.cm-mira .cm-mira-ic{width:22px;height:22px}
+.cm-dano-armas{display:flex;flex-wrap:wrap;gap:8px}
+.cm-dano-armas .cm-btn{display:inline-flex;align-items:center;gap:8px}
+.cm-dano-armas .cm-btn b{color:var(--red-tx)}
+.cm-jogo-on .cm-modal .cm-dano-armas .cm-btn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.cm-dano-armas .cm-btn[aria-pressed=true] b{color:inherit}
+.cm-dano-rolou:empty{display:none}
+.cm-jogo-on .cm-modal-dano .cm-modal .cm-dano-in{height:88px;font:900 54px var(--cj-t);font-stretch:66%}
+.cm-jogo-on .cm-dn{clip-path:none}
+
+/* ---------- celular: uma coisa por vez na tela ---------- */
+@media (max-width:700px){
+  .cm-jogo,.cm-jogo-on .cm-modal-fundo{--cj-pad:16px}
+  .cm-jogo .cm-bar{min-height:52px}
+  .cm-jogo .cm-tit{padding:0 12px}
+  .cm-jogo .cm-tit small{display:none}
+  .cm-jogo .cm-cidade{font-size:25px}
+  .cm-jogo .cm-bar .cm-conta{padding:0 8px}
+  .cm-jogo .cm-tabs{grid-template-columns:repeat(5,auto);grid-auto-flow:row}
+  .cm-jogo .cm-tab{padding:0 2px;justify-content:center;text-align:center;font:700 10.6px/1.05 var(--cj-t);font-stretch:88%;gap:3px}
+  .cm-jogo .cm-tab .cm-n{min-width:14px;height:15px;padding:0 3px;font-size:9.6px}
+  .cm-jogo .cm-interruptor{grid-column:1/-1;border-top:1px solid #34363b;min-height:35px;justify-content:space-between;padding:0 12px;font-size:11.4px}
+  .cm-jogo .cm-h{padding-top:14px}
+  .cm-jogo .cm-h h2{font-size:clamp(46px,15.5vw,84px)}
+  .cm-jogo .cm-principal:has(.cm-qcena) .cm-h h2{font-size:40px}
+  .cm-jogo .cm-h::after{background-size:120px 11px}
+  .cm-jogo .cm-cmsg{grid-template-columns:minmax(0,1fr) auto auto;gap:3px 6px;padding-block:10px}
+  .cm-jogo .cm-cmsg .cm-meta{grid-area:1/1;display:flex;flex-wrap:nowrap;gap:9px;min-width:0}
+  .cm-jogo .cm-cmsg .cm-txt{grid-area:2/1/3/4}
+  .cm-jogo .cm-cmsg.cm-segue .cm-txt{grid-area:1/1}
+  .cm-jogo .cm-cmsg .cm-reacoes{grid-area:3/1/4/4}
+  .cm-jogo .cm-chat-reagir{grid-area:1/2}
+  .cm-jogo .cm-chat-apagar{grid-area:1/3}
+  .cm-jogo .cm-chat-envio .cm-btn{padding:0 16px}
+  .cm-jogo .cm-fichas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cm-jogo .cm-linha{grid-template-columns:auto minmax(0,1fr) auto}
+  .cm-jogo .cm-fb-area>.cm-cb-acoes>.cm-btn,.cm-jogo .cm-doc>.cm-row>.cm-btn{flex:1 1 auto}
+  .cm-jogo .cm-fb-grade{grid-template-columns:minmax(0,1fr)}
+  .cm-jogo .cm-fb-topo button{width:30px;height:30px}
+  .cm-jogo .cm-cb-vezbar{grid-template-columns:auto minmax(0,1fr)}
+  .cm-jogo :is(.cm-cb-rod,.cm-cb-vezbar .cm-ml-vez-tit){padding:12px 16px}
+  .cm-jogo .cm-cb-vezbar .cm-ml-vez-tit b{font-size:clamp(42px,14vw,72px)}
+  .cm-jogo .cm-cb-passa{grid-column:1/-1;grid-template:auto/1fr auto;border:0;border-top:2px solid #fff}
+  .cm-jogo .cm-cb-passa .cm-btn+.cm-btn{border-top:0;border-left:2px solid #fff}
+  .cm-jogo .cm-cb-passa .cm-btn{min-height:46px}
+  /* no combate, quem está na vez é o título */
+  .cm-jogo .cm-principal:has(.cm-cb-vezbar) .cm-h{display:none}
+  /* janelas na tela inteira (aviso e ataque continuam por cima da ficha) */
+  .cm-jogo-on .cm-modal-fundo:not(.cm-modal-fixo){padding:0;align-items:stretch}
+  .cm-jogo-on .cm-modal-fundo:not(.cm-modal-fixo) .cm-modal{width:100%;max-height:none;border:0}
+  .cm-jogo-on .cm-modal .cm-modal-tit{font-size:34px}
+  .cm-jogo-on .cm-modal-fundo:not(.cm-modal-fixo) .cm-modal-corpo{flex:1}
+  .cm-jogo-on .cm-modal .cm-modal-pe>span[style]:empty{display:none}
+  .cm-jogo-on .cm-modal .cm-modal-pe .cm-btn{flex:1 1 auto;min-height:40px}
+  .cm-vagas{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);position:sticky;top:-14px;z-index:2}
+  .cm-vaga{grid-template-columns:46px minmax(0,1fr);gap:8px;min-height:68px;padding-right:6px}
+  .cm-vaga-foto{font-size:24px}
+  .cm-vaga-txt b{font-size:21px}
+  .cm-miras{grid-template-columns:minmax(0,1fr)}
+  .cm-mira-lado+.cm-mira-lado{border-left:0}
+  .cm-miras .cm-mira{grid-template-columns:1fr 1fr}
+  .cm-miras .cm-mira-alvo{grid-template-columns:46px minmax(0,1fr)}
+  .cm-mira .cm-mira-foto{width:46px;font-size:22px}
+  .cm-mira .cm-mira-ic{display:none}
+}
+.cm-jogo-on .cm-modal-oj .cm-modal-corpo{padding:0;gap:0}
+/* deitado: falta altura */
+@media (max-height:520px){
+  .cm-jogo .cm-bar{min-height:40px}
+  .cm-jogo .cm-tit small,.cm-jogo .cm-leit small{display:none}
+  .cm-jogo .cm-cidade{font-size:22px}
+  .cm-jogo :is(.cm-tab,.cm-interruptor){min-height:28px}
+  .cm-jogo .cm-vezbarra{min-height:38px}
+  .cm-jogo .cm-vezbarra .cm-vez-bt{min-height:32px;padding-block:3px}
+  .cm-jogo .cm-h{padding-top:8px}
+  .cm-jogo .cm-h h2,.cm-jogo .cm-principal:has(.cm-qcena) .cm-h h2{font-size:40px}
+}
+@media (min-width:900px) and (min-height:521px){.cm-jogo .cm-qcena{height:max(420px,calc(100vh - 226px))}}

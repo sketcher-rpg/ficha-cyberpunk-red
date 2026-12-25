@@ -76,8 +76,9 @@ async def main():
         await gm.click('.cm-modal button:has-text("Atacar vários")'); await gm.wait_for_timeout(200)
         for a in await gm.locator('.cm-mira-alvo').all(): await a.click()
         await gm.click('.cm-modal button:has-text("Continuar")'); await gm.wait_for_timeout(400)
-        QUEM = "[...document.querySelectorAll('.cm-modal .cm-lbl')].find(l=>l.textContent.startsWith('Quem ataca')).querySelector('select')"
-        print('dano:', await gm.evaluate("[document.querySelector('.cm-dano-alvo').innerText.replace(/\\s+/g,' '), " + QUEM + ".selectedOptions[0].textContent]"))
+        vagas = await gm.evaluate("['.cm-dano-de b','.cm-dano-alvo b'].map(s=>document.querySelector('.cm-modal '+s).textContent)")
+        print('dano:', vagas)
+        if vagas != ['Ciberpsicopata', 'Kira, Rex']: print('FALHOU: a janela do dano mostra quem ataca e quem recebe:', vagas)
         sem = await gm.evaluate("!document.querySelector('.cm-modal textarea')")
         if not sem: print('FALHOU: o Dano ainda tem o campo de "O que acontece"')
         arms = await gm.evaluate("[...document.querySelectorAll('.cm-dano-arms select')].map(s=>s.selectedOptions[0].textContent)")
@@ -129,7 +130,51 @@ async def main():
         await gm.set_viewport_size({'width':390,'height':844}); await gm.wait_for_timeout(400)
         await gm.screenshot(path='tests/saida/cb_combate_cel.png', full_page=True)
         await gm.set_viewport_size({'width':1400,'height':900}); await gm.wait_for_timeout(300)
-        await gm.click('.cm-tab[data-ferr="fichas"]'); await gm.wait_for_timeout(600)
+        # a ordem de jogada: coluna com o X, o botão que abre de novo, e a mesma vez na sala do player
+        LADO = "(()=>{const l=document.querySelector('.cm-ordem-lado'),b=document.querySelector('.cm-vez-bt');return [!!l&&l.getClientRects().length>0,!!b&&b.getClientRects().length>0]})()"
+        NOMES = "[...document.querySelectorAll('.cm-ordem-lado .cm-oj-txt b')].map(e=>e.textContent)"
+        DA_VEZ = "(document.querySelector('.cm-ordem-lado li.on b')||{}).textContent"
+        if await gm.evaluate(LADO) != [True, False]: print('FALHOU: no combate a ordem abre na lateral:', await gm.evaluate(LADO))
+        await gm.click('.cm-oj-fecha'); await gm.wait_for_timeout(200)
+        if await gm.evaluate(LADO) != [False, True]: print('FALHOU: o X fecha a ordem e mostra o botão:', await gm.evaluate(LADO))
+        await gm.click('.cm-vez-bt'); await gm.wait_for_timeout(200)
+        if await gm.evaluate(LADO) != [True, False]: print('FALHOU: o botão abre a ordem de novo:', await gm.evaluate(LADO))
+        await p1.bring_to_front(); await p1.evaluate("__comuAbrir('missoes')"); await p1.wait_for_timeout(900)
+        nomes = [await gm.evaluate(NOMES), await p1.evaluate(NOMES)]
+        if len(nomes[0]) != 3 or nomes[0] != nomes[1]: print('FALHOU: o player vê a mesma ordem do mestre:', nomes)
+        if await p1.locator('.cm-ordem-lado button.cm-oj-l').count(): print('FALHOU: o player não pode passar a vez')
+        antes = await p1.evaluate(DA_VEZ)
+        await gm.bring_to_front(); await gm.click('.cm-cb-passa button:has-text("Próxima vez")'); await gm.wait_for_timeout(900)
+        await p1.bring_to_front(); await p1.wait_for_timeout(700)
+        vez = [await gm.evaluate(DA_VEZ), await p1.evaluate(DA_VEZ)]
+        if vez[0] != vez[1] or vez[1] == antes: print('FALHOU: a vez anda no player quando o mestre passa:', antes, vez)
+        print('ordem na lateral:', nomes[0], '| vez:', vez)
+        await p1.screenshot(path='tests/saida/cb_ordem_player.png')
+        await gm.bring_to_front(); await gm.click('.cm-ordem-lado li:has-text("Rex") button'); await gm.wait_for_timeout(900)
+        if await gm.evaluate(DA_VEZ) != 'Rex': print('FALHOU: tocar no nome passa a vez:', await gm.evaluate(DA_VEZ))
+        # aliado ataca inimigo: a ficha é do mestre, então o dano sai na hora, com a armadura e a lesão
+        PVM = "(()=>{const d=__comuEstado.d.fichasM.find(f=>f.dados.NOME==='Ciberpsicopata').dados;return d['PONTOS DE VIDA']})()"
+        await gm.click('.cm-cb-acoes button:has-text("Atacar")'); await gm.wait_for_timeout(400)
+        await gm.click('.cm-dano-de'); await gm.click('.cm-mira-alvo:has-text("Kira")'); await gm.wait_for_timeout(200)
+        await gm.click('.cm-mira-alvo:has-text("Ciberpsicopata")'); await gm.wait_for_timeout(300)
+        vagas = await gm.evaluate("['.cm-dano-de b','.cm-dano-alvo b'].map(s=>document.querySelector('.cm-modal '+s).textContent)")
+        if vagas != ['Kira', 'Ciberpsicopata']: print('FALHOU: quem ataca e quem recebe saem das fichas tocadas:', vagas)
+        pv0 = int(await gm.evaluate(PVM)); n0 = await gm.evaluate("__comuEstado.d.ataques.length")
+        await gm.fill('.cm-modal .cm-dano-in', '7'); await gm.click('.cm-modal button:has-text("Aplicar dano")'); await gm.wait_for_timeout(1200)
+        pv1 = int(await gm.evaluate(PVM)); at = await gm.evaluate("(({alvoNome,de,estado,danoFinal})=>[de,alvoNome,estado,danoFinal])(__comuEstado.d.ataques[0])")
+        if pv1 != pv0 - 7 or await gm.evaluate("__comuEstado.d.ataques.length") != n0 + 1: print('FALHOU: o dano num inimigo sai na hora:', pv0, pv1)
+        print('aliado ataca inimigo:', pv0, '->', pv1, at)
+        # celular: a lista abre em tela cheia, começando por quem está na vez
+        await gm.set_viewport_size({'width':390,'height':844}); await gm.wait_for_timeout(300)
+        await gm.click('.cm-vez-bt'); await gm.wait_for_timeout(300)
+        cheia = await gm.evaluate("(()=>{const r=document.querySelector('.cm-modal-oj .cm-modal').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),document.querySelector('.cm-modal-oj li b').textContent]})()")
+        if cheia != [390, 844, 'Rex']: print('FALHOU: no celular a ordem abre em tela cheia, de quem está na vez pra frente:', cheia)
+        await gm.click('.cm-modal-oj button:has-text("Próxima vez")'); await gm.wait_for_timeout(400)
+        if await gm.evaluate("document.querySelector('.cm-modal-oj li b').textContent") == 'Rex': print('FALHOU: a lista aberta não acompanha a vez')
+        await gm.click('.cm-modal-oj button:has-text("Fechar")'); await gm.set_viewport_size({'width':1400,'height':900}); await gm.wait_for_timeout(300)
+        # no combate as abas dão lugar ao Voltar
+        if await gm.locator('.cm-tab:visible').count(): print('FALHOU: no combate as abas somem')
+        await gm.click('.cm-vez-volta'); await gm.wait_for_timeout(600)
         print('bloco na vez:', await gm.evaluate("[...document.querySelectorAll('.cm-fb-w.cm-vez')].map(e=>e.innerText.split(String.fromCharCode(10))[0])"))
         await gm.screenshot(path='tests/saida/cb_blocos.png', full_page=True)
         # celular: painel recolhido
