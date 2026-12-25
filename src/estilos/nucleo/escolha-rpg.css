@@ -44,6 +44,13 @@
 .ini-folha::before{content:'';position:absolute;inset:calc(20px * var(--e));background:url("../inicio/papel.webp") center/cover}
 .ini-folha::after{content:'';position:absolute;inset:0;box-sizing:border-box;border:solid transparent;
   border-width:calc(90px * var(--e)) calc(130px * var(--e));border-image:url("../inicio/faixa.webp") 90 130 round}
+/* as janelas soltas (configurações, conta, termos e o aviso de versão nova) são a mesma folha */
+.ini-config,.ini-janela,#cpr-nova{--e:.4;background:none;border:0;box-shadow:none;isolation:isolate;
+  filter:drop-shadow(0 4px 1px var(--ini-sombra-perg)) drop-shadow(0 14px 22px var(--ini-sombra-longe))}
+.ini-config::before,.ini-janela::before,#cpr-nova::before{content:'';position:absolute;z-index:-1;inset:calc(20px * var(--e));pointer-events:none;
+  background:url("../inicio/papel.webp") center/cover}
+.ini-config::after,.ini-janela::after,#cpr-nova::after{content:'';position:absolute;z-index:-1;inset:0;box-sizing:border-box;pointer-events:none;border:solid transparent;
+  border-width:calc(90px * var(--e)) calc(130px * var(--e));border-image:url("../inicio/faixa.webp") 90 130 round}
 .ini-folha.lema{--e:.27;left:80px;top:306px;width:356px;height:62px}
 .ini-folha.sist{left:86px;top:513px;width:902px;height:270px}
 .ini-folha.conta{left:1000px;top:513px;width:354px;height:266px}
@@ -166,9 +173,7 @@ button.ini-card:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2
 .ini-bora:hover{background:var(--ini-hover)}
 
 /* ---------- configurações (engrenagem): cartão de pergaminho embaixo dela ---------- */
-.ini-config{position:absolute;right:calc(1440px - 1348px);top:70px;width:340px;z-index:5;padding:20px 20px 18px;border-radius:7px;
-  background:var(--ini-perg);border:1px solid var(--ini-perg-borda);box-shadow:0 4px 1px var(--ini-sombra-perg);isolation:isolate}
-.ini-config::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/papel.webp") center/cover;opacity:.72}
+.ini-config{position:absolute;right:calc(1440px - 1348px);top:70px;width:340px;z-index:5;padding:20px 20px 18px}
 .ini[data-modo=tab] .ini-config{right:calc(820px - 776px)}
 .ini[data-modo=cel] .ini-config{right:calc(390px - 368px);top:62px;width:346px}
 .ini-config[hidden]{display:none}
@@ -190,9 +195,7 @@ button.ini-card:focus-visible{outline:2px solid var(--ini-foco);outline-offset:2
 .ini-janela-fundo{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:16px;
   background:var(--ini-escurece);font-family:var(--ini-serif);color:var(--ini-tinta);-webkit-font-smoothing:antialiased;overflow-y:auto}
 .ini-janela-fundo[hidden]{display:none}
-.ini-janela{position:relative;width:min(380px,100%);margin:auto;padding:22px 22px 20px;border-radius:7px;isolation:isolate;
-  background:var(--ini-perg);border:1px solid var(--ini-perg-borda);box-shadow:0 4px 1px var(--ini-sombra-perg),0 18px 50px var(--ini-sombra-longe)}
-.ini-janela::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("../inicio/papel.webp") center/cover;opacity:.72}
+.ini-janela{position:relative;width:min(380px,100%);margin:auto;padding:22px 22px 20px}
 .ini-janela :focus-visible{outline:2px solid var(--ini-foco);outline-offset:2px}
 .ini-janela form{margin-top:14px;display:flex;flex-direction:column;gap:12px}
 .ini-campo{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:var(--ini-rot)}
@@ -216,5 +219,4 @@ html.ini-aberta{scrollbar-color:var(--ini-barra,#83557F) #24132B}
 /* papel: as bordas puxam pro marrom, como pergaminho velho */
 .ini-card:not(.breve){box-shadow:inset 0 0 16px rgba(107,58,24,.34),0 2px 0 var(--ini-card-sombra)}
 button.ini-card:not(.breve):hover{box-shadow:inset 0 0 16px rgba(107,58,24,.34),0 3px 0 var(--ini-card-sombra)}
-.ini-janela,.ini-config{box-shadow:inset 0 0 22px rgba(107,58,24,.36),0 4px 1px var(--ini-sombra-perg),0 18px 50px var(--ini-sombra-longe)}
 .ini-bt.claro{box-shadow:inset 0 0 10px rgba(107,58,24,.28),0 1.6px 0 var(--ini-bt-claro-sombra)}
