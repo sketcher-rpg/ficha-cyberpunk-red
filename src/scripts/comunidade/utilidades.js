@@ -48,6 +48,8 @@
     if (img) a.append(h('img', { src: imgSrc(img), alt: '' })); else a.textContent = iniciais(txt);
     return a;
   }
+  // NPC da sala: a foto dele; sem foto, o boneco (nucleo/bonecos.js; o documento guarda só o nome); sem os dois, as iniciais
+  function avatarNpc(n, cls = 'cm-av') { return !n.img && n.boneco ? h('div', { class: cls }, h('img', { src: bonecoUrl(n.boneco), alt: '' })) : avatar(n.nome, n.img, cls); }
   const norm = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const corte = (t, n) => { t = (t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   const byId = (lista, id) => lista.find((x) => x.id === id);

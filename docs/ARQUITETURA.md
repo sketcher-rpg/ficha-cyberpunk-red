@@ -169,10 +169,11 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   navegador, `cpr-com-ficha-horas-<rpg>`): quando duas gravações se cruzam, em cada campo vale a mais nova, e quem percebe que
   falta algo no servidor manda de novo. O mestre grava com `fichaDoMestre()`. Quem gravar uma ficha de player sem os carimbos
   (página antiga) cai na conta de antes, pela `base`. Só vai pelo servidor da sala: as regras do Firestore não aceitam o campo.
-- **Bonecos** (`scripts/nucleo/bonecos.js`): 40 retratos em meio-tom desenhados por conta, sem arquivo de imagem. Todo personagem gerado (Criação
-  rápida e Geradores do mestre) já vem com um sorteado, e dá pra trocar no Pronto, no cartão do inimigo e no canto do retrato da ficha. A ficha
+- **Bonecos** (`scripts/nucleo/bonecos.js`): 40 retratos em meio-tom desenhados por conta, sem arquivo de imagem. Todo personagem criado (Criação
+  rápida, Geradores do mestre, ficha nova e Novo NPC da sala) já vem com um sorteado, e dá pra trocar no Pronto, no cartão do inimigo e no canto do retrato da ficha. A ficha
   guarda só o nome (`__boneco`); a foto da pessoa (`__img`) sempre ganha, e pôr uma foto tira o boneco. Quem mostra o retrato de uma ficha usa
-  `retratoDe(dados)`, nunca `dados.__img` direto. Ficha que já existia não ganha boneco sozinha. Tirar um da lista: as fichas que usavam
+  `retratoDe(dados)`, nunca `dados.__img` direto. Ficha que já existia não ganha boneco sozinha. No NPC da sala é o mesmo com `boneco` e `img`
+  (`avatarNpc`); o NPC antigo ganha um pelo Editar. Tirar um da lista: as fichas que usavam
   caem em outro, sempre o mesmo. Em rascunho, `montado/bonecos.html` mostra todos lado a lado (`tools/folha-bonecos.mjs`).
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
   a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do

@@ -15,10 +15,19 @@
     const r = await S.assets.upload(await reduzir(file, max));
     return r.id;
   }
-  function campoImagem(atual, rotulo = 'Imagem') {
-    let id = atual || null;
+  // com `boneco` (o nome de um, ou ''), quem está sem foto mostra o boneco e ganha o botão de trocar
+  function campoImagem(atual, rotulo = 'Imagem', { boneco } = {}) {
+    let id = atual || null, bon = boneco;
     const prev = h('div', { class: 'cm-row' });
-    const pinta = () => { rc(prev, id ? h('img', { src: imgSrc(id), alt: '', style: 'max-width:120px;max-height:90px;border:2px solid var(--red)' }) : h('span', { class: 'cm-sub', text: 'sem imagem' }), id ? btn('Tirar', () => { id = null; pinta(); }, 'cm-mini cm-perigo') : null); };
+    const pinta = () => {
+      if (!id && bon != null) {
+        const foto = bon ? h('img', { src: bonecoUrl(bon), alt: '', width: '90', height: '90', style: 'display:block' }) : h('span', { class: 'cm-sub', text: 'sem retrato' });
+        const troca = btn(bon ? 'Trocar boneco' : 'Pôr um boneco', () => { const era = bon; bon = bon ? trocarBoneco(bon) : sortearBoneco(); if (era) foto.src = bonecoUrl(bon); else { pinta(); prev.querySelector('button').focus(); } }, 'cm-mini cm-boneco-trocar');
+        rc(prev, foto, troca);
+        return;
+      }
+      rc(prev, id ? h('img', { src: imgSrc(id), alt: '', style: 'max-width:120px;max-height:90px;border:2px solid var(--red)' }) : h('span', { class: 'cm-sub', text: 'sem imagem' }), id ? btn('Tirar', () => { id = null; pinta(); }, 'cm-mini cm-perigo') : null);
+    };
     const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
     const st = h('span', { class: 'cm-sub' });
     inp.addEventListener('change', async () => {
@@ -28,7 +37,7 @@
       inp.value = '';
     });
     pinta();
-    const el = h('div', { class: 'cm-lbl' }, rotulo, prev, h('div', { class: 'cm-row' }, btn('Escolher imagem', () => inp.click(), 'cm-mini'), st, inp));
-    return { el, valor: () => id };
+    const el = h('div', { class: 'cm-lbl' }, rotulo, prev, h('div', { class: 'cm-row' }, btn(boneco == null ? 'Escolher imagem' : 'Pôr uma foto', () => inp.click(), 'cm-mini'), st, inp));
+    return { el, valor: () => id, boneco: () => bon };
   }
 

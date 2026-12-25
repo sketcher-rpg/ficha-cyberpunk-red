@@ -235,7 +235,7 @@
   function telaFichas() {
     const lista = listaFx(), ult = lista[0];
     for (const id of FX.marc) if (!lista.some((x) => x.id === id)) FX.marc.delete(id);
-    const nova = () => { const x = tentaFx(() => fxAdicionar(SISTEMA.id, {})); if (x) abrirGuardada(x.id); };
+    const nova = () => { const x = tentaFx(() => fxAdicionar(SISTEMA.id, { __boneco: sortearBoneco() })); if (x) abrirGuardada(x.id); };
     // um arquivo (do aparelho ou do Drive) entra como ficha nova na lista: não troca nada
     const trazer = (texto) => {
       if (texto == null) return;

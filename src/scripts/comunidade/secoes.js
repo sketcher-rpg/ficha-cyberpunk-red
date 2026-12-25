@@ -39,7 +39,7 @@
     if (S.sec !== 'npcs') {
       const vis = S.d.npcs.filter((n) => S.mestre || !n.oculto).slice(0, 6);
       out.push(h('div', { class: 'cm-bloco' }, h('button', { type: 'button', class: 'cm-faixa cm-faixa-link', onclick: () => abrir('npcs') }, 'NPCs', h('b', { class: 'cm-n', 'data-n': 'npcs' })),
-        vis.length ? h('div', { class: 'cm-mini-npcs' }, vis.map((n) => h('button', { type: 'button', class: 'cm-mini-npc', title: n.nome, onclick: () => { abrir('npcs'); S.npcAberto = n.id; atualizar(); } }, avatar(n.nome, n.img), h('span', { text: n.nome })))) : h('div', { class: 'cm-vazio', text: 'Nenhum ainda.' })));
+        vis.length ? h('div', { class: 'cm-mini-npcs' }, vis.map((n) => h('button', { type: 'button', class: 'cm-mini-npc', title: n.nome, onclick: () => { abrir('npcs'); S.npcAberto = n.id; atualizar(); } }, avatarNpc(n), h('span', { text: n.nome })))) : h('div', { class: 'cm-vazio', text: 'Nenhum ainda.' })));
     }
     const mesa = [S.sess.gm, ...membrosSala()];
     out.push(h('div', { class: 'cm-bloco' }, h('div', { class: 'cm-faixa' }, `Na mesa (${mesa.length})`),

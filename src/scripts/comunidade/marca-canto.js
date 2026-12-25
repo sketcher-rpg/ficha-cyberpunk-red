@@ -74,7 +74,7 @@
     if (R.tipo !== 'player') { reg.tipo = R.tipo; const f = fichaM(R.id); if (f && f.lado) reg.lado = f.lado; if (f && f.demo) reg.demo = true; }
     R.ref.set(reg).catch(falhou);
   }
-  async function novaFicha(tipo, dados = {}) {
+  async function novaFicha(tipo, dados = { __boneco: sortearBoneco({ monstro: tipo === 'monstro' }) }) {
     let ref = null;
     const ok = await salvar(async () => { ref = await col('fichasMestre').add({ tipo, dados, ts: agora(), por: S.me, nome: dados.NOME || '' }); });
     if (!ok || !ref || !ref.id) return false;
@@ -145,7 +145,7 @@
     const players = naSala ? [...membrosSala().map((u) => ['player', u]), ...(S.d.fichasM || []).filter((f) => f.tipo === 'demo').map((f) => ['demo', f.id])] : [];
     const outros = naSala ? (S.d.fichasM || []).filter((f) => f.tipo === 'npc' || f.tipo === 'monstro')
       .sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'npc' ? -1 : 1) || (a.nome || '').localeCompare(b.nome || '')).map((f) => [f.tipo, f.id]) : [];
-    const chave = JSON.stringify([naSala, S.sess && S.sess.nome, [...players, ...outros].map(([t, i]) => [t, i, tituloFicha(t, i), !!registroDe(t, i), morta(t, i)])]);
+    const chave = JSON.stringify([naSala, S.sess && S.sess.nome, [...players, ...outros].map(([t, i]) => [t, i, tituloFicha(t, i), !!registroDe(t, i), morta(t, i), retratoDe((registroDe(t, i) || {}).dados).length, ((registroDe(t, i) || {}).dados || {}).__boneco])]);
     if (chave === chaveEscolha && escolhaF.childElementCount) return;
     chaveEscolha = chave;
     // cada ficha é uma linha da lista, como na entrada: retrato (ou iniciais), nome, o que é e a seta
@@ -155,7 +155,7 @@
       const sub = !tem ? 'a ficha ainda não chegou' : tipo === 'player' ? (d.NOME ? nome(id) : 'ficha do jogador') + (d.PAPEL ? ' · ' + d.PAPEL : '') : TIPOS_FICHA[tipo] + (d.PAPEL ? ' · ' + d.PAPEL : '');
       return h('button', { type: 'button', class: 'cm-esc-op cm-sf-op cm-sf-' + tipo + (morta(tipo, id) ? ' cm-sf-morta' : ''), disabled: !tem,
         title: tem ? 'Abrir esta ficha' : 'A ficha ainda não chegou: peça pro jogador abrir o site de novo', onclick: () => abrirFicha(tipo, id) },
-      avatar(nomeF, null, 'cm-av cm-esc-n'),
+      retratoDe(d) ? h('div', { class: 'cm-av cm-esc-n' }, h('img', { src: retratoDe(d), alt: '' })) : avatar(nomeF, null, 'cm-av cm-esc-n'),
       h('span', { class: 'cm-esc-txt' }, h('span', { class: 'sk-esc-tit', text: nomeF }), h('span', { class: 'cm-esc-sub', text: sub })),
       h('span', { class: 'cm-esc-seta', 'aria-hidden': 'true' }, icone('proximo')));
     };

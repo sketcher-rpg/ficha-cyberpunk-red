@@ -23,7 +23,7 @@
       rc(a, h('div', { class: 'cm-fichas' }, vis.map((n) => {
         const naoLidas = S.mestre ? 0 : S.d.msgs.filter((m) => m.npc === n.id && m.de === 'npc' && m.ts > ((S.visto && S.visto.npcs) || 0)).length;
         return h('button', { type: 'button', class: 'cm-ficha' + (n.oculto ? ' cm-oculto' : ''), onclick: () => { S.npcAberto = n.id; atualizar(); corpo.scrollTop = 0; } },
-          avatar(n.nome, n.img, 'cm-retrato'), naoLidas ? h('span', { class: 'cm-n cm-n-canto', text: naoLidas }) : null,
+          avatarNpc(n, 'cm-retrato'), naoLidas ? h('span', { class: 'cm-n cm-n-canto', text: naoLidas }) : null,
           h('span', { class: 'cm-ficha-nome', text: n.nome }),
           h('span', { class: 'cm-ficha-sub', text: [n.papel, n.local && localDe(n.local) ? localDe(n.local).nome : null, n.oculto ? 'oculto' : null].filter(Boolean).join(' · ') }));
       })));
@@ -32,7 +32,7 @@
   function viewNpc(n) {
     const box = h('div', { class: 'cm-card' },
       btn('← NPCs', () => { S.npcAberto = null; atualizar(); }, 'cm-mini cm-voltar'),
-      h('div', { class: 'cm-row', style: 'align-items:flex-start;gap:14px' }, S.mestre ? fotoNpc(n) : avatar(n.nome, n.img, 'cm-npc-big'),
+      h('div', { class: 'cm-row', style: 'align-items:flex-start;gap:14px' }, S.mestre ? fotoNpc(n) : avatarNpc(n, 'cm-npc-big'),
         h('div', { style: 'display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0' },
           h('div', { class: 'cm-nome', style: 'font-size:24px;letter-spacing:1px', text: n.nome }),
           n.papel ? h('span', { class: 'cm-tag cm-red', style: 'align-self:flex-start', text: n.papel }) : null,
@@ -51,7 +51,7 @@
   function fotoNpc(n) {
     const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
     const st = h('span', { class: 'cm-foto-txt', text: n.img ? 'Trocar foto' : 'Enviar foto' });
-    const b = h('button', { type: 'button', class: 'cm-foto', title: 'Enviar ou trocar a foto', onclick: () => inp.click() }, avatar(n.nome, n.img, 'cm-npc-big'), st);
+    const b = h('button', { type: 'button', class: 'cm-foto', title: 'Enviar ou trocar a foto', onclick: () => inp.click() }, avatarNpc(n, 'cm-npc-big'), st);
     inp.addEventListener('change', async () => {
       const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
       st.textContent = 'Enviando…'; b.disabled = true;
@@ -71,7 +71,8 @@
     const local = h('select', { class: 'cm-sel' }, h('option', { value: '', text: 'Sem local' }), S.d.locais.map((l) => h('option', { value: l.id, text: l.nome })));
     local.value = n.local || '';
     const oculto = h('input', { type: 'checkbox' }); oculto.checked = !!n.oculto;
-    const img = campoImagem(n.img, 'Foto do NPC');
+    // NPC novo já vem com um boneco; o que já existia só ganha um se o mestre puser
+    const img = campoImagem(n.img, 'Retrato do NPC', { boneco: n.boneco || (n.id ? '' : sortearBoneco()) });
     const lbl = (t, e) => h('label', { class: 'cm-lbl' }, t, e);
     
     const c = h('div', { style: 'display:flex;flex-direction:column;gap:10px;color:var(--ink)' }, lbl('Nome', campos.nome), lbl('Papel', campos.papel), lbl('Personalidade', campos.personalidade), lbl('Biografia', bio), lbl('Onde encontrar', local), img.el,
@@ -79,7 +80,7 @@
     const j = janela(n.id ? 'Editar NPC' : 'Novo NPC', c);
     c.append(btn('Salvar', async () => {
       const nm = campos.nome.value.trim(); if (!nm) { campos.nome.focus(); return; }
-      const dados = { nome: nm, papel: campos.papel.value.trim(), personalidade: campos.personalidade.value.trim(), bio: bio.value.trim(), local: local.value || null, img: img.valor(), oculto: oculto.checked, autor: S.me, ts: agora() };
+      const dados = { nome: nm, papel: campos.papel.value.trim(), personalidade: campos.personalidade.value.trim(), bio: bio.value.trim(), local: local.value || null, img: img.valor(), boneco: img.boneco() || null, oculto: oculto.checked, autor: S.me, ts: agora() };
       if (await salvar(() => (n.id ? dok('npcs', n.id).set(dados) : col('npcs').add(dados)))) j.fechar();
     }, 'cm-pri'));
     campos.nome.focus();
@@ -92,7 +93,7 @@
     const msgs = S.d.msgs.filter((m) => m.npc === n.id).sort((a, b) => a.ts - b.ts);
     const chat = h('div', { class: 'cm-chat', 'aria-live': 'polite' }, msgs.length ? msgs.map((m) => bolha(m, m.de === 'jogador', m.de === 'jogador' ? 'Você' : h('b', { text: n.nome })))
       : h('div', { class: 'cm-vazio', text: 'Nenhuma mensagem ainda.' }));
-    const out = [h('div', { class: 'cm-card' }, h('div', { class: 'cm-row' }, btn('← Voltar', () => { S.chatNpc = null; atualizar(); }, 'cm-mini'), avatar(n.nome, n.img), h('div', { class: 'cm-nome', text: n.nome }), h('span', { style: 'flex:1' }), barraRel(relDe(S.me, n.id))), chat)];
+    const out = [h('div', { class: 'cm-card' }, h('div', { class: 'cm-row' }, btn('← Voltar', () => { S.chatNpc = null; atualizar(); }, 'cm-mini'), avatarNpc(n), h('div', { class: 'cm-nome', text: n.nome }), h('span', { style: 'flex:1' }), barraRel(relDe(S.me, n.id))), chat)];
     if (S.escreve) {
       const ta = h('textarea', { class: 'cm-ta', style: 'min-height:60px', placeholder: `Mensagem para ${n.nome}…`, maxlength: 1500, 'aria-label': 'Mensagem' });
       ta.value = S.rascCom['npc' + n.id] || '';
