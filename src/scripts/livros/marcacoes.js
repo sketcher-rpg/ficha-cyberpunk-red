@@ -100,18 +100,22 @@ function setupLivros() {
     }
     return pedacos;
   }
+  // as letras desenhadas na página, seguidas e sem espaço. letra[i]: de onde saiu a letra i do desenho
+  function emLinha(pg) {
+    let desenho = ''; const letra = [];
+    pg.letras.forEach((x, i) => {
+      for (const c of norm(x).split('')) if (!SEM_LETRA.test(c)) { desenho += c; letra.push(i * 6); }
+    });
+    return { pg, desenho, letra };
+  }
   async function marcarBusca(d, im) {
     desmarcarBusca(d);
     if (!buscadas.length || !d._pw) return;
     const vez = buscadas, pedacos = acharBuscadas(d);
     if (!pedacos.length) return;
-    let pg;
-    try { pg = await (d._letras ||= window.__livroLetras(im.dataset.book, +im.dataset.pg)); } catch { d._letras = null; return; }
+    let pg, desenho, letra;
+    try { ({ pg, desenho, letra } = await (d._letras ||= window.__livroLetras(im.dataset.book, +im.dataset.pg).then(emLinha))); } catch { d._letras = null; return; }
     if (vez !== buscadas || im._txt !== d) return; // mudou a busca, ou a página ficou longe
-    let desenho = ''; const letra = []; // letra[i]: de onde saiu a letra i do desenho
-    pg.letras.forEach((x, i) => {
-      for (const c of norm(x).split('')) if (!SEM_LETRA.test(c)) { desenho += c; letra.push(i * 6); }
-    });
     const lugar = (i) => { const o = pg.onde; return { ini: [o[i], o[i + 1]], fim: [o[i + 2], o[i + 3]], alto: [o[i + 4], o[i + 5]] }; };
     const caixa = el('div', 'lv-marcas'); caixa.setAttribute('aria-hidden', 'true');
     const poe = (de, ate) => { // da altura do acento até o rabo do "g"; texto girado gira a marca junto
@@ -538,21 +542,34 @@ function setupLivros() {
   $('#lv-tab-saved').addEventListener('click', () => switchPane('saved'));
   $('#lv-tab-search').addEventListener('click', () => switchPane('search'));
 
+  // Procura enquanto a pessoa digita, um instante depois da última letra. Cada busca nova (ou o campo limpo) cancela a
+  // anterior, então um resultado atrasado nunca entra por cima; e ela trabalha em fatias, pra digitação não travar.
+  let vezBusca = 0, digitando = 0, avisoBusca = 0;
+  const semAcento = new WeakMap(); // o texto das páginas de cada livro já preparado pra comparar
+  function pararBusca() { clearTimeout(digitando); clearTimeout(avisoBusca); return ++vezBusca; }
   async function runSearch() {
+    const vez = pararBusca();
     const raw = $('#lv-q').value.trim();
     const box = $('#lv-results');
-    box.innerHTML = '';
     const terms = norm(raw).split(/\s+/).filter(Boolean);
     buscar(terms);
-    if (!terms.length) { box.append(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
+    if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
     const books = $('#lv-qall').checked ? Object.keys(LIVROS) : (temLivro() ? [curBook] : []);
-    box.append(el('div', 'lv-empty', 'Buscando…'));
-    let total = 0;
+    avisoBusca = setTimeout(() => box.replaceChildren(el('div', 'lv-empty', 'Buscando…')), 250); // só quando demora: senão a lista piscaria a cada letra
+    let total = 0, fatia = performance.now();
     const frag = document.createDocumentFragment();
     for (const b of books) {
       const pages = await loadIdx(b);
+      if (vez !== vezBusca) return;
+      if (!semAcento.has(pages)) semAcento.set(pages, []);
+      const prontos = semAcento.get(pages);
       for (let i = 0; i < pages.length; i++) {
-        const t = norm(pages[i]);
+        if (performance.now() - fatia > 10) {
+          await new Promise((ok) => setTimeout(ok));
+          if (vez !== vezBusca) return;
+          fatia = performance.now();
+        }
+        const t = (prontos[i] ??= norm(pages[i]));
         if (!terms.every(term => t.includes(term))) continue;
         total++;
         if (frag.childNodes.length >= 60) continue;
@@ -574,6 +591,7 @@ function setupLivros() {
         frag.append(item);
       }
     }
+    clearTimeout(avisoBusca);
     box.innerHTML = '';
     if (!total) { box.append(el('div', 'lv-empty', `Nada encontrado pra “${raw}”.`)); return; }
     const conta = el('div', 'lv-conta'), limpa = el('button', 'lv-limpar', 'Limpar'); limpa.type = 'button';
@@ -584,8 +602,12 @@ function setupLivros() {
     if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados não mostrados — refina a busca pra achar mais rápido.`));
     status.textContent = `Busca: ${total} resultado${total > 1 ? 's' : ''} pra “${raw}”`;
   }
-  function limparBusca() { buscar([]); $('#lv-results').replaceChildren(); }
-  $('#lv-q').addEventListener('input', () => { if (!$('#lv-q').value.trim()) limparBusca(); }); // apagou o que tinha escrito: a marca some
+  function limparBusca() { pararBusca(); buscar([]); $('#lv-results').replaceChildren(); }
+  $('#lv-q').addEventListener('input', () => {
+    if ($('#lv-q').value.trim().length < 2) { limparBusca(); return; } // apagou, ou só uma letra (acharia o livro todo; com Enter ela vale)
+    pararBusca(); digitando = setTimeout(runSearch, 200);
+  });
+  $('#lv-qall').addEventListener('change', () => { if ($('#lv-q').value.trim()) runSearch(); });
   $('#lv-qgo').addEventListener('click', runSearch);
   $('#lv-q').addEventListener('keydown', (e) => {
     e.stopPropagation();
