@@ -1,0 +1,56 @@
+mudou 95.20%  celular-claro-01-entrada.png
+mudou 36.86%  celular-claro-02-fichas.png
+mudou 55.89%  celular-claro-03-fichas-embaixo.png
+mudou 72.97%  celular-claro-04-fichas-menu.png
+mudou 88.23%  celular-claro-05-ficha.png
+mudou 88.23%  celular-claro-06-ficha-p2.png
+mudou 78.27%  celular-claro-07-confirmar.png
+igual  celular-claro-08-livros.png
+mudou 3.00%  celular-claro-09-livro-aberto.png
+mudou 87.45%  celular-claro-09b-livro-painel.png
+mudou 92.28%  celular-claro-10-sala-mestre.png
+mudou 95.00%  celular-claro-11-ficha-sessao.png
+mudou 96.70%  celular-claro-12-sala-npcs.png
+mudou 95.31%  celular-claro-13-sala-chat.png
+mudou 96.52%  celular-claro-14-sala-missoes.png
+mudou 95.56%  celular-claro-15-sessoes.png
+mudou 92.03%  celular-claro-16-nova-sessao.png
+mudou 94.35%  celular-claro-17-chat-cheio.png
+mudou 89.53%  celular-claro-18-mestre-fichas.png
+mudou 92.03%  celular-claro-19-nova-sessao-amarelo.png
+mudou 92.03%  celular-claro-19-nova-sessao-azul.png
+mudou 97.87%  pc-claro-01-entrada.png
+mudou 53.09%  pc-claro-02-fichas.png
+mudou 53.09%  pc-claro-03-fichas-embaixo.png
+mudou 58.06%  pc-claro-04-fichas-menu.png
+mudou 97.16%  pc-claro-05-ficha.png
+mudou 97.27%  pc-claro-06-ficha-p2.png
+mudou 91.27%  pc-claro-07-confirmar.png
+igual  pc-claro-08-livros.png
+igual  pc-claro-09-livro-aberto.png
+mudou 24.56%  pc-claro-09b-livro-painel.png
+mudou 96.66%  pc-claro-10-sala-mestre.png
+mudou 99.31%  pc-claro-11-ficha-sessao.png
+mudou 97.99%  pc-claro-12-sala-npcs.png
+mudou 97.57%  pc-claro-13-sala-chat.png
+mudou 97.99%  pc-claro-14-sala-missoes.png
+mudou 98.10%  pc-claro-15-sessoes.png
+mudou 95.40%  pc-claro-16-nova-sessao.png
+mudou 97.22%  pc-claro-17-chat-cheio.png
+mudou 95.98%  pc-claro-18-mestre-fichas.png
+mudou 95.40%  pc-claro-19-nova-sessao-amarelo.png
+mudou 95.40%  pc-claro-19-nova-sessao-azul.png
+depois: erro na página (pc-claro): CONTRASTE 01-entrada {"cm-sf-conta":"3.5 00"}
+depois: erro na página (celular-claro): CONTRASTE 02-fichas {"cm-fx-foto  cm-fx-sem":"1.3 KV"}
+depois: erro na página (pc-claro): CONTRASTE 02-fichas {"cm-fx-foto  cm-fx-sem":"1.1 KV"}
+depois: erro na página (celular-claro): CONTRASTE 03-fichas-embaixo {"cm-fx-foto  cm-fx-sem":"1.3 KV"}
+depois: erro na página (pc-claro): CONTRASTE 03-fichas-embaixo {"cm-fx-foto  cm-fx-sem":"1.1 KV"}
+depois: erro na página (celular-claro): CONTRASTE 04-fichas-menu {"cm-fx-foto  cm-fx-sem":"1.3 KV"}
+depois: erro na página (pc-claro): CONTRASTE 04-fichas-menu {"cm-fx-foto  cm-fx-sem":"1.1 KV"}
+depois: erro na página (pc-claro): CONTRASTE 09-livro-aberto {"lvb-tot":"1.2 / 4","lvb-menos":"1.6 A−","lvb-mais":"1.6 A+"}
+depois: erro na página (pc-claro): CONTRASTE 09b-livro-painel {"lvb-tot":"1.2 / 4","lvb-menos":"1.6 A−","lvb-mais":"1.6 A+"}
+depois: erro na página (celular-claro): CONTRASTE 19-nova-sessao-amarelo {"cm-av":"2.0 M","cm-faixa":"2.0 Nova sessão","cm-btn.cm-pri":"2.0 Criar sessão","cm-btn.cm-mini":"2.0 Abrir sala"}
+depois: erro na página (celular-claro): CONTRASTE 19-nova-sessao-azul {"cm-av":"3.0 M","cm-faixa":"3.0 Nova sessão","cm-btn.cm-pri":"3.0 Criar sessão","cm-btn.cm-mini":"3.0 Abrir sala"}
+depois: erro na página (pc-claro): CONTRASTE 19-nova-sessao-amarelo {"cm-av":"2.0 M","cm-faixa":"2.0 Nova sessão","cm-btn.cm-pri":"2.0 Criar sessão","cm-btn.cm-mini":"2.0 Abrir sala"}
+depois: erro na página (pc-claro): CONTRASTE 19-nova-sessao-azul {"cm-av":"3.0 M","cm-faixa":"3.0 Nova sessão","cm-btn.cm-pri":"3.0 Criar sessão","cm-btn.cm-mini":"3.0 Abrir sala"}
+antes 9a447f74932884925b0c1a71a979405464a60c34, depois 4cd7c0c26354aff60311c13aca1a46d9a6d80fac
