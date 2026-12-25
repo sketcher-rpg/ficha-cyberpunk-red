@@ -26,9 +26,8 @@ body.reading .lvbar.oculta{opacity:0;pointer-events:none}
 #lvreader .lvbar button:active{background:var(--red)}
 #lvreader .lvbar button:disabled{opacity:.4}
 body.reading.gaveta #lvreader #lvb-menu{background:var(--red)}
-#lvreader #lvb-titulo{flex:0 1 auto;margin-right:auto}
+#lvreader #lvb-titulo{flex:0 1 auto;display:flex;min-width:0;margin-right:auto;padding:0 8px;font-family:var(--font-titulo,var(--font));font-weight:700}
 #lvreader #lvb-titulo b{font-size:calc(14px * var(--zb));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#lvreader #lvb-titulo>.ic{width:calc(15px * var(--zb));height:calc(15px * var(--zb));flex:none}
 .lvb-rot{font-size:calc(13px * var(--zb))}
 #lvreader .lvbar .cm-conta{padding:0 4px;flex:none}
 
