@@ -35,13 +35,26 @@ async def main():
         await pg.goto('https://ficha.test/index.html#u=gm'); await pg.wait_for_timeout(1500)
         checar(not pedidos, f'abriu sem baixar o Firebase: {pedidos}')
         checar(await pg.evaluate("!window.__FAKE && !window.__cmFbApi"), 'o Firebase não rodou')
-        await pg.wait_for_selector('.sk-escolha'); await pg.click('.sk-escolha.mestre'); await pg.wait_for_timeout(500)
+        await pg.wait_for_selector('.sk-escolha')
+        lado = await pg.evaluate("document.querySelector('#comu .cm-lado-sessoes').innerText")
+        checar('Entre pra ver suas sessões' in lado and 'Carregando' not in lado, f'Suas sessões sem conta convida a entrar: {lado!r}')
+        checar(await pg.locator('#comu .cm-lado-sessoes button:visible').count() == 2, 'com os botões de Google e e-mail')
+        await pg.click('.sk-escolha.mestre'); await pg.wait_for_timeout(500)
         await pg.mouse.move(700, 450); await pg.wait_for_timeout(300)  # o mouse por cima da caixa de entrar não baixa
         txt_comu = (await pg.evaluate("document.querySelector('#comu').innerText")).lower()
         checar('entrar com google' in txt_comu and 'conectando' not in txt_comu, f'Mestre sem conta mostra o Entrar: {txt_comu[:160]!r}')
         checar(not pedidos, f'escolher Mestre não baixou o Firebase: {pedidos}')
         # a ficha funciona sem ele
         checar(await pg.evaluate("!document.documentElement.classList.contains('cm-gate')"), 'a ficha ficou liberada')
+
+        # 1b) o botão da entrada também entra, e a lista deixa o convite
+        c2 = await b.new_context(viewport={'width': 1400, 'height': 900}); await c2.route('**/*', handler)
+        p2 = await c2.new_page(); p2.on('pageerror', lambda e: errs.append(str(e)))
+        await p2.goto('https://ficha.test/index.html#u=p1&solo=1'); await p2.wait_for_timeout(1500)
+        await p2.click('#comu .cm-lado-sessoes button:has-text("Entrar com Google")'); await p2.wait_for_timeout(2500)
+        lado = await p2.evaluate("document.querySelector('#comu .cm-lado-sessoes').innerText")
+        checar(await p2.evaluate("__comuEstado.me") == 'p1' and 'Nenhuma sessão ainda' in lado, f'entrou por Suas sessões e a lista carregou: {lado!r}')
+        await c2.close()
 
         # 2) Entrar com Google: baixa o Firebase, entra e a página volta já com ele (e com a conta)
         await pg.click('#comu button:has-text("Entrar com Google")'); await pg.wait_for_timeout(2500)
