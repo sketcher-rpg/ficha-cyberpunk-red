@@ -95,6 +95,8 @@
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect x='.5' y='.5' width='calc(100%25 - 1px)' height='calc(100%25 - 1px)' rx='6.5' fill='none' stroke='%23654C57' stroke-dasharray='4 4'/%3E%3C/svg%3E")}
 .ini-card-ic{position:absolute;left:12px;top:13px;width:30px;height:30px;border-radius:7px;display:grid;place-items:center}
 .ini-card-ic svg{width:30px;height:30px;display:block}
+.ini-card.cpr .ini-card-ic,.ini-card.op .ini-card-ic{left:10px;top:9px;width:36px;height:36px}
+.ini-card.cpr .ini-card-ic svg,.ini-card.op .ini-card-ic svg{width:36px;height:36px}
 .ini-card.breve .ini-card-ic{background:var(--ini-breve-ic)}
 .ini-card.breve .ini-card-ic svg{width:11.7px;height:11.7px}
 .ini-card-nome{position:absolute;left:12px;right:30px;top:47.8px;font-size:13px;line-height:16px;font-weight:700;white-space:nowrap}
