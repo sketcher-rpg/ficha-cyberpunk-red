@@ -89,12 +89,14 @@ try {
     if (!temLocal(b)) throw new Error('sem-pdf');
     const doc = await getDoc(b);
     const page = await doc.getPage(p);
-    const viewport = page.getViewport({ scale: 1 });
+    // 1.0007 e não 1: o pdf.js mede errado a letra que dá exatamente 30 px (30 pt, ou 10 pt num celular de tela 3x) e o
+    // texto sai 3 vezes mais largo que a página. A escala só entra nessa medida, o lugar das palavras não muda.
+    const viewport = page.getViewport({ scale: 1.0007 });
     const textContentSource = await page.getTextContent();
     const tl = new (await pdfjs()).TextLayer({ textContentSource, container: div, viewport });
     await tl.render();
     const fim = document.createElement('div'); fim.className = 'endOfContent'; div.append(fim);
-    return viewport.width;
+    return page.getViewport({ scale: 1 }).width;
   };
   // o texto de uma página só (a Criação rápida acha no PDF a página com o número impresso do livro)
   window.__livroTextoPag = async (b, p) => {
