@@ -53,6 +53,15 @@ body.reading.lv-sem .lvpe{display:none}
   #lvreader #lvb-salvar{padding:0 10px 0 6px;gap:3px}
 }
 
+/* no PC a leitura sobe pro meio da barra de cima, onde sobra espaço, e a página ganha a parte de baixo. A régua vira a
+   linha de baixo da barra. Onde não cabe (janela estreita ou botões bem grandes) continua embaixo: marcacoes.js, .lv-uma */
+:root.lv-uma{--lv-pe:0px}
+.lv-uma .lvbar.lvpe{top:0;bottom:auto;width:fit-content;height:calc(var(--lv-topo) - 2px);margin:0 auto;padding:0;gap:4px;border:0;background:none}
+.lv-uma .lvregua{position:fixed;top:calc(var(--lv-topo) - 7px);height:7px;pointer-events:none}
+.lv-uma .lvregua::before{top:auto;bottom:0;height:2px}
+.lv-uma .lvregua i{top:auto;bottom:0;height:7px}
+.lv-uma body.reading:not(.lv-sem) #lvreader #lvb-titulo{max-width:calc(50% - 265px * var(--zb))}
+
 /* ---- o painel ---- */
 /* o leitor fica dentro de um .p6 próprio (herda os estilos do livro), mas sem caixa: os filhos são fixos na tela */
 .p6.lvreader{display:contents;padding:0}
