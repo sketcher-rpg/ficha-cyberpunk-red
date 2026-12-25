@@ -12,15 +12,22 @@
     --ink:#413f54;--tx1:#4a485e;--tx2:#525067;--tx3:#5a586f;--e-tx1:#4a485e;--e-tx3:#5a586f;
     --chip:#f1f1f5;--chip-tx:#413f54;--contorno:#413f54;--contorno-tx:#f1f1f5;--e-contorno2:#6d6b83;
     --risco:#c3c4d3;--linha:#b4b5c8;--e-recuo:#e4e5ec;--c-fio:#807d96;--c-botao:#d6d7e3;--c-botao-fio:#d6d7e3;
-    --red-tx:color-mix(in srgb,var(--red) 80%,#1c1a28);--red-tx2:var(--red-tx);
+    --red-tx:color-mix(in srgb,var(--red) 80%,#1c1a28);--red-tx2:var(--red-tx);--c-titulo:var(--red);
     --tint:color-mix(in srgb,var(--red) 7%,#eaeaf0);--tint2:color-mix(in srgb,var(--red) 13%,#e4e5ec);--tint3:color-mix(in srgb,var(--red) 18%,#cfd0dd);
     --salmao:#e9e9f0;--salmao2:color-mix(in srgb,var(--red) 10%,#e4e5ec)}
   /* a cor do site como letra desce até dar leitura no cinza, qualquer que seja a cor escolhida */
-  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro){--red-tx:oklch(from var(--red) min(l,.5) c h)}}
+  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro){--red-tx:oklch(from var(--red) min(l,.5) calc(c * .92) h);--c-titulo:oklch(from var(--red) min(l,.57) c h)}}
+
+  html:not(.cpr-escuro) :is(.cm-esc-n,.cm-esc-topo .sk-esc-logo b){color:var(--c-titulo)} /* letra grande: 3 de contraste basta */
+  html:not(.cpr-escuro) .cm-continuar .cm-esc-n{color:var(--ink)}
+  /* botão principal: cheio, sem o fio do secundário */
+  html:not(.cpr-escuro) :is(.cm-btn.cm-pri,.cfm .ok,.btool.active){border-color:var(--red)}
+  /* o que é escuro nos dois modos (barras, capa da ficha, estante, janela da página salva) fica com a cor do site de sempre */
+  html:not(.cpr-escuro) :is(.toolbar,.lvbar,.linkbar,.bkmodal,#lv-falta,#menu,.cm-top,.cm-fx-capa,.cm-fx-barra,.cm-cb-vezbar,.cm-net-vivo,#cm-conta-painel,#cm-remota,.cm-marca,.cm-tb-ficha,.tm){--red-tx:var(--red);--red-tx2:var(--red-dark);--c-botao-fio:var(--red);--c-botao:var(--cartao)}
 
   /* ficha (páginas 1 a 3): o mesmo desenho do PDF num papel sem branco puro, com as linhas mais baixas que o que se escreve */
   html:not(.cpr-escuro) .sheet{--paper:#f1f1f5}
-  html:not(.cpr-escuro) .pdfart{color:color-mix(in srgb,var(--red) 62%,#c3c4d3)}
+  html:not(.cpr-escuro) .pdfart{color:color-mix(in srgb,var(--red) 75%,#b4a9bd)}
   html:not(.cpr-escuro) .pdfbg path[fill="#fff"],html:not(.cpr-escuro) .pdfbg circle[fill="#fff"]{fill:var(--paper)}
   html:not(.cpr-escuro) .pdfbg path[fill="#000"]{fill:var(--faixa)}
   html:not(.cpr-escuro) .pdfbg g[fill="#000"]{fill:var(--ink)}
@@ -29,7 +36,7 @@
   /* campo de escrever: recuado no cinza, com um fio só embaixo; a cor do site aparece quando a pessoa entra nele */
   html:not(.cpr-escuro) :is(.cm-in,.cm-ta,.cm-sel,.cm-net-sel,.cm-ger-num,.jn-q,.pgsel,.pgtitle,.cfm input,.p6 select,.p6 .lvpage,.p6 .lv-searchbar input){border-color:transparent transparent var(--c-fio)}
   html:not(.cpr-escuro) :is(.cm-in,.cm-ta,.cm-sel,.cm-net-sel,.cm-ger-num,.jn-q,.pgsel,.pgtitle,.cfm input,.p6 select,.p6 .lvpage,.p6 .lv-searchbar input):focus{border-bottom-color:var(--red)}
-  html:not(.cpr-escuro) :is(.cm-in,.cm-ta)::placeholder{color:var(--tx3)}
+  html:not(.cpr-escuro) :is(.cm-in,.cm-ta)::placeholder{color:#5f5d74;font-weight:400}
 
   /* barra de cima: o vermelho fica na linha de baixo e no retrato, não em volta de cada botão */
   html:not(.cpr-escuro) :is(.hamb,.cm-bar .cm-app,.cm-sino,.cm-conta){border-color:#5b5870}
@@ -39,6 +46,10 @@
   html:not(.cpr-escuro) .cm-sf-vazio{background:linear-gradient(var(--risco),var(--risco)) left bottom/100% 1px no-repeat}
   html:not(.cpr-escuro) :is(.cm-esc-sub,.cm-sf-vazio,.cm-lado .cm-vazio,.cm-chat-mesa>.cm-vazio){color:var(--tx2)}
   html:not(.cpr-escuro) .cm-nota{background-color:#d3d4e0}
+
+  html:not(.cpr-escuro) :is(.cm-esc-seta,.cm-esc-trocar-ic) .ic{opacity:.8} /* o preto do desenho vira grafite */
+  html:not(.cpr-escuro) .cm-fx-faixa{border-bottom-color:var(--linha)}
+  html:not(.cpr-escuro) .cm-fx-menu{border-color:var(--linha)}
 
   /* janelas: sombra na cor do fundo, sem o preto pesado */
   html:not(.cpr-escuro) :is(.cfm,.jn,.cm-pop,.cm-fx-menu){box-shadow:0 10px 32px rgba(45,42,66,.34)}
