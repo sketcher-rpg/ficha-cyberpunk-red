@@ -183,6 +183,10 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
 - **Ficha rápida do mestre** (`scripts/comunidade/ficha-rapida.js`): 1 clique num card de Fichas ou Combate abre a janela curta;
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
+- **Páginas dos livros em segundo plano** (`publico/livros_fundo.js`, um worker que abre o PDF do IndexedDB): desenha a página, lê o texto e
+  acha as letras fora da linha da tela, pra rolagem não engasgar. O trabalho em si está em `publico/livros_paginas.js`, que a tela usa
+  (`pagina` em `livros_local.js`) quando o navegador não tem worker com `OffscreenCanvas` ou a página usa troca de tons. A camada de
+  texto é montada aos poucos, nos momentos livres.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
 - **Leitor de livros** (`paginas/livros-leitor.html`, `estilos/livros/leitura.css`): a página fica entre duas barras: em cima o livro (menu, nome, busca, painel, conta), embaixo a leitura (`#lvpe`: régua, página, letra, salvar). No PC, quando
   cabe (`umaBarra` em `livros/marcacoes.js`, `.lv-uma`), a leitura sobe pro centro da barra de cima, a régua vira a linha de baixo dela e `--lv-pe` é 0. As alturas

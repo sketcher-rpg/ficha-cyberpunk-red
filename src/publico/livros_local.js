@@ -82,7 +82,11 @@ try {
         fundo.onmessage = ({ data }) => { const q = pedidos.get(data.n); if (!q) return; pedidos.delete(data.n); if (data.erro) q.rej(new Error(data.erro)); else q.res(data.res); };
         fundo.onerror = (e) => { e.preventDefault(); cairFundo(new Error('sem-fundo')); };
       }
-      return new Promise((res, rej) => { const n = ++vezes; pedidos.set(n, { res, rej }); fundo.postMessage({ n, tipo, id, p, ...extra }); });
+      return new Promise((res, rej) => {
+        const n = ++vezes, trava = setTimeout(() => { if (pedidos.has(n)) cairFundo(new Error('sem-fundo')); }, 60000); // o worker sumiu sem avisar
+        pedidos.set(n, { res: (v) => { clearTimeout(trava); res(v); }, rej: (e) => { clearTimeout(trava); rej(e); } });
+        fundo.postMessage({ n, tipo, id, p, ...extra });
+      });
     } catch (e) { semFundo = true; return Promise.reject(e); }
   }
   async function pagina(tipo, b, p) { // tipo: desenhar, texto ou letras
