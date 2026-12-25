@@ -7,9 +7,9 @@
    acesa) e --acc2 (a de destaque, nos detalhes). */
 .sk-cria,.sk-sorte,.sk-cria-volta{
   --hud:color-mix(in srgb,var(--red) 80%,#fff);
-  --hud-fundo:#040203;--hud-painel:rgba(9,4,6,.92);--hud-poco:rgba(0,0,0,.55);--hud-sombra:rgba(0,0,0,.7);
+  --hud-fundo:#040203;--hud-painel:color-mix(in srgb,var(--red) 6%,#08080b);--hud-poco:rgba(0,0,0,.55);--hud-sombra:rgba(0,0,0,.7);
   --hud-brilho:color-mix(in srgb,var(--hud) 55%,transparent);--hud-dim:color-mix(in srgb,var(--hud) 45%,transparent);
-  --hud-fio:color-mix(in srgb,var(--hud) 32%,transparent);--hud-grade:color-mix(in srgb,var(--hud) 7%,transparent);--hud-grade2:color-mix(in srgb,var(--hud) 18%,transparent);
+  --hud-fio:color-mix(in srgb,var(--hud) 38%,transparent);--hud-grade:color-mix(in srgb,var(--hud) 7%,transparent);--hud-grade2:color-mix(in srgb,var(--hud) 18%,transparent);
   --hud-marca:color-mix(in srgb,var(--red) 34%,#0b0608);--no-cheio:#fff;
   --vd-texto:#f2f2f5;--vd-texto2:rgba(228,228,236,.8);--vd-faixa:rgba(9,4,6,.88);
   --hx-brilho:rgba(255,255,255,.05);--emi-cl:var(--hud)}
@@ -73,8 +73,8 @@
 .sk-cria-passos button span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .sk-cria-passos button:hover{color:var(--vd-texto)}
 .sk-cria-passos button:hover::before,.sk-cria-passos .feito button::before{background:var(--hud-dim)}
-.sk-cria-passos .feito button b,.sk-cria-passos .on button b{color:var(--hud)}
-.sk-cria-passos .on button{color:var(--vd-texto)}
+.sk-cria-passos .feito button b{color:var(--hud)}
+.sk-cria-passos .on button{color:#fff}
 .sk-cria-passos .on button::before{background:var(--hud)}
 .sk-cria-passos button:disabled{opacity:.45;cursor:default}
 .sk-cria-passo-mais button{justify-content:center}
@@ -189,7 +189,7 @@
 /* cada roleta: sem caixa, só o espaço separando uma da outra */
 .sk-cria-rcard{margin:0 0 26px}
 .sk-cria-rtopo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.sk-cria-rtopo>b{flex:1 1 160px;min-width:0}
+.sk-cria-rtopo>b{flex:1 1 160px;min-width:0;font-family:var(--font-titulo)}
 .sk-cria-rtopo>small{font-size:12px;color:var(--vd-texto2);margin-right:8px}
 .sk-cria-rtopo .sk-cria-sel{max-width:min(100%,260px)}
 .sk-cria-sel.mini{min-height:34px;padding:3px 8px;font-size:14px}
@@ -311,19 +311,19 @@
 @media (max-width:760px){
   .sk-cria{padding:8px 8px max(8px,env(safe-area-inset-bottom,0px))}
   .sk-cria-folha{gap:10px}
-  .sk-cria-passos button{flex-direction:column;align-items:flex-start;gap:0;padding:11px 0 0 2px;font-size:13px}
-  .sk-cria-passos button b{font-size:12px}
-  .sk-cria-passo-mais button{align-items:center}
-  .sk-cria-passo-mais button b{font-size:20px}
-  /* passos demais pra caber o nome: fica o número (o nome do atual é o título da tela) */
+  .sk-cria-passos button{align-items:flex-start;padding:12px 0 0 2px;font-size:14px}
+  /* poucos passos: só o nome; passos demais pra caber o nome: só o número (o nome do atual é o título da tela) */
+  .sk-cria-passos:not(.muitos) li:not(.sk-cria-passo-mais) button b{display:none}
   .sk-cria-passos.muitos{gap:4px}
-  .sk-cria-passos.muitos li:not(.sk-cria-passo-mais) button{align-items:center;padding:14px 0 0}
+  .sk-cria-passos.muitos button{justify-content:center;padding:12px 0 0}
   .sk-cria-passos.muitos button span{display:none}
-  .sk-cria-passos.muitos li:not(.sk-cria-passo-mais) button b{font-size:16px}
+  .sk-cria-passos.muitos .on button b{font-size:20px;line-height:1}
   .sk-cria-corpo{margin:8px 3px 3px;padding:12px 13px 24px}
   .sk-cria-per{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
   .sk-cria-base{grid-column:1;grid-row:2;font-size:12px}
-  .sk-cria-per .sk-cria-stepper{grid-column:2;grid-row:1/3}
+  .sk-cria-base:empty{display:none}
+  .sk-cria-per .sk-cria-stepper{grid-column:2}
+  .sk-cria-base:not(:empty)~.sk-cria-stepper{grid-row:1/3}
   .sk-cria-bt{padding:6px 15px}
   /* seguir é o botão grande, na mão */
   .sk-cria-rodape .pri{flex:1 1 auto;min-width:0}
