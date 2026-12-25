@@ -73,7 +73,9 @@ async def main():
         confere('marca no Dano', opcoes, ['Traje com capacete (PB 11)', 'Kevlar (PB 7)'])
         confere('marca na conta', conta, 'Kira: 10 − PB 7 (Kevlar) = 3 · ×2 na cabeça → −6 PV (40 → 34) · PB 7 → 6')
         confere('marca na ficha rápida', await gm.evaluate(RAPIDA), [7, 11])
-        confere('PB do card no Combate é o de corpo', await gm.evaluate("[...document.querySelectorAll('.cm-fb-player')].map(e=>/PB\\s*11/.test(e.innerText))"), [True])
+        await gm.evaluate("__comuEstado.ferrVer='fichas'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
+        confere('PB do card da ficha é o de corpo', await gm.evaluate("[...document.querySelectorAll('.cm-fb-player')].map(e=>/PB\\s*11/.test(e.innerText))"), [True])
+        await gm.evaluate("__comuEstado.ferrVer='combate'; __comuAbrir('ferramentas')"); await gm.wait_for_timeout(800)
 
         # 3) o arquivo baixado leva a marca
         confere('no arquivo da ficha', await p1.evaluate("(()=>{const f=__backup.lerBackup(JSON.stringify(__backup.backupSoFicha(collect()))).ficha;return [f['LOCAL ARMADURA 1'],f['LOCAL ARMADURA 2']]})()"), ['cabeca', 'corpo'])
