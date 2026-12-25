@@ -89,7 +89,7 @@ TEXTOS = "__comuEstado.d.quadro.filter(q=>q.tipo==='texto').map(q=>q.texto)"
 async def notas(pg):
     """mestre no PC: clicar fora fecha, Enter guarda, Ctrl+Enter e Shift+Enter descem a linha"""
     await pg.bring_to_front(); await pg.keyboard.press('Escape'); await pg.evaluate(PAG0)
-    await pg.click('.cm-qzb[aria-label="Ver tudo"]') if await pg.locator('.cm-qzb[aria-label="Ver tudo"]').count() else None
+    await pg.evaluate("[1,2,3,4,5].forEach(()=>__comuEstado.qz>.45&&document.querySelector('.cm-qzb[aria-label=Afastar]').click())"); await pg.wait_for_timeout(400)  # cabem todas sem encostar
     x, y = await pg.evaluate(MEIO); x -= 420; y -= 40
     for i, f in enumerate(['texto', 'nota']):
         yy = y + i * 110
@@ -113,15 +113,15 @@ async def notas(pg):
         t = await pg.evaluate(TEXTOS)
         checar(await pg.evaluate(CAIXA) is None and t.count('um\ndois\ntrês') == i + 1, f'{f}: Enter guarda e fecha: {t}')
     # trocar de ferramenta com a caixa aberta: o clique fora não desenha nem marca
-    await pg.mouse.click(x + 200, y + 60); await pg.wait_for_timeout(300)
+    await pg.mouse.click(x + 260, y + 60); await pg.wait_for_timeout(300)
     await pg.evaluate("__comuEstado.qFerr='marca'"); n = (await pg.evaluate(ESTADO))['itens']
     await pg.mouse.click(x + 300, y + 200); await pg.wait_for_timeout(500)
     checar(await pg.evaluate(CAIXA) is None and (await pg.evaluate(ESTADO))['itens'] == n, 'o clique que fecha não usa a ferramenta')
     # clicar fora do quadro também fecha e guarda; Esc fecha
-    await pg.click('.cm-qdb[data-f="nota"]'); await pg.mouse.click(x + 200, y + 60); await pg.wait_for_timeout(300)
+    await pg.click('.cm-qdb[data-f="nota"]'); await pg.mouse.click(x + 260, y + 60); await pg.wait_for_timeout(300)
     await pg.keyboard.type('fora do quadro'); await pg.click('.cm-h h2'); await pg.wait_for_timeout(600)
     checar(await pg.evaluate(CAIXA) is None and 'fora do quadro' in await pg.evaluate(TEXTOS), 'clicar fora do quadro fecha e guarda')
-    await pg.click('.cm-qdb[data-f="nota"]'); await pg.mouse.click(x + 60, y + 200); await pg.wait_for_timeout(300)
+    await pg.click('.cm-qdb[data-f="nota"]'); await pg.mouse.click(x + 60, y + 235); await pg.wait_for_timeout(300)
     await pg.keyboard.type('some'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
     checar(await pg.evaluate(CAIXA) is None and 'some' not in await pg.evaluate(TEXTOS), 'Esc fecha sem guardar')
     await pg.click('.cm-qdb[data-f="mover"]')
@@ -181,6 +181,7 @@ async def main():
         await mouse(p1, 'player')
         await notas(gm)
         for sec in ['historia', 'combate', 'npcs', 'chat', 'missoes', 'perfis']: await parados(gm, sec)
+        await gm.evaluate("__comuAbrir('historia')"); await gm.wait_for_timeout(700)
 
         # tela cheia: sempre ligado
         await gm.bring_to_front(); await gm.evaluate(PAG0); await gm.click('.cm-qzcheia'); await gm.wait_for_timeout(500)
