@@ -40,7 +40,9 @@ async def main():
         await pg.click('#btn-criar'); await pg.wait_for_timeout(1200)
 
         n = await pg.evaluate("[document.querySelectorAll('.sk-cria-opcw').length,document.querySelectorAll('.sk-cria-mini.lapis').length,document.querySelectorAll('.sk-cria-novo').length]")
-        checar(n == [13, 13, 2], f'cada opção com lápis, e um + no fim de cada lista: {n}')
+        checar(n == [13, 10, 1], f'cada Papel com lápis e um + no fim da lista; o Jeito de criar sem lápis nem +: {n}')
+        checar(await pg.evaluate("!document.querySelector('[aria-label=\"Editar: Ratos de Rua\"],[aria-label=\"Pôr opção: Jeito de criar\"]')"), 'nada pra editar no Jeito de criar')
+        checar(await pg.evaluate("document.querySelectorAll('.sk-cria-topo-bts button').length") == 1, 'no topo, só o ✕ (o Configurar saiu)')
         checar(not await pg.evaluate("!!document.querySelector('.sk-cria-mini.seta')"), 'sem a seta ▾')
         checar(await pg.evaluate("!!document.querySelector('.sk-cria-passo-mais button')"), 'o mestre vê o + no fim dos passos')
 

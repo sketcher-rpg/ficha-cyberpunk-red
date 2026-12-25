@@ -272,7 +272,7 @@ mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a l
 impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Marcar uma opção
 (escolha e linha de roleta) abre embaixo o complemento dela, quando tem: o "Sobre" (`| SOBRE = …` na opção, não vai
 pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis (nome, Sobre e campos ali mesmo; trocar
-o nome acompanha nas condições) e um + no fim da lista; o + no fim dos passos põe uma etapa nova e abre no Configurar. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
+o nome acompanha nas condições) e um + no fim da lista (menos no Jeito de criar); o + no fim dos passos põe uma etapa nova e abre no Configurar (o botão Configurar do topo saiu em dez/2026). A mudança vai por `D.editar(fn)`: na criação do aparelho e,
 se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
 `sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade, e a Humanidade que o cyberware do
