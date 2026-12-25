@@ -79,10 +79,9 @@ function setupLivros() {
   // Acha a palavra no texto da página do mesmo jeito que a busca (sem ligar pra acento e maiúscula) e pega o lugar de cada
   // letra no próprio PDF (__livroLetras). As marcas ficam em % da página, então acompanham o zoom, a rolagem e o giro
   // sozinhas. Página que é só imagem não tem texto pra marcar.
-  let buscadas = [];
+  let buscadas = [], exigidas = []; // buscadas: o que é marcado (a frase inteira, ou cada palavra); exigidas: o que a página precisa ter pra contar
   const SEM_LETRA = /[\s\u0000-\u001f\u00ad\u200b-\u200d\ufeff]/; // espaços e sinais invisíveis: não contam pra casar o texto com o desenho
   function desmarcarBusca(d) { if (d._marcas) d._marcas.remove(); d._marcas = null; }
-  // cada pedaço de texto da página, sem os espaços, com as palavras achadas nele e o canto dele, em fração da página: { txt, achados: [[começo, fim, ordem na página]], x, y }
   // as palavras buscadas num texto já sem acento, na ordem: [[começo, fim]]. Serve pra página aberta (marcas) e pro livro todo (setas)
   function ocorrencias(t) {
     const o = [];
@@ -95,19 +94,31 @@ function setupLivros() {
     }
     return o.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
   }
+  // cada pedaço de texto da página, sem os espaços, com o que foi achado nele e o canto dele, em fração da página:
+  // { txt, achados: [[começo, fim, ordem na página]], x, y }. A procura é no texto corrido da página, igual ao da busca, então uma
+  // frase que passa de um pedaço pro outro (texto justificado, quebra de linha) é achada, e vira um achado em cada pedaço.
   function acharBuscadas(d) {
-    let n = 0; // a ordem de cada uma na página
     const pedacos = [], nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+    let corrido = ''; const deOnde = []; // deOnde[i]: o pedaço e a posição da letra i do texto corrido
+    const espaco = () => { if (corrido && !corrido.endsWith(' ')) { corrido += ' '; deOnde.push(null); } };
     while (nos.nextNode()) {
-      const t = norm(nos.currentNode.data), pos = [];
-      let txt = '';
-      for (const c of t.split('')) { pos.push(txt.length); if (!SEM_LETRA.test(c)) txt += c; }
-      pos.push(txt.length);
-      const achados = ocorrencias(t).map(([a, b]) => [pos[a], pos[b], n++]);
       const { left, top } = nos.currentNode.parentElement.style;
-      if (achados.length) pedacos.push({ txt, achados, x: parseFloat(left) / 100, y: parseFloat(top) / 100 });
+      const o = { txt: '', achados: [], x: parseFloat(left) / 100, y: parseFloat(top) / 100 };
+      for (const c of norm(nos.currentNode.data).split('')) {
+        if (/\s/.test(c)) { espaco(); continue; }
+        corrido += c; deOnde.push([o, o.txt.length]);
+        if (!SEM_LETRA.test(c)) o.txt += c;
+      }
+      espaco(); pedacos.push(o);
     }
-    return pedacos;
+    ocorrencias(corrido).forEach(([a, b], n) => {
+      for (const q of deOnde.slice(a, b)) {
+        if (!q) continue;
+        const [o, k] = q, ult = o.achados.at(-1);
+        if (ult && ult[2] === n) ult[1] = k + 1; else o.achados.push([k, k + 1, n]);
+      }
+    });
+    return pedacos.filter((o) => o.achados.length);
   }
   // as letras desenhadas na página, seguidas e sem espaço. letra[i]: de onde saiu a letra i do desenho
   function emLinha(pg) {
@@ -166,14 +177,14 @@ function setupLivros() {
   }
   function esquecerAchados() { achadas = []; totalAchadas = 0; atual = null; pintarAchados(); }
   async function contarAchados() {
-    const vez = buscadas, livro = curBook;
+    const vez = buscadas, exige = exigidas, livro = curBook;
     if (!vez.length || !temLivro()) { esquecerAchados(); return; }
     const pages = await loadIdx(livro), prontos = preparo(pages), lista = [];
     let de = 0, fatia = performance.now();
     for (let i = 0; i < pages.length; i++) {
       if (performance.now() - fatia > 10) { await new Promise((ok) => setTimeout(ok)); fatia = performance.now(); }
       if (vez !== buscadas || livro !== curBook) return;
-      const t = (prontos[i] ??= norm(pages[i])), n = vez.every((b) => t.includes(b)) ? ocorrencias(t).length : 0;
+      const t = (prontos[i] ??= norm(pages[i])), n = exige.every((b) => t.includes(b)) ? ocorrencias(t).length : 0;
       if (n) { lista.push({ p: i + 1, de, n }); de += n; }
     }
     if (vez !== buscadas || livro !== curBook) return;
@@ -182,8 +193,9 @@ function setupLivros() {
   // a palavra da vez ganha destaque e vem pra tela. Se a página ainda não chegou, isto roda de novo quando as marcas dela entram
   function mostrarAtual() {
     view.querySelectorAll('.lv-marcas .atual').forEach((m) => m.classList.remove('atual'));
+    view.querySelectorAll('.lv-marcas b').forEach((m) => m.remove());
     const im = folhas[atual.p - 1], ms = im && im._txt && im._txt._marcas ? [...im._txt._marcas.querySelectorAll(`[data-n="${atual.n}"]`)] : [];
-    ms.forEach((m) => m.classList.add('atual'));
+    ms.forEach((m) => { m.classList.add('atual'); const b = el('b'); b.style.cssText = m.style.cssText; m.after(b); }); // b: a moldura, que não mistura com a página
     if (!levou || !im) return;
     if (!ms.length) { ponto = { p: atual.p, f: 0.5, y: 0.5, x: meioX() }; porNoPonto(); return; }
     const m = ms[0].style, a = parseFloat(m.left) / 100, b = a + parseFloat(m.width) / 100, w = im.offsetWidth;
@@ -209,7 +221,7 @@ function setupLivros() {
   $('#lva-prox').addEventListener('click', () => pularAchado(1));
   $('#lva-x').addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); });
 
-  function buscar(termos) { buscadas = termos; esquecerAchados(); view.querySelectorAll('.lv-stack img').forEach((im) => { if (im._txt) marcarBusca(im._txt, im); }); }
+  function buscar(termos, exige = termos) { buscadas = termos; exigidas = exige; esquecerAchados(); view.querySelectorAll('.lv-stack img').forEach((im) => { if (im._txt) marcarBusca(im._txt, im); }); }
 
   let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
@@ -693,7 +705,7 @@ function setupLivros() {
       for (const k in FOLD) if (FOLD[k].includes(ch)) return `[${FOLD[k]}]`;
       return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }).join('');
-    return new RegExp(pat);
+    return new RegExp(pat, 'i');
   }
 
   const verEstante = () => { if (window.__livroEstante) window.__livroEstante(true); }; // true: agora com as capas
@@ -720,12 +732,15 @@ function setupLivros() {
     const raw = $('#lv-q').value.trim();
     const box = $('#lv-results');
     const terms = norm(raw).split(/\s+/).filter(Boolean);
-    buscar(terms);
+    // Mais de uma palavra: vale a frase inteira, com a última palavra podendo estar pela metade. Só se ela não existe em lugar
+    // nenhum é que valem as páginas com todas as palavras soltas. As marcas e as setas seguem a mesma regra da lista.
+    const frase = terms.length > 1 ? terms.join(' ') : '';
+    if (!frase) buscar(terms);
     if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
     const books = $('#lv-qall').checked ? Object.keys(LIVROS) : (temLivro() ? [curBook] : []);
     avisoBusca = setTimeout(() => box.replaceChildren(el('div', 'lv-empty', 'Buscando…')), 250); // só quando demora: senão a lista piscaria a cada letra
-    let total = 0, fatia = performance.now();
-    const frag = document.createDocumentFragment();
+    let fatia = performance.now();
+    const inteiras = [], soltas = []; // [livro, páginas, número]
     for (const b of books) {
       const pages = await loadIdx(b);
       if (vez !== vezBusca) return;
@@ -737,33 +752,37 @@ function setupLivros() {
           fatia = performance.now();
         }
         const t = (prontos[i] ??= norm(pages[i]));
-        if (!terms.every(term => t.includes(term))) continue;
-        total++;
-        if (frag.childNodes.length >= 60) continue;
-        const m = pages[i].match(termRegex(terms[0]));
-        const at = m ? m.index : 0, len = m ? m[0].length : terms[0].length;
-        const a = Math.max(0, at - 60), z = Math.min(pages[i].length, at + len + 100);
-        const item = el('button', 'bres'); item.type = 'button';
-        item.append(el('span', 'bp', String(i + 1)));
-        const txt = el('div', 'bs-col'), snip = el('div', 'bs');
-        if (books.length > 1) { const bl = el('div', 'bl'); bl.textContent = LIVROS[b].nome; txt.append(bl); }
-        if (a > 0) snip.append('…');
-        snip.append(document.createTextNode(pages[i].slice(a, at)));
-        snip.append(el('b', '', pages[i].slice(at, at + len)));
-        snip.append(document.createTextNode(pages[i].slice(at + len, z)));
-        if (z < pages[i].length) snip.append('…');
-        txt.append(snip); item.append(txt);
-        item.setAttribute('aria-label', `Página ${i + 1}, ${LIVROS[b].nome}`);
-        item.addEventListener('click', () => abrirLeitura(b, i + 1));
-        frag.append(item);
+        if (frase && t.includes(frase)) inteiras.push([b, pages, i]);
+        else if (!inteiras.length && terms.every((x) => t.includes(x))) soltas.push([b, pages, i]);
       }
+    }
+    const semFrase = frase && !inteiras.length, achou = inteiras.length ? inteiras : soltas, total = achou.length;
+    if (semFrase) { const longas = terms.filter((x) => x.length > 2); buscar(longas.length ? longas : terms, terms); } else if (frase) buscar([frase]);
+    const frag = document.createDocumentFragment(), procura = termRegex(buscadas[0]);
+    for (const [b, pages, i] of achou.slice(0, 60)) {
+      const m = pages[i].match(procura);
+      const at = m ? m.index : 0, len = m ? m[0].length : buscadas[0].length;
+      const a = Math.max(0, at - 60), z = Math.min(pages[i].length, at + len + 100);
+      const item = el('button', 'bres'); item.type = 'button';
+      item.append(el('span', 'bp', String(i + 1)));
+      const txt = el('div', 'bs-col'), snip = el('div', 'bs');
+      if (books.length > 1) { const bl = el('div', 'bl'); bl.textContent = LIVROS[b].nome; txt.append(bl); }
+      if (a > 0) snip.append('…');
+      snip.append(document.createTextNode(pages[i].slice(a, at)));
+      snip.append(el('b', '', pages[i].slice(at, at + len)));
+      snip.append(document.createTextNode(pages[i].slice(at + len, z)));
+      if (z < pages[i].length) snip.append('…');
+      txt.append(snip); item.append(txt);
+      item.setAttribute('aria-label', `Página ${i + 1}, ${LIVROS[b].nome}`);
+      item.addEventListener('click', () => abrirLeitura(b, i + 1));
+      frag.append(item);
     }
     clearTimeout(avisoBusca);
     contarAchados();
     box.innerHTML = '';
     if (!total) { box.append(el('div', 'lv-empty', `Nada encontrado pra “${raw}”.`)); return; }
     const conta = el('div', 'lv-conta'), limpa = el('button', 'lv-limpar', 'Limpar'); limpa.type = 'button';
-    const quantas = el('span'); quantas.textContent = `${total} página${total > 1 ? 's' : ''} com “${raw}”`;
+    const quantas = el('span'); quantas.textContent = semFrase ? `“${raw}” não aparece inteiro. ${total} página${total > 1 ? 's têm' : ' tem'} todas as palavras` : `${total} página${total > 1 ? 's' : ''} com “${raw}”`;
     limpa.addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); $('#lv-q').focus(); });
     conta.append(quantas, limpa); box.append(conta);
     box.append(frag);

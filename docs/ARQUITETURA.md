@@ -189,7 +189,8 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   texto é montada aos poucos, nos momentos livres.
 - **Zoom e busca do livro** (`livros/marcacoes.js`): no gesto (Ctrl + rodinha, dois dedos, A−/A+) só a pilha de páginas é esticada, com
   `transform`; quando ele acaba vira `--lvz` com a rolagem no mesmo ponto, e a página da tela é desenhada maior (`__livroNitida`). A busca
-  roda enquanto a pessoa digita, em fatias, e cada busca nova cancela a anterior. As setas da barrinha `#lvachados` andam por
+  roda enquanto a pessoa digita, em fatias, e cada busca nova cancela a anterior. Com mais de uma palavra vale a frase inteira; se ela não
+  existe no livro, as páginas com todas as palavras. As setas da barrinha `#lvachados` andam por
   `ocorrencias()`, a mesma conta que faz as marcas, então a marca `data-n` da página é a vez que a seta procura.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
 - **Leitor de livros** (`paginas/livros-leitor.html`, `estilos/livros/leitura.css`): a página fica entre duas barras: em cima o livro (menu, nome, busca, painel, conta), embaixo a leitura (`#lvpe`: régua, página, letra, salvar). No PC, quando
