@@ -6,7 +6,7 @@
 .lv-tools .lv-addrow{margin-top:0}
 /* Tirar / Apagar cópia: vermelho de perigo, como o Sair e o Excluir conta do menu da conta (fica vermelho
    qualquer que seja a cor do site): borda e texto vermelhos, sem fundo pintado; no escuro, o vermelho claro do menu.
-   Na leitura, Adicionar PDF vai pra barra de cima (#lvb-add) e o Tirar ocupa a linha inteira da gaveta */
+   Na leitura, Adicionar PDF fica na Estante e o Tirar ocupa a linha inteira da gaveta */
 #lv-rem.btool{--perigo:#cf2b21;border-color:var(--perigo);color:var(--perigo)}
 #lv-rem.btool:hover{background:color-mix(in srgb,var(--perigo) 12%,transparent)}
 html.cpr-escuro #lv-rem.btool{--perigo:#ff8a80}
