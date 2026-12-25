@@ -15,6 +15,15 @@
 :where(.pdfpage) .fx.chk>input:checked{box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 40px var(--red)}
 :where(.pdfpage) .fx.chk>input:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
 :where(.pdfpage) .calc{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink);pointer-events:none;line-height:1}
+/* a marca de armadura de cabeça, no canto do PB: acesa = cabeça, só o contorno = corpo */
+:where(.pdfpage) .arm-cab{position:absolute;width:34px;height:30px;padding:0;border:0;background:transparent;color:var(--red);cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+:where(.pdfpage) .arm-cab[hidden]{display:none}
+:where(.pdfpage) .arm-cab svg{box-sizing:border-box;width:25px;height:23px;padding:2px;display:block;overflow:visible}
+:where(.pdfpage) .arm-cab[aria-pressed=true] svg{background:var(--red);color:#fff}
+:where(.pdfpage) .arm-cab[aria-pressed=false] path{fill:none;stroke:var(--tx3);stroke-width:2.4}
+:where(.pdfpage) .arm-cab[aria-pressed=false]:hover path{stroke:var(--red)}
+:where(.pdfpage) .arm-cab:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+:where(.pdfpage) .fx.com-cab>input{padding-left:30px}
 .pdfpage .portrait{position:absolute;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
 @media print{
   .sheet.pdfpage{display:block!important;position:relative!important;width:1920px;height:1080px;border:0}
