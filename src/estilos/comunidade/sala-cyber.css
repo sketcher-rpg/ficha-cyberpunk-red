@@ -9,11 +9,11 @@
    ================================================================= */
 @font-face{font-family:"Sketcher Cartaz";src:url("{{arquivo fontes/archivo.woff2}}") format("woff2");font-weight:500 900;font-stretch:62% 100%;font-style:normal;font-display:swap}
 @font-face{font-family:"Sketcher Mono";src:url("{{arquivo fontes/jetbrains-mono.woff2}}") format("woff2");font-weight:500 800;font-style:normal;font-display:swap}
-.cm-jogo,.cm-jogo-on .cm-modal-fundo{--cj-t:"Sketcher Cartaz","Arial Narrow",var(--font);--cj-m:"Sketcher Mono",ui-monospace,Menlo,Consolas,monospace;
+.cm-jogo,.cm-net-flut,.cm-jogo-on .cm-modal-fundo{--cj-t:"Sketcher Cartaz","Arial Narrow",var(--font);--cj-m:"Sketcher Mono",ui-monospace,Menlo,Consolas,monospace;
   --cj-fio:var(--risco);--cj-faixa:var(--ink);--cj-faixa-tx:var(--paper);--cj-pad:24px}
-html:not(.cpr-escuro) .cm-jogo,html:not(.cpr-escuro) .cm-jogo-on .cm-modal-fundo{--paper:#f4f4f0;--cartao:#fbfbf8;--janela:#f4f4f0;--barra:#111214;--ink:#0b0b0b;--risco:#bdbbb3;--tx2:#4c4b47;--tx3:#5c5a55;
+html:not(.cpr-escuro) .cm-jogo,html:not(.cpr-escuro) .cm-net-flut,html:not(.cpr-escuro) .cm-jogo-on .cm-modal-fundo{--paper:#f4f4f0;--cartao:#fbfbf8;--janela:#f4f4f0;--barra:#111214;--ink:#0b0b0b;--risco:#bdbbb3;--tx2:#4c4b47;--tx3:#5c5a55;
   --tint:color-mix(in srgb,var(--red) 8%,#f4f4f0)}
-html.cpr-escuro .cm-jogo,html.cpr-escuro .cm-jogo-on .cm-modal-fundo{--barra:#0b0c0e;--janela:var(--paper);--cj-faixa:var(--risco);--cj-faixa-tx:var(--ink);--tint:color-mix(in srgb,var(--red) 14%,var(--paper))}
+html.cpr-escuro .cm-jogo,html.cpr-escuro .cm-net-flut,html.cpr-escuro .cm-jogo-on .cm-modal-fundo{--barra:#0b0c0e;--janela:var(--paper);--cj-faixa:var(--risco);--cj-faixa-tx:var(--ink);--tint:color-mix(in srgb,var(--red) 14%,var(--paper))}
 .cm-jogo :focus-visible{outline:3px solid var(--ink);outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--red)}
 
 /* ---------- barra de cima e abas ---------- */
@@ -294,7 +294,7 @@ html:not(.cpr-escuro) .cm-jogo .cm-fb-x .ic{filter:none}
 .cm-jogo .cm-ger-seg{border:0;background:none;gap:0}
 .cm-jogo .cm-ger-seg-b{border:2px solid var(--ink);margin:0 -2px -2px 0;background:var(--paper);font:700 11.4px/1.1 var(--cj-m);letter-spacing:0;text-transform:none;min-height:36px}
 .cm-jogo .cm-ger-seg-b.on{background:var(--ink);color:var(--paper)}
-.cm-jogo .cm-ger-campo>span{font:600 13px/1.3 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-ger-campo>span,.cm-net-flut .cm-ger-campo>span{font:600 13px/1.3 var(--cj-m);letter-spacing:0;text-transform:none}
 .cm-jogo .cm-ger-npc{border:2px solid var(--ink);clip-path:none;background:var(--paper)}
 .cm-jogo .cm-ger-npc::after{content:none}
 .cm-jogo .cm-ger-npc-topo{background:var(--red);min-height:44px}
@@ -306,19 +306,30 @@ html:not(.cpr-escuro) .cm-jogo .cm-fb-x .ic{filter:none}
 .cm-jogo .cm-ger-enc{border:2px solid var(--ink);max-width:900px}
 .cm-jogo .cm-ger-enc-topo span b{font:850 26px/1 var(--cj-t);font-stretch:68%;letter-spacing:0}
 .cm-jogo .cm-ger-rolagem{font:900 48px/1 var(--cj-t);font-stretch:62%}
-.cm-jogo .cm-ger-andar{border:2px solid var(--ink);background:var(--paper)}
-.cm-jogo .cm-ger-andar small{font:500 11.5px/1.3 var(--cj-m);letter-spacing:0;text-transform:none}
-.cm-jogo .cm-ger-andar b{font:850 19px/1.05 var(--cj-t);font-stretch:72%;text-transform:uppercase}
+.cm-jogo .cm-ger-andar,.cm-net-flut .cm-ger-andar{border:2px solid var(--ink);background:var(--paper)}
+.cm-jogo .cm-ger-andar small,.cm-net-flut .cm-ger-andar small{font:500 11.5px/1.3 var(--cj-m);letter-spacing:0;text-transform:none}
+.cm-jogo .cm-ger-andar b,.cm-net-flut .cm-ger-andar b{font:850 19px/1.05 var(--cj-t);font-stretch:72%;text-transform:uppercase}
 .cm-jogo button.cm-ger-andar small{font-size:10px}
 .cm-jogo button.cm-ger-andar b{font-size:16px}
 .cm-jogo .cm-ger-andar.lobby{background:var(--cj-faixa);border-color:var(--cj-faixa);color:var(--cj-faixa-tx)}
 .cm-jogo .cm-ger-andar.lobby small{color:inherit}
-.cm-jogo .cm-net-andar.aqui{background:var(--red);border-color:var(--red)}
+.cm-jogo .cm-net-andar.aqui,.cm-net-flut .cm-net-andar.aqui{background:var(--red);border-color:var(--red)}
 .cm-jogo .cm-net-andar.aqui :is(small,.cm-net-dv,b){color:#fff}
 .cm-jogo .cm-net-painel{clip-path:none;border:2px solid var(--ink);background:var(--paper)}
 .cm-jogo .cm-net-item{border:2px solid var(--ink);background:var(--paper)}
 .cm-jogo .cm-net-item-txt b{font:850 22px/1 var(--cj-t);font-stretch:68%;text-transform:uppercase}
 .cm-jogo .cm-net-fmt{border:2px solid var(--ink);clip-path:none;background:var(--paper)}
+/* painel NET do player: fica fora da Comunidade, por cima da ficha */
+.cm-net-flut{border:2px solid var(--ink);box-shadow:none;clip-path:none;font-family:var(--cj-m)}
+.cm-net-flut .cm-net-flut-cab{background:var(--red);color:#fff;min-height:44px}
+.cm-net-flut .cm-net-flut-cab b{font:850 19px/1 var(--cj-t);font-stretch:68%;letter-spacing:0}
+.cm-net-flut .cm-net-flut-cab small{font:500 10px/1.2 var(--cj-m);color:#fff}
+.cm-net-flut .cm-net-led{background:#fff;box-shadow:none}
+.cm-net-flut .cm-faixa{background:var(--cj-faixa);color:var(--cj-faixa-tx);font:700 14px/1.2 var(--cj-m);letter-spacing:0;text-transform:none;padding:9px 12px;clip-path:none}
+.cm-net-flut .cm-ger-num{border:2px solid var(--ink);min-height:44px}
+.cm-net-flut .cm-net-acao{border:2px solid var(--ink);clip-path:none;background:var(--paper);color:var(--ink);min-height:44px}
+.cm-net-flut .cm-net-acao b{font:850 15px/1 var(--cj-t);font-stretch:72%;letter-spacing:0;text-transform:uppercase}
+.cm-net-flut .cm-net-acao small{font:500 9px/1.25 var(--cj-m)}
 
 /* ---------- janelas da mesa ---------- */
 .cm-jogo-on .cm-modal-fundo{background:rgba(0,0,0,.72)}
