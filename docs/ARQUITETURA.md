@@ -171,6 +171,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   navegador, `cpr-com-ficha-horas-<rpg>`): quando duas gravações se cruzam, em cada campo vale a mais nova, e quem percebe que
   falta algo no servidor manda de novo. O mestre grava com `fichaDoMestre()`. Quem gravar uma ficha de player sem os carimbos
   (página antiga) cai na conta de antes, pela `base`. Só vai pelo servidor da sala: as regras do Firestore não aceitam o campo.
+- **A mesma ficha em duas abas** (`scripts/nucleo/persistencia.js`): a ficha guardada é uma só pro navegador. Cada aba lembra como
+  ela estava da última vez que olhou; antes de salvar, e no evento `storage`, põe na tela os campos que outra aba mudou e ela não.
+  No mesmo campo vale a última. Anotações, quadro e livros têm chaves próprias e ainda não fazem isso.
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
   a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,
