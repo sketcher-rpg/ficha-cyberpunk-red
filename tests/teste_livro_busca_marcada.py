@@ -76,9 +76,9 @@ def pdf_espacado():
     for c in frase:
         xs.append(x); x += (larg[c] * .012 + 1 + (20 if c == ' ' else 0)) * .8
     k1, k2 = frase.index('ilha'), frase.rindex('ilha')
-    empurra = 500 * .012 * .8  # o -500 antes do último "ha"
+    empurra = 40 * .012 * .8  # o -40 antes do último "ha"
     certo = [[xs[k1] / 612, (xs[k1 + 3] + larg['a'] * .0096 - xs[k1]) / 612], [xs[k2] / 612, (xs[k2 + 3] + empurra + larg['a'] * .0096 - xs[k2]) / 612]]
-    return pdf(1, b'BT /F1 12 Tf 20 Tw 1 Tc 80 Tz 1 0 0 1 60 700 Tm [(numa trilha illi il) -500 (ha)] TJ ET'), certo
+    return pdf(1, b'BT /F1 12 Tf 20 Tw 1 Tc 80 Tz 1 0 0 1 60 700 Tm [(numa trilha illi il) -40 (ha)] TJ ET'), certo
 
 
 async def buscar_no_livro(pg, texto):
