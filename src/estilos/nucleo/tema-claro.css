@@ -17,7 +17,7 @@
     --tint:color-mix(in srgb,var(--red) 7%,#eaeaf0);--tint2:color-mix(in srgb,var(--red) 13%,#e4e5ec);--tint3:color-mix(in srgb,var(--red) 18%,#cfd0dd);
     --salmao:#e9e9f0;--salmao2:color-mix(in srgb,var(--red) 10%,#e4e5ec)}
   /* a cor do site como letra desce até dar leitura no cinza, qualquer que seja a cor escolhida */
-  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro){--red-tx:oklch(from var(--red) min(l,.5) calc(c * .92) h);--c-titulo:oklch(from var(--red) min(l,.57) c h);--c-hud:oklch(from var(--red) min(l,.55) c h);--c-acc2:oklch(from var(--acc2) min(l,.5) c h)}}
+  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro){--red-tx:oklch(from var(--red) min(l,.5) calc(c * .92) h);--c-titulo:oklch(from var(--red) min(l,.57) c h);--c-hud:oklch(from var(--red) min(l,.55) c h);--c-acc2:oklch(from var(--acc2) min(l,.47) c h)}}
 
   html:not(.cpr-escuro) :is(.cm-esc-n,.cm-esc-topo .sk-esc-logo b){color:var(--c-titulo)} /* letra grande: 3 de contraste basta */
   html:not(.cpr-escuro) .cm-continuar .cm-esc-n{color:var(--ink)}
@@ -67,11 +67,12 @@
     --tm-ciano:var(--c-info);--tm-verde:#1f6b2a;--tm-amarelo:#8a5a00;--tm-sombra:rgba(45,42,66,.34);--tm-claro:rgba(45,42,66,.025)}
   html:not(.cpr-escuro) :is(.tm-bt,.tm-fb) .ic{filter:none;opacity:.8}
   html:not(.cpr-escuro) .tm-bt{background:var(--c-botao);border-color:transparent}
-  html:not(.cpr-escuro) .tm-bt:is(::before,::after){color:var(--tm-mu)}
+  html:not(.cpr-escuro) .tm-bt::before,html:not(.cpr-escuro) .tm-bt::after{color:var(--tm-mu)}
+  html:not(.cpr-escuro) :is(.tm-aba.on,.tm-bt.tm-perigo){color:var(--red-tx)}
   html:not(.cpr-escuro) .tm-aba:not(.on){background:var(--paper);border-color:var(--linha)}
   html:not(.cpr-escuro) :is(.tm-cab,.tm-status){border-color:var(--risco)}
   html:not(.cpr-escuro) .p4.tm .npedit :is([style*="color"]:not([style*="rgb(17, 17, 17)"]),font[color]:not([color="#111111"])){--tm-ciano:#4de1ff;filter:brightness(.46) saturate(1.3)}
-  html:not(.cpr-escuro) .p4.tm .npedit :is([style*="rgb(223, 230, 238)"],[style*="rgb(255, 255, 255)"]){filter:brightness(.29)} /* a normal e a branca ficam como a letra da página */
+  html:not(.cpr-escuro) .p4.tm .npedit :is([style][style*="rgb(223, 230, 238)"],[style][style*="rgb(255, 255, 255)"]){filter:brightness(.29)} /* a normal e a branca ficam como a letra da página */
   html:not(.cpr-escuro) .p4.tm .npedit :is([style*="color"]:not([style*="rgb(17, 17, 17)"]),font[color]:not([color="#111111"])) :is([style*="color"],font[color]){filter:none}
   /* as cores da caneta: o valor continua o do escuro (é o que caneta.js grava), só a amostra aparece como vai ficar no texto */
   html:not(.cpr-escuro) .tm-pc:not(.tm-pc-roda){--tm-tx:#dfe6ee;--hud:color-mix(in srgb,var(--red) 80%,#fff);--tm-mu:#c3c4d3;--tm-fundo:#fff;filter:brightness(.46) saturate(1.3)}
@@ -85,8 +86,9 @@
   html:not(.cpr-escuro) .p5.qd .board{--qd-f:#e6e7ee;--qd-g:rgba(87,85,107,.13);--qd-g2:rgba(87,85,107,.26)}
   html:not(.cpr-escuro) .p5.qd .board[data-fundo=hex]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='121'%3E%3Cpath d='M35 0 70 20v40L35 80 0 60V20zM35 80v41M0 121V60M70 121V60' fill='none' stroke='%2357556b' stroke-opacity='.26' stroke-width='2.5'/%3E%3C/svg%3E")}
   html:not(.cpr-escuro) .p5.qd .board[data-fundo=circuito]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%2357556b' stroke-opacity='.28' stroke-width='2.5'%3E%3Cpath d='M0 40h50l20 20h40l20-20h30M40 160v-50l20-20V0M120 160v-30l-20-20H70M160 120h-30'/%3E%3C/g%3E%3Cg fill='%2357556b' fill-opacity='.4'%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Ccircle cx='100' cy='110' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E")}
-  html:not(.cpr-escuro) .p5.qd .board:not([data-fundo=branco]) :is(.qd-tile,.qd-sel-px,#board-fx,.btxt:not(.nota) .bedit[style*="color"]),
-  html:not(.cpr-escuro) .p5.qd:has(.board:not([data-fundo=branco])) .qd-cor:not(.qd-outra){filter:brightness(.46) saturate(1.3)}
+  html:not(.cpr-escuro) .p5.qd .board:not([data-fundo=branco]) :is(.qd-tile,.qd-sel-px,#board-fx),
+  html:not(.cpr-escuro) .p5.qd:has(.board:not([data-fundo=branco])) .qd-cor:not(.qd-outra){filter:brightness(.54) saturate(1.4)}
+  html:not(.cpr-escuro) .p5.qd .board:not([data-fundo=branco]) .btxt:not(.nota) .bedit[style*="color"]{filter:brightness(.46) saturate(1.3)}
   html:not(.cpr-escuro) .qd-cor{border-color:transparent;box-shadow:none}
   html:not(.cpr-escuro) .p5.qd .qd-bt{background:var(--c-botao);border-color:transparent;color:var(--qd-tx)}
   html:not(.cpr-escuro) .p5.qd .qd-bt:is(.on,[aria-pressed=true]){background:var(--hud);color:#fff}
@@ -104,6 +106,8 @@
     --hud-brilho:color-mix(in srgb,var(--hud) 22%,transparent);--hud-dim:#a3a1b8;--hud-fio:var(--risco);--hud-grade:color-mix(in srgb,var(--hud) 5%,transparent);--hud-grade2:color-mix(in srgb,var(--hud) 12%,transparent);
     --hud-marca:color-mix(in srgb,var(--red) 13%,#f1f1f5);--vd-texto:#413f54;--vd-texto2:#525067;--vd-faixa:rgba(241,241,245,.94);--hx-brilho:rgba(255,255,255,.5);--acc2:var(--c-acc2);color-scheme:light}
   html:not(.cpr-escuro) .sk-cria{background:radial-gradient(90% 55% at 50% 0%,color-mix(in srgb,var(--red) 8%,transparent),transparent 70%),var(--hud-fundo)}
+  /* no PC as letras ficam soltas no fundo: ele clareia e a cor do site desce, pra ler */
+  @media (min-width:1000px){html:not(.cpr-escuro) .sk-cria{--hud:var(--red-tx);--hud-fundo:#e4e5ec;--hud-marca:color-mix(in srgb,var(--red) 13%,#fafafc)}}
   html:not(.cpr-escuro) :is(.sk-cria-passos .on button,.sk-cria-opc.on,.sk-cria-opc.on .sk-cria-opc-sobre,.sk-cria-mini:hover,.sk-cria-mini:focus-visible,.sk-cria-opcw .sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini,
     .sk-cria-novo:hover,.sk-cria-lin.on>b,.sk-cria-rodape .sk-cria-bt:not(.pri):hover,.sk-cria-ref:hover,.sk-cria-ref.on){color:var(--vd-texto)}
   html:not(.cpr-escuro) .sk-cria-passos .feito button::before{background:color-mix(in srgb,var(--hud) 45%,transparent)}
@@ -132,7 +136,7 @@
   html:not(.cpr-escuro) .bkmodal .bkbox{background:var(--janela);border-color:var(--linha);color:var(--ink)}
   html:not(.cpr-escuro) .bkmodal :is(label,.bk-grupo-topo,.bklinkinfo,.bk-g){color:var(--tx2)}
   html:not(.cpr-escuro) .bkmodal .bk-g[style*="color"]{filter:brightness(.6)}
-  html:not(.cpr-escuro) .bkmodal .bk-g-mais{color:var(--ink);opacity:.6}
+  html:not(.cpr-escuro) .bkmodal .bk-g-mais{color:var(--ink);opacity:.8}
   html:not(.cpr-escuro) .bkmodal :is(input[type=number],select,textarea,.bk-busca-txt){background:var(--campo);border-color:transparent transparent var(--c-fio);color:var(--ink)}
   html:not(.cpr-escuro) .bkmodal :is(input[type=number],select,textarea,.bk-busca-txt):focus{border-bottom-color:var(--red)}
   html:not(.cpr-escuro) .bkmodal :is(.bk-x,.bkbtns button:not(.bk-salvar)){background:var(--c-botao);border-color:transparent;color:var(--ink)}
