@@ -25,6 +25,8 @@
   /* o que é escuro nos dois modos (barras, capa da ficha, estante, janela da página salva) fica com a cor do site de sempre */
   html:not(.cpr-escuro) :is(.toolbar,.lvbar,.linkbar,.bkmodal,#lv-falta,#menu,.cm-top,.cm-fx-capa,.cm-fx-barra,.cm-cb-vezbar,.cm-net-vivo,#cm-conta-painel,#cm-remota,.cm-marca,.cm-tb-ficha,.tm){--red-tx:var(--red);--red-tx2:var(--red-dark);--c-botao-fio:var(--red);--c-botao:var(--cartao)}
 
+  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro) .toolbar .brand em{color:oklch(from var(--red) max(l,.63) c h)}} /* o nome do RPG na barra */
+
   /* ficha (páginas 1 a 3): o mesmo desenho do PDF num papel sem branco puro, com as linhas mais baixas que o que se escreve */
   html:not(.cpr-escuro) .sheet{--paper:#f1f1f5}
   html:not(.cpr-escuro) .pdfart{color:color-mix(in srgb,var(--red) 75%,#b4a9bd)}
