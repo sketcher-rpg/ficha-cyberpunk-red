@@ -166,6 +166,16 @@ async def main():
                 await pg.click('#lvb-mais'); await pg.wait_for_timeout(1000)
                 checar(perto(await pg.evaluate(MARCAS), certo), f'{nome}, texto {titulo}: com zoom também')
                 await pg.click('#lvb-menos'); await pg.wait_for_timeout(500)
+                if nome == 'PC':  # tela larga: com o zoom do navegador e o painel, a página só anda pro lado, sem mudar de tamanho
+                    for w, h, q in ((1879, 800, 'tela larga'), (1503, 640, 'zoom do navegador em 125%'), (1253, 533, 'em 150%'), (1879, 800, 'de volta')):
+                        await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(500)
+                        m = await pg.evaluate(MARCAS)
+                        checar(perto(m, certo), f'{nome}, texto {titulo}, {q}: a marca anda junto com a página')
+                    for q in ('fechou', 'abriu'):
+                        if await pg.evaluate("document.body.classList.contains('gaveta')") == (q == 'fechou'):
+                            await pg.click('#lvb-menu'); await pg.wait_for_timeout(1000)
+                        checar(perto(await pg.evaluate(MARCAS), certo), f'{nome}, texto {titulo}: {q} o painel e a marca continua na palavra')
+                    await pg.set_viewport_size({'width': 1300, 'height': 800}); await pg.wait_for_timeout(500)
             checar(not erros, f'{nome}: sem erro de página: {erros}')
             await ctx.close()
         await b.close()
