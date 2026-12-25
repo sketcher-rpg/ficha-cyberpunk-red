@@ -1,0 +1,7 @@
+só depois  celular-escuro-r1-puxador.png
+só depois  celular-escuro-r2-aberto.png
+só depois  celular-escuro-r3-historia.png
+só depois  pc-escuro-r1-puxador.png
+só depois  pc-escuro-r2-aberto.png
+só depois  pc-escuro-r3-historia.png
+antes 6b7440d07cb74535bd2eac77541ae9ed0bc62aab, depois 40ca8438e9c15baa62ba32c933db4d24bf97b790
