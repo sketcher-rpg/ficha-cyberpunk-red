@@ -50,12 +50,17 @@ try {
   function esquecerProntas(id) { for (const [k, u] of [...prontas]) if (k.startsWith(id + ':')) { prontas.delete(k); URL.revokeObjectURL(u); } }
   // desenha uma página por vez (poupa memória no celular). A pedida por último vai primeiro (é a que está na tela),
   // e a que saiu de perto da tela antes de começar sai da fila (__livroCancelar)
-  const espera = [];
+  const espera = [], nitidas = []; // nitidas: as que voltam a ser desenhadas maiores, com zoom; só quando não falta nenhuma normal
   let desenhando = false;
   function proxima() {
-    if (desenhando || !espera.length) return;
-    const t = espera.pop();
+    if (desenhando) return;
+    const t = espera.pop() || nitidas.pop();
+    if (!t) return;
     desenhando = true;
+    if (t.largura) {
+      noFundo('desenhar', t.b, t.p, { largura: t.largura }).then((x) => t.res(URL.createObjectURL(x)), t.rej).finally(() => { desenhando = false; proxima(); });
+      return;
+    }
     desenhar(t.b, t.p).then((u) => { guardarPronta(t.k, u); t.res(u); }, t.rej)
       .finally(() => { desenhando = false; delete andamento[t.k]; proxima(); });
   }
@@ -101,6 +106,12 @@ try {
     if (fundo) fundo.postMessage({ tipo: 'esquecer', id });
   }
   const desenhar = async (b, p) => URL.createObjectURL(await pagina('desenhar', b, p));
+  // a página maior, pra continuar nítida com zoom. Só em segundo plano, e até 16 milhões de pontos (o que o iPhone aguenta)
+  window.__livroNitida = (b, p, larg) => new Promise((res, rej) => {
+    if (!temLocal(b)) { rej(new Error('sem-pdf')); return; }
+    const [w, h] = LIVROS[b].dim;
+    nitidas.push({ b, p, largura: Math.floor(Math.min(larg, Math.sqrt(16e6 * w / h))), res, rej }); proxima();
+  });
   // a camada de texto (seleção e cópia), montada aos poucos nos momentos livres, com o div ainda fora da página
   const folga = () => new Promise((ok) => { if (window.requestIdleCallback) requestIdleCallback(ok, { timeout: 200 }); else setTimeout(ok, 16); });
   window.__livroTexto = async (b, p, div) => {
