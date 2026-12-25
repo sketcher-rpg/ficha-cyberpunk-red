@@ -83,7 +83,7 @@ service cloud.firestore {
     }
     // lista particular de sessões que o player pediu pra entrar: { itens: { sessão: pedido }, ts }
     match /pedidos/{uid} {
-      allow read, delete: if logado() && uid == eu();
+      allow read, delete: if logado();
       allow create, update: if logado() && uid == eu() && novo().keys().hasOnly(['itens', 'ts'])
         && novo().get('itens', {}) is map && novo().get('itens', {}).size() <= 300 && num(novo(), 'ts');
     }
