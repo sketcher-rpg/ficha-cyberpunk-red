@@ -5,6 +5,13 @@
   background:var(--q-fundo);border:2px solid var(--red);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));overflow:hidden}
 .cm-qvista{position:absolute;inset:0;overflow:auto;touch-action:none;outline:none;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) transparent}
 .cm-qvista.cm-qpuxando{cursor:grabbing}
+/* apagado: a rodinha e o dedo passam pra página; um clique liga (qAcender, em historia-ferramentas.js) */
+.cm-qcena:not(.cm-qaceso):not(.cm-qcheia) .cm-qvista{overflow:hidden;overscroll-behavior:auto;touch-action:pan-y}
+.cm-qcena:not(.cm-qaceso):not(.cm-qcheia) :is(.cm-q-marca,.cm-qalca){touch-action:pan-y}
+.cm-qcena:not(.cm-qaceso):not(.cm-qcheia) .cm-qtabua,.cm-qcena:not(.cm-qaceso):not(.cm-qcheia) .cm-qtabua .cm-qit{cursor:pointer}
+.cm-qcena.cm-qaceso:not(.cm-qcheia) .cm-qvinheta{box-shadow:inset 0 0 0 4px var(--red),inset 0 0 90px rgba(0,0,0,.55)}
+.cm-qdica{position:absolute;z-index:8;top:12px;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;padding:6px 12px;background:rgba(8,9,12,.82);color:#fff;font:700 13px/1.2 var(--font)}
+.cm-qcena:is(.cm-qaceso,.cm-qcheia) .cm-qdica{display:none}
 .cm-qvinheta{position:absolute;inset:0;pointer-events:none;z-index:7;box-shadow:inset 0 0 90px rgba(0,0,0,.55);
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
 .cm-qtabua{position:relative;--q-fundo:#0d1016;user-select:none;-webkit-user-select:none}
@@ -162,7 +169,7 @@
    A cena é uma grade de duas linhas: o quadro (com o zoom e as ações por cima) e a barra. */
 @media (max-width:640px),(max-height:520px) and (pointer:coarse){
   .cm-qcena{aspect-ratio:auto;height:68vh;min-height:360px;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
-  .cm-qvista,.cm-qvinheta,.cm-qselb,.cm-qzoomb,.cm-qvazio-cel{grid-area:1/1/2/2}
+  .cm-qvista,.cm-qvinheta,.cm-qselb,.cm-qzoomb,.cm-qvazio-cel,.cm-qdica{grid-area:1/1/2/2}
   .cm-qzoomb{right:8px;bottom:8px}
   .cm-qlado{grid-area:2/1/3/2;position:relative;left:auto;top:auto;transform:none;flex-direction:column-reverse;align-items:stretch;gap:0;min-width:0}
   .cm-qdoca{padding:4px 6px;border:0;border-top:1px solid color-mix(in srgb,var(--red) 60%,transparent);box-shadow:none}
