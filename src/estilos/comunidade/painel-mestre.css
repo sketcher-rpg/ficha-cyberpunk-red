@@ -54,6 +54,7 @@ body.cm-lado-on .zoomfab{right:308px}
 .cm-ml-item.cm-vez{animation:cmVezItem 1.4s ease-in-out infinite;border-color:var(--red)}
 /* ficha da vez: o brilho é uma moldura por cima que só muda de opacidade; a ficha em si nunca vira imagem congelada */
 body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer-events:none;z-index:2;box-shadow:0 0 0 2px var(--red),0 0 14px 2px var(--red),0 0 30px 4px var(--red);animation:cmVezPisca 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){body.cm-vez-ficha .scaler::after{animation:none}}
 
 .cm-cb-acoes{display:flex;flex-wrap:wrap;gap:8px}
 .cm-at-falhou .cm-rot,.cm-at-aceito .cm-rot{background:var(--red);color:#fff}
@@ -64,7 +65,7 @@ body.cm-vez-ficha .scaler::after{content:'';position:absolute;inset:-3px;pointer
 .cm-modal{--c:var(--corte);position:relative;background:var(--janela);color:var(--ink);border:var(--ln) solid var(--linha);width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;
   clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
 .cm-modal-tit{background:var(--faixa);color:#fff;font:700 17px var(--font);letter-spacing:1.5px;text-transform:uppercase;padding:10px 16px}
-.cm-modal-corpo{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.cm-modal-corpo{padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
 .cm-modal-pe{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:10px 16px 16px;border-top:1px solid var(--tint2)}
 .cm-modal .cm-in,.cm-modal .cm-ta{width:100%}
 .cm-modal .cm-ta{min-height:80px}

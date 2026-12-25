@@ -30,9 +30,14 @@ function rotularAbas() {
     if (folhas[i]) folhas[i].setAttribute('aria-label', `Página ${n} — ${nome}`);
   });
 }
+let menuDe = null; // de onde o menu foi aberto, pra devolver o foco de quem usa o teclado
 function openMenu(o) {
   const m = $('#menu'), antes = m.classList.contains('open');
+  if (o && !antes) menuDe = document.activeElement;
+  const focoDentro = m.contains(document.activeElement);
   m.classList.toggle('open', o);
+  if (o && !antes) $('#btn-menu-close').focus({ preventScroll: true });
+  else if (!o && antes && focoDentro && menuDe) menuDe.focus({ preventScroll: true });
   if (antes !== !!o) menuQuebra(m, !!o); // abrindo, o caco do canto cai (nucleo/menu-quebra.js)
   $('#backdrop').classList.toggle('open', o);
   $('#zoom-fab').classList.toggle('hide', !o); // a lupa só aparece com o menu aberto

@@ -49,7 +49,7 @@
     if (!ampliada() || r.width > innerWidth - 12) aplicar(v, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
     const r2 = el.getBoundingClientRect();
     stage.scrollLeft += (r2.left + r2.width / 2) - innerWidth / 2;
-    window.scrollBy({ left: 0, top: (r2.top + r2.height / 2) - innerHeight * 0.42, behavior: 'smooth' });
+    window.scrollBy({ left: 0, top: (r2.top + r2.height / 2) - innerHeight * 0.42, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     return true;
   };
   function passo(d) {

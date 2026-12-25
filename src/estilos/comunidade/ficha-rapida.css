@@ -14,7 +14,7 @@
 .cm-fr-m2{fill:none;stroke:var(--fr-luz);stroke-width:3}
 .cm-fr-m3{fill:var(--fr-luz)}
 .cm-fr-m4{fill:none;stroke:var(--red);stroke-width:4;stroke-dasharray:26 4 6 4 2 4}
-.cm-fr-dentro{position:relative;flex:1;min-width:0;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--red) var(--fr-chao);margin:16px 5px 13px;padding:10px 17px 9px;
+.cm-fr-dentro{position:relative;flex:1;min-width:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) var(--fr-chao);margin:16px 5px 13px;padding:10px 17px 9px;
   display:grid;grid-template-columns:214px minmax(0,1fr);gap:16px 24px;grid-template-areas:"topo topo" "vida acao" "atr atr" "arq arq" "pe pe"}
 .cm-fr-topo{grid-area:topo;display:flex;align-items:center;gap:14px}
 .cm-fr-foto{width:56px;height:56px;flex:none;background:var(--red);color:var(--fr-txt);display:flex;align-items:center;justify-content:center;font:800 22px var(--font-titulo);clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%)}

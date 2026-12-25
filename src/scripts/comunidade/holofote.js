@@ -115,7 +115,7 @@
     const fx = focoEm(a.campo, `O mestre está te mostrando: ${a.rotulo || a.campo}`, true);
     if (!fx || S.aberto) return;
     if (cel) { const alvo = focoAtual.alvoEl; focoAtual.depois = () => setTimeout(() => window.__cprAjudaCel(alvo), 250); }
-    else (focoAtual.alvoEl || fx).scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    else (focoAtual.alvoEl || fx).scrollIntoView({ block: 'center', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   window.__cmArea = (c) => { const i = document.querySelector(FOCO_SEL(c)); const a = areaDoCampo(i.closest('.fx')); return [a.x0, a.y0, a.x1, a.y1, a.els.length]; };
   window.__cmAjuda = () => ({ foco: focoAtual && focoAtual.campo, legenda: legenda.hidden ? null : legenda.textContent });
