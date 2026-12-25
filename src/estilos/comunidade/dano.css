@@ -1,5 +1,5 @@
 /* ---------- janela Dano (mestre) e aviso de ataque (player) ----------
-   O resultado aparece nos dois no mesmo painel de HUD (.cm-dn), sempre escuro como a ficha rápida: o dano rolado, o que
+   O resultado aparece nos dois no mesmo painel de HUD (.cm-dn), escuro como a ficha rápida (no modo claro, nucleo/tema-claro.css): o dano rolado, o que
    segurou, o dano final e a vida caindo. As cores escuras ficam em variáveis pra o modo escuro gerado não clarear. */
 .cm-dn{--dn-chao:#101014;--dn-peca:#1f1f26;--dn-txt:#fff;--dn-sub:#c4c2bd;--dn-risco:#3a3a43;--dn-luz:var(--acc2);--dn-cor:color-mix(in srgb,var(--red) 58%,#fff);--dn-perigo:#ff6b5e;
   background:var(--dn-chao);color:var(--dn-txt);padding:14px 16px 16px;display:flex;flex-direction:column;gap:14px;font-family:var(--font);

@@ -25,9 +25,9 @@ GRAVAR = "(d)=>{localStorage.setItem(" + CHAVE + ",JSON.stringify(d))}"
 GUARDADO = "JSON.parse(localStorage.getItem(" + CHAVE + "))"
 TITULOS = "[...document.querySelectorAll('#np-abas .tm-aba span')].map(b=>b.textContent)"
 LINHAS = "[...document.querySelectorAll('#npedit > div')].map(d=>d.textContent)"
-# cada pedaço de texto da página com a cor que aparece
+# cada pedaço de texto da página com a cor gravada (a letra da página, grafite no claro, conta como a normal)
 CORES = """(()=>{const o=[],w=document.createTreeWalker(document.querySelector('#npedit'),NodeFilter.SHOW_TEXT);
-  while(w.nextNode()){const t=w.currentNode.textContent.replace(/\\u00a0/g,' '),c=getComputedStyle(w.currentNode.parentElement).color;
+  while(w.nextNode()){const t=w.currentNode.textContent.replace(/\\u00a0/g,' '),p=getComputedStyle(w.currentNode.parentElement).color,c=p===getComputedStyle(document.querySelector('#npedit')).color?'rgb(223, 230, 238)':p;
     if(o.length&&o[o.length-1][1]===c)o[o.length-1][0]+=t;else o.push([t,c])}return o})()"""
 CURSOR = """([linha,pos])=>{const d=document.querySelectorAll('#npedit > div')[linha],w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n,p=pos;
   while((n=w.nextNode())){if(p<=n.length){getSelection().collapse(n,p);return}p-=n.length}}"""

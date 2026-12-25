@@ -8,7 +8,7 @@
   const edit = $('#npedit'), fila = $('#tm-pen'), roda = $('#tm-roda');
   if (!edit || !fila || !roda) return;
   const GUARDA = 'sk-caneta';
-  // o terminal é escuro no claro e no escuro: todas as prontas são claras
+  // o que se grava é sempre a cor clara, a do terminal escuro; no modo claro ela só aparece mais escura (tema-claro.css)
   const CORES = [['normal', 'Normal', 'var(--tm-tx)'], ['ficha', 'Cor da ficha', 'var(--hud)'], ['#4de1ff', 'Ciano'], ['#7aa8ff', 'Azul'],
     ['#7cff6b', 'Verde'], ['#ffd23f', 'Amarelo'], ['#ff9b4a', 'Laranja'], ['#ff7ac8', 'Rosa'], ['#c39bff', 'Roxo']];
   const pronta = (v) => CORES.some(([c]) => c === v);

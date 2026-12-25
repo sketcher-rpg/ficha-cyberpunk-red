@@ -1,6 +1,7 @@
 /* ============ PÁGINA 4 — ANOTAÇÕES ============
    A base (.p4, .notepad, .npedit) é a folha de papel: é o que sai na impressão (nucleo/impressao.js).
-   Na tela, a página ganha .tm e vira o terminal (scripts/anotacoes/editor.js e terminal.js): sempre escuro,
+   Na tela, a página ganha .tm e vira o terminal (scripts/anotacoes/editor.js e terminal.js): escuro aqui,
+   claro no modo claro (nucleo/tema-claro.css),
    fonte de código, linhas numeradas, abas ARQ-01…, formatação flutuando sobre o texto selecionado e as
    animações (ligar, trocar, digitar, salvar, buscar, apagar). As cores neutras do terminal ficam em variáveis
    (--tm-*) pro gerador do modo escuro não inverter. */
