@@ -260,9 +260,9 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    A ficha do sistema se registra com `registrarFicha(id, { montar(dados), remontar(dados),
    recalcular(), gatilhoCalculo })` — ver `nucleo/sistemas.js`.
 
-**Criação rápida** (menu ☰ → Ficha → Criar personagem, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (visual de tela de
-HUD: a moldura em SVG de `hud.js`, refeita quando muda de tamanho; luz que segue o mouse acendendo a grade; passos em
-setas; botões e opções com contorno e cantos cortados; tudo a partir de `--red` e `--acc2`, sempre escura). Trocar de
+**Criação rápida** (menu ☰ → Ficha → Criar personagem, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (tela de
+HUD: uma moldura só, em SVG de `hud.js`, refeita quando muda de tamanho; o quadro usa a versão cheia dela; passos numa
+barra por passo; só o botão de seguir é cheio, sortear é contorno; tudo a partir de `--red` e `--acc2`, sempre escura). Trocar de
 passo atravessa um túnel de anéis com números, queda de energia e dano (`passagem.js`, canvas por cima; o passo novo já
 está na tela na hora), e a moldura se desgasta a cada passo (pixels mortos, rachadura). Nada
 vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
