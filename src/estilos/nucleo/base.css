@@ -1,5 +1,6 @@
 /* ============ base: cores e fonte do site, zerar margens, foco ============
-   As cores neutras das telas saem todas destas variáveis. O modo escuro (tema-escuro.css) só troca o valor delas:
+   As cores neutras das telas saem todas destas variáveis. Estes valores valem na impressão; na tela quem troca é
+   tema-claro.css ou tema-escuro.css:
    regra nova usa a variável, nunca #fff/#000 direto em cima do papel. O que é sempre escuro nos dois modos
    (terminal das Anotações, Quadro, Criação, menus de vidro) tem as próprias cores. */
 :root{

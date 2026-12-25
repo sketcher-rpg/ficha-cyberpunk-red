@@ -10,8 +10,8 @@
 @font-face{font-family:"Sketcher Cartaz";src:url("{{arquivo fontes/archivo.woff2}}") format("woff2");font-weight:500 900;font-stretch:62% 100%;font-style:normal;font-display:swap}
 .cm-jogo,.cm-net-flut,.cm-jogo-on .cm-modal-fundo{--cj-t:"Sketcher Cartaz","Arial Narrow",var(--font);--cj-m:var(--font-titulo);
   --cj-fio:var(--risco);--cj-faixa:var(--ink);--cj-faixa-tx:var(--paper);--cj-pad:24px}
-html:not(.cpr-escuro) .cm-jogo,html:not(.cpr-escuro) .cm-net-flut,html:not(.cpr-escuro) .cm-jogo-on .cm-modal-fundo{--paper:#e6e5df;--cj-chapa:#fcfcfa;--cartao:#fbfbf8;--janela:#f4f4f0;--barra:#111214;--ink:#0b0b0b;--risco:#bdbbb3;--tx2:#4c4b47;--tx3:#5c5a55;
-  --tint:color-mix(in srgb,var(--red) 8%,#f4f4f0)}
+html:not(.cpr-escuro) .cm-jogo,html:not(.cpr-escuro) .cm-net-flut,html:not(.cpr-escuro) .cm-jogo-on .cm-modal-fundo{--paper:#dcdde6;--cj-chapa:#f4f4f8;--cartao:#f2f2f6;--janela:#ececf2;--campo:#f2f2f6;--barra:#1f1d2a;--ink:#2f2d40;--risco:#b2b3c5;--tx2:#4a485d;--tx3:#565469;
+  --tint:color-mix(in srgb,var(--red) 8%,#ececf2)}
 html.cpr-escuro .cm-jogo,html.cpr-escuro .cm-net-flut,html.cpr-escuro .cm-jogo-on .cm-modal-fundo{--barra:#0b0c0e;--janela:var(--paper);--cj-chapa:color-mix(in srgb,var(--ink) 9%,var(--paper));--cj-faixa:var(--risco);--cj-faixa-tx:var(--ink);--tint:color-mix(in srgb,var(--red) 14%,var(--paper))}
 .cm-jogo :focus-visible{outline:3px solid var(--ink);outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--red)}
 

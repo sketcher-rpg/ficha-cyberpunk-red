@@ -1,0 +1,45 @@
+/* ================= MODO CLARO =================
+   O claro descansa: cinza puxado pro lilás no lugar do branco puro, letra grafite no lugar do preto, o contorno no grupo
+   (e não em cada item) e a cor do site só no que a pessoa escolhe, no botão principal e nos títulos.
+   Do fundo pra perto da pessoa: fundo da ficha < campo < página < cartão e janela.
+   Vale só na tela: a impressão continua com o branco e o preto de nucleo/base.css. O escuro não passa por aqui.
+   As variáveis --c-* só existem aqui (nas telas elas têm o valor de sempre do lado); as --e-* são as do tema-escuro.css.
+   A sala do jogo parte daqui e puxa mais pro contraste (comunidade/sala-cyber.css). */
+@media screen{
+  html:not(.cpr-escuro){
+    --bg:#cbccd6;--paper:#e4e5ec;--cartao:#f1f1f5;--janela:#f1f1f5;--campo:#dadbe5;
+    --barra:#2c2a39;--faixa:#353346;--faixa2:#57556b;--e-faixa:#2c2a39;--e-faixa2:#57556b;
+    --ink:#413f54;--tx1:#4a485e;--tx2:#525067;--tx3:#5a586f;--e-tx1:#4a485e;--e-tx3:#5a586f;
+    --chip:#f1f1f5;--chip-tx:#413f54;--contorno:#413f54;--contorno-tx:#f1f1f5;--e-contorno2:#6d6b83;
+    --risco:#c3c4d3;--linha:#b4b5c8;--e-recuo:#e4e5ec;--c-fio:#807d96;--c-botao:#d6d7e3;--c-botao-fio:#d6d7e3;
+    --red-tx:color-mix(in srgb,var(--red) 80%,#1c1a28);--red-tx2:var(--red-tx);
+    --tint:color-mix(in srgb,var(--red) 7%,#eaeaf0);--tint2:color-mix(in srgb,var(--red) 13%,#e4e5ec);--tint3:color-mix(in srgb,var(--red) 18%,#cfd0dd);
+    --salmao:#e9e9f0;--salmao2:color-mix(in srgb,var(--red) 10%,#e4e5ec)}
+  /* a cor do site como letra desce até dar leitura no cinza, qualquer que seja a cor escolhida */
+  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro){--red-tx:oklch(from var(--red) min(l,.5) c h)}}
+
+  /* ficha (páginas 1 a 3): o mesmo desenho do PDF num papel sem branco puro, com as linhas mais baixas que o que se escreve */
+  html:not(.cpr-escuro) .sheet{--paper:#f1f1f5}
+  html:not(.cpr-escuro) .pdfart{color:color-mix(in srgb,var(--red) 62%,#c3c4d3)}
+  html:not(.cpr-escuro) .pdfbg path[fill="#fff"],html:not(.cpr-escuro) .pdfbg circle[fill="#fff"]{fill:var(--paper)}
+  html:not(.cpr-escuro) .pdfbg path[fill="#000"]{fill:var(--faixa)}
+  html:not(.cpr-escuro) .pdfbg g[fill="#000"]{fill:var(--ink)}
+  html:not(.cpr-escuro) .pdfbg g[fill="currentColor"]{fill:var(--red-tx)}
+
+  /* campo de escrever: recuado no cinza, com um fio só embaixo; a cor do site aparece quando a pessoa entra nele */
+  html:not(.cpr-escuro) :is(.cm-in,.cm-ta,.cm-sel,.cm-net-sel,.cm-ger-num,.jn-q,.pgsel,.pgtitle,.cfm input,.p6 select,.p6 .lvpage,.p6 .lv-searchbar input){border-color:transparent transparent var(--c-fio)}
+  html:not(.cpr-escuro) :is(.cm-in,.cm-ta,.cm-sel,.cm-net-sel,.cm-ger-num,.jn-q,.pgsel,.pgtitle,.cfm input,.p6 select,.p6 .lvpage,.p6 .lv-searchbar input):focus{border-bottom-color:var(--red)}
+  html:not(.cpr-escuro) :is(.cm-in,.cm-ta)::placeholder{color:var(--tx3)}
+
+  /* barra de cima: o vermelho fica na linha de baixo e no retrato, não em volta de cada botão */
+  html:not(.cpr-escuro) :is(.hamb,.cm-bar .cm-app,.cm-sino,.cm-conta){border-color:#5b5870}
+
+  /* entrada e listas: um fio neutro entre as linhas; o número já leva a cor */
+  html:not(.cpr-escuro) .cm-esc-op::before{background:linear-gradient(var(--risco),var(--risco)) left bottom/100% 1px no-repeat}
+  html:not(.cpr-escuro) .cm-sf-vazio{background:linear-gradient(var(--risco),var(--risco)) left bottom/100% 1px no-repeat}
+  html:not(.cpr-escuro) :is(.cm-esc-sub,.cm-sf-vazio,.cm-lado .cm-vazio,.cm-chat-mesa>.cm-vazio){color:var(--tx2)}
+  html:not(.cpr-escuro) .cm-nota{background-color:#d3d4e0}
+
+  /* janelas: sombra na cor do fundo, sem o preto pesado */
+  html:not(.cpr-escuro) :is(.cfm,.jn,.cm-pop,.cm-fx-menu){box-shadow:0 10px 32px rgba(45,42,66,.34)}
+}
