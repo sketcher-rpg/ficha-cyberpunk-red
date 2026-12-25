@@ -6,6 +6,7 @@
   // celular, nem isso, pra não travar a rolagem
   function brilhar(i, rolando) {
     if (i === 5 || vistas.has(i)) return; // Livros abre no leitor
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // quem pede menos movimento vê a página já acesa
     if (rolando && celular()) { vistas.add(i); return; }
     if (document.body.classList.contains('comu-on')) { // a Comunidade está cobrindo a ficha: espera ela fechar
       addEventListener('cm-fechou', () => setTimeout(() => brilhar([...document.querySelectorAll('.sheet')].findIndex((s) => s.classList.contains('active'))), 80), { once: true });

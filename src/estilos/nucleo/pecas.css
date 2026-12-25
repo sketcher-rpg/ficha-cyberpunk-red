@@ -12,7 +12,7 @@
 .bimg:hover .brsz,.bimg.moving .brsz{display:block}
 /* links fixos pros Termos e a Privacidade (menu ☰ e menu da conta) */
 .sk-legal{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
-.sk-legal a{color:inherit;opacity:.8}
+.sk-legal a{color:inherit;opacity:.8;padding:9px 0;margin:-9px 0} /* área de toque maior, no mesmo lugar */
 .sk-legal a:hover{opacity:1}
 /* janelas por cima (Anotações e confirmação): o celular não aumenta a letra sozinho */
 .jn-bg,.jn-bg *,.cfm-bg,.cfm-bg *{-webkit-text-size-adjust:100%;text-size-adjust:100%}

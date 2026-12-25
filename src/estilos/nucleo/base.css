@@ -35,6 +35,8 @@ html{scrollbar-color:var(--red) var(--bg)}
 body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 :focus-visible{outline:3px solid var(--red);outline-offset:1px}
 button{cursor:pointer;font-family:var(--font)}
+/* toques rápidos seguidos (+ e −, por exemplo) não dão zoom na página; a pinça continua */
+button,summary,[role=button]{touch-action:manipulation}
 input,textarea{font-family:var(--font);color:var(--ink)}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
