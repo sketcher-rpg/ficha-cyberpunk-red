@@ -30,11 +30,11 @@ async def abrir(b, arq, erros, **op):
 async def livro(b, nome):
     """um livro com texto justificado (cada palavra é um pedaço), 5 páginas; "fuzil" 3 vezes na 2, 1 na 4 e 2 na 5"""
     pg = await b.new_page()
-    onde = {2: (5, 90, 180), 4: (60,), 5: (3, 170)}
+    onde = {2: (5, 60, 120), 4: (60,), 5: (3, 110)}
     vocab = 'cidade noite rua chuva terras trilha planas colinas arma perícia corporação numa entre segundo'.split()
     corpo = ''
     for p in range(1, 6):
-        pal = [vocab[(k * 7 + k * k * p) % len(vocab)] for k in range(190)]
+        pal = [vocab[(k * 7 + k * k * p) % len(vocab)] for k in range(130)]
         for k in onde.get(p, ()):
             pal[k] = 'Fuzil'
         corpo += f'<p style="break-after:page;text-align:justify;font:17px/1.7 sans-serif">{" ".join(pal)}</p>'
