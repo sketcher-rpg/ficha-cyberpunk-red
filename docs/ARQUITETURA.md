@@ -379,7 +379,9 @@ player só marca e usa o laser, que passa pela sala ao vivo (`{t:'laser'}`) e n�
 (`scripts/comunidade/ataque.js`) manda no ataque `local` ('corpo' ou 'cabeca'), `arm` (o campo "PB n" da armadura
 do alvo, ou vazio pra ignorar) e `lesao`; quem aplica (o player ao aceitar, ou o mestre quando ele não se defende)
 tira dano − PB (na cabeça, o que passa dobra), gasta 1 de PB quando o dano passa e escreve a lesão em LESÕES
-CRÍTICAS. A lista de lesões vem das tabelas das págs. 187/188 do PDF do mestre (2d6), lidas na hora. Em Ferramentas,
+CRÍTICAS. Se a armadura é de cabeça ou de corpo quem diz é `localDaArmadura(dados, n)` (`sistemas/cpr/ficha.js`): a marca
+da pessoa (`LOCAL ARMADURA n` = 'cabeca' ou 'corpo', o crânio ao lado do PB; é um campo da ficha como os
+outros) e, sem marca, o palpite pelo nome. A lista de lesões vem das tabelas das págs. 187/188 do PDF do mestre (2d6), lidas na hora. Em Ferramentas,
 "Ver como player" troca as telas do mestre pelas de um player (`S.comoPlayer`); nada é gravado até ele voltar.
 
 **No Firestore** (Comunidade), em resumo:

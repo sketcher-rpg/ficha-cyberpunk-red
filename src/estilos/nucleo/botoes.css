@@ -7,9 +7,11 @@
      na mesma escala, e a página e o painel acompanham (--lv-topo e --lv-pe, em livros/leitura.css);
    - as barras do celular em que os botões já dividem a largura (ações, formatação e cores da caneta do terminal das Anotações): só
      ficam mais altas, senão o texto seria cortado.
-   A ficha não usa <button> (os campos clicáveis são div role=button no desenho do PDF), então não muda. */
+   A ficha é o desenho do PDF, em tamanho fixo, então não muda: os campos clicáveis são div role=button, e o único <button>
+   (a marca de cabeça das armaduras) fica fora do zoom. */
 :root{--zb:1.25}
 button:not(.sk-escolha,.sk-rpg-cartao){zoom:var(--zb)}
+.pdfpage .arm-cab{zoom:1}
 .lvbar button{zoom:1;height:calc(var(--lv-bt) * var(--zb));font-size:calc(17px * var(--zb))}
 body.mob .tm-acoes .tm-bt,body.land .tm-acoes .tm-bt,body.mob .tm-fb,body.land .tm-fb{zoom:1;height:calc(36px * var(--zb))}
 body.mob .tm-pc,body.land .tm-pc{zoom:1;height:calc(26px * var(--zb))}

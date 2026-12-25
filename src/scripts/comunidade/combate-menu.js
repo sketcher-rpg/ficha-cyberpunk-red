@@ -41,11 +41,13 @@
         resolvidos.length ? h('div', { class: 'cm-row' }, btn('Limpar os resolvidos', async () => { await salvar(async () => { for (const a of resolvidos) await dok('ataques', a.id).delete(); }); }, 'cm-mini')) : null));
   }
   const nota = (tit, txt) => h('aside', { class: 'cm-nota' }, h('b', { text: tit }), h('p', { text: txt }));
+  // o PB do card é o da 1ª armadura; se ela foi marcada como de cabeça, o da de corpo
+  const pbDoCard = (d) => { const a = localDaArmadura(d, 1); return a.marcada && a.cabeca ? armaduraPadrao(d, 'corpo') : 'PB 1'; };
   function blocoFicha(tipo, id, op = {}) {
     const f = registroDe(tipo, id), d = (f && f.dados) || {};
     const tit = d.NOME || (tipo === 'player' ? nome(id) : `${TIPOS_FICHA[tipo]} sem nome`);
     const linhas = [tipo === 'player' && d.NOME ? nome(id) : null, d.PAPEL || null].filter(Boolean);
-    const stats = [['REF', d.REF], ['DES', d.DES], ['BODY', d.TCO], ['PB', d['PB 1']]].filter(([, v]) => v !== undefined && v !== '');
+    const stats = [['REF', d.REF], ['DES', d.DES], ['BODY', d.TCO], ['PB', d[pbDoCard(d)]]].filter(([, v]) => v !== undefined && v !== '');
     const pv = d['PONTOS DE VIDA'];
     const abrirEste = (e) => { if (f) abrirRapida(tipo, id, e); }; // 1 clique: ficha rápida; 2: a completa (ficha-rapida.js)
     const morreu = morta(tipo, id);
