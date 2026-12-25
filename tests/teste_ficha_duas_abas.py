@@ -20,7 +20,7 @@ def checar(ok, msg):
 CAMPO = "(k) => document.querySelector(`[data-f=\"${k}\"]`).value"
 SALVO = "(k) => (JSON.parse(localStorage.getItem('cpr-ficha-v1')) || {})[k]"
 NO_MESTRE = "(k) => (((__comuEstado.d.fichas || []).find(f => f.id === 'p1') || {}).dados || {})[k]"
-# como quem digita, sem trazer a aba pra frente (as duas ao mesmo tempo)
+# como quem digita, em qualquer página da ficha e sem trazer a aba pra frente
 MUDA = """([k, v]) => { const e = document.querySelector(`[data-f="${k}"]`); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }"""
 
 
@@ -54,7 +54,7 @@ async def main():
 
         async def escrever(pg, k, v):
             await pg.bring_to_front()
-            await pg.fill(f'[data-f="{k}"]', v)
+            await pg.evaluate(MUDA, [k, v])
             await pg.wait_for_timeout(700)
 
         async def as_duas(a, z, ks, certo, msg):
