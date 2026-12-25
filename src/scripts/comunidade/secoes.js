@@ -22,6 +22,7 @@
     S.ui.ordemLado = h('aside', { class: 'cm-ordem-lado', 'aria-label': 'Ordem de jogada', hidden: true });
     wrap.append(principal, S.ui.ordemLado, S.ui.lado);
     SECOES[S.sec].montar(principal);
+    porResumo(principal);
     wrap.append(rodape(String(SECS.findIndex(([k]) => k === S.sec) + 1).padStart(2, '0'), S.sess.nome || 'Sessão'));
     atualizar(); pintarOrdemLado();
   }
@@ -44,7 +45,8 @@
     const mesa = [S.sess.gm, ...membrosSala()];
     out.push(h('div', { class: 'cm-bloco' }, h('div', { class: 'cm-faixa' }, `Na mesa (${mesa.length})`),
       h('div', { class: 'cm-lista cm-mini-lista' }, mesa.map((u) => h('div', { class: 'cm-linha cm-linha-fixa' }, h('span', { class: 'cm-linha-txt' }, h('b', null, spanNome(u)), u === S.sess.gm ? h('small', { text: 'mestre' }) : (S.d.perfis[u] && S.d.perfis[u].personagem ? h('small', { text: S.d.perfis[u].personagem }) : null)))))));
-    rc(L, ...out);
+    rc(L, h('div', { class: 'cm-lado-cab' }, h('span', { text: 'Resumo' }),
+      h('button', { type: 'button', class: 'cm-lado-x', 'aria-label': 'Fechar o resumo', onclick: () => { alternarResumo(false); resumoBt.focus(); } }, icone('fechar'))), ...out);
     badges();
   }
   let pendente = false;
