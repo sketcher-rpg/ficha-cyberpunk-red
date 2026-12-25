@@ -366,12 +366,6 @@ function setupLivros() {
   const gavetaAberta = () => drawer.classList.contains('aberta');
   $('#lvb-menu').addEventListener('click', () => setDrawer(!gavetaAberta()));
   for (const s of ['#lvd-x', '#lvd-volta']) $(s).addEventListener('click', () => fecharDrawer());
-  // o nome do livro abre a estante (e fecha, se ela já está aberta)
-  $('#lvb-titulo').addEventListener('click', () => {
-    if (gavetaAberta() && !$('#lv-pane-estante').classList.contains('hide')) { fecharDrawer(); return; }
-    switchPane('estante');
-    if (!gavetaAberta()) setDrawer(true);
-  });
   window.__livroLer = (b) => abrirLeitura(b, b === curBook ? curPage : 1); // a estante (publico/livros_local.js) abre o livro
   window.__livroAtual = () => curBook;
   // Adicionar PDF fica na barra de cima da leitura, pra todo mundo (o PDF fica só no aparelho)

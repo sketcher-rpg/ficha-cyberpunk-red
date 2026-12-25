@@ -19,7 +19,7 @@
     const vistos = new Set();
     for (const el of document.querySelectorAll('[data-f]')) {
       const k = el.dataset.f;
-      if (!k || vistos.has(k) || el.type === 'checkbox' || el.type === 'file') continue;
+      if (!k || vistos.has(k) || el.type === 'checkbox' || el.type === 'file' || el.type === 'hidden') continue;
       const lab = el.getAttribute('aria-label') || '';
       vistos.add(k); CAMPOS.push({ k, lab: lab && lab !== k ? lab : '', n: el.type === 'number' });
     }

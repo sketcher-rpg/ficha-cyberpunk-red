@@ -151,6 +151,8 @@
       const ATRS = ['INT', 'REF', 'DES', 'TEC', 'COOL', 'FVO', 'SOR', 'MOV', 'TCO', 'EMP'];
       const f = ficha(), a = Object.fromEntries(ATRS.map((k) => [k, parseInt(o[k] != null ? o[k] : f[k], 10) || 0]));
       const por = (k, v) => { if (!mexeu.has(k)) o[k] = String(v); };
+      // armadura trocada por outra: a marca de cabeça ou corpo era da antiga
+      for (let n = 1; n <= 4; n++) if (o[`ARMADURA ${n}`] != null && f[`LOCAL ARMADURA ${n}`] && o[`ARMADURA ${n}`] !== f[`ARMADURA ${n}`]) o[`LOCAL ARMADURA ${n}`] = '';
       if (mexeu.has('TCO') || mexeu.has('FVO')) {
         const pv = 10 + 5 * Math.ceil((a.TCO + a.FVO) / 2);
         por('PONTOS DE VIDA', pv); por('PONTOS DE VIDA 1', pv); por('GRAVEMENTE FERIDO', Math.ceil(pv / 2)); por('RESISTÊNCIA A MORTE', a.TCO);

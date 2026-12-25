@@ -49,11 +49,13 @@
     const cheios = pv > 0 ? Math.max(1, Math.min(10, Math.round((pv / max) * 10))) : 0;
     return h('span', { class: 'cm-fb-vida', 'aria-hidden': 'true' }, Array.from({ length: 10 }, (_, i) => h('i', { class: i < cheios ? 'on' : null })));
   }
+  // o PB do card é o da 1ª armadura; se ela foi marcada como de cabeça, o da de corpo
+  const pbDoCard = (d) => { const a = localDaArmadura(d, 1); return a.marcada && a.cabeca ? armaduraPadrao(d, 'corpo') : 'PB 1'; };
   function blocoFicha(tipo, id, op = {}) {
     const f = registroDe(tipo, id), d = (f && f.dados) || {};
     const tit = d.NOME || (tipo === 'player' ? nome(id) : `${TIPOS_FICHA[tipo]} sem nome`);
     const linhas = [tipo === 'player' && d.NOME ? nome(id) : null, d.PAPEL || null].filter(Boolean);
-    const stats = [['REF', d.REF], ['DES', d.DES], ['BODY', d.TCO], ['PB', d['PB 1']]].filter(([, v]) => v !== undefined && v !== '');
+    const stats = [['REF', d.REF], ['DES', d.DES], ['BODY', d.TCO], ['PB', d[pbDoCard(d)]]].filter(([, v]) => v !== undefined && v !== '');
     const pv = d['PONTOS DE VIDA'];
     const abrirEste = (e) => { if (f) abrirRapida(tipo, id, e); }; // 1 clique: ficha rápida; 2: a completa (ficha-rapida.js)
     const morreu = morta(tipo, id);
