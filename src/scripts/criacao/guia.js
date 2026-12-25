@@ -102,13 +102,13 @@
     corpo = h('div', { class: 'sk-cria-corpo' });
     // a tela de HUD: a moldura (hud.js) e a luz do mouse ficam nela; o corpo dentro é o que rola
     vidro = h('div', { class: 'sk-cria-vidro' }, corpo);
-    if (window.__criacaoHud) hudMoldura = window.__criacaoHud.moldura(vidro);
+    if (window.__criacaoHud) hudMoldura = window.__criacaoHud.moldura(vidro, true);
     btVoltar = h('button', { type: 'button', class: 'sk-cria-bt', onclick: () => { if (est.editando) { est.editando = false; pintar(); focarTitulo(); } else ir(est.passo - 1); } });
     btSeguir = h('button', { type: 'button', class: 'sk-cria-bt pri', onclick: () => (est.passo === passos().length - 1 ? aplicar() : ir(est.passo + 1)) });
     avisoTopo = h('p', { class: 'sk-cria-aviso', role: 'status', hidden: true });
     raiz.append(h('div', { class: 'sk-cria-folha' },
       h('div', { class: 'sk-cria-topo' },
-        h('h2', { id: 'sk-cria-tit' }, h('small', { text: 'Criação rápida' }), h('span', { text: 'Criar personagem' })),
+        h('h2', { id: 'sk-cria-tit', text: 'Criar personagem' }),
         h('div', { class: 'sk-cria-topo-bts' },
           h('button', { type: 'button', class: 'sk-cria-x', 'aria-label': 'Fechar a criação rápida', title: 'Fechar', onclick: () => { fechar(); if (fichaNova()) { zerar(); lembrar(); } } }, icone('fechar')))),
       passosNav, avisoTopo, vidro,
@@ -210,6 +210,7 @@
     // pro mestre, um + no fim dos passos: etapa nova dele, que já abre no Configurar pra montar
     const mais = mestreAqui();
     passosNav.classList.toggle('com-mais', mais);
+    passosNav.classList.toggle('muitos', ps.length > 5); // no celular, os nomes só cabem com poucos passos
     passosNav.replaceChildren(...limpos([ps.map((p, i) => h('li', { class: i === est.passo ? 'on' : i < est.passo ? 'feito' : null },
       h('button', { type: 'button', 'aria-current': i === est.passo ? 'step' : null, title: p.nome, onclick: () => ir(i) }, h('b', { text: String(i + 1) }), h('span', { text: p.nome })))),
       mais ? h('li', { class: 'sk-cria-passo-mais' }, h('button', { type: 'button', title: 'Montar uma etapa sua (só o mestre vê)', 'aria-label': 'Pôr uma etapa nova', onclick: etapaNova }, h('b', { text: '+' }))) : null]));
@@ -253,7 +254,7 @@
 
   // ---------- sortear: decide e põe no guia na hora ----------
   function botaoSorte(rot, txt, fn, mini = true) {
-    return h('button', { type: 'button', class: `sk-cria-bt pri sk-sorte-bt${mini ? ' mini' : ''}`, 'aria-label': rot, title: 'Sortear', onclick: fn },
+    return h('button', { type: 'button', class: `sk-cria-bt sk-sorte-bt${mini ? ' mini' : ''}`, 'aria-label': rot, title: 'Sortear', onclick: fn },
       icone('sortear'), h('span', { text: txt }));
   }
   // cada coisa sorteável: { sortear() → s, aplicar(s) } (o botão clicado continua com o foco)
@@ -565,7 +566,9 @@
             const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,
               onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, ...nomeESobre(on ? op : { ...op, sobre: '' }));
             const mais = on && temMais({ ...op, sobre: '' });
-            return [opcaoComMais(ch, botao, op.txt, mestre, mais), editandoOp(ch) || mais ? painelOpcao(editandoOp(ch) ? op : { ...op, sobre: '' }, mestre && {
+            // no PC o resumo da marcada sai do botão e fica numa linha embaixo da lista (criacao.css mostra um ou outro)
+            const embaixo = on && op.sobre && !editandoOp(ch) ? h('p', { class: 'sk-cria-sobre-pc', 'aria-hidden': 'true', text: op.sobre }) : null;
+            return [opcaoComMais(ch, botao, op.txt, mestre, mais), embaixo, editandoOp(ch) || mais ? painelOpcao(editandoOp(ch) ? op : { ...op, sobre: '' }, mestre && {
               salvar: (n, ex, sobre) => gravarOpcao(e.id, b.id, (bl, c) => {
                 const velho = opcao(bl.opcoes[i] || '').txt;
                 if (bl.opcoes[i] == null) return;
