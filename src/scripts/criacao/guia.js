@@ -566,7 +566,9 @@
             const botao = h('button', { type: 'button', role: 'radio', class: 'sk-cria-opc' + (on ? ' on' : ''), 'aria-checked': on ? 'true' : 'false', 'aria-label': op.txt,
               onclick: () => { est.ex[k] = on ? '' : op.txt; repintarFoco('.sk-cria-opc'); } }, ...nomeESobre(on ? op : { ...op, sobre: '' }));
             const mais = on && temMais({ ...op, sobre: '' });
-            return [opcaoComMais(ch, botao, op.txt, mestre, mais), editandoOp(ch) || mais ? painelOpcao(editandoOp(ch) ? op : { ...op, sobre: '' }, mestre && {
+            // no PC o resumo da marcada sai do botão e fica numa linha embaixo da lista (criacao.css mostra um ou outro)
+            const embaixo = on && op.sobre && !editandoOp(ch) ? h('p', { class: 'sk-cria-sobre-pc', 'aria-hidden': 'true', text: op.sobre }) : null;
+            return [opcaoComMais(ch, botao, op.txt, mestre, mais), embaixo, editandoOp(ch) || mais ? painelOpcao(editandoOp(ch) ? op : { ...op, sobre: '' }, mestre && {
               salvar: (n, ex, sobre) => gravarOpcao(e.id, b.id, (bl, c) => {
                 const velho = opcao(bl.opcoes[i] || '').txt;
                 if (bl.opcoes[i] == null) return;

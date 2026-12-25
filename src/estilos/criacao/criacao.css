@@ -361,3 +361,91 @@
 .sk-cria-ganhos[open]>summary h4::after{content:'−'}
 .sk-cria-ganhos>summary:focus-visible{outline:2px solid var(--hud);outline-offset:2px}
 .sk-cria-bl-cond{margin-top:8px;padding-top:6px;border-top:1px dashed var(--hud-fio)}
+.sk-cria-sobre-pc{display:none}
+
+/* ---------- no PC: sem caixas ----------
+   Tela de criação de jogo: os passos viram o menu da esquerda e o passo aberto fica solto no fundo, sem moldura nem
+   placa. Opção é texto com um risquinho; só a escolhida (e a do mouse) ganha forma. Quem separa é o espaço. */
+@media (min-width:1000px){
+  .sk-cria{padding:clamp(20px,4vh,44px) clamp(24px,4vw,72px)}
+  .sk-cria-folha{display:grid;grid-template:"topo topo" auto "aviso aviso" auto "passos vidro" minmax(0,1fr) "passos rodape" auto/minmax(190px,250px) minmax(0,1fr);
+    gap:0 clamp(32px,4.5vw,80px);max-width:1440px}
+  .sk-cria-topo{grid-area:topo;margin-bottom:clamp(14px,3vh,32px)}
+  .sk-cria-topo h2{font-size:18px;letter-spacing:.08em;color:var(--vd-texto2)}
+  .sk-cria-folha>.sk-cria-aviso{grid-area:aviso;margin-bottom:14px}
+  .sk-cria-vidro{grid-area:vidro}
+  .sk-cria-rodape{grid-area:rodape;padding:14px 0 0 18px}
+  .sk-cria-passos[hidden]~:is(.sk-cria-vidro,.sk-cria-rodape){grid-column:1/-1}
+  /* da moldura fica só a rachadura do desgaste */
+  .sk-cria-vidro>.sk-hud :is(.hd-fd,.hd-g1,.hd-g2,.hd-g3,.hd-morto){display:none}
+  .sk-cria-vidro::after{content:none}
+  .sk-cria-x,.sk-cria-rodape .sk-cria-bt:not(.pri),.sk-sorte-bt{--linha:transparent;--miolo:transparent}
+  .sk-cria-rodape .sk-cria-bt:not(.pri){padding-left:0;color:var(--vd-texto2)}
+  .sk-cria-rodape .sk-cria-bt:not(.pri):hover{--linha:transparent;--miolo:transparent;color:#fff}
+
+  .sk-cria-passos,.sk-cria-passos.com-mais{grid-area:passos;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent}
+  .sk-cria-passos li{flex:0 0 auto}
+  .sk-cria-passos button{--forma:polygon(0 0,100% 4px,100% 100%,0 calc(100% - 4px));align-items:center;gap:12px;min-height:46px;padding:4px 8px 4px 18px;font-size:18px}
+  .sk-cria-passos button::before{inset:4px auto 4px 0;width:4px;height:auto}
+  .sk-cria-passos button b{min-width:1.1ch;font-size:15px}
+  .sk-cria-passos .on button{font-size:21px}
+  .sk-cria-passo-mais button{justify-content:flex-start}
+
+  .sk-cria-corpo{margin:0;padding:4px 24px 32px 18px}
+  .sk-cria-corpo h3{font-size:clamp(34px,3vw,46px)}
+  .sk-cria-txt{font-size:17px}
+  .sk-cria-grupo{margin-top:34px}
+  .sk-cria-corpo h4,.sk-cria-rtopo>b{font-size:21px}
+  /* o Sortear encosta no título, em vez de ir pra outra ponta da tela */
+  .sk-cria-gtopo{justify-content:flex-start;gap:8px}
+  .sk-cria-gtopo>:first-child,.sk-cria-rtopo>b{flex:0 1 auto}
+  .sk-sorte-bt{color:var(--hud)}
+  .sk-cria-linha>.sk-sorte-bt:not(.mini){margin-left:-16px;padding:6px 16px}
+
+  /* opções */
+  .sk-cria-opcs,.sk-cria-opcs.com-resumo{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:4px 14px;margin-bottom:0;align-items:start;grid-auto-flow:row dense}
+  .sk-cria-opcs.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .sk-cria-opc{--linha:transparent;--miolo:transparent;min-height:44px;padding:10px 14px;font-size:17px;
+    background:linear-gradient(var(--hud-dim),var(--hud-dim)) 0 50%/2px 16px no-repeat}
+  .sk-cria-opc:hover{--linha:transparent;--miolo:color-mix(in srgb,var(--red) 18%,transparent)}
+  .sk-cria-opc.on{--linha:var(--hud);--miolo:linear-gradient(315deg,transparent 9px,var(--hud) 9.5px 17px,transparent 17.5px),var(--hud-marca)}
+  .sk-cria-novo{width:44px;padding:0;text-align:center;background:none}
+  .sk-cria-opcs:not(.sk-cria-linhas) .sk-cria-opc-sobre{display:none}
+  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:10px 0 0;max-width:76ch;font-size:17px;line-height:1.5;color:var(--vd-texto2)}
+  .sk-cria-mais{order:2}
+  .sk-cria-mais:not(.editar){margin-top:4px;padding:0;border:0;background:none}
+  /* o lápis do mestre só aparece na opção em que o mouse (ou o foco) está */
+  .sk-cria-opcw:not(:hover,:focus-within,.editando) .sk-cria-opcmais{opacity:0}
+
+  /* campos: nome de um lado, linha pra escrever do outro */
+  .sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard.vazio{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,560px);align-items:center;gap:4px 28px;margin:0 0 6px}
+  .sk-cria-corpo>.sk-cria-campo>span{margin:0;font:700 19px/1.2 var(--font-titulo)}
+  .sk-cria-rcard.vazio .sk-cria-rtopo>b{font-size:19px}
+  .sk-cria-rcard.vazio small{display:none} /* o aviso do livro já está no topo do passo */
+  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in{max-width:none;margin:0;padding:6px 2px;font-size:17px;background:none;border-width:0 0 1px}
+  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in:focus{box-shadow:0 1px 0 var(--hud)}
+
+  /* pontos em colunas, sem linha entre um e outro */
+  .sk-cria-grupo:has(>.sk-cria-per){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px clamp(24px,3.5vw,60px)}
+  .sk-cria-grupo:has(>.sk-cria-per)>:not(.sk-cria-per){grid-column:1/-1}
+  .sk-cria-per{padding:3px 0 3px 12px;border-bottom:0}
+  .sk-cria-pn{font-size:16px}
+  .sk-cria-pn i.x2{padding:0;border:0;background:none;color:var(--acc2);font-size:13px}
+  .sk-cria-per .sk-cria-st{--linha:transparent;--miolo:transparent}
+  .sk-cria-per .sk-cria-st:hover:not(:disabled){--miolo:color-mix(in srgb,var(--red) 30%,transparent)}
+  .sk-cria-base:empty{display:none}
+  .sk-cria-per:has(.sk-cria-base:empty){grid-template-columns:minmax(0,1fr) auto}
+
+  /* recados e resumo: texto solto */
+  .sk-cria-avisos,.sk-cria-val,.sk-cria-sem{background:none;border-width:0 0 0 3px}
+  .sk-cria-val{margin:14px 0 18px;padding:2px 14px}
+  .sk-cria-avisos{padding:2px 14px 2px 34px;margin-bottom:26px;font-size:16px}
+  .sk-cria-semlivro{padding:0;border:0;font-size:16px}
+  .sk-cria-resumo{grid-template-columns:minmax(180px,auto) minmax(0,1fr);gap:0 32px;font-size:16px}
+  .sk-cria-resumo dt,.sk-cria-resumo dd{padding:9px 0;border:0}
+  .sk-cria-resumo dd{max-width:90ch}
+  .sk-cria-refs{margin-top:34px;padding:0;border:0}
+  .sk-cria-refs-bts{gap:4px 26px}
+  .sk-cria-ref{--linha:transparent;--miolo:transparent;padding:6px 0;color:var(--vd-texto2)}
+  .sk-cria-ref:hover,.sk-cria-ref.on{--linha:transparent;--miolo:transparent;color:#fff;text-decoration:underline;text-decoration-color:var(--hud);text-underline-offset:5px}
+}
