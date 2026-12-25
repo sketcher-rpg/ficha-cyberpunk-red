@@ -28,7 +28,6 @@ body.reading .lvbar.oculta{opacity:0;pointer-events:none}
 body.reading.gaveta #lvreader #lvb-menu{background:var(--red)}
 #lvreader #lvb-titulo{flex:0 1 auto;display:flex;min-width:0;margin-right:auto;padding:0 8px;font-family:var(--font-titulo,var(--font));font-weight:700}
 #lvreader #lvb-titulo b{font-size:calc(14px * var(--zb));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lvb-rot{font-size:calc(13px * var(--zb))}
 body.reading.lv-sem #lvreader #lvb-busca{display:none} /* sem livro aberto não há o que buscar */
 #lvreader .lvbar .cm-conta{padding:0 4px;flex:none}
 
