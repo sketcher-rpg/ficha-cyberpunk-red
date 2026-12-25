@@ -18,6 +18,7 @@ function mundo(semente) {
   const cancelar = (t) => { const i = fila.indexOf(t); if (i >= 0) fila.splice(i, 1); };
   async function passar(ms) {
     const fim = agora + ms;
+    await new Promise((r) => setImmediate(r)); // o que já estava pronto pra andar (o login, antes de conectar) anda antes de o tempo passar
     for (;;) {
       fila.sort((a, b) => a.em - b.em || a.n - b.n);
       if (!fila.length || fila[0].em > fim) break;

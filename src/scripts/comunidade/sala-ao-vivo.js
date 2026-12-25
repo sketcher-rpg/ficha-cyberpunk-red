@@ -48,6 +48,7 @@
         this.pendentes = new Map(); // ref → { ok, falha, t }
         this.esperando = []; // quem quer mandar enquanto a conexão volta
         this.chat = []; this.quadro = []; this.quadroConf = null; this.carregou = false; this.chegando = null;
+        this.gravando = new Map(); // "col/id" → a última gravação daqui ainda sem confirmação
         this.docs = new Map(); this.docsProntos = false; this.chegandoDocs = null; // "col/id" → dados
         this.ouvintes = new Set();
       }
@@ -227,8 +228,13 @@
         if (op === 'update' && antes === undefined && this.docsProntos) throw { code: 'not-found' };
         const depois = op === 'delete' ? undefined : op === 'set' ? copia(d) : { ...(antes || {}), ...copia(d) };
         const por = (v) => { if (v === undefined) this.docs.delete(k); else this.docs.set(k, v); this.avisarDocs(c, id); };
-        por(depois);
-        try { await this.enviar({ t: 'doc', op, c, id, d: op === 'delete' ? undefined : d, novo: novo || undefined }); } catch (e) { por(antes); throw e; }
+        por(depois); this.gravando.set(k, depois);
+        try {
+          await this.enviar({ t: 'doc', op, c, id, d: op === 'delete' ? undefined : d, novo: novo || undefined });
+          // o que chegou antes desta confirmação é mais velho que ela (o eco da gravação anterior, por exemplo): sem isto,
+          // a mudança seguinte partia da versão velha e desfazia esta
+          if (op === 'set' && this.gravando.get(k) === depois && this.docs.get(k) !== depois) por(depois);
+        } catch (e) { por(antes); throw e; } finally { if (this.gravando.get(k) === depois) this.gravando.delete(k); }
       }
     }
     const conexao = (sid) => { let cx = conexoes.get(sid); if (!cx) { cx = new Conexao(sid); conexoes.set(sid, cx); } return cx; };
