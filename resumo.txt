@@ -1,0 +1,13 @@
+mudou 0.03%  celular-claro-1-ficha.png
+mudou 0.45%  celular-claro-2-zoom-fiel.png
+mudou 0.43%  celular-claro-3-zoom-menos-tracos.png
+mudou 0.03%  celular-escuro-1-ficha.png
+mudou 0.48%  celular-escuro-2-zoom-fiel.png
+mudou 0.47%  celular-escuro-3-zoom-menos-tracos.png
+mudou 0.08%  pc-grande-claro-1-ficha.png
+mudou 0.45%  pc-grande-claro-2-zoom-fiel.png
+mudou 0.43%  pc-grande-claro-3-zoom-menos-tracos.png
+mudou 0.08%  pc-grande-escuro-1-ficha.png
+mudou 0.49%  pc-grande-escuro-2-zoom-fiel.png
+mudou 0.48%  pc-grande-escuro-3-zoom-menos-tracos.png
+antes 60b18b3132742cd99694c806a39ddb15082840a7, depois c901e70f6292831e32ab2eaaf7514292e64c2fbc
