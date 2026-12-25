@@ -1,0 +1,27 @@
+só depois  celular-claro-0-termos.png
+só depois  celular-claro-1-inicio.png
+só depois  celular-claro-2-google.png
+só depois  celular-claro-3-entrada.png
+só depois  celular-claro-3-player.png
+só depois  celular-claro-4-fichas.png
+só depois  celular-claro-5-ficha.png
+só depois  celular-claro-6-menu.png
+só depois  celular-claro-7-criacao.png
+só depois  celular-claro-8-anotacoes.png
+só depois  celular-claro-8-livros.png
+só depois  celular-claro-8-quadro.png
+só antes  celular-claro-z-nada.png
+só depois  pc-claro-0-termos.png
+só depois  pc-claro-1-inicio.png
+só depois  pc-claro-2-google.png
+só depois  pc-claro-3-entrada.png
+só depois  pc-claro-3-player.png
+só depois  pc-claro-4-fichas.png
+só depois  pc-claro-5-ficha.png
+só depois  pc-claro-6-menu.png
+só depois  pc-claro-7-criacao.png
+só depois  pc-claro-8-anotacoes.png
+só depois  pc-claro-8-livros.png
+só depois  pc-claro-8-quadro.png
+só antes  pc-claro-z-nada.png
+antes e8888995b8cd3e224fad02ae8536dc5c5cc326de, depois 91d1f9f0658d96f47d24cef6d8d2ad999a75e536
