@@ -719,7 +719,13 @@ function setupLivros() {
     }
     return cab;
   }
-  // ---- a régua da barra de baixo: onde você está no livro e onde estão as páginas salvas, na cor do grupo ----
+  // no PC a barra da leitura cabe no meio da barra de cima; em janela estreita, ou com botões bem grandes, fica embaixo
+  function umaBarra() {
+    const zb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zb')) || 1.25;
+    document.documentElement.classList.toggle('lv-uma', innerHeight >= 500 && innerWidth >= Math.max(700, 800 * zb)); // celular deitado tem menos de 500 de altura
+  }
+  addEventListener('resize', umaBarra); addEventListener('sk-botoes', umaBarra); umaBarra();
+  // ---- a régua da leitura: onde você está no livro e onde estão as páginas salvas, na cor do grupo ----
   const salvaEm = (p) => marks.find((m) => m.book === curBook && m.page === p);
   function pintarRegua() {
     const r = $('#lvregua'), n = temLivro() ? LIVROS[curBook].paginas : 0;
