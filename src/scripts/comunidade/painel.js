@@ -18,14 +18,25 @@
   const voltarVez = h('button', { type: 'button', class: 'cm-vez-volta', onclick: () => sairDoCombate() }, icone('anterior'), h('span', { text: 'Voltar' }));
   const botaoVez = h('button', { type: 'button', class: 'cm-vez-bt', onclick: () => abrirListaOrdem() });
   const faixaVez = h('div', { class: 'cm-vezbarra', hidden: true }, voltarVez, h('span', { style: 'flex:1' }), botaoVez);
-  // Resumo (PC): as outras seções da sala, numa gaveta por cima, só quando a pessoa pede
-  const resumoBt = h('button', { type: 'button', class: 'cm-resumo-bt', hidden: true, 'aria-expanded': 'false', onclick: () => alternarResumo() }, h('span', { text: 'Resumo' }));
+  // Resumo (PC): as outras seções da sala, num painel à direita que empurra a tela, só quando a pessoa pede. No combate não tem
+  const resumoBt = h('button', { type: 'button', class: 'cm-resumo-bt', hidden: true, 'aria-expanded': 'false', text: 'Resumo', onclick: () => alternarResumo() });
   const naMesa = h('span', { class: 'cm-leit' }, h('small', { text: 'Na mesa' }), h('b'));
   function alternarResumo(v = !S.resumo) {
     S.resumo = v && !!S.sess && !noLobby();
+    pintarResumo();
+    if (S.resumo && S.ui.lado) { pintarLado(); const x = S.ui.lado.querySelector('.cm-lado-x'); if (x) x.focus({ preventScroll: true }); }
+  }
+  function pintarResumo() {
+    const da = !!S.sess && !noLobby() && !emCombate(), on = da && !!S.resumo;
+    resumoBt.hidden = !da;
     painel.style.setProperty('--cm-topo', painel.querySelector('.cm-top').offsetHeight + 'px');
-    painel.classList.toggle('cm-com-resumo', S.resumo);
-    resumoBt.setAttribute('aria-expanded', String(S.resumo));
+    painel.classList.toggle('cm-com-resumo', on);
+    resumoBt.setAttribute('aria-expanded', String(on));
+  }
+  // o puxador fica na beirada direita, onde o painel abre
+  function porResumo(principal) {
+    principal.parentElement.append(h('div', { class: 'cm-resumo-alca' }, resumoBt));
+    pintarResumo();
   }
   aoEsc(55, () => { if (!S.resumo) return false; alternarResumo(false); resumoBt.focus(); return true; });
   // quando as abas não cabem, a beirada com mais abas escondidas fica esmaecida (barra.css)
@@ -92,7 +103,7 @@
   // o mestre vendo a sessão como um player vê (Ferramentas → Ver como player)
   const barraComo = h('div', { class: 'cm-como', hidden: true, role: 'status' }, h('span', { text: 'Você está vendo a sessão como um player vê. Nada é gravado.' }),
     h('button', { type: 'button', class: 'cm-btn cm-mini cm-pri', text: 'Voltar pro mestre', onclick: () => verComoPlayer(false) }));
-  painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), naMesa, resumoBt, sinoBtn, contaBtn), tabs, faixaVez), barraComo, avisoLento, corpo);
+  painel.append(h('header', { class: 'cm-top' }, h('div', { class: 'cm-bar' }, appBtn, titulo, h('span', { style: 'flex:1' }), naMesa, sinoBtn, contaBtn), tabs, faixaVez), barraComo, avisoLento, corpo);
   const fecharPops = () => { if (!sinoPainel.hidden) alternarSino(false); if (!contaPainel.hidden) alternarConta(false); };
   document.addEventListener('click', fecharPops);
   aoEsc(60, () => { if (sinoPainel.hidden && contaPainel.hidden) return false; fecharPops(); return true; });

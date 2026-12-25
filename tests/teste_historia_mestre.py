@@ -104,7 +104,7 @@ async def main():
 
         # ---------- nota, marca com número e link ----------
         await ferr(gm, 'nota'); await clicar(gm, (800, 800))
-        await gm.keyboard.type('PISTA\nO cais 7 está vazio.'); await gm.keyboard.press('Control+Enter'); await gm.wait_for_timeout(500)
+        await gm.keyboard.type('PISTA'); await gm.keyboard.press('Control+Enter'); await gm.keyboard.type('O cais 7 está vazio.'); await gm.keyboard.press('Enter'); await gm.wait_for_timeout(500)
         checar(await gm.evaluate("document.querySelectorAll('.cm-qnota').length") == 1, 'a nota aparece com a cara de holograma')
         await ferr(gm, 'marca'); await clicar(gm, (2000, 900)); await clicar(gm, (2300, 1300))
         n = await gm.evaluate(Q + ".filter(q=>q.tipo==='marca').map(q=>q.n)")

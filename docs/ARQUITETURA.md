@@ -341,7 +341,7 @@ campo vai pras Notas). O livro usado é o Livro Básico (`livro: 'red'`) ou, sem
 (`comunidade/ordem-lado.js`) vira uma coluna à direita, que o X fecha e o botão "Ordem de jogada" abre; no celular o botão
 abre a lista em tela cheia. A ordem de verdade continua em `mestreEstado/ordem` (só o mestre); a mesa vê um resumo
 (`vivo.ordem`: nomes, tipo e a vez; ficha oculta vai como `???`), que `publicarOrdem` grava quando muda. As outras seções
-(antes a coluna do lado) ficam no botão Resumo. No ataque, quem ataca e quem recebe saem das fichas tocadas, de qualquer
+(antes a coluna do lado) ficam no Resumo, um painel que empurra a tela, aberto pelo puxador na beirada direita (`porResumo`). No ataque, quem ataca e quem recebe saem das fichas tocadas, de qualquer
 lado: no player vira um ataque pendente; em NPC, monstro e demonstração o dano é aplicado na hora e fica anotado em
 `ataques` com `estado: 'aplicado'`.
 
@@ -395,6 +395,11 @@ pedaço, Desfazer/Refazer (só o que ele fez), Limpar tudo, cor livre, desenho d
 que cresce (até x −4800…9600, y −4800…9200; o tamanho é de cada tela, não é guardado). Fica no servidor da sala, como
 antes, em campos a mais: `nota` (texto), `liga` (ids ligados por uma linha), `n` (número da marca), `cortes` (onde o
 traço recomeça em `pts`) e `des` no fundo. O servidor aceita `quadro~` com `itens` (várias de uma vez).
+
+O quadro da História só anda depois de um clique (`qAcender`): apagado, a rodinha e o dedo por cima dele rolam a página, e o
+clique que liga não desenha nem pega nada. Ferramenta e zoom também ligam; clicar fora ou Esc apaga; na tela cheia fica ligado.
+Texto e nota abertos (`qEditarTexto`): clicar fora só fecha e guarda; Enter guarda, Ctrl+Enter e Shift+Enter descem uma linha
+(no toque, o Enter desce); Esc fecha sem guardar.
 
 Na Comunidade, o quadro da História tem texto, imagem e traço (do mestre) e `marca` (o alvo que o player põe); o
 player só marca e usa o laser, que passa pela sala ao vivo (`{t:'laser'}`) e não fica guardado. O Dano do mestre
