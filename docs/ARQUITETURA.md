@@ -446,7 +446,8 @@ de arquivos (`servidor/src/arquivos.js`;
 no site, `scripts/comunidade/arquivos.js`): imagem nova tem id `i_<sha>`, a antiga (id do Firestore) vem por ele. O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
 confere no Firestore se a pessoa está na mesa. `dados.js` escolhe pra onde cada coleção vai (`col()`, `dok()`,
 `naSessao()`, `vivoGravar()`). `salaUrl` vazio no `firebase-config.js` = tudo no Firestore, nos caminhos de antes,
-que com o servidor ligado só são lidos uma vez, pra levar pra lá.
+que com o servidor ligado só são lidos uma vez, pra levar pra lá. Nesses caminhos as regras do banco só deixam ler e
+apagar (ninguém grava mais); nos testes, `site_antigo()` (`tests/sala_teste.py`) monta uma mesa de antes.
 
 ## Testes
 
