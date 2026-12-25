@@ -521,7 +521,8 @@ body.zm-ctl .cm-net-flut{bottom:72px;max-height:calc(100vh - 150px)}
 .cm-jogo .cm-qdoca::before{content:"";position:absolute;inset:0;z-index:-1;--k:13px;clip-path:polygon(0 0,calc(100% - var(--k)) 0,100% var(--k),100% 100%,var(--k) 100%,0 calc(100% - var(--k)));background:#1b1e23}
 .cm-jogo :is(.cm-qopc,.cm-qselb,.cm-qzoomb,.cm-qdica){border:0;background:#1b1e23;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .cm-jogo .cm-qzoomb :is(.cm-qzfundo,.cm-qzcheia){border-left:0}
-.cm-jogo .cm-qdb.on{clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+/* o canto é do fundo, não um clip-path: o nome da ferramenta fica pra fora do botão */
+.cm-jogo .cm-qdb.on{background:linear-gradient(-45deg,transparent 7px,var(--red) 7.5px)}
 .cm-jogo .cm-qcor,.cm-jogo .cm-qoutra i{clip-path:polygon(0 0,100% 0,100% 72%,72% 100%,0 100%)}
 
 /* ---------- Resumo: um painel que empurra a tela, aberto por um puxador na beirada ou por um botão no título ---------- */

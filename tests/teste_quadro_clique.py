@@ -2,7 +2,8 @@
 rodinha e o dedo por cima dele rolam a página; o clique que liga não desenha, não marca e não pega nada; ligado, a rodinha e o
 arrastar andam no quadro; ferramenta e zoom também ligam; clicar fora ou Esc apaga. Vale pro mestre e pro player.
 Texto e nota abertos (qEditarTexto, em historia.js): clicar fora fecha e guarda, sem abrir outra nem usar a ferramenta; Enter
-guarda, Ctrl+Enter e Shift+Enter descem uma linha; no celular o Enter desce a linha."""
+guarda, Ctrl+Enter e Shift+Enter descem uma linha; no celular o Enter desce a linha.
+Passar o mouse nos botões da sala (nucleo/glitch.js) não tira nada do lugar."""
 import asyncio
 import os
 import sys
@@ -126,6 +127,29 @@ async def notas(pg):
     await pg.click('.cm-qdb[data-f="mover"]')
 
 
+# onde está o botão e cada coisa dentro dele (textos, ícones), sem o desenho do efeito
+LUGARES = """(b)=>{const o=[],r=(k,q)=>{if(q.width)o.push([k,Math.round(q.x*2)/2,Math.round(q.y*2)/2,Math.round(q.width*2)/2])};
+  r('botao',b.getBoundingClientRect());b.querySelectorAll('svg,img,.ic').forEach(i=>{if(!i.closest('.gl-fx'))r('icone',i.getBoundingClientRect())});
+  const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(!n.textContent.trim()||n.parentElement.closest('.gl-fx'))continue;const g=document.createRange();g.selectNodeContents(n);r(n.textContent.trim(),g.getBoundingClientRect())}
+  return JSON.stringify(o)}"""
+
+
+async def parados(pg, sec):
+    """nenhum botão da tela muda de lugar por dentro quando o mouse passa"""
+    await pg.bring_to_front(); await pg.evaluate(f"__comuAbrir('{sec}')"); await pg.wait_for_timeout(900)
+    vistos = 0
+    for b in await pg.query_selector_all('#comu :is(.cm-app,.cm-tab,.cm-btn,.cm-seg-b,.cm-qdb,.cm-qzb,.cm-qsb,.cm-fb-x,.cm-ml-recolher)'):
+        c = await b.evaluate("b=>{const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,t=document.elementFromPoint(x,y);return !b.disabled&&r.width&&t&&b.contains(t)?[x,y]:null}")
+        if not c: continue
+        await pg.mouse.move(2, 2); await pg.wait_for_timeout(60)
+        a = await b.evaluate(LUGARES)
+        await pg.mouse.move(*c); await pg.wait_for_timeout(260)
+        d = await b.evaluate(LUGARES); vistos += 1
+        if a != d: checar(False, f'{sec}: o botão mexe com o mouse em cima: {a} -> {d}')
+    await pg.mouse.move(2, 2)
+    checar(vistos > 5, f'{sec}: {vistos} botões, parados com o mouse em cima')
+
+
 async def main():
     ponte = Ponte()
     await ponte.iniciar()
@@ -156,6 +180,7 @@ async def main():
         await mouse(gm, 'mestre')
         await mouse(p1, 'player')
         await notas(gm)
+        for sec in ['historia', 'combate', 'npcs', 'chat', 'missoes', 'perfis']: await parados(gm, sec)
 
         # tela cheia: sempre ligado
         await gm.bring_to_front(); await gm.evaluate(PAG0); await gm.click('.cm-qzcheia'); await gm.wait_for_timeout(500)

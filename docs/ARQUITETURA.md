@@ -387,6 +387,8 @@ traço recomeça em `pts`) e `des` no fundo. O servidor aceita `quadro~` com `it
 
 O quadro da História só anda depois de um clique (`qAcender`): apagado, a rodinha e o dedo por cima dele rolam a página, e o
 clique que liga não desenha nem pega nada. Ferramenta e zoom também ligam; clicar fora ou Esc apaga; na tela cheia fica ligado.
+Texto e nota abertos (`qEditarTexto`): clicar fora só fecha e guarda; Enter guarda, Ctrl+Enter e Shift+Enter descem uma linha
+(no toque, o Enter desce); Esc fecha sem guardar.
 
 Na Comunidade, o quadro da História tem texto, imagem e traço (do mestre) e `marca` (o alvo que o player põe); o
 player só marca e usa o laser, que passa pela sala ao vivo (`{t:'laser'}`) e não fica guardado. O Dano do mestre
