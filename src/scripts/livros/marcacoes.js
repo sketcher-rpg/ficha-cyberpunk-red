@@ -63,16 +63,48 @@ function setupLivros() {
     im.after(d);
     window.__livroTexto(im.dataset.book, +im.dataset.pg, d).then((pw) => {
       if (im._txt !== d) return; // a página ficou longe e soltou o texto
-      d._pw = pw; posTexto(im); roTexto.observe(im);
+      d._pw = pw; posTexto(im); roTexto.observe(im); amarelar(d);
     }).catch(() => { d.remove(); if (im._txt === d) im._txt = null; });
   }
   // marca "selecionando" enquanto arrasta (evita a seleção pular pro fim da página)
   view.addEventListener('pointerdown', (e) => { const d = e.target.closest('.textLayer'); if (d) d.classList.add('selecting'); });
   document.addEventListener('pointerup', () => view.querySelectorAll('.textLayer.selecting').forEach((d) => d.classList.remove('selecting')));
 
+  // ---- as palavras pesquisadas ficam de amarelo na página, como num leitor de PDF ----
+  // A marca é um ::highlight do navegador em cima do texto da camada, então acompanha o zoom, a rolagem e o giro sozinha.
+  // Acha a palavra do mesmo jeito que a busca (sem ligar pra acento e maiúscula). Página que é só imagem não tem texto.
+  // Navegador antigo, sem ::highlight, continua sem a marca.
+  let buscadas = [];
+  const amarelo = window.Highlight && window.CSS && CSS.highlights ? new Highlight() : null;
+  if (amarelo) CSS.highlights.set('lv-busca', amarelo);
+  function desamarelar(d) { for (const r of d._marcas || []) amarelo.delete(r); d._marcas = null; }
+  function amarelar(d) {
+    if (!amarelo) return;
+    desamarelar(d);
+    if (!buscadas.length) return;
+    d._marcas = [];
+    const nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+    while (nos.nextNode()) {
+      const no = nos.currentNode, onde = []; // onde[i]: a letra do texto de onde saiu a letra i sem acento
+      let t = '', i = 0;
+      for (const c of no.data) { const s = norm(c); for (let k = 0; k < s.length; k++) onde.push(i); t += s; i += c.length; }
+      onde.push(i);
+      for (const b of buscadas) {
+        for (let k = t.indexOf(b); k >= 0; k = t.indexOf(b, k + b.length)) {
+          // palavrinha de 1 ou 2 letras ("de") só marca inteira, senão a página toda ficaria amarela
+          if (b.length < 3 && (/[\p{L}\p{N}]/u.test(t[k - 1] || '') || /[\p{L}\p{N}]/u.test(t[k + b.length] || ''))) continue;
+          const r = new StaticRange({ startContainer: no, startOffset: onde[k], endContainer: no, endOffset: onde[k + b.length] });
+          amarelo.add(r); d._marcas.push(r);
+        }
+      }
+    }
+  }
+  function buscar(termos) { buscadas = termos; view.querySelectorAll('.textLayer').forEach(amarelar); }
+
   let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
     roTexto.disconnect();
+    if (amarelo) amarelo.clear();
     view.querySelector('.lv-stack')?.remove();
     folhas = [];
     if (!temLivro()) return;
@@ -90,7 +122,7 @@ function setupLivros() {
       if (im.dataset.want && !im.getAttribute('src') && window.__livroCancelar) window.__livroCancelar(im.dataset.book, +im.dataset.pg);
       delete im.dataset.want;
       if (im.getAttribute('src')) { im.removeAttribute('src'); im.classList.remove('ok'); }
-      if (im._txt) { roTexto.unobserve(im); im._txt.remove(); im._txt = null; }
+      if (im._txt) { roTexto.unobserve(im); desamarelar(im._txt); im._txt.remove(); im._txt = null; }
     }
     // falhou: tenta de novo daqui a pouco, esperando mais a cada falha seguida (até 8 s), sem desistir enquanto estiver
     // perto da tela. Livro que não está no aparelho ou página fora do livro não adiantam tentar.
@@ -471,6 +503,7 @@ function setupLivros() {
     const box = $('#lv-results');
     box.innerHTML = '';
     const terms = norm(raw).split(/\s+/).filter(Boolean);
+    buscar(terms);
     if (!terms.length) { box.append(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
     const books = $('#lv-qall').checked ? Object.keys(LIVROS) : (temLivro() ? [curBook] : []);
     box.append(el('div', 'lv-empty', 'Buscando…'));
@@ -503,11 +536,16 @@ function setupLivros() {
     }
     box.innerHTML = '';
     if (!total) { box.append(el('div', 'lv-empty', `Nada encontrado pra “${raw}”.`)); return; }
-    box.append(el('div', 'lv-conta', `${total} página${total > 1 ? 's' : ''} com “${raw}”`));
+    const conta = el('div', 'lv-conta'), limpa = el('button', 'lv-limpar', 'Limpar'); limpa.type = 'button';
+    const quantas = el('span'); quantas.textContent = `${total} página${total > 1 ? 's' : ''} com “${raw}”`;
+    limpa.addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); $('#lv-q').focus(); });
+    conta.append(quantas, limpa); box.append(conta);
     box.append(frag);
     if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados não mostrados — refina a busca pra achar mais rápido.`));
     status.textContent = `Busca: ${total} resultado${total > 1 ? 's' : ''} pra “${raw}”`;
   }
+  function limparBusca() { buscar([]); $('#lv-results').replaceChildren(); }
+  $('#lv-q').addEventListener('input', () => { if (!$('#lv-q').value.trim()) limparBusca(); }); // apagou o que tinha escrito: a marca some
   $('#lv-qgo').addEventListener('click', runSearch);
   $('#lv-q').addEventListener('keydown', (e) => {
     e.stopPropagation();

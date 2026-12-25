@@ -12,6 +12,8 @@
 .lv-stack .textLayer .markedContent{display:contents}
 .lv-stack .textLayer span[role="img"]{user-select:none;cursor:default}
 .lv-stack .textLayer ::selection{background:color-mix(in srgb,var(--red) 35%,transparent)}
+/* as palavras pesquisadas (marcacoes.js, amarelar) */
+.lv-stack .textLayer ::highlight(lv-busca){background-color:rgba(255,214,0,.5)}
 .lv-stack .textLayer br::selection{background:transparent}
 .lv-stack .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 .lv-stack .textLayer.selecting .endOfContent{top:0}
