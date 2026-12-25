@@ -38,6 +38,8 @@ async def main():
         async def abrir():
             await pg.goto('about:blank')
             await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1300)
+            if await pg.evaluate(VISIVEL, '#comu'):
+                await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(500)
 
         async def pronto():
             await pg.click('#btn-menu'); await pg.wait_for_timeout(250)
