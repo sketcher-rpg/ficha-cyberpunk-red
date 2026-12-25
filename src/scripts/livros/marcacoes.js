@@ -250,13 +250,17 @@ function setupLivros() {
   let lendo = false;
   const lvbPg = () => {
     const inp = $('#lvb-pg');
+    if (!view.classList.contains('lv-semlivro')) $('#lvb-titulo b').textContent = temLivro() ? LIVROS[curBook].nome : 'Livros'; // sem o livro no aparelho, quem escreve é o aviso (__livroAviso)
+    pintarRegua();
     if (!temLivro()) { inp.value = ''; $('#lvb-tot').textContent = ''; return; }
     if (document.activeElement !== inp) inp.value = curPage;
     inp.max = LIVROS[curBook].paginas;
     $('#lvb-tot').textContent = `/ ${LIVROS[curBook].paginas}`;
   };
   const drawer = $('#lvdrawer');
-  const moverDrawer = [$('#lv-book'), $('#lv-addrow'), $('#lv-mesa'), $('#lv-save'), document.querySelector('.p6 .lv-side')];
+  // no celular o painel cobre a tela inteira; da largura de um tablet pra cima, é uma coluna do lado do livro
+  const telaCheia = () => innerWidth < 700;
+  const moverDrawer = [document.querySelector('.p6 .lv-side')];
   const casas = moverDrawer.map((n) => ({ n, pai: n.parentNode, depois: n.nextSibling }));
   // abrir/fechar o painel muda a largura da página: mantém a página que estava sendo lida.
   // O painel monta e desmonta em cubos (livros/cubos.js); saindo da leitura, fecha sem efeito.
@@ -264,6 +268,7 @@ function setupLivros() {
     const p = curPage;
     drawer.classList.toggle('aberta', on);
     document.body.classList.toggle('gaveta', on);
+    if (on) { document.body.classList.remove('lv-limpa'); if (!$('#lv-pane-estante').classList.contains('hide')) verEstante(); }
     if (animar) cubosGaveta(drawer, !on); else pararCubos(drawer);
     if (lendo) irPara(p);
   };
@@ -271,7 +276,7 @@ function setupLivros() {
   // a gaveta estica: puxa a borda da esquerda (fica guardado no aparelho; dois toques volta ao normal)
   {
     const GW_KEY = 'cpr-lv-gaveta';
-    const limite = (w) => Math.round(Math.max(180, Math.min(w, innerWidth * 0.9)));
+    const limite = (w) => Math.round(Math.max(280, Math.min(w, innerWidth * 0.9)));
     const aplicarGw = (w) => { if (w) document.documentElement.style.setProperty('--gw', `${limite(w)}px`); else document.documentElement.style.removeProperty('--gw'); };
     try { aplicarGw(+localStorage.getItem(GW_KEY) || 0); } catch { /* ok */ }
     const pega = el('div', 'lv-gw-pega');
@@ -306,8 +311,9 @@ function setupLivros() {
     const p = curPage;
     if (!scrollMode) $('#lv-mode').click(); // no modo leitura a rolagem é contínua
     $('#lvreader').append(view);               // sai da ficha (que pode estar escalada) e cobre a tela
-    for (const c of casas) drawer.append(c.n);
-    $('#lvbar').classList.remove('oculta');
+    for (const c of casas) drawer.insertBefore(c.n, $('#lvd-volta'));
+    for (const b of document.querySelectorAll('.lvbar')) b.classList.remove('oculta');
+    document.body.classList.remove('lv-limpa');
     view.classList.add('reading');
     document.body.classList.add('reading');
     aplicarZoom();
@@ -345,7 +351,7 @@ function setupLivros() {
     || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
   // abrir um livro vindo da busca, das páginas salvas ou do selo de um campo: no celular já abre em tela cheia
   const abrirLeitura = (b, p) => {
-    if (lendo) { openBook(b, p); irPara(p); return; }
+    if (lendo) { if (telaCheia()) fecharDrawer(); openBook(b, p); irPara(p); return; }
     openBook(b, p);
     if (noCelular()) entrarLeitura();
   };
@@ -357,12 +363,22 @@ function setupLivros() {
   $('#lvb-next').addEventListener('click', () => passo(1));
   $('#lvb-pg').addEventListener('change', () => { const v = parseInt($('#lvb-pg').value, 10); if (v) { $('#lvb-pg').blur(); passo(v - curPage); } });
   $('#lvb-pg').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lvb-pg').blur(); });
-  $('#lvb-menu').addEventListener('click', () => setDrawer(!drawer.classList.contains('aberta')));
+  const gavetaAberta = () => drawer.classList.contains('aberta');
+  $('#lvb-menu').addEventListener('click', () => setDrawer(!gavetaAberta()));
+  for (const s of ['#lvd-x', '#lvd-volta']) $(s).addEventListener('click', () => fecharDrawer());
+  // o nome do livro abre a estante (e fecha, se ela já está aberta)
+  $('#lvb-titulo').addEventListener('click', () => {
+    if (gavetaAberta() && !$('#lv-pane-estante').classList.contains('hide')) { fecharDrawer(); return; }
+    switchPane('estante');
+    if (!gavetaAberta()) setDrawer(true);
+  });
+  window.__livroLer = (b) => abrirLeitura(b, b === curBook ? curPage : 1); // a estante (publico/livros_local.js) abre o livro
+  window.__livroAtual = () => curBook;
   // Adicionar PDF fica na barra de cima da leitura, pra todo mundo (o PDF fica só no aparelho)
   $('#lvb-add').addEventListener('click', () => { if (window.__livroEscolher) window.__livroEscolher(); });
   $('#lv-book').addEventListener('change', () => { if (lendo) irPara(1); });
   // tocar na página esconde/mostra a barra (mais espaço pra ler)
-  view.addEventListener('click', () => { if (!lendo || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
+  view.addEventListener('click', () => { if (!lendo || view.classList.contains('lv-semlivro') || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
   // a aba Livros agora é sempre o modo leitura (celular e PC); sair da aba sai da leitura
   addEventListener('sk:trocando-pagina', (e) => { if (e.detail.pagina !== 5) sairLeitura(); });
   addEventListener('sk:pagina', (e) => { if (e.detail.pagina === 5) entrarLeitura(); });
@@ -387,6 +403,8 @@ function setupLivros() {
   $('#lv-save').addEventListener('click', () => {
     if (!temLivro()) return;
     const p = Math.max(1, parseInt($('#lv-page').value, 10) || curPage);
+    const ja = salvaEm(p);
+    if (ja) { openModal(ja.id); return; } // a página já está salva: abre pra editar, em vez de salvar outra igual
     const m = { id: `m${Date.now()}`, book: curBook, page: p, title: `${LIVROS[curBook].nome} — pág. ${p}`, note: '', link: null, linkLabel: null };
     marks.push(m);
     persist();
@@ -435,14 +453,16 @@ function setupLivros() {
     return new RegExp(pat);
   }
 
+  const verEstante = () => { if (window.__livroEstante) window.__livroEstante(true); }; // true: agora com as capas
   function switchPane(which) {
-    const search = which === 'search';
-    $('#lv-tab-saved').classList.toggle('active', !search);
-    $('#lv-tab-search').classList.toggle('active', search);
-    $('#lv-pane-saved').classList.toggle('hide', search);
-    $('#lv-pane-search').classList.toggle('hide', !search);
-    if (search) $('#lv-q').focus();
+    for (const k of ['saved', 'search', 'estante']) {
+      $(`#lv-tab-${k}`).classList.toggle('active', k === which);
+      $(`#lv-pane-${k}`).classList.toggle('hide', k !== which);
+    }
+    if (which === 'search') $('#lv-q').focus();
+    if (which === 'estante') verEstante();
   }
+  $('#lv-tab-estante').addEventListener('click', () => switchPane('estante'));
   $('#lv-tab-saved').addEventListener('click', () => switchPane('saved'));
   $('#lv-tab-search').addEventListener('click', () => switchPane('search'));
 
@@ -467,20 +487,23 @@ function setupLivros() {
         const at = m ? m.index : 0, len = m ? m[0].length : terms[0].length;
         const a = Math.max(0, at - 60), z = Math.min(pages[i].length, at + len + 100);
         const item = el('button', 'bres'); item.type = 'button';
-        item.append(el('div', 'bp', `${LIVROS[b].nome} — pág. ${i + 1}`));
-        const snip = el('div', 'bs');
+        item.append(el('span', 'bp', String(i + 1)));
+        const txt = el('div', 'bs-col'), snip = el('div', 'bs');
+        if (books.length > 1) { const bl = el('div', 'bl'); bl.textContent = LIVROS[b].nome; txt.append(bl); }
         if (a > 0) snip.append('…');
         snip.append(document.createTextNode(pages[i].slice(a, at)));
         snip.append(el('b', '', pages[i].slice(at, at + len)));
         snip.append(document.createTextNode(pages[i].slice(at + len, z)));
         if (z < pages[i].length) snip.append('…');
-        item.append(snip);
+        txt.append(snip); item.append(txt);
+        item.setAttribute('aria-label', `Página ${i + 1}, ${LIVROS[b].nome}`);
         item.addEventListener('click', () => abrirLeitura(b, i + 1));
         frag.append(item);
       }
     }
     box.innerHTML = '';
     if (!total) { box.append(el('div', 'lv-empty', `Nada encontrado pra “${raw}”.`)); return; }
+    box.append(el('div', 'lv-conta', `${total} página${total > 1 ? 's' : ''} com “${raw}”`));
     box.append(frag);
     if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados não mostrados — refina a busca pra achar mais rápido.`));
     status.textContent = `Busca: ${total} resultado${total > 1 ? 's' : ''} pra “${raw}”`;
@@ -634,13 +657,20 @@ function setupLivros() {
       const item = el('div', 'bmark');
       item.dataset.id = m.id;
       const g = m.grupo && grupo(m.grupo);
-      if (g) { item.dataset.g = g.nome; item.style.borderLeftWidth = '6px'; item.style.borderLeftColor = corDe(g.h); }
-      const bt = el('div', 'bt'); bt.textContent = m.title || '(sem título)'; item.append(bt);
-      const bi = el('div', 'bi'); bi.textContent = `${LIVROS[m.book] ? LIVROS[m.book].nome : m.book} · página ${m.page}`; item.append(bi);
-      if (m.note) { const bn = el('div', 'bn'); bn.textContent = m.note; item.append(bn); }
-      const btns = el('div', 'bbtns');
-      const abrir = el('button', '', 'Abrir'); abrir.type = 'button';
-      abrir.addEventListener('click', () => abrirLeitura(m.book, m.page));
+      if (g) item.dataset.g = g.nome;
+      // tocar na linha abre a página; é um div (e não um botão) porque a linha inteira também arrasta
+      const linha = el('div', 'bm-linha'); linha.tabIndex = 0; linha.setAttribute('role', 'button');
+      const num = el('span', 'bm-n'); num.textContent = String(m.page); linha.append(num);
+      const bt = el('div', 'bt'); bt.textContent = !m.title || m.title === `${LIVROS[m.book] ? LIVROS[m.book].nome : m.book} — pág. ${m.page}` ? `Página ${m.page}` : m.title; linha.append(bt); // o nome do livro já vem embaixo
+      const bi = el('div', 'bi'); bi.textContent = m.note || (LIVROS[m.book] ? LIVROS[m.book].nome : m.book); linha.append(bi);
+      linha.setAttribute('aria-label', `Abrir a página ${m.page}, ${bt.textContent}`);
+      const abrir = () => { if (item.dataset.arrastou) { delete item.dataset.arrastou; return; } abrirLeitura(m.book, m.page); };
+      linha.addEventListener('click', abrir);
+      linha.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
+      // Editar e Excluir ficam atrás dos três pontinhos
+      const btns = el('div', 'bbtns'); btns.hidden = true;
+      const pts = el('button', 'bm-pts'); pts.type = 'button'; pts.title = 'Editar ou excluir'; pts.setAttribute('aria-label', pts.title); pts.setAttribute('aria-expanded', 'false');
+      pts.addEventListener('click', () => { btns.hidden = !btns.hidden; pts.setAttribute('aria-expanded', String(!btns.hidden)); });
       const vinc = el('button', 'bm-link', '<i class="ic ic-vincular" aria-hidden="true"></i>'); vinc.type = 'button';
       vinc.title = m.link ? `Vinculado a “${m.linkLabel || m.link}” — toque pra trocar o campo` : 'Vincular a um campo da ficha';
       vinc.setAttribute('aria-label', vinc.title);
@@ -648,17 +678,16 @@ function setupLivros() {
       vinc.addEventListener('click', () => startLinkMode(m.id));
       const editar = el('button', '', 'Editar'); editar.type = 'button';
       editar.addEventListener('click', () => openModal(m.id));
-      const del = el('button', 'danger bm-del', '<i class="ic ic-remover" aria-hidden="true"></i>'); del.type = 'button'; del.title = 'Excluir marcação'; del.setAttribute('aria-label', 'Excluir marcação');
+      const del = el('button', 'danger', 'Excluir'); del.type = 'button';
       del.addEventListener('click', async () => {
         if (!(await confirmar(`Excluir a marcação “${m.title}”?`))) return;
         marks = marks.filter(x => x.id !== m.id);
         persist();
         renderMarks();
       });
-      btns.append(abrir, editar);
-      item.append(del, vinc);
+      btns.append(editar, del);
+      item.append(linha, vinc, pts, btns);
       arrastavel(m, item);
-      item.append(btns);
       return item;
   }
   function linhaGrupo(nome, n) {
@@ -670,8 +699,10 @@ function setupLivros() {
     const nm = el('span', 'lv-grupo-nome'); nm.textContent = nome || 'Outros';
     if (g) nm.style.color = corDe(g.h);
     const ct = el('span', 'lv-grupo-n'); ct.textContent = String(n);
-    cab.append(el('span', 'lv-grupo-seta', aberto ? '▾' : '▸'), nm, ct);
-    cab.addEventListener('click', () => { if (cab.dataset.arrastou || cab.dataset.segurou) { delete cab.dataset.arrastou; delete cab.dataset.segurou; return; } if (abertos.has(nome)) abertos.delete(nome); else abertos.add(nome); renderMarks(); });
+    cab.style.setProperty('--g', g ? corDe(g.h) : 'var(--tx3)');
+    cab.append(el('span', 'lv-grupo-seta'), nm, ct);
+    if (g) cab.append(el('span', 'lv-grupo-pts')); // o mesmo menu de segurar (ou do botão direito), à vista
+    cab.addEventListener('click', (e) => { if (g && !cab.dataset.arrastou && !cab.dataset.segurou && e.target.closest('.lv-grupo-pts')) { menuDe = menuDe === g.nome ? null : g.nome; renderMarks(); return; } if (cab.dataset.arrastou || cab.dataset.segurou) { delete cab.dataset.arrastou; delete cab.dataset.segurou; return; } if (abertos.has(nome)) abertos.delete(nome); else abertos.add(nome); renderMarks(); });
     if (g) {
       const abrirMenu = () => { cab.dataset.segurou = '1'; menuDe = menuDe === g.nome ? null : g.nome; renderMarks(); };
       cab.addEventListener('contextmenu', (e) => { e.preventDefault(); if (e.pointerType !== 'touch' && e.pointerType !== 'pen') abrirMenu(); }); // no toque, o menu é segurar sem mexer
@@ -688,11 +719,31 @@ function setupLivros() {
     }
     return cab;
   }
+  // ---- a régua da barra de baixo: onde você está no livro e onde estão as páginas salvas, na cor do grupo ----
+  const salvaEm = (p) => marks.find((m) => m.book === curBook && m.page === p);
+  function pintarRegua() {
+    const r = $('#lvregua'), n = temLivro() ? LIVROS[curBook].paginas : 0;
+    r.style.setProperty('--p', n ? `${(curPage / n) * 100}%` : '0');
+    r.replaceChildren(...marks.filter((m) => n && m.book === curBook).map((m) => {
+      const i = el('i'), g = m.grupo && grupo(m.grupo);
+      if (g) i.style.background = corDe(g.h);
+      i.style.left = `${((m.page - 0.5) / n) * 100}%`;
+      return i;
+    }));
+    const ja = !!salvaEm(curPage);
+    for (const [s, txt] of [['#lv-save', ja ? `Editar a página ${curPage}, já salva` : `Salvar página ${curPage}`], ['#lvb-salvar', ja ? 'Salva' : 'Salvar']]) {
+      const b = $(s); b.classList.toggle('active', !ja); b.disabled = !temLivro(); b.querySelector('span').textContent = txt;
+    }
+    $('#lvb-salvar').setAttribute('aria-label', ja ? `Editar a página ${curPage}, já salva` : `Salvar a página ${curPage}`);
+    $('#lvd-volta span').textContent = view.classList.contains('lv-semlivro') || !temLivro() ? 'Voltar' : `Voltar pra página ${curPage}`;
+  }
+  $('#lvb-salvar').addEventListener('click', () => $('#lv-save').click());
+
   function renderMarks() {
+    pintarRegua();
     const list = $('#lv-marks');
     list.innerHTML = '';
-    const mais = el('button', 'lv-grupo-mais'); mais.type = 'button'; mais.textContent = '+';
-    mais.setAttribute('aria-label', 'Criar grupo'); mais.title = 'Criar grupo';
+    const mais = el('button', 'lv-grupo-mais'); mais.type = 'button'; mais.textContent = 'Novo grupo';
     mais.addEventListener('click', () => { criando = true; renderMarks(); });
     const fimDaLista = () => list.append(criando ? criador((n) => { criando = false; abertos.add(n); renderMarks(); }, () => { criando = false; renderMarks(); }) : mais);
     if (!marks.length && !grupos.length) {

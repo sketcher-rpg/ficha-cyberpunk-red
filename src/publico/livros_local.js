@@ -261,19 +261,20 @@ try {
     const bAddLeitura = document.getElementById('lvb-add'); if (bAddLeitura) bAddLeitura.hidden = false;
     if (bRem) bRem.textContent = m ? 'Tirar' : 'Apagar cópia';
   }
-  if (bRem) bRem.addEventListener('click', async () => {
-    const id = sel && sel.value, l = LIVROS[id];
+  async function tirarCopia(id) {
+    const l = LIVROS[id];
     if (!l || !l.local) { aviso('Esse livro não está neste aparelho.'); return; }
-    const ok = window.confirmar ? await window.confirmar(`Tirar “${l.nome}” deste aparelho? As marcações continuam salvas.`, 'Tirar') : true;
+    const ok = window.confirmar ? await window.confirmar(`Apagar a cópia de “${l.nome}” deste aparelho? As marcações continuam salvas.`, 'Apagar') : true;
     if (ok) window.__livroRemover(id);
-  });
+  }
+  if (bRem) bRem.addEventListener('click', () => tirarCopia(sel && sel.value));
 
   // ---------- aviso dentro do leitor quando o livro não está no aparelho ----------
   let tAviso = 0;
   function aviso(msg, fica) {
     const v = document.getElementById('lv-view');
     let a = document.getElementById('lv-msg');
-    if (!a && v) { a = document.createElement('div'); a.id = 'lv-msg'; v.prepend(a); }
+    if (!a && v) { a = document.createElement('div'); a.id = 'lv-msg'; a.setAttribute('role', 'status'); document.getElementById('lvreader').append(a); } // por cima do livro e do painel
     if (!a) return;
     a.textContent = msg; a.hidden = false;
     clearTimeout(tAviso);
@@ -286,7 +287,13 @@ try {
     const falta = !temLocal(b);
     if (!c) {
       c = document.createElement('div'); c.id = 'lv-falta';
-      c.innerHTML = '<b></b><p></p><div class="lv-falta-bts"><button type="button" class="btool lv-baixar">Baixar da mesa</button><button type="button" class="btool lv-addpdf"><i class="ic ic-mais" aria-hidden="true"></i><span>Adicionar PDF</span></button></div>';
+      c.innerHTML = '<b></b><p><span></span></p><div class="lv-falta-bts"><button type="button" class="btool active lv-baixar">Baixar da mesa</button><button type="button" class="btool active lv-addpdf"><i class="ic ic-mais" aria-hidden="true"></i><span>Adicionar PDF</span></button><button type="button" class="btool lv-sessao">Entrar numa sessão</button></div><div class="lv-prat" aria-hidden="true"></div>';
+      // a prateleira: lombadas vazias desenhadas aqui (sempre as mesmas), com um vão pro livro que falta
+      let n = 7; const sorte = (a, b) => { n = (n * 16807) % 2147483647; return Math.round(a + (n / 2147483647) * (b - a)); };
+      const lombadas = (q) => Array.from({ length: q }, () => `<i style="width:${sorte(24, 58)}px;height:${sorte(46, 92)}%;--f:${sorte(14, 74)}%;--e:${sorte(5, 17)}%"></i>`).join('');
+      c.querySelector('.lv-prat').innerHTML = `${lombadas(28)}<b><i class="ic ic-mais"></i></b><i class="cai" style="width:34px;height:70%;--f:20%;--e:9%"></i>${lombadas(27)}`;
+      c.querySelector('.lv-prat>b').addEventListener('click', () => c.querySelector('.lv-falta-bts .btool.active:not([hidden])').click()); // o vão faz o mesmo que o botão cheio
+      c.querySelector('.lv-sessao').addEventListener('click', () => { if (window.__comuAbrir) window.__comuAbrir(); });
       c.querySelector('.lv-addpdf').addEventListener('click', () => window.__livroEscolher(c.dataset.livro || null));
       c.querySelector('.lv-baixar').addEventListener('click', () => baixarDaMesa(c.dataset.livro));
       v.prepend(c);
@@ -295,8 +302,9 @@ try {
     const sala = window.__cmLivros && window.__cmLivros.sala();
     const nenhum = !mestre && !Object.keys(LIVROS).some(visivel);
     c.dataset.livro = b || '';
-    c.querySelector('b').textContent = nenhum ? 'Livros' : l ? l.nome : 'Livros';
-    c.querySelector('p').textContent = !l && mestre ? 'Nenhum livro ainda. Adicione o PDF de um livro do jogo pra ler aqui e, se quiser, mandar pra mesa.'
+    document.querySelector('#lvb-titulo b').textContent = nenhum || !l ? 'Livros' : l.nome;
+    c.querySelector('b').textContent = nenhum || !l ? 'Sua estante está vazia' : l.nome;
+    c.querySelector('p span').textContent = !l && mestre ? 'Nenhum livro ainda. Adicione o PDF de um livro do jogo pra ler aqui e, se quiser, mandar pra mesa.'
       : mesa
       ? `O mestre compartilhou este livro com a mesa (${mb(mesa.tamanho)}). Depois de baixar, ele fica guardado neste aparelho.`
       : mestre ? 'Este livro não está neste aparelho. Adicione o PDF e use “Enviar pra mesa” pros jogadores verem.'
@@ -304,10 +312,15 @@ try {
           : 'Adicione um PDF seu (fica só neste aparelho) ou entre na sessão do mestre pela Comunidade pra ver os livros da mesa.';
     c.querySelector('.lv-baixar').hidden = !mesa;
     c.querySelector('.lv-addpdf').hidden = false;
+    c.querySelector('.lv-addpdf').classList.toggle('active', !mesa);
+    c.querySelector('.lv-sessao').hidden = !!l && !nenhum || !!sala || mestre;
     c.hidden = !falta;
     // o player não precisa clicar: o livro da mesa baixa sozinho na primeira vez que ele abre
     if (falta && mesa && !mestre && !tentados.has(b)) { tentados.add(b); baixarDaMesa(b); }
     v.classList.toggle('lv-semlivro', falta);
+    document.body.classList.toggle('lv-sem', falta); // sem página pra ler: a barra de baixo sai
+    if (falta) document.body.classList.remove('lv-limpa');
+    estante();
   };
   // ---------- livros da mesa (Comunidade): baixar, e o mestre envia ----------
   const mb = (n) => `${Math.max(0.1, (n || 0) / 1048576).toFixed(1).replace('.', ',')} MB`;
@@ -354,9 +367,12 @@ try {
   }
   if (sel) sel.addEventListener('change', botaoMesa);
   addEventListener('livros-mudaram', botaoMesa);
-  if (bMesa) bMesa.addEventListener('click', async () => {
+  if (bMesa) bMesa.addEventListener('click', () => mesaDoLivro(sel.value));
+  let enviando = false;
+  async function mesaDoLivro(id) {
     const sala = window.__cmLivros && window.__cmLivros.sala();
-    const id = sel.value, l = LIVROS[id];
+    const l = LIVROS[id];
+    if (enviando) return;
     if (!sala || !sala.mestre || !l) return;
     const conf = (t, b) => (window.confirmar ? window.confirmar(t, b) : Promise.resolve(true));
     if (l.mesa) {
@@ -367,15 +383,45 @@ try {
     const r = await op('pdfs', 'readonly', (s) => s.get(id)).catch(() => null);
     if (!r) { aviso('Esse livro não está neste aparelho.'); return; }
     if (!(await conf(`Enviar “${l.nome}” (${mb(r.bytes.byteLength)}) pra sessão “${sala.nome}”? Só quem você aprovou nela consegue baixar.\n\nSó envie se você tem o direito de compartilhar esse arquivo: material seu, gratuito ou com permissão do autor. Livro comprado normalmente é só pra você e não pode ser repassado (Termos de Uso, item 7).`, 'Enviar'))) return;
-    bMesa.disabled = true;
+    enviando = true;
     try {
       await window.__cmLivros.enviar({ id, nome: l.nome, paginas: l.paginas, dim: l.dim }, r.bytes, (f) => aviso(`Enviando “${l.nome}”… ${Math.round(f * 100)}%`, true));
       aviso(`“${l.nome}” está na mesa. Os jogadores já podem baixar.`);
     } catch (e) {
       console.error(e);
       aviso(e && e.code === 'quota_exceeded' ? 'O espaço gratuito do banco encheu.' : 'Não deu pra enviar agora. Tente de novo.');
-    } finally { bMesa.disabled = false; }
-  });
+    } finally { enviando = false; }
+  }
+  // ---------- a estante do painel: um livro por linha, com a capa e o que dá pra fazer com ele ----------
+  // comCapas: a capa é a página 1 desenhada na hora, então só quando a aba Estante está à vista
+  function estante(comCapas) {
+    const box = document.getElementById('lv-estante');
+    if (!box) return;
+    const vendo = comCapas || (document.body.classList.contains('gaveta') && !document.getElementById('lv-pane-estante').classList.contains('hide'));
+    const no = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; if (tag === 'button') e.type = 'button'; return e; };
+    const sala = window.__cmLivros && window.__cmLivros.sala();
+    const linhas = Object.keys(LIVROS).filter(visivel).map((id) => {
+      const l = LIVROS[id], li = no('div', 'lv-livro');
+      li.classList.toggle('atual', window.__livroAtual && window.__livroAtual() === id);
+      const ler = () => window.__livroLer(id);
+      const capa = no('button', 'lv-capa'); capa.tabIndex = -1; capa.setAttribute('aria-hidden', 'true'); capa.addEventListener('click', ler);
+      if (l.local && vendo) { const im = no('img'); im.alt = ''; capa.append(im); setLivroSrc(im, id, 1); }
+      const nome = no('button', 'lv-livro-nome', l.nome); nome.addEventListener('click', ler);
+      const onde = l.local ? (l.mesa ? 'Neste aparelho e na mesa' : 'Neste aparelho') : l.mesa ? `Na mesa, ${mb(l.mesa.tamanho)}` : 'Fora deste aparelho';
+      const acoes = no('div', 'lv-livro-acoes');
+      const acao = (t, f, cls) => { const b = no('button', cls, t); b.addEventListener('click', f); acoes.append(b); };
+      if (!l.local && l.mesa) acao('Baixar da mesa', () => baixarDaMesa(id));
+      if (!l.local && !l.mesa) acao('Adicionar PDF', () => window.__livroEscolher(id));
+      if (sala && sala.mestre && (l.local || l.mesa)) acao(l.mesa ? 'Tirar da mesa' : 'Enviar pra mesa', () => mesaDoLivro(id));
+      if (l.local) acao('Apagar cópia', () => tirarCopia(id), 'perigo');
+      li.append(capa, nome, no('small', '', `${l.paginas} páginas. ${onde}.`), acoes);
+      return li;
+    });
+    const add = no('button', 'btool lv-livro-add'), mais = no('i', 'ic ic-mais'); mais.setAttribute('aria-hidden', 'true'); add.append(mais, no('span', '', 'Adicionar PDF'));
+    add.addEventListener('click', () => window.__livroEscolher());
+    box.replaceChildren(...(linhas.length ? linhas : [no('div', 'lv-empty', 'Nenhum livro ainda. Adicione um PDF seu ou entre na sessão do mestre.')]), add);
+  }
+  window.__livroEstante = estante;
   if (window.__cmLivrosLista) dispatchEvent(new Event('livros-mesa'));
   opcoes(); botaoMesa(); botoesPapel();
   dispatchEvent(new CustomEvent('livros-mudaram', { detail: { ids: Object.keys(LIVROS), inicio: true } }));

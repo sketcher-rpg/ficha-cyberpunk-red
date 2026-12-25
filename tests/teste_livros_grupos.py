@@ -39,10 +39,18 @@ async def main():
         await pg.set_input_files('input[type=file][accept*="pdf"]', arq); await pg.wait_for_timeout(1800)
         await pg.evaluate("document.getElementById('lvb-menu').click()"); await pg.wait_for_timeout(800)
         # duas páginas salvas
-        for _ in range(2):
+        for n in range(2):
+            if n:
+                await pg.evaluate("document.getElementById('lvb-next').click()"); await pg.wait_for_timeout(600)
             await pg.evaluate("document.getElementById('lv-save').click()"); await pg.wait_for_timeout(500)
             checar(await pg.evaluate("document.getElementById('bkmodal').classList.contains('open')"), 'salvar abre a janela da página salva')
             await pg.evaluate("document.getElementById('bk-save').click()"); await pg.wait_for_timeout(300)
+        # salvar de novo a mesma página abre a que já existe, em vez de criar outra igual
+        await pg.evaluate("document.getElementById('lvb-salvar').click()"); await pg.wait_for_timeout(500)
+        checar(await pg.input_value('#bk-page') == '2', 'página já salva: o botão de salvar abre ela pra editar')
+        await pg.evaluate("document.getElementById('bk-save').click()"); await pg.wait_for_timeout(300)
+        marcas = await pg.evaluate("document.querySelectorAll('#lvregua i').length")
+        checar(marcas == 2, f'a régua da barra de baixo marca as páginas salvas: {marcas}')
         linhas = await pg.evaluate(LINHAS)
         checar(linhas == ['P', 'P', 'lv-grupo-mais'], f'sem grupo: as páginas como sempre e o + no fim: {linhas}')
         # cria o grupo pelo +
@@ -70,8 +78,8 @@ async def main():
         await pg.evaluate("document.getElementById('bk-save').click()"); await pg.wait_for_timeout(300)
         linhas = await pg.evaluate(LINHAS)
         checar(linhas[:2] == ['G:Combate:1', 'P'] and 'G:Outros:1' in linhas, f'salvou no grupo (que fica aberto): {linhas}')
-        borda = await pg.evaluate("document.querySelector('#lv-marks .bmark').style.borderLeftColor")
-        checar(bool(borda), f'o card do grupo tem a cor dele na borda: {borda}')
+        cor = await pg.evaluate("[...document.querySelectorAll('#lvregua i')].map(i => i.style.background)")
+        checar(any(cor) and not all(cor), f'na régua, a página do grupo tem a cor dele: {cor}')
         # arrastar o card (de qualquer ponto, menos os botões) pro "Outros"
         pega = await pg.evaluate("(() => { const r = document.querySelector('#lv-marks .bmark .bi').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
         alvo = await pg.evaluate("(() => { const r = document.querySelector('#lv-marks .lv-grupo[data-g=\"\"]').getBoundingClientRect(); return [r.x + 40, r.y + r.height / 2]; })()")

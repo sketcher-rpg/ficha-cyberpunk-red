@@ -1,5 +1,5 @@
-"""Leitor de livros em cubos (scripts/livros/cubos.js): tocar na página faz a barra sumir em cubos e tocar
-de novo remonta; o painel (botão de livros) também monta e desmonta em cubos. O estado (e os cliques) mudam
+"""Leitor de livros em cubos (scripts/livros/cubos.js): tocar na página faz as duas barras sumirem em cubos e
+tocar de novo remonta; o painel (botão de livros) também monta e desmonta em cubos. O estado (e os cliques) mudam
 na hora; no fim não sobra canvas nem recorte; dois toques rápidos terminam no estado certo; sair da leitura
 no meio limpa; pra quem pede menos movimento, só some/aparece."""
 import asyncio
@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import *  # noqa: E402,F401,F403
+from teste_livro_mesa import pdf_teste  # noqa: E402
 
 
 def checar(cond, msg):
@@ -20,6 +21,9 @@ ESTADO = """() => { const b = document.getElementById('lvbar'), cs = getComputed
 
 
 async def main():
+    arq = os.path.join(SAIDA, 'Livro dos cubos.pdf')
+    with open(arq, 'wb') as f:
+        f.write(pdf_teste(5, 1000))
     async with async_playwright() as p:
         b = await lancar(p)
         errs = []
@@ -31,24 +35,25 @@ async def main():
                 pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.goto('https://ficha.test/index.html#u=p1&login=1&solo=1'); await pg.wait_for_timeout(1500)
                 await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(600)
-                await pg.evaluate('showPage(5)'); await pg.wait_for_timeout(1000)
+                await pg.evaluate('showPage(5)'); await pg.wait_for_timeout(600)
+                await pg.set_input_files('input[type=file][accept*="pdf"]', arq); await pg.wait_for_timeout(1500)  # as barras só somem com um livro aberto
                 nome = f'{tam[0]}px{" (menos movimento)" if menos else ""}'
                 st = await pg.evaluate(ESTADO)
                 checar(not st['oculta'] and st['opac'] == '1', f'{nome}: barra aparecendo ao entrar na leitura')
-                await pg.mouse.click(tam[0] // 2, tam[1] - 40)
+                await pg.mouse.click(tam[0] // 2, tam[1] // 2)
                 st = await pg.evaluate(ESTADO)
                 if menos:
                     checar(st['oculta'] and not st['canvas'] and not st['cubos'], f'{nome}: some sem os cubos')
                 else:
-                    checar(st['oculta'] and st['canvas'] == 1 and st['cubos'] and st['clique'] == 'none' and st['opac'] == '1',
+                    checar(st['oculta'] and st['canvas'] == 2 and st['cubos'] and st['clique'] == 'none' and st['opac'] == '1',
                            f'{nome}: sumindo em cubos (já sem clique, ainda visível recortada): {st["oculta"]} {st["canvas"]} {st["clique"]} {st["opac"]}')
                 await pg.wait_for_timeout(900)
                 st = await pg.evaluate(ESTADO)
                 checar(st['oculta'] and not st['canvas'] and not st['cubos'] and not st['recorte'] and st['opac'] == '0', f'{nome}: sumiu e limpou: {st}')
-                await pg.mouse.click(tam[0] // 2, tam[1] - 40)
+                await pg.mouse.click(tam[0] // 2, tam[1] // 2)
                 st = await pg.evaluate(ESTADO)
                 if not menos:
-                    checar(not st['oculta'] and st['canvas'] == 1 and st['cubos'] and 'path(' in st['recorte'], f'{nome}: remontando em cubos: {st["oculta"]} {st["canvas"]}')
+                    checar(not st['oculta'] and st['canvas'] == 2 and st['cubos'] and 'path(' in st['recorte'], f'{nome}: remontando em cubos: {st["oculta"]} {st["canvas"]}')
                 await pg.wait_for_timeout(900)
                 st = await pg.evaluate(ESTADO)
                 checar(not st['oculta'] and not st['canvas'] and not st['cubos'] and not st['recorte'] and st['opac'] == '1', f'{nome}: voltou inteira: {st}')
@@ -78,12 +83,12 @@ async def main():
                 checar(not g['aberta'] and not g['canvas'] and g['mostra'] == 'none', f'{nome}: Esc fecha o painel: {g}')
                 if not menos:
                     # dois toques rápidos: termina visível e limpo
-                    await pg.mouse.click(tam[0] // 2, tam[1] - 40); await pg.wait_for_timeout(120)
-                    await pg.mouse.click(tam[0] // 2, tam[1] - 40); await pg.wait_for_timeout(900)
+                    await pg.mouse.click(tam[0] // 2, tam[1] // 2); await pg.wait_for_timeout(120)
+                    await pg.mouse.click(tam[0] // 2, tam[1] // 2); await pg.wait_for_timeout(900)
                     st = await pg.evaluate(ESTADO)
                     checar(not st['oculta'] and not st['canvas'] and not st['recorte'] and st['opac'] == '1', f'{nome}: dois toques rápidos: visível e limpa: {st}')
                     # sair da página no meio do efeito não deixa canvas
-                    await pg.mouse.click(tam[0] // 2, tam[1] - 40); await pg.wait_for_timeout(80)
+                    await pg.mouse.click(tam[0] // 2, tam[1] // 2); await pg.wait_for_timeout(80)
                     await pg.evaluate('showPage(0)'); await pg.wait_for_timeout(300)
                     st = await pg.evaluate(ESTADO)
                     checar(not st['canvas'] and not st['cubos'] and not st['recorte'], f'{nome}: trocar de página no meio limpa o efeito: {st}')
