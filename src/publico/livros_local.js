@@ -260,7 +260,6 @@ try {
     const m = ehMestre();
     // Adicionar PDF vale pra todo mundo (o PDF fica só neste aparelho); mandar pra mesa é só do mestre
     if (bAdd) bAdd.hidden = false;
-    const bAddLeitura = document.getElementById('lvb-add'); if (bAddLeitura) bAddLeitura.hidden = false;
     if (bRem) bRem.textContent = m ? 'Tirar' : 'Apagar cópia';
   }
   async function tirarCopia(id) {

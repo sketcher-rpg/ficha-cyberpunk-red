@@ -63,11 +63,14 @@ async def main():
         checar('CEMK — The Jacket' in o and 'CEMK — The Jacket (adicionar PDF)' not in o, f'adicionado pelo aviso, vira The Jacket (edição com 5 páginas): {o}')
         checar(any(x.startswith('jacket|CEMK — The Jacket') for x in await pg.evaluate(IDB)), 'guardado como o livro conhecido (jacket)')
 
+        if not await pg.evaluate("document.body.classList.contains('gaveta')"):
+            await pg.click('#lvb-menu'); await pg.wait_for_timeout(800)
+        await pg.click('#lv-tab-estante'); await pg.wait_for_timeout(400)
         async with pg.expect_file_chooser() as fc:
-            await pg.click('#lvb-add')
+            await pg.click('#lv-estante .lv-livro-add')
         await (await fc.value).set_files(outro); await pg.wait_for_timeout(1500)
         o = await pg.evaluate(OPC)
-        checar('Homebrew' in o and 'CEMK — Livro de Regras (adicionar PDF)' in o, f'pelo "+ PDF" de cima, um PDF desconhecido entra com o nome do arquivo: {o}')
+        checar('Homebrew' in o and 'CEMK — Livro de Regras (adicionar PDF)' in o, f'pelo Adicionar PDF da Estante, um PDF desconhecido entra com o nome do arquivo: {o}')
 
         await pg.evaluate(LIVRE, base64.b64encode(pdf_teste(6, 1000)).decode())
         await pg.reload(); await pg.wait_for_timeout(2000)

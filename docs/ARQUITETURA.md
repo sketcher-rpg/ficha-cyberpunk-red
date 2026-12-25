@@ -184,7 +184,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
-- **Leitor de livros** (`paginas/livros-leitor.html`, `estilos/livros/leitura.css`): a página fica entre duas barras: em cima o livro (menu, nome, PDF, painel, conta), embaixo a leitura (`#lvpe`: régua, página, letra, salvar). No PC, quando
+- **Leitor de livros** (`paginas/livros-leitor.html`, `estilos/livros/leitura.css`): a página fica entre duas barras: em cima o livro (menu, nome, busca, painel, conta), embaixo a leitura (`#lvpe`: régua, página, letra, salvar). No PC, quando
   cabe (`umaBarra` em `livros/marcacoes.js`, `.lv-uma`), a leitura sobe pro centro da barra de cima, a régua vira a linha de baixo dela e `--lv-pe` é 0. As alturas
   são `--lv-topo` e `--lv-pe`; tocar na página esconde as duas (`body.lv-limpa`). A régua mostra o quanto já passou e as páginas
   salvas na cor do grupo. O painel (`#lvdrawer`: Páginas salvas, Buscar, Estante) cobre a tela até 699 px e é uma coluna à

@@ -400,8 +400,12 @@ function setupLivros() {
   for (const s of ['#lvd-x', '#lvd-volta']) $(s).addEventListener('click', () => fecharDrawer());
   window.__livroLer = (b) => abrirLeitura(b, b === curBook ? curPage : 1); // a estante (publico/livros_local.js) abre o livro
   window.__livroAtual = () => curBook;
-  // Adicionar PDF fica na barra de cima da leitura, pra todo mundo (o PDF fica só no aparelho)
-  $('#lvb-add').addEventListener('click', () => { if (window.__livroEscolher) window.__livroEscolher(); });
+  // a lupa da barra de cima abre o painel na busca, já com o cursor no campo (e fecha, se a busca já está aberta)
+  $('#lvb-busca').addEventListener('click', () => {
+    if (gavetaAberta() && !$('#lv-pane-search').classList.contains('hide')) { fecharDrawer(); return; }
+    if (!gavetaAberta()) setDrawer(true);
+    switchPane('search');
+  });
   $('#lv-book').addEventListener('change', () => { if (lendo) irPara(1); });
   // tocar na página esconde/mostra a barra (mais espaço pra ler)
   view.addEventListener('click', () => { if (!lendo || view.classList.contains('lv-semlivro') || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
