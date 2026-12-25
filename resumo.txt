@@ -1,0 +1,3 @@
+mudou 55.27%  deitado-escuro-cheio.png
+mudou 40.06%  estreito-escuro-cheio.png
+antes 92a7479303be790ec94353299f1d415ddb97b384, depois f6a33e849565bce6779787c77dd4b9197f9dc508
