@@ -105,8 +105,9 @@ publicação para e o servidor continua na versão de antes: o erro aparece no c
 publicação: eles só rodam no rascunho.
 
 Endereço: `wss://sketcher-sala.matheus95533.workers.dev`. Ele fica em `salaUrl`, no
-`src/publico/firebase-config.js`. Com `salaUrl` vazio, o site volta a usar o Firestore pro chat. Isso serve de
-plano B se o servidor der problema.
+`src/publico/firebase-config.js`. Com `salaUrl` vazio, o site volta a usar o Firestore, mas
+as regras do banco não aceitam mais gravação nos lugares antigos: pra isso servir de plano B, é preciso antes voltar
+no console as regras de antes da etapa 5c.
 
 Limites do plano grátis (por dia): 100 mil pedidos ao Worker/Durable Objects (mensagens de WebSocket contam
 1 a cada 20), 5 milhões de linhas lidas e 100 mil linhas gravadas no SQLite, 5 GB guardados na conta (1 GB por

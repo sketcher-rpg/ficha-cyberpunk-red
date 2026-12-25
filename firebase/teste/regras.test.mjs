@@ -113,11 +113,12 @@ describe('contas e perfis', () => {
     await assertFails(setDoc(doc(x(), 'perfis/p1'), { apelido: 'hack' }));
     await assertFails(setDoc(doc(p1(), 'perfis/p1'), { apelido: 'Ana', bio: 'a'.repeat(2001) }));
   });
-  test('imagens antigas: só imagem, em nome próprio; apaga só a sua', async () => {
-    await assertSucceeds(setDoc(doc(p1(), 'assets/' + novo('i')), { dono: 'p1', url: 'data:image/png;base64,AAAA', ts: 1 }));
-    await assertFails(setDoc(doc(p1(), 'assets/' + novo('i')), { dono: 'p2', url: 'data:image/png;base64,AAAA', ts: 1 }));
-    await assertFails(setDoc(doc(p1(), 'assets/' + novo('i')), { dono: 'p1', url: 'data:text/html;base64,AAAA', ts: 1 }));
+  test('imagens antigas: ninguém envia mais; quem entrou vê; apaga só a sua', async () => {
+    await assertFails(setDoc(doc(p1(), 'assets/' + novo('i')), { dono: 'p1', url: 'data:image/png;base64,AAAA', ts: 1 }));
+    await assertFails(updateDoc(doc(p1(), 'assets/img1'), { ts: 2 }));
+    await assertSucceeds(getDoc(doc(x(), 'assets/img1')));
     await assertFails(deleteDoc(doc(x(), 'assets/img1')));
+    await assertSucceeds(deleteDoc(doc(p1(), 'assets/img1')));
   });
 });
 
@@ -142,7 +143,7 @@ describe('acesso de mestre', () => {
   });
   test('o dono do site é mestre pelo e-mail confirmado, sem documento em chaves', async () => {
     await assertSucceeds(setDoc(doc(dono(), 'mestres/dono/sessoes/d2'), { gm: 'dono' }));
-    await assertSucceeds(addDoc(collection(dono(), 'sessoes/d1/quadro'), { autor: 'dono', tipo: 'texto' }));
+    await assertSucceeds(getDocs(collection(dono(), 'sessoes/d1/fichas'))); // só o mestre lista
   });
   test('o mesmo e-mail sem confirmar não é mestre', async () => {
     await assertFails(setDoc(doc(donoSemConfirmar(), 'mestres/dono2/sessoes/s9'), { gm: 'dono2' }));
@@ -155,10 +156,18 @@ describe('acesso de mestre', () => {
     await assertFails(getDocs(collection(x(), 'convites')));
     await assertFails(deleteDoc(doc(x(), 'convites/WXYZ-0001')));
   });
-  test('rascunhos e fichas do mestre no espaço particular: só com acesso de mestre', async () => {
-    await assertSucceeds(setDoc(doc(gm(), 'data/users/gm/s-s1/rascunhos/r1'), { a: 1 }));
-    await assertFails(setDoc(doc(semChave(), 'data/users/semchave/s-s1/rascunhos/r1'), { a: 1 }));
-    await assertFails(getDoc(doc(x(), 'data/users/gm/s-s1/rascunhos/r1')));
+  test('espaço particular do mestre: só o código de convite é gravado, com acesso de mestre', async () => {
+    const convite = (db, uid, d, pasta = 's-s1') => setDoc(doc(db, `data/users/${uid}/${pasta}/convite/atual`), d);
+    await assertSucceeds(convite(gm(), 'gm', { codigo: 'ABCD-1234', codigoId: 'n1', ts: 1 }));
+    await assertSucceeds(convite(gm(), 'gm', { codigo: 'ABCD-5678', codigoId: 'n2', ts: 2 }));
+    await assertFails(convite(gm(), 'gm', { codigo: 'ABCD-1234', codigoId: 'n1', ts: 1, lixo: 'x' }));
+    await assertFails(convite(gm(), 'gm', { codigo: 'x'.repeat(21), codigoId: 'n1', ts: 1 }));
+    await assertFails(convite(gm(), 'gm', { codigo: 'ABCD-1234', codigoId: 'n1', ts: 1 }, 'qualquer'));
+    await assertFails(convite(semChave(), 'semchave', { codigo: 'ABCD-1234', codigoId: 'n1', ts: 1 }));
+    await assertFails(convite(gm(), 'p1', { codigo: 'ABCD-1234', codigoId: 'n1', ts: 1 }));
+    await assertFails(setDoc(doc(gm(), 'data/users/gm/s-s1/convite/outro'), { codigo: 'ABCD-1234' }));
+    await assertFails(getDoc(doc(x(), 'data/users/gm/s-s1/convite/atual')));
+    await assertSucceeds(deleteDoc(doc(gm(), 'data/users/gm/s-s1/convite/atual')));
   });
 });
 
@@ -253,46 +262,63 @@ describe('quem entra na mesa', () => {
 });
 
 describe('dentro da sala', () => {
-  test('chat: quem é da mesa lê e escreve, em nome próprio, até 1000 letras', async () => {
-    await assertSucceeds(getDocs(collection(p1(), 'sessoes/s1/chat')));
-    await assertSucceeds(addDoc(collection(p1(), 'sessoes/s1/chat'), { autor: 'p1', texto: 'olá', ts: 3 }));
-    await assertSucceeds(addDoc(collection(auto(), 'sessoes/s1/chat'), { autor: 'auto', texto: 'cheguei', ts: 3 }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/chat'), { autor: 'gm', texto: 'sou o mestre', ts: 3 }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/chat'), { autor: 'p1', texto: 'a'.repeat(1001), ts: 3 }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/chat'), { autor: 'p1', texto: 'oi', ts: 3, extra: 1 }));
-  });
-  test('chat: pendente, removido e estranho não leem nem escrevem', async () => {
-    for (const uid of ['p2', 'rem', 'x']) {
-      await assertFails(getDocs(collection(conta(uid), 'sessoes/s1/chat')));
-      await assertFails(addDoc(collection(conta(uid), 'sessoes/s1/chat'), { autor: uid, texto: 'oi', ts: 3 }));
+  // o que mudou pro servidor da sala (Cloudflare): no Firestore ninguém grava mais, nem o mestre
+  test('lugares antigos: ninguém cria nem muda, nem o mestre nem quem é da mesa', async () => {
+    const antigos = {
+      'sessoes/s1/chat': { autor: 'AUTOR', texto: 'oi', ts: 3 },
+      'sessoes/s1/quadro': { autor: 'AUTOR', tipo: 'marca', x: 5 },
+      'sessoes/s1/alertas': { autor: 'AUTOR', texto: 'Ataque!' },
+      'sessoes/s1/ataques': { alvo: 'p1', estado: 'pendente', dano: 10 },
+      'mestres/gm/sessoes/s1/conteudo': { cidade: 'Night City' },
+      'mestres/gm/sessoes/s1/locais': { nome: 'Bar' },
+      'mestres/gm/sessoes/s1/npcs': { nome: 'Rogue', oculto: false },
+      'mestres/gm/sessoes/s1/missoes': { titulo: 'Carga' },
+      'mestres/gm/sessoes/s1/reputacao': { pontos: 1 },
+      'mestres/gm/sessoes/s1/livros': { nome: 'Livro' },
+      'mestres/gm/sessoes/s1/livrosPartes': { livro: 'l', i: 0, d: 'AAAA' },
+      'mestres/gm/sessoes/s1/pistas': { titulo: 'x' },
+    };
+    for (const [col, dados] of Object.entries(antigos)) for (const uid of ['gm', 'p1', 'auto', 'x']) {
+      await assertFails(addDoc(collection(conta(uid), col), dados.autor ? { ...dados, autor: uid } : dados));
     }
-  });
-  test('chat: cada um apaga o seu; o mestre apaga qualquer um', async () => {
-    await assertFails(deleteDoc(doc(p1(), 'sessoes/s1/chat/c2')));
-    await assertSucceeds(deleteDoc(doc(p1(), 'sessoes/s1/chat/c1')));
-    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'sessoes/s1/chat/c3'), { autor: 'p1', texto: 'x', ts: 4 }));
-    await assertSucceeds(deleteDoc(doc(gm(), 'sessoes/s1/chat/c3')));
-  });
-  test('quadro da História: o player só põe marca', async () => {
-    await assertSucceeds(addDoc(collection(p1(), 'sessoes/s1/quadro'), { autor: 'p1', tipo: 'marca', x: 5 }));
-    for (const tipo of ['texto', 'imagem', 'traco']) await assertFails(addDoc(collection(p1(), 'sessoes/s1/quadro'), { autor: 'p1', tipo }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/quadro'), { autor: 'p1', tipo: 'script' }));
-  });
-  test('quadro da História: o mestre põe texto, imagem e desenho', async () => {
-    for (const tipo of ['texto', 'imagem', 'traco', 'marca']) await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/quadro'), { autor: 'gm', tipo }));
-  });
-  test('quadro da História: o player mexe só no que é seu e não troca o tipo', async () => {
-    await assertSucceeds(updateDoc(doc(p1(), 'sessoes/s1/quadro/q1'), { x: 9 }));
-    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/quadro/q1'), { tipo: 'texto' }));
-    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/quadro/q2'), { x: 9 }));
-    await assertFails(deleteDoc(doc(p1(), 'sessoes/s1/quadro/q2')));
-    await assertSucceeds(updateDoc(doc(gm(), 'sessoes/s1/quadro/q1'), { x: 3 }));
-  });
-  test('quadro da História: removido e estranho não leem nem marcam', async () => {
-    for (const uid of ['rem', 'x']) {
-      await assertFails(getDocs(collection(conta(uid), 'sessoes/s1/quadro')));
-      await assertFails(addDoc(collection(conta(uid), 'sessoes/s1/quadro'), { autor: uid, tipo: 'marca' }));
+    for (const uid of ['p1', 'auto']) {
+      await assertFails(setDoc(doc(conta(uid), 'sessoes/s1/fichas/' + uid), { por: uid, nome: 'V' }));
+      await assertFails(setDoc(doc(conta(uid), 'sessoes/s1/aceites/m1_' + uid), { missao: 'm1', autor: uid, estado: 'aceita', ts: 1 }));
     }
+    await assertFails(setDoc(doc(gm(), 'sessoes/s1/fichas/p1'), { por: 'gm', nome: 'V' }));
+    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/ataques/a1'), { estado: 'aceito', respTs: 1 }));
+    for (const db of [gm(), p1()]) await assertFails(updateDoc(doc(db, 'sessoes/s1/quadro/q1'), { x: 9 }));
+    await assertFails(updateDoc(doc(gm(), 'mestres/gm/sessoes/s1/npcs/n1'), { nome: 'outro' }));
+    await assertFails(setDoc(doc(gm(), 'mestres/gm/sessoes/s1/pedidos/p2'), { codigo: CODIGO, ts: 1 }));
+    for (const c of ['fichasMestre/f1', 'mestreEstado/ordem', 'rascunhos/r1']) await assertFails(setDoc(doc(gm(), 'data/users/gm/s-s1/' + c), { ts: 1 }));
+  });
+  // o servidor da sala traz a mesa antiga com o token de quem entra: a leitura tem que continuar igual
+  test('lugares antigos: a mesa continua lendo (a sala traz a mesa antiga)', async () => {
+    for (const db of [gm(), p1(), auto()]) for (const c of ['chat', 'quadro', 'alertas', 'aceites', 'mural']) await assertSucceeds(getDocs(collection(db, 'sessoes/s1/' + c)));
+    for (const db of [gm(), p1()]) for (const c of ['conteudo', 'locais', 'missoes', 'reputacao', 'livros']) await assertSucceeds(getDocs(collection(db, 'mestres/gm/sessoes/s1/' + c)));
+    for (const c of ['fichas', 'ataques', 'conversas']) await assertSucceeds(getDocs(collection(gm(), 'sessoes/s1/' + c)));
+    for (const c of ['fichasMestre', 'mestreEstado', 'rascunhos']) await assertSucceeds(getDocs(collection(gm(), 'data/users/gm/s-s1/' + c)));
+    await assertSucceeds(getDoc(doc(p1(), 'sessoes/s1/fichas/p1')));
+    await assertFails(getDoc(doc(auto(), 'sessoes/s1/fichas/p1')));
+    await assertFails(getDocs(collection(p1(), 'sessoes/s1/fichas')));
+    await assertSucceeds(getDocs(query(collection(p1(), 'sessoes/s1/ataques'), where('alvo', '==', 'p1'))));
+    for (const uid of ['p2', 'rem', 'x']) for (const c of ['chat', 'quadro']) await assertFails(getDocs(collection(conta(uid), 'sessoes/s1/' + c)));
+  });
+  // limpeza do mestre, tirar livro, excluir conta (do player e do mestre)
+  test('lugares antigos: cada um apaga o que é seu; o mestre apaga tudo', async () => {
+    const semear = (m) => env.withSecurityRulesDisabled(async (c) => { for (const [k, d] of Object.entries(m)) await setDoc(doc(c.firestore(), k), d); });
+    const S = 'sessoes/s1/', M = 'mestres/gm/sessoes/s1/', P = 'data/users/gm/s-s1/';
+    const doPlayer = { [S + 'chat/z1']: { autor: 'p1', texto: 'x', ts: 4 }, [S + 'quadro/z1']: { autor: 'p1', tipo: 'marca', x: 1 }, [S + 'aceites/z1_p1']: { missao: 'z1', autor: 'p1' }, [S + 'fichas/p1']: { por: 'p1', nome: 'V' } };
+    await semear(doPlayer);
+    for (const k of Object.keys(doPlayer)) { await assertFails(deleteDoc(doc(auto(), k))); await assertSucceeds(deleteDoc(doc(p1(), k))); }
+    const resto = { ...doPlayer, [S + 'alertas/z1']: { autor: 'gm', texto: 'x' }, [S + 'ataques/z1']: { alvo: 'p1', estado: 'pendente' } };
+    for (const c of ['conteudo', 'locais', 'npcs', 'missoes', 'reputacao', 'livros', 'livrosPartes', 'pistas', 'pedidos']) resto[M + c + '/z1'] = { nome: 'x' };
+    for (const c of ['fichasMestre', 'mestreEstado', 'rascunhos']) resto[P + c + '/z1'] = { ts: 1 };
+    await semear(resto);
+    await assertFails(deleteDoc(doc(p1(), S + 'chat/c2')));
+    await assertFails(deleteDoc(doc(p1(), S + 'quadro/q2')));
+    for (const k of Object.keys(resto)) { if (!(k in doPlayer)) await assertFails(deleteDoc(doc(p1(), k))); await assertSucceeds(deleteDoc(doc(gm(), k))); }
+    await semear({ [S + 'fichas/p1']: { por: 'p1', nome: 'V' } });
   });
   test('mural antigo: ninguém escreve mais', async () => {
     await assertSucceeds(getDocs(collection(p1(), 'sessoes/s1/mural')));
@@ -311,50 +337,10 @@ describe('dentro da sala', () => {
     await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/conversas/p1/msgs'), { de: 'npc', autor: 'gm', texto: 'resposta' }));
     await assertFails(getDocs(collection(rem(), 'sessoes/s1/conversas/rem/msgs')));
   });
-  test('ficha: o player manda a dele; o mestre lê e mexe em todas', async () => {
-    await assertSucceeds(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { por: 'p1', nome: 'V' }));
-    await assertFails(setDoc(doc(auto(), 'sessoes/s1/fichas/p1'), { por: 'auto', nome: 'roubada' }));
-    await assertFails(getDoc(doc(auto(), 'sessoes/s1/fichas/p1')));
-    await assertFails(getDocs(collection(p1(), 'sessoes/s1/fichas')));
-    await assertSucceeds(getDocs(collection(gm(), 'sessoes/s1/fichas')));
-    await assertSucceeds(setDoc(doc(gm(), 'sessoes/s1/fichas/p1'), { por: 'gm', nome: 'V' }));
-    await assertFails(setDoc(doc(rem(), 'sessoes/s1/fichas/rem'), { por: 'rem' }));
-  });
-  test('alerta: só o mestre manda', async () => {
-    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/alertas'), { autor: 'gm', texto: 'Ataque!' }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/alertas'), { autor: 'p1', texto: 'falso' }));
-  });
-  test('ataque: o atacado só aceita ou contesta o que está pendente', async () => {
-    await assertSucceeds(updateDoc(doc(p1(), 'sessoes/s1/ataques/a1'), { estado: 'aceito', respTs: 1 }));
-    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/ataques/a1'), { estado: 'contestado' }));
-    await assertFails(updateDoc(doc(p2(), 'sessoes/s1/ataques/a2'), { estado: 'aceito' }));
-    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/ataques/a2'), { estado: 'aceito' }));
-    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'sessoes/s1/ataques/a3'), { alvo: 'p1', estado: 'pendente', dano: 10 }));
-    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/ataques/a3'), { estado: 'aceito', dano: 0 }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/ataques'), { alvo: 'p1', estado: 'pendente' }));
-  });
 });
 
 // tetos de tamanho: o caso grande de verdade passa, o lixo não (o Firestore aceita até 1 MiB por documento)
 describe('tetos de tamanho', () => {
-  const fichaGrande = () => {
-    const dados = {};
-    for (let i = 0; i < 350; i++) dados['CAMPO DA FICHA NUMERO ' + i] = 'texto de exemplo '.repeat(3);
-    dados.NOTAS = 'n'.repeat(5000);
-    dados.__img = 'data:image/jpeg;base64,' + 'A'.repeat(600000);
-    return dados;
-  };
-  test('ficha da mesa: a maior ficha de verdade (350 campos e retrato de 600 KB) passa', async () => {
-    await assertSucceeds(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: fichaGrande(), ts: 5, por: 'p1', nome: 'V' }));
-    await assertSucceeds(setDoc(doc(gm(), 'sessoes/s1/fichas/p1'), { dados: fichaGrande(), ts: 6, por: 'gm', nome: 'V' }));
-  });
-  test('ficha da mesa: campos demais, campo de fora ou nome gigante não passam', async () => {
-    const muitos = {}; for (let i = 0; i < 1001; i++) muitos['k' + i] = 1;
-    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: muitos, ts: 5, por: 'p1', nome: 'V' }));
-    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: {}, ts: 5, por: 'p1', nome: 'V', lixo: 'x' }));
-    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: {}, ts: 5, por: 'p1', nome: 'x'.repeat(201) }));
-    await assertFails(setDoc(doc(p1(), 'sessoes/s1/fichas/p1'), { dados: 'x'.repeat(1000), ts: 5, por: 'p1', nome: 'V' }));
-  });
   test('espaço particular: só o "já vi" de cada sessão, com números', async () => {
     await assertSucceeds(setDoc(doc(p1(), 'data/users/p1/visto-s1'), { historia: 1, npcs: 2, chat: 3, missoes: 4, perfil: 5, mural: 6, mapa: 7 }));
     await assertSucceeds(setDoc(doc(p1(), 'data/users/p1/visto-AbCdEf0123456789xyZW'), { chat: 9 }));
@@ -381,25 +367,6 @@ describe('tetos de tamanho', () => {
     await assertFails(setDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x'), { gm: 'gm', ts: 1, lixo: 'x' }));
     await assertSucceeds(deleteDoc(doc(x(), 'mestres/gm/sessoes/s1/pedidos/x')));
   });
-  test('quadro: marca com lugar e cor passa; com campo de fora não', async () => {
-    await assertSucceeds(addDoc(collection(p1(), 'sessoes/s1/quadro'), { tipo: 'marca', x: 10, y: 20, cor: '#cf2b21', autor: 'p1', ts: 1 }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/quadro'), { tipo: 'marca', x: 10, y: 20, autor: 'p1', ts: 1, lixo: 'x'.repeat(100) }));
-    await assertFails(addDoc(collection(p1(), 'sessoes/s1/quadro'), { tipo: 'marca', x: 'x'.repeat(100), autor: 'p1' }));
-    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/quadro/q1'), { lixo: 'x' }));
-  });
-  test('quadro: texto de 1500 letras e traço de 4000 números passam; maiores não', async () => {
-    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'texto', texto: 't'.repeat(1500), x: 1, y: 1, w: 720, cor: 'auto', tam: 28, autor: 'gm', ts: 1 }));
-    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'traco', pts: Array.from({ length: 4000 }, (_, i) => i), cor: '#111111', esp: 9, autor: 'gm', ts: 1 }));
-    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'imagem', img: 'i_' + 'a'.repeat(64), x: 0, y: 0, w: 3000, h: 2000, autor: 'gm', ts: 1 }));
-    await assertFails(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'texto', texto: 't'.repeat(5001), autor: 'gm', ts: 1 }));
-    await assertFails(addDoc(collection(gm(), 'sessoes/s1/quadro'), { tipo: 'traco', pts: Array.from({ length: 8001 }, (_, i) => i), autor: 'gm', ts: 1 }));
-    await assertFails(updateDoc(doc(gm(), 'sessoes/s1/quadro/q2'), { texto: 't'.repeat(5001) }));
-  });
-  test('missão aceita: só os campos do aceite', async () => {
-    await assertSucceeds(setDoc(doc(p1(), 'sessoes/s1/aceites/m1_p1'), { missao: 'm1', autor: 'p1', estado: 'entregue', ts: 1 }));
-    await assertFails(setDoc(doc(p1(), 'sessoes/s1/aceites/m1_p1'), { missao: 'm1', autor: 'p1', estado: 'aceita', ts: 1, lixo: 'x' }));
-    await assertFails(setDoc(doc(p1(), 'sessoes/s1/aceites/m1_p1'), { missao: 'm1', autor: 'p1', estado: 'x'.repeat(5000), ts: 1 }));
-  });
   test('conversa com NPC: mensagem de 1500 letras passa; maior ou com campo de fora não', async () => {
     await assertSucceeds(addDoc(collection(p1(), 'sessoes/s1/conversas/p1/msgs'), { npc: 'n1', de: 'jogador', autor: 'p1', texto: 'm'.repeat(1500), ts: 1 }));
     await assertSucceeds(setDoc(doc(p1(), 'sessoes/s1/conversas/p1'), { ultimoTs: 1, ultimoTexto: 'm'.repeat(140), ultimoNpc: 'n1', ultimoDe: 'jogador' }));
@@ -408,13 +375,6 @@ describe('tetos de tamanho', () => {
     await assertFails(addDoc(collection(p1(), 'sessoes/s1/conversas/p1/msgs'), { npc: 'n1', de: 'jogador', autor: 'p1', texto: 'oi', ts: 1, lixo: 'x' }));
     await assertFails(setDoc(doc(p1(), 'sessoes/s1/conversas/p1'), { ultimoTs: 1, ultimoTexto: 'oi', lixo: 'x'.repeat(1000) }));
     await assertFails(setDoc(doc(p1(), 'sessoes/s1/conversas/p1'), { ultimoTs: 1, ultimoTexto: 'm'.repeat(301) }));
-  });
-  test('alerta e resposta do ataque: só texto curto e número', async () => {
-    await assertSucceeds(addDoc(collection(gm(), 'sessoes/s1/alertas'), { texto: 'a'.repeat(300), ts: 1, autor: 'gm' }));
-    await assertFails(addDoc(collection(gm(), 'sessoes/s1/alertas'), { texto: 'oi', ts: 1, autor: 'gm', lixo: 'x' }));
-    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'sessoes/s1/ataques/a4'), { alvo: 'p1', estado: 'pendente', dano: 10 }));
-    await assertFails(updateDoc(doc(p1(), 'sessoes/s1/ataques/a4'), { estado: 'aceito', respTs: 'x'.repeat(5000) }));
-    await assertSucceeds(updateDoc(doc(p1(), 'sessoes/s1/ataques/a4'), { estado: 'aceito', respTs: 7 }));
   });
   test('conta e perfil: ts é número', async () => {
     await assertSucceeds(setDoc(doc(p1(), 'usuarios/p1'), { nome: 'Ana', ts: 1, termos: '2026-12', termosTs: 2 }));
