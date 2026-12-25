@@ -76,7 +76,8 @@
     painel.classList.toggle('cm-jogo', jogo);
     document.body.classList.toggle('cm-jogo-on', !!S.sess); // as janelas (dano, ataque, aviso) abrem fora do painel
     tabs.hidden = !jogo || emCombate();
-    resumoBt.hidden = naMesa.hidden = !jogo;
+    naMesa.hidden = !jogo;
+    pintarResumo();
     if (jogo) naMesa.lastChild.textContent = membrosSala().length + 1;
     else if (S.resumo) alternarResumo(false);
     const passou = !!(papelVisto() || S.sess);

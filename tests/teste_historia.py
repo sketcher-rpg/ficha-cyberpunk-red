@@ -45,7 +45,7 @@ async def main():
         await gm.mouse.click(v[0]+220, v[1]+120); await gm.wait_for_timeout(300)
         print('log', await gm.evaluate("window.__lg"))
         print('editor?', await gm.evaluate("[__comuEstado.qFerr, __comuEstado.escreve, !!document.querySelector('.cm-qeditor'), document.activeElement.className, document.elementFromPoint(%d,%d).className]" % (v[0]+220, v[1]+120)))
-        await gm.keyboard.type('Noite 1: o grupo chegou em Watson.'); await gm.keyboard.press('Control+Enter'); await gm.wait_for_timeout(800)
+        await gm.keyboard.type('Noite 1: o grupo chegou em Watson.'); await gm.keyboard.press('Enter'); await gm.wait_for_timeout(800)
         # desenho
         await gm.click('.cm-qdb[data-f="lapis"]'); await gm.wait_for_timeout(200)
         await gm.click('.cm-qcor[aria-label="Cor #cf2b21"]')

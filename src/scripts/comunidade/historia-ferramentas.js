@@ -270,8 +270,19 @@
     if (!qNaTela()) return false;
     if (S.qLaco || S.qLinkDe) { S.qLaco = null; S.qLinkDe = null; pintarQuadro(); S.ui.qPintarBarra(); return true; }
     if (S.qCheia) { qCheia(false); return true; }
+    if (S.qAceso) { qAcender(false); return true; }
     return false;
   });
+  // ----- ligado e apagado: o quadro só anda (rodinha, arrastar, dedo) depois de um clique nele; antes disso, a rodinha e o
+  // dedo por cima dele rolam a página. Clicar fora ou Esc apaga; na tela cheia fica sempre ligado -----
+  const qAceso = () => !!(S.qAceso || S.qCheia);
+  function qAcender(on) {
+    S.qAceso = on;
+    if (S.ui.qCena) S.ui.qCena.classList.toggle('cm-qaceso', on);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (S.qAceso && S.ui.qCena && !S.ui.qCena.contains(e.target) && !e.target.closest('.cm-modal-fundo,.jn-bg,.cfm-bg')) qAcender(false);
+  }, true);
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || !S.mestre || !qNaTela() || document.querySelector('.jn-bg,.cfm-bg,.cm-modal-fundo')) return;
     const alvo = e.target;
