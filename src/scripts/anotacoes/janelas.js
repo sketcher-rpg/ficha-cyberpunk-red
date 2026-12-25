@@ -1,18 +1,19 @@
 /* ================= janelas dentro da página + modelos do dossiê ================= */
 function janela(titulo, corpo) {
   const bg = el('div', 'jn-bg');
-  const box = el('div', 'jn'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  const box = el('div', 'jn'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', titulo);
   const hd = el('div', 'jn-hd'); hd.append(el('span', '', titulo));
   const x = el('button', '', '<i class="ic ic-fechar" aria-hidden="true"></i>'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar');
   hd.append(x);
   const bd = el('div', 'jn-bd'); bd.append(corpo);
   box.append(hd, bd); bg.append(box);
   const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };
-  function fechar() { bg.remove(); document.removeEventListener('keydown', tecla, true); }
+  function fechar() { soltar(); bg.remove(); document.removeEventListener('keydown', tecla, true); }
   x.addEventListener('click', fechar);
   bg.addEventListener('click', (e) => { if (e.target === bg) fechar(); });
   document.addEventListener('keydown', tecla, true);
   document.body.append(bg);
+  const soltar = prenderFoco(bg, box);
   return { fechar, bd };
 }
 const hojeBR = () => new Date().toLocaleDateString('pt-BR');

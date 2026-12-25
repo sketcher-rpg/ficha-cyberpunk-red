@@ -16,6 +16,7 @@
 .cm-marca-olho svg{width:26px;height:26px}
 .cm-marca-olho::after{content:'';position:absolute;right:-3px;top:-2px;width:8px;height:8px;border-radius:50%;background:var(--red);animation:cmMarcaPulso 1.6s ease-in-out infinite}
 @keyframes cmMarcaPulso{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.cm-marca-olho::after{animation:none}}
 .cm-marca-player{border-color:var(--red)}
 body.land .cm-marca{left:58px;bottom:8px}
 body.cm-vez-ficha .cm-marca-mestre{box-shadow:0 0 0 2px var(--red),0 0 18px var(--red)}

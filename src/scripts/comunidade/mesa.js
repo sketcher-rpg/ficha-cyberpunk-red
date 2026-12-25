@@ -28,7 +28,10 @@
     const caixa = h('div', { class: 'cm-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': tit },
       h('div', { class: 'cm-modal-tit', text: tit }), h('div', { class: 'cm-modal-corpo' }, conteudo), h('div', { class: 'cm-modal-pe' }, rodape));
     fundo.append(caixa); document.body.append(fundo);
-    const fecharM = () => fundo.remove();
+    // janela que chega sozinha (aviso do mestre, ataque) não tira o foco de quem está escrevendo
+    const a = document.activeElement, escrevendo = a && a.matches('input, textarea, [contenteditable]');
+    const soltar = prenderFoco(fundo, caixa, !(/cm-modal-fixo/.test(cls) && escrevendo));
+    const fecharM = () => { soltar(); fundo.remove(); };
     if (!/cm-modal-fixo/.test(cls)) {
       fundo.addEventListener('click', (e) => { if (e.target === fundo) fecharM(); });
       fundo.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); fecharM(); } });
