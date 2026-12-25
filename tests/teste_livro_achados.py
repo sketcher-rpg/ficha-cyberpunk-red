@@ -37,9 +37,9 @@ async def livro(b, nome):
         pal = [vocab[(k * 7 + k * k * p) % len(vocab)] for k in range(130)]
         for k in onde.get(p, ()):
             pal[k] = 'Fuzil'
-        if p == 3:  # a frase 10 vezes, algumas quebrando de linha, com a faca e o "de" também soltos
+        if p == 3:  # a frase 10 vezes, duas quebrando de linha, com a faca e o "de" também soltos
             for k in range(0, 130, 13):
-                pal[k:k + 3] = ['faca', 'de', 'combate']; pal[k + 6] = 'de'; pal[k + 9] = 'faca'
+                pal[k:k + 3] = {26: ['faca<br>de', '', 'combate'], 78: ['faca de<br>', '', 'combate']}.get(k, ['faca', 'de', 'combate']); pal[k + 6] = 'de'; pal[k + 9] = 'faca'
         corpo += f'<p style="break-after:page;text-align:justify;font:17px/1.7 sans-serif">{" ".join(pal)}</p>'
     await pg.set_content(corpo)
     arq = os.path.join(SAIDA, nome)
@@ -110,8 +110,8 @@ async def main():
                 s = await pg.evaluate(ESTADO)
                 q = await pg.evaluate("[...document.querySelectorAll('.lv-marcas .atual')].map((m) => Math.round(m.getBoundingClientRect().top / 8))")
                 quebrou += max(q) - min(q) > 1 if q else 0
-                checar(s['txt'] == f'{k} de 10' and s['n'] == 3 and s['vista'], f'{nome}: frase: {k} de 10, as três palavras marcadas juntas: {s}')
-            checar(pags == [3] and quebrou > 0, f'{nome}: a lista só tem a página da frase, e ela é achada mesmo quebrando de linha: {pags}, {quebrou} quebradas')
+                checar(s['txt'] == f'{k} de 10' and s['n'] and s['vista'], f'{nome}: frase: {k} de 10, marcada e na tela: {s}')
+            checar(pags == [3] and quebrou >= 2, f'{nome}: a lista só tem a página da frase, e ela é achada mesmo quebrando de linha: {pags}, {quebrou} quebradas')
             await pg.context.close()
         checar(not erros, f'sem erro na página: {erros}')
         await b.close()

@@ -37,9 +37,9 @@ async def livro(b, nome):
         pal = [vocab[(k * 7 + k * k * p) % len(vocab)] for k in range(130)]
         for k in onde.get(p, ()):
             pal[k] = 'Fuzil'
-        if p == 3:  # a frase 10 vezes, algumas quebrando de linha, com a faca e o "de" também soltos
+        if p == 3:  # a frase 10 vezes, duas quebrando de linha, com a faca e o "de" também soltos
             for k in range(0, 130, 13):
-                pal[k:k + 3] = ['faca', 'de', 'combate']; pal[k + 6] = 'de'; pal[k + 9] = 'faca'
+                pal[k:k + 3] = {26: ['faca<br>de', '', 'combate'], 78: ['faca de<br>', '', 'combate']}.get(k, ['faca', 'de', 'combate']); pal[k + 6] = 'de'; pal[k + 9] = 'faca'
         corpo += f'<p style="break-after:page;text-align:justify;font:17px/1.7 sans-serif">{" ".join(pal)}</p>'
     await pg.set_content(corpo)
     arq = os.path.join(SAIDA, nome)
