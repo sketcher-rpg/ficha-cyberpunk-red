@@ -100,8 +100,8 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `aoEsc()`, `abrirEscolhaRpg()`, `applyTheme(cor)` / `corDaFicha()` (cor do site, `nucleo/cores.js`),
   `dobrar(cabeçalho, corpo, fechar, animar)` (abre/fecha uma seção do menu ☰ com o glitch, `nucleo/dobra.js`).
 - **Efeitos**: glitch ao passar o mouse em itens do menu e botões (`nucleo/glitch.js` + `glitch.css`) e glitch
-  ao abrir/fechar as seções do menu (`nucleo/dobra.js` + `dobra.css`); no leitor de livros, a barra de cima e o
-  painel (livros, páginas salvas, busca) somem e se montam em cubos (`livros/cubos.js`, `efeitoCubos()`: recorta
+  ao abrir/fechar as seções do menu (`nucleo/dobra.js` + `dobra.css`); no leitor de livros, as duas barras e o
+  painel (páginas salvas, busca, estante) somem e se montam em cubos (`livros/cubos.js`, `efeitoCubos()`: recorta
   o elemento com `clip-path: path()` e desenha os cubos num canvas). Todos respeitam "menos movimento".
   O menu ☰ tem cara de visor (scouter): pontas afiadas e lascas nas bordas por `clip-path`, luzinha, mira e
   réguas na cor do site (`estilos/nucleo/menu-scouter.css`); as lascas só mordem a margem, nunca o texto. O painel
@@ -114,7 +114,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   (iguais nos dois modos).
   Tamanho dos botões: `estilos/nucleo/botoes.css` põe `zoom:var(--zb)` em todo `<button>` (fora os cartões
   `.sk-escolha`); `--zb` é 1,25 por padrão e a pessoa escolhe de 50% a 300% numa barra (100% no meio) no menu da conta → Aparência
-  (`scripts/cabeca/botoes.js`, salvo em `sk-botoes`, aplicado já no `<head>`); a barra da leitura de livros cresce em altura (a gaveta e a página descem junto) e as barras do
+  (`scripts/cabeca/botoes.js`, salvo em `sk-botoes`, aplicado já no `<head>`); as barras da leitura de livros crescem em altura (o painel e a página acompanham) e as barras do
   celular que já repartem a largura (anotações) ficam só mais altas. Quem mede posição dentro de um botão
   (ex.: `glitch.js`) tem que converter pela escala (`getBoundingClientRect().width / offsetWidth`).
   O menu da conta (`#cm-conta-painel`) é o mesmo vidro de visor (`estilos/comunidade/conta-visor.css`, cores em
@@ -184,6 +184,11 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
+- **Leitor de livros** (`paginas/livros-leitor.html`, `estilos/livros/leitura.css`): a página fica entre duas barras, iguais no celular e
+  no PC: em cima o livro (menu, nome, PDF, painel, conta), embaixo a leitura (`#lvpe`: régua, página, letra, salvar). As alturas
+  são `--lv-topo` e `--lv-pe`; tocar na página esconde as duas (`body.lv-limpa`). A régua mostra o quanto já passou e as páginas
+  salvas na cor do grupo. O painel (`#lvdrawer`: Páginas salvas, Buscar, Estante) cobre a tela até 699 px e é uma coluna à
+  direita dali pra cima. A Estante e o aviso de tela cheia sem livro (`#lv-falta`, `body.lv-sem`) são de `publico/livros_local.js`.
 - **Girar o celular lendo um livro** (`livros/marcacoes.js`, o ponto de leitura): a cada rolagem o leitor anota a página, quanto dela já passou e o meio pro lado (zoom); quando a área de leitura muda de tamanho, um `ResizeObserver` volta pra esse ponto antes de a tela ser desenhada. Rolagem sem gesto nos 600 ms depois da mudança é do navegador e é desfeita.
 - **Puxador do livro no celular** (`livros/puxador.js`): na leitura, só no celular, um puxador grande na borda direita
   desce e sobe o livro (arrastar, com a página num balão; tocar no trilho pula pra lá). Some com a gaveta aberta.

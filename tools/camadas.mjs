@@ -59,7 +59,6 @@ export const EXCECOES = {
   'estilos/nucleo/botoes.css': {
     'button:not(.sk-escolha,.sk-rpg-cartao)': T,
     '#lvb-app .ic,#lvb-menu .ic @(min-width:700px)': B,
-    '#lvbar button @(max-width:699px)': T,
   },
   'estilos/anotacoes/anotacoes.css': { 'body.mob .p4.tm .npedit,body.land .p4.tm .npedit': C },
   'estilos/celular/em-pe.css': { 'body.mob .npedit': T, 'body.mob .btool': T },

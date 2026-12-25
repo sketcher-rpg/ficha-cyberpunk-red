@@ -1,16 +1,21 @@
 <div class="p6 lvreader" id="lvreader">
-<div class="lvbar" id="lvbar" role="toolbar" aria-label="Leitura do livro">
+<div class="lvbar" id="lvbar" role="toolbar" aria-label="Livros">
   <button type="button" id="lvb-app" aria-label="Menu principal da ficha" title="Menu principal"><i class="ic ic-menu so" aria-hidden="true"></i></button>
+  <button type="button" id="lvb-titulo" title="Trocar de livro"><b>Livros</b><i class="ic ic-seta-baixo" aria-hidden="true"></i></button>
+  <button type="button" id="lvb-add" aria-label="Adicionar PDF" title="Adicionar PDF"><i class="ic ic-mais so" aria-hidden="true"></i><span class="lvb-rot">PDF</span></button>
+  <button type="button" id="lvb-menu" aria-label="Páginas salvas, busca e estante" title="Páginas salvas, busca e estante"><i class="ic ic-livro so" aria-hidden="true"></i></button>
+  <button type="button" class="lvb-x" id="lvb-sair" aria-label="Sair da leitura"><i class="ic ic-fechar" aria-hidden="true"></i></button>
+</div>
+<div class="lvbar lvpe" id="lvpe" role="toolbar" aria-label="Leitura do livro">
+  <div class="lvregua" id="lvregua" aria-hidden="true"></div>
   <button type="button" id="lvb-prev" aria-label="Página anterior"><i class="ic ic-anterior" aria-hidden="true"></i></button>
   <span class="lvb-pgbox"><input class="lvb-pg" id="lvb-pg" type="number" inputmode="numeric" min="1" aria-label="Ir para a página"><span class="lvb-tot" id="lvb-tot"></span></span>
   <button type="button" id="lvb-next" aria-label="Próxima página"><i class="ic ic-proximo" aria-hidden="true"></i></button>
   <button type="button" id="lvb-menos" aria-label="Diminuir letra">A−</button>
   <button type="button" id="lvb-mais" aria-label="Aumentar letra">A+</button>
-  <button type="button" id="lvb-add" aria-label="Adicionar PDF" title="Adicionar PDF"><i class="ic ic-mais so" aria-hidden="true"></i><span class="lvb-rot">PDF</span></button>
-  <button type="button" id="lvb-menu" aria-label="Livros, páginas salvas e busca" title="Livros, páginas salvas e busca"><i class="ic ic-livro so" aria-hidden="true"></i></button>
-  <button type="button" class="lvb-x" id="lvb-sair" aria-label="Sair da leitura"><i class="ic ic-fechar" aria-hidden="true"></i></button>
+  <button type="button" id="lvb-salvar"><i class="ic ic-estrela" aria-hidden="true"></i><span>Salvar</span></button>
 </div>
-<div class="lvdrawer" id="lvdrawer" aria-label="Livros, páginas salvas e busca"></div>
+<div class="lvdrawer" id="lvdrawer" aria-label="Páginas salvas, busca e estante"><button type="button" class="btool lvd-volta" id="lvd-volta"><i class="ic ic-anterior" aria-hidden="true"></i><span>Voltar</span></button></div>
 </div>
 <div class="linkbar" id="linkbar" role="status"><b>Vincular</b><span>Toque no campo da ficha que vai abrir essa página</span><button type="button" id="linkbar-x">Cancelar</button></div>
 

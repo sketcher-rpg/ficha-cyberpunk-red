@@ -2,9 +2,6 @@
 #lvbar #lvb-sair{display:none}
 body.reading #menu{z-index:270}
 body.reading #backdrop{z-index:265}
-.lvbar{left:6px}
-@media (min-width:700px){#lvb-app{margin-right:auto}}
-#lvb-app{background:#1c1c1c}
 /* no PC a página não estica até a tela toda: fica numa largura de leitura, e o A+ aumenta a partir dela */
 .lv-view.reading .lv-stack img{width:calc(var(--lvz,1) * min(100%, 980px))}
 /* selo de livro nos campos: no celular em pé fica menor, no canto, e o valor do campo dá espaço pra ele */
