@@ -1,0 +1,9 @@
+só depois  celular-escuro-e1-aberta.png
+só depois  celular-escuro-e2-escondida.png
+só depois  celular-escuro-e5-devolta.png
+só depois  pc-escuro-e1-aberta.png
+só depois  pc-escuro-e2-escondida.png
+só depois  pc-escuro-e3-hover.png
+só depois  pc-escuro-e4-hover-nota.png
+só depois  pc-escuro-e5-devolta.png
+antes cd1be7e471b58944ea91b163eea4ed20a29580c3, depois eb46ccf90b2976ad8724282af9b0a3d1947a9e45
