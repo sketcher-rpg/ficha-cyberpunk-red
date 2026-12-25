@@ -101,7 +101,8 @@
   scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent;
   /* o que rola some devagar na borda, em vez de cortar seco */
   -webkit-mask:linear-gradient(transparent,#000 8px,#000 calc(100% - 24px),transparent);mask:linear-gradient(transparent,#000 8px,#000 calc(100% - 24px),transparent)}
-.sk-cria-corpo h3{margin:0 0 8px;font-size:clamp(26px,4.4vw,34px);line-height:1.05;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere;outline:none;color:var(--vd-texto)}
+.sk-cria-corpo h3{margin:0 0 14px;font-size:clamp(26px,4.4vw,34px);line-height:1.05;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere;outline:none;color:var(--vd-texto)}
+.sk-cria-corpo h3+.sk-cria-txt:not(.sk-cria-semlivro){margin-top:-6px}
 .sk-cria-txt{margin:0 0 18px;color:var(--vd-texto2);font-size:16px;line-height:1.5;max-width:68ch}
 /* nome de cada parte, com o Sortear dela na mesma linha */
 .sk-cria-corpo h4,.sk-cria-rtopo>b{margin:0;font-size:19px;font-weight:700;line-height:1.2;letter-spacing:.01em;color:var(--vd-texto);overflow-wrap:anywhere}
@@ -239,7 +240,7 @@
 .sk-cria-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:620px;margin:10px 0 0}
 .sk-cria-num{display:flex;flex-direction:column;gap:3px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto2)}
 .sk-cria-num .sk-cria-in{width:100%;min-height:38px;font-size:17px;text-align:center}
-.sk-cria-semlivro{margin:0 0 12px;padding:8px 12px;border:1px dashed var(--hud-dim);font-size:14px;color:var(--vd-texto2)}
+.sk-cria-semlivro{margin:0 0 20px;padding:8px 12px;border:1px dashed var(--hud-dim);font-size:14px;color:var(--vd-texto2)}
 
 /* peças do editor (Configurar): etapas em caixas com a barra grossa; os blocos tracejados dentro delas */
 .sk-cria-ed-abas{display:flex;gap:6px;margin:0 0 16px}
@@ -326,7 +327,11 @@
   .sk-cria-base:not(:empty)~.sk-cria-stepper{grid-row:1/3}
   .sk-cria-bt{padding:6px 15px}
   /* seguir é o botão grande, na mão */
-  .sk-cria-rodape .pri{flex:1 1 auto;min-width:0}
+  .sk-cria-rodape .pri{flex:1 1 auto;min-width:0;letter-spacing:.05em;white-space:nowrap}
+  /* o resumo do Pronto empilha: o nome da etapa em cima, o que vai pra ficha embaixo */
+  .sk-cria-resumo{grid-template-columns:minmax(0,1fr)}
+  .sk-cria-resumo dt{padding:12px 0 2px;border-bottom:0}
+  .sk-cria-resumo dd{padding:0 0 12px}
 }
 @media (prefers-reduced-motion:reduce){
   .sk-cria-vidro.liga .sk-hud,.sk-cria-vidro.oscila{animation:none}
