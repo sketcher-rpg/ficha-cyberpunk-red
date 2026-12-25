@@ -32,7 +32,7 @@
     return h('ol', { class: 'cm-oj' }, o.lista.map((_, k) => (girar ? (o.vez + k) % n : k)).map((i) => {
       const x = o.lista[i], agoraJoga = i === o.vez, meu = x.tipo === 'player' && x.id === S.me;
       const d = S.mestre ? ((registroDe(x.tipo, x.id) || {}).dados || {}) : {};
-      const foto = d.__img ? h('span', { class: 'cm-av' }, h('img', { src: d.__img, alt: '' })) : x.tipo === 'player' ? avatarDe(x.id) : avatar(x.nome, null);
+      const foto = d.__img ? h('span', { class: 'cm-av' }, h('img', { src: d.__img, alt: '' })) : x.tipo === 'player' && (S.d.perfis[x.id] || {}).foto ? avatarDe(x.id) : avatar(x.nome, null);
       foto.classList.add('cm-oj-' + x.tipo); foto.setAttribute('aria-hidden', 'true');
       const dentro = [h('span', { class: 'cm-oj-n', text: i + 1 }), foto, h('span', { class: 'cm-oj-txt' }, h('b', { text: x.nome }),
         h('small', { text: agoraJoga ? (meu ? 'Sua vez' : 'Jogando agora') : i === (o.vez + 1) % n ? 'É o próximo' : meu ? 'Você' : TIPOS_FICHA[x.tipo] || '' }))];
