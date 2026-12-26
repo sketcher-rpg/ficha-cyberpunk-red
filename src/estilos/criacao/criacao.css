@@ -420,6 +420,7 @@
   /* o passo aberto. A folga em cima é pro acento do título (PERÍCIAS) não cair na borda que some; a dos lados, pro contorno do teclado */
   .sk-cria-corpo{margin:-14px -8px 0;padding:14px 20px 34px 8px}
   .sk-cria-corpo h3{margin:0 0 10px;padding-top:.14em;font:900 clamp(56px,min(6vw,11vh),108px)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em}
+  .sk-cria-corpo h3:not(:has(+.sk-cria-txt)){margin-bottom:26px}
   .sk-cria-corpo h3+.sk-cria-txt:not(.sk-cria-semlivro){margin-top:0}
   .sk-cria-txt{margin-bottom:18px;font-size:19px;max-width:84ch}
   /* "Sortear tudo" fica na linha do título, na outra ponta */
@@ -456,6 +457,7 @@
   .com-resumo .sk-cria-opcw>.sk-cria-opc:not(:last-child){padding-right:10px} /* o lápis só aparece com o mouse: não reserva lugar */
   .sk-cria-opc.sk-cria-novo{--miolo:var(--hud-tira);padding:0;justify-content:center;font-family:var(--font-titulo)}
   .sk-cria-opcs:not(.sk-cria-linhas) .sk-cria-opc-sobre{display:none}
+  .sk-cria-opc-sobre{font-size:16px}
   .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:8px 0 0;max-width:none;font-size:18px;line-height:1.45;color:var(--vd-texto)}
   .sk-cria-mais{order:2}
   .sk-cria-mais:not(.editar){margin-top:0;padding:0;border:0;background:none}
@@ -504,6 +506,6 @@
   .sk-cria-ref{padding:9px 16px;font-size:17px}
   .sk-cria-ref b{font-size:14px}
 }
-@media (min-width:1480px){.sk-cria-opcs.com-resumo{--cols:5}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo){--cols:6}}
+@media (min-width:1480px){.sk-cria-opcs.com-resumo{--cols:5}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo){--cols:6}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo) .sk-cria-opc{font-size:clamp(28px,1.8vw,38px)}}
 /* no PC a cor acesa tem mais tinta, pra cor escura do site (o roxo) não sumir no fundo */
 @supports (color:oklch(from red l c h)){@media (min-width:1000px){.sk-cria{--hud:oklch(from var(--red) max(l,.68) min(c*1.45,.24) h)}}}
