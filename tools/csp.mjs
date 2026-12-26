@@ -20,7 +20,8 @@ export function csp(html, fonteConfig) {
       'https://www.google.com/recaptcha/enterprise.js', 'https://www.gstatic.com/recaptcha/releases/', // App Check
       'https://apis.google.com/js/', 'https://apis.google.com/_/scs/', // janela de entrar com o Google e a do Drive
       'https://accounts.google.com/gsi/client'], // permissão do Drive
-    'connect-src': ["'self'", sala && sala.replace(/^http/, 'ws'), sala && sala.replace(/^ws/, 'http'),
+    'connect-src': ["'self'", 'blob:', 'data:', // os dois são da própria página, não saem do aparelho
+      sala && sala.replace(/^http/, 'ws'), sala && sala.replace(/^ws/, 'http'),
       'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', // conta
       'https://firestore.googleapis.com', 'https://content-firebaseappcheck.googleapis.com',
       'https://www.googleapis.com', // Drive
