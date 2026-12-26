@@ -1,6 +1,6 @@
 """Livros guardados no aparelho não somem da lista (publico/livros_local.js): o PDF que o mestre adicionou continua
 aparecendo depois de recarregar o site (antes de escolher Mestre/Player de novo vale o papel da última vez), quando
-ele entra como Player e quando volta a Mestre. Os livros conhecidos que faltam ("adicionar PDF") são só do mestre.
+ele entra como Player e quando volta a Mestre. A lista só tem o que a pessoa colocou, também pro mestre.
 Na leitura, todo mundo tem "+ PDF" e a conta (perfil) na barra de cima."""
 import asyncio
 import os
@@ -42,17 +42,17 @@ async def main():
         await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(500)
         await pg.set_input_files('input[type=file][accept*="pdf"]', arq); await pg.wait_for_timeout(1500)
         o = await pg.evaluate(OPC)
-        checar('Livro A' in o and any('adicionar PDF' in x for x in o), f'mestre: o PDF novo e os conhecidos que faltam: {o}')
+        checar(o == ['Livro A'], f'mestre: só o PDF que ele colocou: {o}')
 
         await pg.reload(); await pg.wait_for_timeout(2000)
         o = await pg.evaluate(OPC)
-        checar('Livro A' in o and any('adicionar PDF' in x for x in o), f'recarregou (ainda sem escolher): vale o mestre da última vez: {o}')
+        checar(o == ['Livro A'], f'recarregou (ainda sem escolher): o PDF continua: {o}')
 
         await pg.evaluate("__comuAbrir()"); await pg.wait_for_timeout(400)
         await pg.click(CONTA); await pg.wait_for_timeout(500)
         await pg.click('#cm-conta-painel .cm-seg-b:has-text("Player")'); await pg.wait_for_timeout(800)
         o = await pg.evaluate(OPC)
-        checar(o == ['Livro A'], f'como Player: o PDF do aparelho continua, sem os "adicionar PDF": {o}')
+        checar(o == ['Livro A'], f'como Player: o PDF do aparelho continua: {o}')
         # na leitura, o Player também tem a busca e a conta (perfil) na barra de cima, e o Adicionar PDF na Estante
         await pg.evaluate("showPage(5)"); await pg.wait_for_timeout(800)
         barra = await pg.evaluate("""() => { const v = (e) => !!e && e.getClientRects().length > 0;

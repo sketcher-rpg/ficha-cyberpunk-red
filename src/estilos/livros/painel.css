@@ -1,0 +1,148 @@
+/* ============ O PAINEL DO LIVRO: Páginas salvas, Buscar e Estante ============
+   Da família da entrada e da Criação rápida (comunidade/menu-jogo.css): letra de cartaz, régua com código de barras e o brilho que
+   vem de baixo. As três abas usam as mesmas peças: placa cheia, sem contorno, com um corte só, embaixo à direita (--corte,
+   12 px em tudo). Cada grupo é uma tira na cor dele, que vira placa quando abre, e as páginas penduram nela pela mesma beirada.
+   O fundo das peças fica no ::before, pro corte não comer o foco nem as marcas de arrastar. */
+:is(.lvdrawer,.bkmodal),:is(.lvdrawer,.bkmodal) *{--forma:polygon(0 0,100% 0,100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,0 100%)} /* em cada peça, pra seguir o --corte dela (o botão tem zoom) */
+.lvdrawer,.bkmodal{--corte:12px;--luz:var(--c-acc2,var(--acc2));--peca:color-mix(in srgb,var(--ink) 9%,var(--janela))}
+.lvdrawer{background:repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--ink) 2.4%,transparent) 3px 4px),radial-gradient(130% 46% at 50% 100%,color-mix(in srgb,var(--red) 34%,var(--janela)),var(--janela) 80%)}
+.lvdrawer .lv-side{container-type:inline-size}
+.lvdrawer .ic{flex:none}
+#lvreader .lvdrawer button:focus-visible,.lvdrawer .bm-linha:focus-visible{outline:3px solid var(--luz);outline-offset:-3px}
+
+/* ---- as abas em letra de cartaz, em cima da régua ---- */
+#lvreader .lv-tabs{position:relative;align-items:stretch;gap:2px;padding:10px 0 0 10px;margin-bottom:16px;border-bottom:3px solid var(--red)}
+.lvdrawer .lv-tabs::after{content:'';position:absolute;right:0;top:calc(100% + 3px);width:148px;height:8px;background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 5px,var(--red) 5px 9px,transparent 9px 11px,var(--red) 11px 12px,transparent 12px 17px)}
+#lvreader .lv-tab{zoom:1;flex:0 1 auto;min-height:calc(37px * var(--zb));padding:3px 14px 0 11px;background:none;border:0;color:var(--tx2);--t:min(calc(20px * var(--zb)),calc((100cqi - 90px - 36px * var(--zb)) / 13));font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;letter-spacing:0;text-transform:uppercase;white-space:nowrap}
+#lvreader .lv-tab.active{background:var(--placa);color:#fff;clip-path:var(--forma)}
+@container (max-width:345px){#lvreader .lv-tab{padding:3px 11px 0 8px;--t:min(calc(20px * var(--zb)),calc((100cqi - 72px - 36px * var(--zb)) / 13))}}
+@media (hover:hover){#lvreader .lv-tab:not(.active):hover{color:var(--ink);background:color-mix(in srgb,var(--red) 18%,transparent)}}
+#lvreader .lvd-x{flex:none;width:36px;margin-left:auto;background:none;border:0;padding:0;color:var(--ink)}
+@media (hover:hover){#lvreader .lvd-x:hover{background:color-mix(in srgb,var(--red) 30%,transparent)}}
+
+/* ---- os botões: Salvar página e Adicionar PDF na cor de destaque; o resto, na cor da peça ---- */
+.lvdrawer button{--corte:calc(12px / var(--zb))}
+#lvreader .lvdrawer .btool{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border:0;background:color-mix(in srgb,var(--red) 44%,var(--janela));color:var(--ink);font:700 14px/1.15 var(--font-titulo);letter-spacing:.01em;text-transform:none;clip-path:var(--forma)}
+#lvreader .lvdrawer .btool:is(.active,.lv-livro-add){background:var(--acc2-viva);color:var(--acc2-ink)}
+.lvdrawer .btool .ic,#lvreader .lvdrawer .btool.active .ic{width:19px;height:19px;margin:0;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:none}
+@media (hover:hover){#lvreader .lvdrawer .btool:not(:disabled):hover{background:color-mix(in srgb,var(--red) 60%,var(--janela))}#lvreader .lvdrawer .btool:is(.active,.lv-livro-add):not(:disabled):hover{background:color-mix(in srgb,var(--acc2-viva) 80%,#fff)}}
+#lvreader .lvdrawer #lv-save{flex:none;margin:0 calc(8px / var(--zb)) 8px}
+/* as ações pequenas (Editar, Excluir, Limpar, Renomear, Tirar da mesa…) */
+#lvreader :is(.bbtns,.lv-livro-acoes,.lv-gmenu,.lv-criar-bts) button,#lvreader .lv-limpar,.bkmodal .lv-criar-bts button{min-height:32px;padding:0 14px 0 10px;border:0;background:var(--peca);color:var(--ink);font:700 13px/1 var(--font-titulo);text-align:left;opacity:1;clip-path:var(--forma)}
+@media (hover:hover){#lvreader :is(.bbtns,.lv-livro-acoes,.lv-gmenu,.lv-criar-bts) button:hover,#lvreader .lv-limpar:hover{background:color-mix(in srgb,var(--ink) 20%,var(--janela))}}
+#lvreader :is(.bbtns .danger,.lv-livro-acoes .perigo,.lv-gmenu-apagar){color:#cf2b21}
+html.cpr-escuro #lvreader :is(.bbtns .danger,.lv-livro-acoes .perigo,.lv-gmenu-apagar){color:#ff8a80}
+#lvreader .lv-criar-bts .lv-criar-ok,.bkmodal .lv-criar-bts .lv-criar-ok{background:var(--acc2-viva);color:var(--acc2-ink)}
+
+/* ---- as listas ---- */
+#lvreader :is(.lv-marks,.lv-results,.lv-estante){flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 24px;display:flex;flex-direction:column;gap:3px}
+.lvdrawer .lv-marks>*,.lvdrawer .lv-results>*,.lvdrawer .lv-estante>*{flex:none}
+#lvreader .lv-empty,#lvreader .lv-results:empty::before{padding:10px 6px;color:var(--tx2);font-size:16px;line-height:1.45;font-weight:400;text-align:left;text-wrap:pretty}
+#lvreader .lv-results:empty::before{content:'Digite pelo menos duas letras. As páginas aparecem aqui enquanto você escreve.'}
+.lvdrawer .lv-empty b{display:block;margin-bottom:6px;--t:34px;font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;text-transform:uppercase;color:var(--ink);text-wrap:balance}
+/* a tira, a página, o resultado e o livro: mesma peça, com a beirada acesa na cor --g */
+.lvdrawer :is(.lv-grupo,.bmark,.bres,.lv-livro){position:relative;isolation:isolate;--g:var(--red)}
+.lvdrawer :is(.lv-grupo,.bmark,.bres,.lv-livro)::before{content:'';position:absolute;z-index:-1;inset:0;clip-path:var(--forma);background:linear-gradient(var(--g),var(--g)) 0 0/6px 100% no-repeat,var(--fundo)}
+.lvdrawer :is(.bmark,.bres,.lv-livro){--fundo:color-mix(in srgb,var(--g) 11%,var(--janela))}
+@media (hover:hover){.lvdrawer :is(.bmark,.bres,.lv-livro:not(.atual)):hover{--fundo:color-mix(in srgb,var(--g) 26%,var(--janela))}}
+
+/* grupo: tira na cor dele; aberto, vira placa */
+#lvreader .lv-grupo{zoom:1;--corte:12px;--fundo:linear-gradient(90deg,color-mix(in srgb,var(--g) 38%,var(--janela)),color-mix(in srgb,var(--g) 14%,var(--janela)));display:flex;align-items:center;gap:10px;width:100%;min-height:calc(44px * var(--zb));padding:0 0 0 18px;background:none;border:0;color:var(--ink);--t:calc(21px * var(--zb));font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;text-transform:uppercase}
+#lvreader .lv-grupo:not(:first-child){margin-top:5px}
+#lvreader .lv-grupo[aria-expanded=true]{--fundo:linear-gradient(90deg,color-mix(in srgb,var(--g) 58%,#0a0910),color-mix(in srgb,var(--g) 30%,#0a0910));color:#fff}
+@media (hover:hover){#lvreader .lv-grupo[aria-expanded=false]:hover{--fundo:linear-gradient(90deg,color-mix(in srgb,var(--g) 56%,var(--janela)),color-mix(in srgb,var(--g) 26%,var(--janela)))}}
+.lvdrawer .lv-grupo-seta{flex:none;width:12px;height:16px;background:currentColor;clip-path:polygon(0 0,35% 0,100% 50%,35% 100%,0 100%,62% 50%);transition:rotate .15s}
+.lvdrawer .lv-grupo[aria-expanded=true] .lv-grupo-seta{rotate:90deg}
+.lvdrawer .lv-grupo-nome{flex:0 1 auto;padding-top:.1em;font-weight:inherit;color:inherit!important} /* a cor vem na tira; o nome fica na letra que dá leitura */
+.lvdrawer .lv-grupo-n{margin-right:auto;padding-top:.1em;font:inherit;opacity:.62}
+.lvdrawer .lv-grupo-pts,#lvreader .bm-pts{align-self:stretch;width:46px;display:grid;place-items:center}
+.lvdrawer :is(.bm-pts,.lv-grupo-pts)::before{content:'';width:18px;height:4px;background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px)}
+#lvreader .lv-grupo-mais{display:flex;align-items:center;align-self:stretch;gap:9px;min-height:38px;margin-top:6px;padding:0 14px;opacity:1;border:0;background:var(--peca);color:var(--ink);font:700 14px/1 var(--font-titulo);clip-path:var(--forma)}
+.lvdrawer .lv-grupo-mais::before{content:'';width:13px;height:13px;background:linear-gradient(currentColor,currentColor) center/100% 3px no-repeat,linear-gradient(currentColor,currentColor) center/3px 100% no-repeat}
+@media (hover:hover){#lvreader .lv-grupo-mais:hover{background:color-mix(in srgb,var(--red) 40%,var(--janela))}}
+/* criar grupo e o menu de um grupo */
+#lvreader :is(.lv-criar,.lv-gmenu){gap:10px;padding:14px;border:0;background:var(--peca);clip-path:var(--forma)}
+#lvreader .lv-criar{margin-top:6px}
+#lvreader .lv-gmenu{flex-flow:row wrap;justify-content:space-between}
+#lvreader :is(.lv-gmenu,.lv-criar) button:not(.lv-criar-ok){background:color-mix(in srgb,var(--ink) 14%,var(--janela))}
+#lvreader .lv-gmenu-cor{order:-1;flex:1 0 100%}
+.lvreader :is(.lv-criar-rot,.lv-gmenu-cor>span){font-size:14px;color:var(--tx1)}
+.lvreader .lv-criar-nome{--t:28px;font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;text-transform:uppercase;border-bottom-width:3px;padding:4px 0}
+.lv-criar .lv-cor,.lv-gmenu .lv-cor{height:16px;clip-path:none}
+
+/* página salva: o número manda; título e nota do lado */
+.lvdrawer .bmark{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding-left:6px}
+.lvdrawer .bm-linha{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:1px 12px;min-height:68px;padding:7px 0 7px 12px;cursor:pointer}
+.lvdrawer :is(.bm-n,.bres .bp){min-width:42px;--t:38px;font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;padding-top:.08em;color:var(--ink);font-variant-numeric:tabular-nums}
+.lvdrawer .bm-n{grid-row:span 2;align-self:center}
+.lvdrawer .bmark .bt{align-self:end;font:700 17px/1.2 var(--font-titulo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lvdrawer .bmark .bi{font-size:15px;line-height:1.3;color:var(--tx2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lvreader :is(.bm-link,.bm-pts){min-height:44px;padding:0;background:none;border:0;color:var(--ink)}
+#lvreader .bm-link{width:36px;display:grid;place-items:center}
+#lvreader .bm-pts{width:37px}
+#lvreader .bm-link .ic{width:20px;height:20px;margin:0}
+#lvreader .ligado .bm-link{min-height:34px;background:var(--red);clip-path:var(--forma)}
+#lvreader .ligado .bm-link .ic{filter:invert(1)}
+@media (hover:hover){#lvreader :is(.bm-link,.bm-pts):hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}#lvreader .ligado .bm-link:hover{background:var(--red)}}
+.lvdrawer :is(.bbtns,.lv-livro-acoes,.lv-criar-bts){display:flex;flex-wrap:wrap;gap:6px}
+.lvdrawer .bbtns{grid-column:1/-1;padding:0 16px 12px 66px}
+.lvdrawer .bbtns[hidden]{display:none}
+#lvreader .bbtns button{background:color-mix(in srgb,var(--ink) 14%,var(--janela))}
+
+/* ---- busca ---- */
+/* o Chrome do celular aumenta sozinho o texto de colunas estreitas ("font boosting"); aqui não */
+.lvreader,.lvreader *,.bkmodal,.bkmodal *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#lvreader .lv-searchbar{gap:0;margin:0 8px;padding:0;clip-path:var(--forma)}
+#lvreader #lv-q{flex:1 1 auto;height:54px;padding:0 14px;border:0;background:var(--peca);color:var(--ink);font:400 18px var(--font);box-shadow:inset 0 -3px var(--linha)}
+#lvreader #lv-q:focus{outline:0;box-shadow:inset 0 -3px var(--luz)}
+#lvreader .lvdrawer #lv-qgo{flex:none;width:calc(58px / var(--zb));min-height:0;padding:0;font-size:0;background:var(--acc2-viva);clip-path:none}
+.lvdrawer #lv-qgo::before{content:"";width:calc(26px / var(--zb));height:calc(26px / var(--zb));background:var(--acc2-ink);-webkit-mask:var(--ic-busca) center/contain no-repeat;mask:var(--ic-busca) center/contain no-repeat}
+#lvreader .lv-allbooks{gap:10px;min-height:48px;padding:0 14px;font-size:16px;font-weight:400;color:var(--tx1);cursor:pointer}
+#lvreader .lv-allbooks input{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;background:color-mix(in srgb,var(--ink) 24%,var(--janela));clip-path:polygon(0 0,100% 0,100% 65%,65% 100%,0 100%);cursor:pointer}
+#lvreader .lv-allbooks input:checked{background:conic-gradient(var(--acc2-ink) 0 0) center/8px 8px no-repeat var(--acc2-viva)}
+.lvdrawer .lv-allbooks:focus-within:has(:focus-visible){outline:3px solid var(--luz);outline-offset:-3px}
+.lvdrawer .lv-conta{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 7px 6px;color:var(--tx1);font-size:16px;line-height:1.3}
+#lvreader .lv-limpar{flex:none}
+#lvreader .bres{zoom:1;--corte:12px;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:11px 16px 13px 18px;background:none;border:0;text-align:left}
+.lvdrawer .bres .bp{padding-right:0}
+.lvdrawer .bres .bl{font:700 14px/1.2 var(--font-titulo);margin-bottom:3px;color:var(--tx2)}
+.lvdrawer .bres .bs{font-size:16px;line-height:1.4;color:var(--tx1);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.lvdrawer .bres .bs b{padding:0 2px;background:var(--acc2-viva);color:var(--acc2-ink)}
+
+/* ---- estante: os livros com a capa (publico/livros_local.js); o que está aberto é a placa ---- */
+.lvdrawer .lv-livro{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:4px 14px;min-height:114px;padding:0 14px 12px 6px}
+.lvdrawer .lv-livro.atual{--fundo:var(--placa-vidro);--g:var(--acc2-viva);color:#fff}
+#lvreader .lv-capa{zoom:1;grid-row:1/4;align-self:stretch;width:88px;min-height:114px;margin-bottom:-12px;padding:0;border:0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--red) 22%,#0f1013) 0 6px,#0f1013 6px 12px);overflow:hidden}
+.lvdrawer .lv-capa img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.lvdrawer .lv-capa img:not([src]){visibility:hidden}
+#lvreader .lv-livro-nome{zoom:1;justify-self:start;padding:12px 0 0;background:none;border:0;color:inherit;--t:26px;font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;text-transform:uppercase;text-align:left;overflow-wrap:anywhere}
+.lvdrawer .lv-livro small{font-size:15px;line-height:1.35;color:var(--tx2)}
+.lvdrawer .lv-livro.atual small{color:#dcd9e4}
+.lvdrawer .lv-livro-acoes{margin-top:5px;align-self:end}
+#lvreader .lv-livro-acoes button{background:color-mix(in srgb,var(--ink) 14%,var(--janela))}
+#lvreader .atual .lv-livro-acoes button{background:rgba(8,8,11,.45);color:#fff}
+#lvreader .atual .lv-livro-acoes .perigo{color:#ff9d94}
+@media (hover:hover){#lvreader .atual .lv-livro-acoes button:hover{background:rgba(8,8,11,.8)}}
+#lvreader .lvdrawer .lv-livro-add{margin-top:6px}
+/* quanto os livros do mestre ocupam no servidor: a barra enche como uma prateleira */
+.lvdrawer .lv-espaco{padding:0 6px 10px}
+.lvdrawer .lv-espaco b{font:700 17px/1.25 var(--font-titulo);color:var(--ink)}
+.lvdrawer .lv-espaco small{font-size:15px;color:var(--tx2)}
+.lv-espaco-barra{height:14px;margin:7px 0 6px;background:repeating-linear-gradient(90deg,transparent 0 8px,var(--janela) 8px 10px),linear-gradient(var(--red-tx) 0 0) 0 0/var(--usado) 100% no-repeat color-mix(in srgb,var(--ink) 16%,var(--janela))}
+.lvdrawer .lv-espaco.quase small{color:var(--ink);font-weight:700}
+
+/* ---- arrastar página e grupo ---- */
+.p6 .lv-marks .bmark.arrastando,.p6 .lv-marks .lv-grupo.arrastando{opacity:.5;-webkit-user-select:none;user-select:none}
+.p6 .lv-marks :is(.bmark,.lv-grupo).antes{box-shadow:0 -4px 0 var(--luz)}
+.p6 .lv-marks :is(.bmark,.lv-grupo).depois{box-shadow:0 4px 0 var(--luz)}
+.p6 .lv-marks .lv-grupo.alvo:not(.antes,.depois){outline:3px solid var(--luz);outline-offset:-3px}
+
+/* ---- no celular o painel é a tela toda, com o Voltar embaixo ---- */
+#lvreader .lvdrawer .lvd-volta{display:none}
+@media (max-width:699px){
+  #lvreader .lvdrawer .lvd-volta{flex:none;display:flex;margin:6px calc(8px / var(--zb)) calc(6px + env(safe-area-inset-bottom,0px))}
+  #lvreader .lvd-x{display:none}
+  #lvreader .lv-tabs{padding-right:10px}
+  #lvreader .lv-tab{flex-grow:1;padding:3px 14px 0 11px;--t:min(calc(21px * var(--zb)),calc((100cqi - 100px) / 13))}
+}
+@media (prefers-reduced-motion:reduce){.lvdrawer .lv-grupo-seta{transition:none}}

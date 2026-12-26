@@ -4,7 +4,8 @@
    Fora do zoom individual:
    - os cartões grandes de escolha (.sk-escolha: Mestre/Player, os RPGs), que já são do tamanho da tela;
    - as barras da leitura de livros (.lvbar, em cima e embaixo): crescem em altura (40px × escala), com letra e ícones
-     na mesma escala, e a página e o painel acompanham (--lv-topo e --lv-pe, em livros/leitura.css);
+     na mesma escala, e a página e o painel acompanham (--lv-topo e --lv-pe, em livros/leitura.css). No PC, os botões da de
+     cima são os da .toolbar, com o zoom individual;
    - as barras do celular em que os botões já dividem a largura (ações, formatação e cores da caneta do terminal das Anotações): só
      ficam mais altas, senão o texto seria cortado.
    A ficha é o desenho do PDF, em tamanho fixo, então não muda: os campos clicáveis são div role=button, e o único <button>
@@ -23,3 +24,14 @@ body.mob .tm-pc,body.land .tm-pc{zoom:1;height:calc(26px * var(--zb))}
 .lvbar .cm-conta .cm-conta-txt,.lvbar .cm-conta .cm-conta-seta{display:none}
 .lvbar .cm-conta .cm-av{width:calc((var(--lv-bt) - 10px) * var(--zb));height:calc((var(--lv-bt) - 10px) * var(--zb));font-size:calc(13px * var(--zb))}
 @media (min-width:700px){.lvbar .cm-conta{min-width:calc(44px * var(--zb))}}
+/* no PC a barra de cima da leitura é a do resto do site: botões iguais ao ☰ da ficha, e a conta com o nome onde cabe (.lv-larga) */
+@media (min-width:700px) and (min-height:481px){
+  #lvbar>button{zoom:var(--zb);width:44px;min-width:0;height:40px;padding:0;gap:8px}
+  #lvbar>button>.ic{width:30px;height:30px;max-height:none}
+  #lvbar>.cm-conta{width:auto;padding:0 4px}
+  #lvbar>.cm-conta .cm-av{width:34px;height:34px;font-size:14px}
+  .lv-larga #lvbar>.cm-conta{padding-right:10px}
+  .lv-larga #lvbar>.cm-conta .cm-conta-txt{display:flex}
+  .lv-larga #lvbar>.cm-conta .cm-conta-seta{display:inline}
+  #lvbar>.cm-conta :is(.cm-conta-nome,.cm-conta-papel){max-width:110px}
+}

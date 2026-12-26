@@ -1,0 +1,61 @@
+/* janela de salvar/editar uma página (marcacoes.js, #bkmodal): as mesmas peças do painel do livro (livros/painel.css), com a página do
+   livro de fundo no alto e o número e o título por cima */
+.bkmodal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center}
+.bkmodal.open{display:flex}
+.linkbar{z-index:205}
+.bkmodal .bkbox{box-sizing:border-box;width:min(480px,calc(100vw - 16px));max-height:calc(100vh - 20px);overflow:auto;padding:0 0 16px;display:flex;flex-direction:column;gap:14px;color:var(--ink);background:radial-gradient(120% 60% at 50% 100%,color-mix(in srgb,var(--red) 30%,var(--janela)),var(--janela) 80%);clip-path:var(--forma)}
+.bkmodal .bkbox>*{margin-inline:14px}
+.bkmodal .bk-topo{display:flex;align-items:stretch;margin:0;background:var(--placa);color:#fff}
+.bkmodal .bkbox h3{flex:1;margin:0;padding:11px 14px 8px;--t:28px;font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;letter-spacing:0;text-transform:uppercase;color:inherit}
+.bkmodal .bk-x{width:40px;padding:0;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+.bkmodal .bk-x .ic{filter:invert(1);margin:0}
+.bkmodal .bk-foto{position:relative;height:196px;margin:-14px 0 0;overflow:hidden;background:#1a1d21;border-bottom:3px solid var(--red);flex:none}
+.bkmodal .bk-foto img{position:absolute;inset:0;width:100%;height:auto;min-height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .2s}
+.bkmodal .bk-foto img.ok{opacity:1}
+.bkmodal .bk-foto::before,.bkmodal .bk-foto::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none}
+.bkmodal .bk-foto::before{background:linear-gradient(180deg,rgba(10,9,16,0) 20%,rgba(10,9,16,.94) 88%)}
+.bkmodal .bk-foto::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px)}
+.bkmodal .bk-foto-txt{position:absolute;z-index:2;left:14px;right:14px;bottom:10px;display:flex;align-items:flex-end;gap:14px;color:#fff}
+.bkmodal .bk-num{--t:78px;font:900 var(--t)/.95 var(--font-cartaz);line-height:.74;font-stretch:62%;word-spacing:.12em;color:#fff}
+.bkmodal .bk-foto-tit{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bkmodal .bk-foto-tit input{background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.4);color:#fff;font:700 19px/1.2 var(--font-titulo);padding:3px 0;width:100%}
+.bkmodal .bk-foto-tit input:focus{outline:none;border-bottom-color:var(--acc2-viva)}
+.bkmodal .bk-livro{font-size:15px;color:#d6d3de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkmodal label,.bkmodal .bk-grupo-topo{font:700 15px/1.2 var(--font-titulo);color:var(--tx1)}
+.bkmodal label{display:flex;flex-direction:column;gap:5px}
+.bkmodal :is(input[type=number],select,textarea,.bk-busca-txt){box-sizing:border-box;min-height:44px;border:0;background-color:var(--peca);color:var(--ink);font:400 16px var(--font);padding:8px 12px;box-shadow:inset 0 -3px var(--linha);clip-path:var(--forma)}
+.bkmodal select option{background:var(--campo);color:var(--ink)}
+.bkmodal :is(input[type=number],select,textarea,.bk-busca-txt):focus{outline:none;box-shadow:inset 0 -3px var(--luz)}
+.bkmodal textarea{resize:vertical;min-height:76px;line-height:1.4}
+.bkmodal .bkrow{display:flex;gap:8px}
+.bkmodal .bkrow>*{flex:1;min-width:0}
+.bkmodal .bkrow .bk-pg{flex:0 0 96px}
+.bkmodal .bk-grupo{display:flex;flex-direction:column;gap:6px}
+.bkmodal .bk-grupo-topo{display:flex;align-items:center;justify-content:space-between}
+.bkmodal .bk-lupa{width:32px;height:28px;padding:0;background:transparent;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bkmodal .bk-lupa svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+/* os grupos: a mesma tira do painel; o escolhido vira placa */
+.bkmodal .bk-grupos{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.bkmodal .bk-grupos::-webkit-scrollbar{display:none}
+.bkmodal .bk-g{--g:var(--tx3);flex:0 0 auto;scroll-snap-align:start;min-height:34px;padding:2px 14px 0 15px;border:0;background:linear-gradient(var(--g),var(--g)) 0 0/5px 100% no-repeat,color-mix(in srgb,var(--g) 24%,var(--janela));color:var(--ink);--t:18px;font:900 var(--t)/.95 var(--font-cartaz);font-stretch:62%;word-spacing:.12em;text-transform:uppercase;cursor:pointer;white-space:nowrap;clip-path:var(--forma)}
+.bkmodal .bk-g[aria-checked=true]{background:linear-gradient(var(--g),var(--g)) 0 0/5px 100% no-repeat,color-mix(in srgb,var(--g) 58%,#0a0910);color:#fff}
+.bkmodal .bk-g:focus-visible,.bkmodal button:focus-visible{outline:3px solid var(--luz);outline-offset:-3px}
+.bkmodal .bk-g-mais{padding-left:14px;background:var(--peca)}
+.bkmodal .bk-trilho{position:relative;height:3px;background:var(--linha)}
+.bkmodal .bk-trilho[hidden]{display:none}
+.bkmodal .bk-trilho span{position:absolute;top:0;bottom:0;background:var(--red)}
+.bkmodal .bkbtns{display:flex;gap:6px;margin-top:2px}
+.bkmodal button{--corte:calc(12px / var(--zb))}
+.bkmodal .bkbtns button{border:0;background:color-mix(in srgb,var(--ink) 15%,var(--janela));color:var(--ink);font:700 14px/1.1 var(--font-titulo);padding:0 13px;min-height:42px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;clip-path:var(--forma)}
+.bkmodal .bkbtns svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.bkmodal .bkbtns .bk-salvar{flex:1;background:var(--acc2-viva);color:var(--acc2-ink);font-size:16px}
+.bkmodal .bkbtns .bk-vinc{max-width:44%}
+.bkmodal .bkbtns .bk-vinc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkmodal .bkbtns .bk-lixo{width:42px;padding:0;color:#cf2b21}
+html.cpr-escuro .bkmodal .bkbtns .bk-lixo{color:#ff8a80}
+@media (hover:hover){.bkmodal .bkbtns button:hover{background:color-mix(in srgb,var(--red) 48%,var(--janela))}.bkmodal .bkbtns .bk-salvar:hover{background:color-mix(in srgb,var(--acc2-viva) 80%,#fff)}.bkmodal .bk-x:hover{background:rgba(8,8,11,.4)}}
+.bkmodal .bkbtns button[hidden]{display:none}
+.bkmodal .bklinkinfo{font-size:15px;color:var(--tx2)}
+.bkmodal .bklinkinfo:empty{display:none}
+.bkmodal .lv-criar{gap:10px;padding:14px;border:0;background:var(--peca);clip-path:var(--forma)}
+@media (max-width:520px){.bkmodal .bk-foto{height:150px}}

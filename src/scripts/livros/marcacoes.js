@@ -2,6 +2,10 @@
 const LIVROS_KEY = chaveLocal('livros');
 // os livros que o sistema já conhece (registro); os PDFs adicionados entram aqui também (livros_local.js)
 const LIVROS = Object.fromEntries(Object.entries(SISTEMA.livros || {}).map(([id, l]) => [id, { ...l }]));
+// LIVROS também guarda os que o sistema só conhece de nome (pra reconhecer o PDF e as páginas salvas). Na estante, só os que têm
+// PDF neste aparelho ou que o mestre mandou pra mesa
+const naEstante = (id) => !!LIVROS[id] && !!(LIVROS[id].local || LIVROS[id].mesa);
+const daEstante = () => Object.keys(LIVROS).filter(naEstante);
 // na pasta: arquivos ./livros/... ; no link publicado: páginas carregadas sob demanda (window.__livroCached / __livroLoad)
 const livroPageUrl = (book, page) => (window.__livroCached
   ? (window.__livroCached(book, page) || '')
@@ -20,11 +24,12 @@ function setupLivros() {
   if (!frame) return;
   let marks = [];
   let linkModeFor = null; // id da marcação esperando um campo da ficha
-  let curBook = Object.keys(LIVROS)[0] || null, curPage = 1;
+  let curBook = null, curPage = 1;
+  let fora = null; // livro sem PDF aberto por uma página salva dele: o leitor mostra o aviso com o Adicionar PDF
+  window.__livroFora = () => fora;
   const temLivro = () => !!LIVROS[curBook]; // sem nenhum livro (estante vazia), o leitor só mostra o aviso
-  // as listas de livros (leitor e janela da página salva) saem de LIVROS: os do sistema e os PDFs adicionados
-  const opcoesLivros = (sel) => sel.replaceChildren(...Object.entries(LIVROS).map(([id, l]) => { const o = el('option'); o.value = id; o.textContent = l.nome; return o; }));
-  opcoesLivros($('#lv-book'));
+  // a lista da janela da página salva: a estante e o livro da própria página, mesmo fora do aparelho
+  const opcoesLivros = (sel, dela) => sel.replaceChildren(...[...new Set([...daEstante(), dela])].map((id) => { const o = el('option'); o.value = id; o.textContent = LIVROS[id].nome; return o; }));
   let editing = null;
   let clickTimer = null;
 
@@ -451,8 +456,9 @@ function setupLivros() {
 
   // mostrar=false: só troca o livro (a lista mudou sozinha), sem ir pra página dos Livros
   function openBook(book, page, mostrar = true) {
-    if (!LIVROS[book]) book = temLivro() ? curBook : Object.keys(LIVROS)[0];
-    if (!book) { syncPageUi(); if (window.__livroAviso) window.__livroAviso(null); return; } // estante vazia: fica onde está
+    if (!LIVROS[book]) book = naEstante(curBook) || curBook === fora ? curBook : daEstante()[0];
+    fora = !book || naEstante(book) ? null : book;
+    if (!book) { curBook = null; syncPageUi(); if (window.__livroAviso) window.__livroAviso(null); return; } // estante vazia: fica onde está
     const trocou = book !== curBook;
     curBook = book;
     if (trocou && buscadas.length) contarAchados();
@@ -672,13 +678,16 @@ function setupLivros() {
   addEventListener('livros-mudaram', (e) => {
     const d = e.detail || {};
     for (const k in idxCache) delete idxCache[k];
-    if (d.abrir && LIVROS[d.abrir]) { curBook = d.abrir; curPage = 1; }
-    if (!LIVROS[curBook]) curBook = Object.keys(LIVROS)[0] || null;
+    const antes = curBook;
+    if (d.abrir && LIVROS[d.abrir]) { if (d.abrir !== curBook) curPage = 1; curBook = d.abrir; } // o PDF que faltava volta na página salva
+    if (naEstante(curBook)) fora = null;
+    else if (!fora || curBook !== fora) curBook = daEstante()[0] || null;
+    renderMarks();
     if (!curBook) { syncPageUi(); try { lvbPg(); } catch { /* leitor ainda não montado */ } if (window.__livroAviso) window.__livroAviso(null); return; }
     curPage = Math.min(Math.max(1, curPage), LIVROS[curBook].paginas);
     syncPageUi();
     try { lvbPg(); } catch { /* leitor ainda não montado */ }
-    const mexeu = d.abrir || (d.ids || []).includes(curBook);
+    const mexeu = curBook !== antes || d.abrir || (d.ids || []).includes(curBook);
     // na rolagem, refaz a pilha de páginas se o livro mudou (ou se ainda não tinha: a estante estava vazia)
     if (scrollMode) { if (mexeu || d.inicio || !view.querySelector('.lv-stack')) { buildStack(); scrollToPage(curPage); } }
     else if (mexeu || d.inicio) setLivroSrc(frame, curBook, curPage);
@@ -736,8 +745,8 @@ function setupLivros() {
     // nenhum é que valem as páginas com todas as palavras soltas. As marcas e as setas seguem a mesma regra da lista.
     const frase = terms.length > 1 ? terms.join(' ') : '';
     if (!frase) buscar(terms);
-    if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
-    const books = $('#lv-qall').checked ? Object.keys(LIVROS) : (temLivro() ? [curBook] : []);
+    if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digite uma palavra pra buscar.')); return; }
+    const books = $('#lv-qall').checked ? daEstante() : (temLivro() ? [curBook] : []);
     avisoBusca = setTimeout(() => box.replaceChildren(el('div', 'lv-empty', 'Buscando…')), 250); // só quando demora: senão a lista piscaria a cada letra
     let fatia = performance.now();
     const inteiras = [], soltas = []; // [livro, páginas, número]
@@ -786,7 +795,7 @@ function setupLivros() {
     limpa.addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); $('#lv-q').focus(); });
     conta.append(quantas, limpa); box.append(conta);
     box.append(frag);
-    if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados não mostrados — refina a busca pra achar mais rápido.`));
+    if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados. Escreva mais uma palavra pra chegar mais perto.`));
     status.textContent = `Busca: ${total} resultado${total > 1 ? 's' : ''} pra “${raw}”`;
   }
   function limparBusca() { pararBusca(); buscar([]); $('#lv-results').replaceChildren(); }
@@ -868,7 +877,7 @@ function setupLivros() {
       g.nome = novo; menuDe = null; guardarGrupos(); persist(); renderMarks();
     });
     const cor = el('div', 'lv-gmenu-cor'); const rc = el('span', ''); rc.textContent = 'Cor';
-    cor.append(rc, barraCor(g.h, (h) => { g.h = Math.round(h); guardarGrupos(); const n = document.querySelector(`.lv-grupo[data-g="${CSS.escape(g.nome)}"] .lv-grupo-nome`); if (n) n.style.color = corDe(h); for (const c of document.querySelectorAll(`.bmark[data-g="${CSS.escape(g.nome)}"]`)) c.style.borderLeftColor = corDe(h); }));
+    cor.append(rc, barraCor(g.h, (h) => { g.h = Math.round(h); guardarGrupos(); const n = document.querySelector(`.lv-grupo[data-g="${CSS.escape(g.nome)}"] .lv-grupo-nome`); if (n) { n.style.color = corDe(h); n.parentNode.style.setProperty('--g', corDe(h)); } for (const c of document.querySelectorAll(`.bmark[data-g="${CSS.escape(g.nome)}"]`)) c.style.setProperty('--g', corDe(h)); }));
     const apa = el('button', 'lv-gmenu-apagar'); apa.type = 'button'; apa.textContent = 'Apagar grupo';
     apa.addEventListener('click', async () => {
       if (!(await confirmar(`Apagar o grupo “${g.nome}”? As páginas dele vão pra “Outros”.`))) return;
@@ -945,6 +954,7 @@ function setupLivros() {
       item.dataset.id = m.id;
       const g = m.grupo && grupo(m.grupo);
       if (g) item.dataset.g = g.nome;
+      if (grupos.length) item.style.setProperty('--g', g ? corDe(g.h) : 'var(--tx3)'); // a beirada continua a da tira do grupo
       // tocar na linha abre a página; é um div (e não um botão) porque a linha inteira também arrasta
       const linha = el('div', 'bm-linha'); linha.tabIndex = 0; linha.setAttribute('role', 'button');
       const num = el('span', 'bm-n'); num.textContent = String(m.page); linha.append(num);
@@ -1010,6 +1020,7 @@ function setupLivros() {
   function umaBarra() {
     const zb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zb')) || 1.25;
     document.documentElement.classList.toggle('lv-uma', innerHeight >= 500 && innerWidth >= Math.max(700, 800 * zb)); // celular deitado tem menos de 500 de altura
+    document.documentElement.classList.toggle('lv-larga', innerWidth >= 980 * zb); // cabe o nome da conta ao lado dela
   }
   addEventListener('resize', umaBarra); addEventListener('sk-botoes', umaBarra); umaBarra();
   // ---- a régua da leitura: onde você está no livro e onde estão as páginas salvas, na cor do grupo ----
@@ -1033,6 +1044,8 @@ function setupLivros() {
   $('#lvb-salvar').addEventListener('click', () => $('#lv-save').click());
 
   function renderMarks() {
+    // página salva de um livro que saiu do aparelho: o nome sai do título de fábrica, pra ela abrir o aviso daquele livro
+    for (const m of marks) if (!LIVROS[m.book]) LIVROS[m.book] = { nome: (/^(.+) — pág\. \d+$/.exec(m.title || '') || [])[1] || 'Livro fora do aparelho', paginas: Math.max(...marks.filter((x) => x.book === m.book).map((x) => x.page)), dim: [612, 792], local: false };
     pintarRegua();
     const list = $('#lv-marks');
     list.innerHTML = '';
@@ -1040,7 +1053,7 @@ function setupLivros() {
     mais.addEventListener('click', () => { criando = true; renderMarks(); });
     const fimDaLista = () => list.append(criando ? criador((n) => { criando = false; abertos.add(n); renderMarks(); }, () => { criando = false; renderMarks(); }) : mais);
     if (!marks.length && !grupos.length) {
-      list.append(el('div', 'lv-empty', 'Nenhuma página salva ainda. Vai pra página importante e toca em ★ Salvar página.'));
+      list.append(el('div', 'lv-empty', '<b>Nenhuma página salva</b>Vá até uma página importante e toque em Salvar página. Ela fica guardada aqui.'));
       fimDaLista();
       renderBadges();
       return;
@@ -1153,7 +1166,7 @@ function setupLivros() {
     const opc = (nome, cor) => {
       const b = el('button', 'bk-g'); b.type = 'button';
       b.textContent = nome || 'Outros';
-      if (cor) b.style.color = cor;
+      if (cor) b.style.setProperty('--g', cor);
       b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', grupoEscolhido === nome ? 'true' : 'false');
       b.addEventListener('click', () => { grupoEscolhido = nome; pintarGrupos(); });
       box.append(b);
@@ -1195,7 +1208,7 @@ function setupLivros() {
     if (!m) return;
     editing = id;
     $('#bk-title').value = m.title || '';
-    opcoesLivros($('#bk-book'));
+    opcoesLivros($('#bk-book'), m.book);
     $('#bk-book').value = m.book;
     $('#bk-page').value = m.page;
     $('#bk-note').value = m.note || '';
