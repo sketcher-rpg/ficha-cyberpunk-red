@@ -33,12 +33,15 @@ button:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar){zoom:1;margin:0;border
 
 /* ---------- entrada ---------- */
 .cm-entrada{display:flex;flex-direction:column;min-width:0}
-.cm-esc-topo{position:relative;container-type:inline-size;padding:14px 0 6px;margin-bottom:12px}
+.cm-esc-topo{position:relative;container-type:inline-size;padding:14px 0 26px;margin-bottom:16px}
+/* a régua do nome: linha com degrau e o código de barras na ponta, como o título da sala */
+.cm-esc-topo::after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 5px,var(--red) 5px 9px,transparent 9px 11px,var(--red) 11px 12px,transparent 12px 17px) right 0 top 0/170px 9px no-repeat,linear-gradient(var(--red),var(--red)) left bottom/calc(100% - 184px) 3px no-repeat,linear-gradient(var(--red),var(--red)) right top 11px/172px 3px no-repeat,linear-gradient(to top right,transparent 44%,var(--red) 44% 60%,transparent 60%) right 171px bottom/14px 5px no-repeat}
 .cm-esc-topo .sk-esc-logo{display:flex;flex-direction:column;align-items:center;gap:0;margin:0;text-align:center;white-space:nowrap;
   font:800 min(10cqi,60px)/1.02 var(--font-titulo);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .cm-esc-topo .sk-esc-logo>*{font:inherit;letter-spacing:inherit;color:inherit}
 /* só o nome do RPG falha; Sketcher fica na letra de sempre */
-.cm-esc-topo .sk-esc-logo b{font-family:"Sketcher Falha",var(--font-titulo);letter-spacing:.05em;color:var(--red-tx)}
+.cm-esc-topo .sk-esc-logo b{font-family:"Sketcher Falha",var(--font-titulo);letter-spacing:.05em;margin-top:-.07em;color:var(--red-tx)}
 button.cm-esc-trocar{position:absolute;left:-8px;top:14px;height:min(10.2cqi,61px);width:44px;padding:0;display:flex;align-items:center;justify-content:center}
 .cm-esc-trocar-txt{display:none}
 .cm-esc-trocar-ic{display:block;font-size:26px;line-height:1}
@@ -99,9 +102,9 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
   #comu:has(.cm-entrada) .cm-top{display:none} /* a conta já está no alto da direita */
   .cm-entrada{flex:1;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"topo conta" "capa lado" "ops lado";column-gap:clamp(36px,4.4vw,88px)}
   /* nome à esquerda numa linha só, com o nome do RPG caído (a quebradinha); a seta de voltar no meio do SKETCHER */
-  .cm-esc-topo{grid-area:topo;display:flex;align-items:center;gap:12px;padding:30px 0 8px}
-  .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:.28em;text-align:left;letter-spacing:.04em;line-height:1.1;padding-bottom:.36em;font-size:min(calc((100cqi - 64px) / 16.4),46px)}
-  .cm-esc-topo .sk-esc-logo b{position:relative;top:.36em}
+  .cm-esc-topo{grid-area:topo;display:flex;align-items:center;gap:12px;padding:30px 0 22px}
+  .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:0;text-align:left;letter-spacing:.04em;line-height:1.1;padding-bottom:.36em;font-size:min(calc((100cqi - 64px) / 16.4),46px)}
+  .cm-esc-topo .sk-esc-logo b{position:relative;top:.36em;margin:0} /* colado no Sketcher: um título só */
   button.cm-esc-trocar{position:static;flex:none;width:52px;height:52px;align-self:flex-start;margin:calc(min(calc((100cqi - 64px) / 16.4),46px) * .48 - 26px) 0 0 -12px}
   .cm-esc-trocar-ic{font-size:30px}
   .cm-esc-conta{grid-area:conta;display:flex;align-items:center;justify-content:flex-end}
