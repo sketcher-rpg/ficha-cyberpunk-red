@@ -15,6 +15,7 @@ O site é **gerado** e não fica no repositório. O código fica em [`src/`](src
 [Publicar](.github/workflows/publicar.yml) monta e põe no ar. Pra montar no seu computador (sai em `montado/`):
 
 ```
+npm ci             # uma vez: o esbuild, que tira comentários e espaços do código
 npm run build      # gera o site em montado/
 npm run conferir   # confere se o site monta e se o CSS de cada tela está preso a ela
 ```
