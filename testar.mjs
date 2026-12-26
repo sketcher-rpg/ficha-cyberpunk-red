@@ -1,5 +1,6 @@
 // Testar o Sketcher no PC. Baixe uma vez so: a cada abertura ele pega do GitHub a lista de rascunhos e a versao mais nova.
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, rm, mkdir, cp, readdir } from 'node:fs/promises';
 import { execFileSync, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -60,6 +61,9 @@ async function comExemplo(pasta) {
     if (p === 'index.html') {
       t = trocar(t, '<head>', () => '<head>\n<script src="copia-dados.js"></script>\n<script src="copia-inicio.js"></script>', 'head');
       t = t.replace(/<script>if\("serviceWorker" in navigator.*?<\/script>\n/, '').replace('setTimeout(checar, 20000); setInterval(checar, 120000);', 'return;');
+      // a protecao do site so roda <script> conhecido; os que mudaram aqui em cima entram na lista
+      const novos = [...t.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+      t = t.replace("; script-src 'self'", () => `; script-src 'self' ${novos.join(' ')}`);
     }
     await writeFile(path.join(para, p), t);
   }
