@@ -2,6 +2,10 @@
 const LIVROS_KEY = chaveLocal('livros');
 // os livros que o sistema já conhece (registro); os PDFs adicionados entram aqui também (livros_local.js)
 const LIVROS = Object.fromEntries(Object.entries(SISTEMA.livros || {}).map(([id, l]) => [id, { ...l }]));
+// LIVROS também guarda os que o sistema só conhece de nome (pra reconhecer o PDF e as páginas salvas). Na estante, só os que têm
+// PDF neste aparelho ou que o mestre mandou pra mesa
+const naEstante = (id) => !!LIVROS[id] && !!(LIVROS[id].local || LIVROS[id].mesa);
+const daEstante = () => Object.keys(LIVROS).filter(naEstante);
 // na pasta: arquivos ./livros/... ; no link publicado: páginas carregadas sob demanda (window.__livroCached / __livroLoad)
 const livroPageUrl = (book, page) => (window.__livroCached
   ? (window.__livroCached(book, page) || '')
@@ -20,11 +24,12 @@ function setupLivros() {
   if (!frame) return;
   let marks = [];
   let linkModeFor = null; // id da marcação esperando um campo da ficha
-  let curBook = Object.keys(LIVROS)[0] || null, curPage = 1;
+  let curBook = null, curPage = 1;
+  let fora = null; // livro sem PDF aberto por uma página salva dele: o leitor mostra o aviso com o Adicionar PDF
+  window.__livroFora = () => fora;
   const temLivro = () => !!LIVROS[curBook]; // sem nenhum livro (estante vazia), o leitor só mostra o aviso
-  // as listas de livros (leitor e janela da página salva) saem de LIVROS: os do sistema e os PDFs adicionados
-  const opcoesLivros = (sel) => sel.replaceChildren(...Object.entries(LIVROS).map(([id, l]) => { const o = el('option'); o.value = id; o.textContent = l.nome; return o; }));
-  opcoesLivros($('#lv-book'));
+  // a lista da janela da página salva: a estante e o livro da própria página, mesmo fora do aparelho
+  const opcoesLivros = (sel, dela) => sel.replaceChildren(...[...new Set([...daEstante(), dela])].map((id) => { const o = el('option'); o.value = id; o.textContent = LIVROS[id].nome; return o; }));
   let editing = null;
   let clickTimer = null;
 
@@ -451,8 +456,9 @@ function setupLivros() {
 
   // mostrar=false: só troca o livro (a lista mudou sozinha), sem ir pra página dos Livros
   function openBook(book, page, mostrar = true) {
-    if (!LIVROS[book]) book = temLivro() ? curBook : Object.keys(LIVROS)[0];
-    if (!book) { syncPageUi(); if (window.__livroAviso) window.__livroAviso(null); return; } // estante vazia: fica onde está
+    if (!LIVROS[book]) book = naEstante(curBook) || curBook === fora ? curBook : daEstante()[0];
+    fora = !book || naEstante(book) ? null : book;
+    if (!book) { curBook = null; syncPageUi(); if (window.__livroAviso) window.__livroAviso(null); return; } // estante vazia: fica onde está
     const trocou = book !== curBook;
     curBook = book;
     if (trocou && buscadas.length) contarAchados();
@@ -672,13 +678,16 @@ function setupLivros() {
   addEventListener('livros-mudaram', (e) => {
     const d = e.detail || {};
     for (const k in idxCache) delete idxCache[k];
-    if (d.abrir && LIVROS[d.abrir]) { curBook = d.abrir; curPage = 1; }
-    if (!LIVROS[curBook]) curBook = Object.keys(LIVROS)[0] || null;
+    const antes = curBook;
+    if (d.abrir && LIVROS[d.abrir]) { if (d.abrir !== curBook) curPage = 1; curBook = d.abrir; } // o PDF que faltava volta na página salva
+    if (naEstante(curBook)) fora = null;
+    else if (!fora || curBook !== fora) curBook = daEstante()[0] || null;
+    renderMarks();
     if (!curBook) { syncPageUi(); try { lvbPg(); } catch { /* leitor ainda não montado */ } if (window.__livroAviso) window.__livroAviso(null); return; }
     curPage = Math.min(Math.max(1, curPage), LIVROS[curBook].paginas);
     syncPageUi();
     try { lvbPg(); } catch { /* leitor ainda não montado */ }
-    const mexeu = d.abrir || (d.ids || []).includes(curBook);
+    const mexeu = curBook !== antes || d.abrir || (d.ids || []).includes(curBook);
     // na rolagem, refaz a pilha de páginas se o livro mudou (ou se ainda não tinha: a estante estava vazia)
     if (scrollMode) { if (mexeu || d.inicio || !view.querySelector('.lv-stack')) { buildStack(); scrollToPage(curPage); } }
     else if (mexeu || d.inicio) setLivroSrc(frame, curBook, curPage);
@@ -737,7 +746,7 @@ function setupLivros() {
     const frase = terms.length > 1 ? terms.join(' ') : '';
     if (!frase) buscar(terms);
     if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digite uma palavra pra buscar.')); return; }
-    const books = $('#lv-qall').checked ? Object.keys(LIVROS) : (temLivro() ? [curBook] : []);
+    const books = $('#lv-qall').checked ? daEstante() : (temLivro() ? [curBook] : []);
     avisoBusca = setTimeout(() => box.replaceChildren(el('div', 'lv-empty', 'Buscando…')), 250); // só quando demora: senão a lista piscaria a cada letra
     let fatia = performance.now();
     const inteiras = [], soltas = []; // [livro, páginas, número]
@@ -1034,6 +1043,8 @@ function setupLivros() {
   $('#lvb-salvar').addEventListener('click', () => $('#lv-save').click());
 
   function renderMarks() {
+    // página salva de um livro que saiu do aparelho: o nome sai do título de fábrica, pra ela abrir o aviso daquele livro
+    for (const m of marks) if (!LIVROS[m.book]) LIVROS[m.book] = { nome: (/^(.+) — pág\. \d+$/.exec(m.title || '') || [])[1] || 'Livro fora do aparelho', paginas: Math.max(...marks.filter((x) => x.book === m.book).map((x) => x.page)), dim: [612, 792], local: false };
     pintarRegua();
     const list = $('#lv-marks');
     list.innerHTML = '';
@@ -1196,7 +1207,7 @@ function setupLivros() {
     if (!m) return;
     editing = id;
     $('#bk-title').value = m.title || '';
-    opcoesLivros($('#bk-book'));
+    opcoesLivros($('#bk-book'), m.book);
     $('#bk-book').value = m.book;
     $('#bk-page').value = m.page;
     $('#bk-note').value = m.note || '';

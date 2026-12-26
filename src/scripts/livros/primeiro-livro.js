@@ -1,4 +1,4 @@
-// Livros: ao abrir a aba pela primeira vez, já começa a desenhar a 1ª página do primeiro livro do sistema.
+// Livros: ao abrir a aba pela primeira vez, já começa a desenhar a 1ª página do primeiro livro da estante.
 
 document.addEventListener('DOMContentLoaded', () => {
   const f = document.getElementById('lv-frame');
@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!f || !t) return;
   t.addEventListener('click', () => {
     if (f.dataset.init) return; f.dataset.init = '1';
-    const b = Object.keys(LIVROS)[0]; // o primeiro livro do sistema
+    const b = daEstante()[0];
     if (b) window.__livroLoad(b, 1).then(u => { if (!f.getAttribute('src')) f.src = u; }).catch(() => {});
   });
 });

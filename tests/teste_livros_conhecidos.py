@@ -1,7 +1,9 @@
-"""Livros conhecidos (CEMK — Livro de Regras, The Jacket, Livro Básico; publico/livros_local.js): o PDF adicionado pelo
-aviso "Este livro não está neste aparelho" vira aquele livro mesmo se a edição tiver outro número de páginas; pelo
-"+ PDF" de cima, um PDF desconhecido entra com o nome do arquivo; e PDFs guardados num sistema que não existe mais
-(o Sistema livre) aparecem na estante do Cyberpunk RED."""
+"""A estante começa vazia e só tem o que a pessoa colocou (naEstante em scripts/livros/marcacoes.js, publico/livros_local.js). Os
+livros que o sistema conhece (CEMK, Livro Básico) não aparecem sozinhos, mas a página salva deles continua na lista e abre o aviso
+"Este livro não está neste aparelho"; o PDF adicionado por ele vira aquele livro mesmo se a edição tiver outro número de páginas, e
+o leitor volta na página salva. O mesmo vale pra um PDF qualquer que a pessoa apagou. Pelo Adicionar PDF da Estante, um PDF
+desconhecido entra com o nome do arquivo; e PDFs guardados num sistema que não existe mais (o Sistema livre) aparecem na estante
+do Cyberpunk RED."""
 import asyncio
 import os
 import sys
@@ -19,6 +21,7 @@ def checar(ok, msg):
         falhas.append(msg)
 
 
+ESTANTE = "[...document.querySelectorAll('#lv-estante .lv-livro-nome')].map(b => b.textContent)"
 OPC = "[...document.querySelectorAll('#lv-book option')].map(o => o.textContent)"
 IDB = """() => new Promise((res) => { const r = indexedDB.open('cpr-livros', 1);
   r.onsuccess = () => { const q = r.result.transaction('meta').objectStore('meta').getAll(); q.onsuccess = () => res(q.result.map((m) => m.id + '|' + m.nome + '|' + (m.sistema || ''))); }; })"""
@@ -50,18 +53,29 @@ async def main():
         await pg.click('.sk-escolha.mestre'); await pg.wait_for_timeout(500)
         await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(500)
         await pg.evaluate('showPage(5)'); await pg.wait_for_timeout(800)
+        checar(await pg.locator('#lv-falta > b').text_content() == 'Sua estante está vazia', 'sem PDF nenhum, o leitor do mestre diz que a estante está vazia')
         await pg.click('#lvb-menu'); await pg.wait_for_timeout(1000)  # a lista fica na gaveta da leitura
         await pg.click('#lv-tab-estante'); await pg.wait_for_timeout(300)
-        nomes = await pg.evaluate("[...document.querySelectorAll('#lv-estante .lv-livro-nome')].map(b => b.textContent)")
-        checar('CEMK — The Jacket' in nomes and 'CEMK — Livro de Regras' in nomes, f'a estante do mestre mostra os livros conhecidos: {nomes}')
-        await pg.click('#lv-estante .lv-livro-nome:has-text("The Jacket")'); await pg.wait_for_timeout(600)
-        checar(await pg.locator('#lv-falta .lv-addpdf').is_visible(), 'The Jacket sem PDF: o aviso oferece Adicionar PDF')
+        checar(await pg.evaluate(ESTANTE) == [] and await pg.locator('#lv-estante .lv-livro-add').is_visible(), 'a Estante do mestre começa vazia, com o Adicionar PDF')
+        checar(await pg.evaluate(OPC) == ['Nenhum livro ainda'], 'a lista de livros também')
+
+        # quem já tinha página salva num livro conhecido, sem o PDF neste aparelho
+        await pg.evaluate("""() => localStorage.setItem('cpr-livros-v1', JSON.stringify([
+          { id: 'm1', book: 'jacket', page: 4, title: 'CEMK — The Jacket — pág. 4', note: '', link: null, linkLabel: null }]))""")
+        await pg.reload(); await pg.wait_for_timeout(2000)
+        await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(500)
+        await pg.evaluate('showPage(5)'); await pg.wait_for_timeout(800)
+        await pg.click('#lvb-menu'); await pg.wait_for_timeout(1000)
+        checar(await pg.locator('#lv-marks .bmark').count() == 1, 'a página salva continua na lista')
+        await pg.click('#lv-marks .bm-linha'); await pg.wait_for_timeout(600)
+        checar(await pg.locator('#lv-falta > b').text_content() == 'CEMK — The Jacket' and await pg.locator('#lv-falta .lv-addpdf').is_visible(), 'ela abre o aviso daquele livro, com o Adicionar PDF')
         async with pg.expect_file_chooser() as fc:
             await pg.click('#lv-falta .lv-addpdf')
         await (await fc.value).set_files(jacket); await pg.wait_for_timeout(1500)
         o = await pg.evaluate(OPC)
-        checar('CEMK — The Jacket' in o and 'CEMK — The Jacket (adicionar PDF)' not in o, f'adicionado pelo aviso, vira The Jacket (edição com 5 páginas): {o}')
+        checar(o == ['CEMK — The Jacket'], f'adicionado pelo aviso, vira The Jacket (edição com 5 páginas), e só ele: {o}')
         checar(any(x.startswith('jacket|CEMK — The Jacket') for x in await pg.evaluate(IDB)), 'guardado como o livro conhecido (jacket)')
+        checar(await pg.evaluate("document.querySelector('#lvb-pg').value") == '4', 'e o leitor abre na página salva')
 
         if not await pg.evaluate("document.body.classList.contains('gaveta')"):
             await pg.click('#lvb-menu'); await pg.wait_for_timeout(800)
@@ -70,7 +84,15 @@ async def main():
             await pg.click('#lv-estante .lv-livro-add')
         await (await fc.value).set_files(outro); await pg.wait_for_timeout(1500)
         o = await pg.evaluate(OPC)
-        checar('Homebrew' in o and 'CEMK — Livro de Regras (adicionar PDF)' in o, f'pelo Adicionar PDF da Estante, um PDF desconhecido entra com o nome do arquivo: {o}')
+        checar(sorted(o) == ['CEMK — The Jacket', 'Homebrew'], f'pelo Adicionar PDF da Estante, um PDF desconhecido entra com o nome do arquivo: {o}')
+
+        # o PDF qualquer: com página salva e apagado do aparelho, sai da estante e a página salva abre o aviso dele, também depois de recarregar
+        await pg.evaluate("document.querySelector('#lv-save').click(); document.querySelector('#bk-save').click()")
+        await pg.evaluate("window.__livroRemover(window.__livroAtual())"); await pg.wait_for_timeout(500)
+        checar(await pg.evaluate(OPC) == ['CEMK — The Jacket'], 'o PDF apagado sai da estante')
+        await pg.reload(); await pg.wait_for_timeout(2000)
+        await pg.evaluate("window.__livroAbrir(window.__livrosData().find((m) => m.book !== 'jacket').book, 1)"); await pg.wait_for_timeout(600)
+        checar(await pg.locator('#lv-falta > b').text_content() == 'Homebrew', 'a página salva dele abre o aviso com o nome dele')
 
         await pg.evaluate(LIVRE, base64.b64encode(pdf_teste(6, 1000)).decode())
         await pg.reload(); await pg.wait_for_timeout(2000)
