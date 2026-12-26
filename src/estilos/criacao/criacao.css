@@ -377,7 +377,7 @@
    corta um pouco menos que a linha, pra ela ter a mesma grossura na diagonal. --lado é a margem da tela. O fundo (--chao), a chapa das peças (--chapa) e a linha mais
    viva (--luz) trocam no tema-claro.css. */
 @media (min-width:1000px){
-  .sk-cria{--chao:#08070b;--chapa:#0b0a0e;--halo:26%;--luz:#fff;--lado:clamp(24px,3.4vw,64px);--hud-borda:color-mix(in srgb,var(--hud) 34%,var(--chapa));--hud-tira:linear-gradient(90deg,color-mix(in srgb,var(--hud) 17%,var(--chapa)),color-mix(in srgb,var(--hud) 8%,var(--chapa)));
+  .sk-cria{--chao:#08070b;--chapa:#0b0a0e;--halo:26%;--luz:#fff;--lado:16px;--hud-borda:color-mix(in srgb,var(--hud) 34%,var(--chapa));--hud-tira:linear-gradient(90deg,color-mix(in srgb,var(--hud) 17%,var(--chapa)),color-mix(in srgb,var(--hud) 8%,var(--chapa)));
     padding:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 3px 4px),
       radial-gradient(560px 440px at var(--fx,50%) var(--fy,-60%),color-mix(in srgb,var(--hud) 9%,transparent),transparent 70%),
       radial-gradient(120% 75% at 50% 100%,color-mix(in srgb,var(--hud) var(--halo),var(--chao)),var(--chao) 78%)}
@@ -426,7 +426,7 @@
   .sk-cria-passo-mais button b{font-size:26px}
 
   /* o passo aberto. A folga em cima é pro acento do título (PERÍCIAS) não cair na borda que some; a dos lados, pro contorno do teclado */
-  .sk-cria-corpo{margin:-14px -20px 0 -8px;padding:14px 20px 34px 8px}
+  .sk-cria-corpo{margin:-14px calc(-1*var(--lado)) 0 -8px;padding:14px var(--lado) 34px 8px}
   .sk-cria-corpo h3{margin:0 0 10px;padding-top:.14em;font:900 clamp(56px,min(6vw,11vh),108px)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em}
   .sk-cria-corpo h3:not(:has(+.sk-cria-txt)){margin-bottom:26px}
   .sk-cria-corpo h3+.sk-cria-txt:not(.sk-cria-semlivro){margin-top:0}
