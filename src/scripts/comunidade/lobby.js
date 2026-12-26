@@ -85,8 +85,8 @@
 
   function montarLobby(w) {
     S.ui.lob = h('div', { style: 'display:flex;flex-direction:column;gap:12px', 'data-vivo': '' });
-    if (S.sess && S.verLobby) w.append(h('div', { class: 'cm-volta' }, h('span', { class: 'cm-volta-txt' }, h('small', { text: 'Você continua na sessão' }), h('b', { text: S.sess.nome || 'Sessão' })),
-      btn('Voltar pra sala', () => abrir(), 'cm-mini cm-pri'), btn('Sair dela', () => sairDaSala(), 'cm-mini')));
+    if (S.sess && S.verLobby) w.append(h('div', { class: 'cm-volta' }, h('span', { class: 'cm-volta-txt' }, h('small', { text: 'Sala aberta' }), h('b', { text: S.sess.nome || 'Sessão' })),
+      btn('Voltar pra sala', () => abrir(), 'cm-pri'), btn('Sair', () => sairDaSala())));
     w.append(S.ui.lob);
     atualizarLobby();
   }

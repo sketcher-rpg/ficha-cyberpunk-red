@@ -10,7 +10,6 @@
 .cm-body:has(:is(.cm-entrada,.cm-ms))>.cm-folha{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:none;margin:0}
 .cm-folha>.cm-wrap:has(:is(.cm-entrada,.cm-ms)){--lado:clamp(18px,3.4vw,64px);flex:1 0 auto;padding:0 var(--lado) calc(28px + env(safe-area-inset-bottom,0px))}
 .cm-wrap:has(:is(.cm-entrada,.cm-ms))>.cm-rodape{display:none}
-.cm-wrap:has(:is(.cm-entrada,.cm-ms))>.cm-volta{margin:14px 0 0}
 button:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar){zoom:1;margin:0;border:0;border-radius:0;background-color:transparent;color:var(--ink);font-family:var(--font);text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar):focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
 .cm-in-seta{display:flex;font-size:26px;line-height:1;transition:transform .2s}
@@ -46,13 +45,13 @@ button.cm-esc-trocar{position:absolute;left:-8px;top:14px;height:min(10.2cqi,61p
 .cm-esc-conta,.cm-esc-lado{display:none}
 
 /* a última sessão, na placa; a seta fica dentro da mira do menu ☰ */
-.cm-entrada .cm-in-capa{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;margin:0 calc(-1 * var(--lado));padding:48px 112px 44px var(--lado)}
+.cm-entrada .cm-in-capa{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;margin:0 calc(-1 * var(--lado));padding:36px 100px 30px var(--lado)}
 button.cm-in-capa{width:calc(100% + 2 * var(--lado));color:#fff}
 .cm-in-capa small,.cm-ms-capa small:first-child{display:flex;align-items:center;gap:10px;font:700 18px/1.2 var(--font-titulo)}
 .cm-in-capa small::before,.cm-ms-capa .cm-sessao-info>small::before{content:'';width:6px;height:15px;background:var(--acc2);box-shadow:0 0 10px var(--acc2);transform:skewX(-16deg)}
-#comu .cm-in-nome{margin:0 0 0 -.02em;font:900 min(130px,30vw)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.015em;text-transform:uppercase;color:inherit;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:.16em 0 .06em}
-#comu .cm-in-nome.cm-fx-t2{font-size:min(92px,22vw)}
-#comu .cm-in-nome.cm-fx-t3{font-size:min(66px,16vw);line-height:.88;-webkit-line-clamp:3}
+#comu .cm-in-nome{margin:0 0 0 -.02em;font:900 min(92px,21.5vw)/.94 var(--font-cartaz);font-stretch:62%;letter-spacing:-.015em;text-transform:uppercase;color:inherit;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:.16em 0 .06em}
+#comu .cm-in-nome.cm-fx-t2{font-size:min(72px,17vw)}
+#comu .cm-in-nome.cm-fx-t3{font-size:min(56px,13.4vw);-webkit-line-clamp:3}
 .cm-entrada .cm-in-vazia{padding-right:var(--lado)}
 .cm-in-meta{font-size:17px;line-height:1.35}
 .cm-in-capa>.cm-in-seta{position:absolute;right:34px;top:50%;width:62px;height:62px;margin-top:-31px;align-items:center;justify-content:center;font-size:30px}
@@ -107,14 +106,14 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
   .cm-esc-trocar-ic{font-size:30px}
   .cm-esc-conta{grid-area:conta;display:flex;align-items:center;justify-content:flex-end}
   .cm-conta.cm-conta-entrada{background:var(--barra);height:48px;padding:0 12px 0 6px;max-width:none}
-  .cm-entrada .cm-in-capa{grid-area:capa;margin-right:0;min-height:clamp(250px,35vh,400px);padding:46px 190px 40px var(--lado)}
+  .cm-entrada .cm-in-capa{grid-area:capa;margin-right:0;min-height:clamp(180px,24vh,280px);padding:34px 160px 28px var(--lado)}
   button.cm-in-capa{width:auto}
-  #comu .cm-in-nome{font-size:min(210px,11.6vw)}
-  #comu .cm-in-nome.cm-fx-t2{font-size:min(160px,8.8vw)}
-  #comu .cm-in-nome.cm-fx-t3{font-size:min(124px,6.8vw)}
+  #comu .cm-in-nome{font-size:min(140px,7.8vw)}
+  #comu .cm-in-nome.cm-fx-t2{font-size:min(112px,6.2vw)}
+  #comu .cm-in-nome.cm-fx-t3{font-size:min(88px,4.9vw)}
   .cm-in-capa small{font-size:20px}
   .cm-in-meta{font-size:19px}
-  .cm-in-capa>.cm-in-seta{right:52px;width:112px;height:112px;margin-top:-56px;font-size:46px}
+  .cm-in-capa>.cm-in-seta{right:44px;width:88px;height:88px;margin-top:-44px;font-size:38px}
   .cm-in-ops{grid-area:ops;margin-right:0;margin-top:14px}
   .cm-in-op{min-height:clamp(92px,13vh,146px)}
   .cm-esc-lado{grid-area:lado;display:block;min-width:0;padding-top:14px}
@@ -162,10 +161,10 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
 .cm-ms .cm-ms-fim{border-color:var(--risco);color:var(--tx1)}
 .cm-ms .cm-ms-fim::before{background:var(--risco)}
 /* a última aberta, na placa */
-.cm-ms .cm-ms-capa{margin:0 calc(-1 * var(--lado));padding:46px calc(var(--lado) + 18px) 40px var(--lado)}
-.cm-ms .cm-ms-capa .cm-sessao-nome{margin-left:-.02em;padding:.14em 0 .02em;font:900 min(120px,28vw)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.015em;text-transform:uppercase}
-.cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t2{font-size:min(90px,21vw)}
-.cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t3{font-size:min(66px,15.6vw);line-height:.88}
+.cm-ms .cm-ms-capa{margin:0 calc(-1 * var(--lado));padding:36px calc(var(--lado) + 18px) 32px var(--lado)}
+.cm-ms .cm-ms-capa .cm-sessao-nome{margin-left:-.02em;padding:.14em 0 .02em;font:900 min(92px,21.5vw)/.94 var(--font-cartaz);font-stretch:62%;letter-spacing:-.015em;text-transform:uppercase}
+.cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t2{font-size:min(72px,17vw)}
+.cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t3{font-size:min(56px,13.4vw)}
 .cm-ms .cm-ms-capa .cm-codigo span{font-size:34px}
 
 @media (min-width:900px){
@@ -175,19 +174,20 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
   .cm-ms .cm-row{justify-content:flex-start}
   .cm-ms .cm-row .cm-btn{flex:0 0 auto}
   .cm-ms .cm-off{min-height:66px;grid-template-columns:minmax(0,1fr) 290px}
-  .cm-ms .cm-ms-capa{grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;padding:50px calc(var(--lado) + 30px) 48px var(--lado);min-height:290px;margin-right:0}
+  .cm-ms .cm-ms-capa{grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;padding:38px calc(var(--lado) + 30px) 34px var(--lado);min-height:210px;margin-right:0}
   .cm-ms .cm-ms-capa .cm-sessao-info{grid-row:1/3}
-  .cm-ms .cm-ms-capa .cm-sessao-nome{font-size:min(210px,11.6vw)}
-  .cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t2{font-size:min(168px,9.4vw)}
-  .cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t3{font-size:min(130px,7.4vw)}
+  .cm-ms .cm-ms-capa .cm-sessao-nome{font-size:min(140px,7.8vw)}
+  .cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t2{font-size:min(112px,6.2vw)}
+  .cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t3{font-size:min(88px,4.9vw)}
   .cm-ms .cm-ms-capa .cm-codigo span{font-size:46px}
   .cm-ms .cm-ms-capa .cm-btn{min-height:54px;padding:0 24px;font-size:16px}
 }
 
 /* ---------- Suas sessões (player): a mesma tela, com o código do mestre no lugar do Nova sessão ---------- */
 .cm-ms-entrar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 0;flex:1 1 100%;min-width:0}
+.cm-ms-entrar{align-items:stretch}
 .cm-ms-entrar small{grid-column:1/-1;font:700 15px/1.2 var(--font-titulo);color:var(--tx1)}
-#comu .cm-ms-entrar .cm-in-codigo{width:100%;min-width:0;height:52px;box-sizing:border-box;border:2px solid var(--red);border-right:0;padding:0 14px;font:700 22px/1 var(--font-titulo);letter-spacing:.1em;text-align:left}
+#comu .cm-ms-entrar .cm-in-codigo{width:100%;min-width:0;height:auto;min-height:52px;box-sizing:border-box;border:2px solid var(--red);border-right:0;padding:0 14px;font:700 22px/1 var(--font-titulo);letter-spacing:.1em;text-align:left}
 .cm-ms-entrar .cm-btn{min-height:52px;margin:0}
 .cm-ms-entrar>div{grid-column:1/-1;font-size:16px;line-height:1.35}
 .cm-ms .cm-entra :is(.cm-err,.cm-txt,.cm-row>.cm-sub){color:#fff}

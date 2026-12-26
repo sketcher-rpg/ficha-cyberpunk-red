@@ -6,7 +6,6 @@
 .cm-body:has(.cm-fx)>.cm-folha{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:none;margin:0}
 .cm-folha>.cm-wrap:has(.cm-fx){--fx-lado:clamp(16px,3.4vw,56px);flex:1 0 auto;padding:0 var(--fx-lado) 40px;gap:20px}
 .cm-wrap:has(.cm-fx)>.cm-rodape{display:none}
-.cm-wrap:has(.cm-fx)>.cm-volta{margin:12px 0 0}
 .cm-fx{--fx-tinta:#fff;--fx-noite:#0b0b0e;display:flex;flex-direction:column;gap:34px;min-width:0}
 @supports (color:oklch(from red l c h)){.cm-fx{--fx-tinta:oklch(from var(--red) clamp(0,(.65 - l) * 1000,1) 0 h)}}
 .cm-fx h2,.cm-fx h3,.cm-fx p{margin:0}
@@ -62,10 +61,10 @@
 .cm-fx-tit>small{font-size:17px}
 .cm-fx-tit>p{font-size:24px;line-height:1.3}
 .cm-fx-tit>p:empty{display:none}
-#comu .cm-fx-tit>h2{max-width:46%;font:900 min(230px,12.6vw)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.04em;padding:.16em .04em .1em;
+#comu .cm-fx-tit>h2{max-width:46%;font:900 min(230px,12.6vw)/.92 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.04em;padding:.16em .04em .1em;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #comu .cm-fx-tit>h2.cm-fx-t2{font-size:min(160px,8.8vw)}
-#comu .cm-fx-tit>h2.cm-fx-t3{font-size:min(112px,6.2vw);line-height:.88;-webkit-line-clamp:3}
+#comu .cm-fx-tit>h2.cm-fx-t3{font-size:min(112px,6.2vw);-webkit-line-clamp:3}
 .cm-fx-capa .ic{filter:invert(1)}
 /* em cima da foto, os botões têm fundo escuro; na placa, só o contorno, e o principal na cor de destaque */
 .cm-fx-topo-d .cm-btn{color:#fff;border-color:transparent;background:rgba(8,8,11,.72)}
