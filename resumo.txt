@@ -1,0 +1,5 @@
+mudou 55.37%  celular-escuro-sessoes-arrastada.png
+mudou 0.25%  celular-escuro-sessoes.png
+mudou 40.76%  pc-escuro-sessoes-arrastada.png
+mudou 0.13%  pc-escuro-sessoes.png
+antes 0357b9dcc170e65cc6e76fe022369d0d4e8bd81d, depois c5d9fb5c5902422a0e64e07c4e016880edde4bf0
