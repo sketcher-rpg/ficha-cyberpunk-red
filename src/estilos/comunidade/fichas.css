@@ -126,6 +126,7 @@
 .cm-fx-card .cm-fx-pts{background:rgba(8,8,11,.6);color:#fff}
 .cm-fx-card .cm-fx-pts:is(:hover,[aria-expanded=true]){background:#08080b}
 .cm-fx-abre:focus-visible{outline:3px solid var(--acc2);outline-offset:4px}
+.cm-fx-origem:focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
 @media (hover:hover){.cm-fx-card:hover .cm-fx-foto img{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.cm-fx-card .cm-fx-foto img{transition:none}}
 /* segurar pra marcar: nada de selecionar texto, arrastar a foto ou abrir o menu do aparelho */

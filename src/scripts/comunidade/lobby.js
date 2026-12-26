@@ -174,7 +174,7 @@
       h('div', { class: 'cm-sessao-info' },
         capa ? h('small', { text: 'Última que você abriu' + (ts ? ', ' + quando(ts) : '') }) : null,
         h('b', { class: 'cm-sessao-nome' + (capa ? ' cm-fx-t' + tamanhoFx(s.nome || '') : ''), text: s.nome }),
-        h('span', { class: 'cm-sub' }, tagSistema(s), s.encerrada ? 'Encerrada' : [lugares, `${ocup}/${s.limite} jogadores`], pend ? h('span', { class: 'cm-ms-pend' }, h('span', { class: 'cm-n', text: pend }), ` pedido${pend === 1 ? '' : 's'}`) : null)),
+        h('span', { class: 'cm-sub' }, tagSistema(s), s.encerrada ? null : [lugares, `${ocup}/${s.limite} jogadores`], pend ? h('span', { class: 'cm-ms-pend' }, h('span', { class: 'cm-n', text: pend }), ` pedido${pend === 1 ? '' : 's'}`) : null)),
       !s.encerrada ? h('span', { class: 'cm-ms-codigo' }, h('small', { text: venc ? 'código vencido' : 'código' }), h('span', { class: 'cm-codigo' + (venc ? ' venc' : '') }, h('span', { text: codigoDe(s) || '…' }))) : null,
       h('div', { class: 'cm-row' }, !s.encerrada ? btn('Abrir sala', () => entrarSala(s.gm, s.id, s), 'cm-pri') : null, btn('Gerenciar', () => { S.lob.ger = s.id; atualizarLobby(); corpo.scrollTop = 0; })));
   }

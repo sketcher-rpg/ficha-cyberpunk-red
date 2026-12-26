@@ -123,9 +123,10 @@ async def main():
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: erros.append(str(e)))
         await pg.goto('https://ficha.test/index.html#u=p1'); await pg.wait_for_timeout(1500)
 
-        # entrada: 01 Mestre, 02 Player, 03 Fichas
-        ops = await pg.evaluate("[...document.querySelectorAll('#comu .cm-esc-op .cm-esc-n')].map(e=>e.textContent)")
-        checar(ops[:3] == ['01', '02', '03'], f'entrada numerada com Fichas: {ops}')
+        # entrada: Mestre, Player, Fichas (com o retrato da última)
+        ops = await pg.evaluate("[...document.querySelectorAll('#comu .cm-in-op .cm-in-tit')].map(e=>e.textContent)")
+        checar(ops == ['Mestre', 'Player', 'Fichas'], f'entrada com Fichas: {ops}')
+        checar(await pg.locator('#comu .cm-fichas-op .cm-fx-foto').count() == 1, 'Fichas mostra o retrato das guardadas')
         await pg.click('#comu .cm-fichas-op'); await pg.wait_for_timeout(500)
         cards = await pg.evaluate("[...document.querySelectorAll('#comu .cm-fx-ficha')].map(e=>e.innerText.replace(/\\s+/g,' '))")
         checar(len(cards) == 1 and 'yuii' in cards[0].lower() and 'solo 4' in cards[0].lower(), f'a cópia da ficha do aparelho aparece: {cards}')

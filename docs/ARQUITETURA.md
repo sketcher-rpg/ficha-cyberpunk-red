@@ -178,8 +178,12 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   ela estava da última vez que olhou; antes de salvar, e no evento `storage`, põe na tela os campos que outra aba mudou e ela não.
   No mesmo campo vale a última. Se as duas salvam no mesmo instante e uma não viu a outra, quem nota que perdeu algo recém-salvo
   salva de novo. Anotações, quadro e livros têm chaves próprias e ainda não fazem isso.
+- **Entrada, Suas sessões e Fichas** têm um desenho só, de menu de jogo (`estilos/comunidade/menu-jogo.css` e `fichas.css`): o que a
+  pessoa usou por último abre a tela, grande, no papel amassado do Sketcher (`.sk-papel`), e o resto vem em letra e espaço, sem caixa,
+  ganhando uma tira do mesmo papel no mouse e no teclado (`.sk-tira`). O papel é o `inicio/papel.webp` tingido na cor do site, com os
+  rasgos em `clip-path` (`estilos/nucleo/pecas.css`). A tela do player (entrar numa sessão) ainda usa o desenho antigo.
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
-  a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
+  a última ficha mexida é a capa, as outras vêm embaixo, em retratos. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,
   Esc desmarca. O voltar do aparelho também desmarca (`CAMADAS` em `nucleo/voltar.js`). O botão Livros abre o leitor; com uma
   ficha guardada aberta, o menu ☰ tem as páginas dela e Livros.

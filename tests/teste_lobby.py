@@ -43,6 +43,10 @@ async def main():
         if [b.rstrip('0123456789') for b in bts] != ['Perfil', 'Sessões']: print('FALHOU: Perfil e Sessões no alto do menu da conta')
         await gm.click('.cm-conta-painel button:has-text("Sessões")'); await gm.wait_for_timeout(600)
         print('pela conta:', await gm.evaluate("[!!__comuEstado.sess, __comuEstado.verLobby]"))
+        # a última aberta fica em cima, no papel, uma vez só; as outras embaixo
+        capa = await gm.evaluate("[...document.querySelectorAll('#comu .cm-ms-capa .cm-sessao-nome')].map(e=>e.textContent)")
+        nomes = await gm.evaluate("[...document.querySelectorAll('#comu .cm-sessao .cm-sessao-nome')].map(e=>e.textContent)")
+        if capa != ['Porto Sombrio'] or nomes[0] != 'Porto Sombrio' or len(nomes) != len(set(nomes)): print('FALHOU: a última sessão aberta devia estar em cima, uma vez só:', capa, nomes)
         # abrir a mesma sala pelo cartão: só volta
         await gm.locator("#comu .cm-sessao:has-text('Porto Sombrio') button:has-text('Abrir sala')").click(); await gm.wait_for_timeout(700)
         print('mesma sala:', await gm.evaluate("[__comuEstado.sess.nome, __comuEstado.verLobby]"))
