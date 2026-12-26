@@ -16,3 +16,19 @@
 .sk-legal a:hover{opacity:1}
 /* janelas por cima (Anotações e confirmação): o celular não aumenta a letra sozinho */
 .jn-bg,.jn-bg *,.cfm-bg,.cfm-bg *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* placa do visor: a peça de destaque da entrada, de Suas sessões e de Fichas, na língua do menu ☰ (chapa recortada com lascas,
+   beirada acesa, linhas de varredura). .sk-placa é a chapa; .sk-tira (comunidade/menu-jogo.css) é a linha de lista que acende da esquerda pra direita, com a
+   barra na cor de destaque, quando o mouse ou o teclado chega nela. ::before é a beirada acesa, ::after é o vidro. A cor sai da cor
+   do site, escurecida até a letra branca dar leitura em qualquer uma. Nomes em letra de cartaz (a da sala, sala-cyber.css). */
+:root{--font-cartaz:"Sketcher Cartaz","Arial Narrow",var(--font);--placa:color-mix(in srgb,var(--red) 62%,#0a0910);--placa-fim:color-mix(in srgb,var(--placa) 42%,#0a0910);
+  --placa-vidro:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),linear-gradient(100deg,var(--placa) 8%,var(--placa-fim) 92%);
+  --hachura:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 9%,transparent) 0 1px,transparent 1px 7px);
+  --placa-corte:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%);--placa-corte2:polygon(0 2px,calc(100% - 20.8px) 2px,calc(100% - 2px) 20.8px,calc(100% - 2px) calc(100% - 20.8px),calc(100% - 20.8px) calc(100% - 2px),0 calc(100% - 2px));
+  --placa-lado:polygon(0 0,calc(100% - 64px) 0,calc(100% - 50px) 0,calc(100% - 34px) 0,calc(100% - 174px) 100%,calc(100% - 190px) 100%,calc(100% - 50px) 0,calc(100% - 22px) 0,calc(100% - 14px) 0,calc(100% - 154px) 100%,calc(100% - 162px) 100%,calc(100% - 22px) 0,calc(100% - 64px) 0,calc(100% - 204px) 100%,0 100%);
+  --placa-lado2:polygon(0 0,calc(100% - 68px) 0,calc(100% - 208px) 100%,0 100%)}
+@supports (color:oklch(from red l c h)){:root{--placa:oklch(from var(--red) min(l,.46) c h)}}
+.sk-placa{position:relative;isolation:isolate;color:#fff}
+.sk-placa::before,.sk-placa::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
+.sk-placa::before{background:linear-gradient(90deg,var(--placa),var(--red-tx) 55%,var(--acc2));clip-path:var(--placa-corte)}
+.sk-placa::after{background:var(--placa-vidro);clip-path:var(--placa-corte2)}

@@ -1,6 +1,9 @@
 /* fonte dos títulos e botões: Oxanium (OFL, Google Fonts), em arquivo próprio.
    Só títulos, faixas e botões: o texto corrido e a ficha continuam na Ficha Sans. */
 @font-face{font-family:"Sketcher Titulo";src:url("{{arquivo fontes/oxanium.woff2}}") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+/* o nome do RPG na entrada, com a letra falhando: a mesma Oxanium 800 recortada em faixas fora do lugar, só A a Z (OFL, com
+   nome próprio como a licença pede; feita por tools/fonte-falha.py) */
+@font-face{font-family:"Sketcher Falha";src:url("{{arquivo fontes/sk-falha.woff2}}") format("woff2");font-weight:800;font-style:normal;font-display:swap}
 :root{--font-titulo:"Sketcher Titulo",var(--font)}
 #cm-aba-lado b,
 #lv-falta b,
@@ -13,8 +16,6 @@
 .cm-conq,
 .cm-conta-nome,
 .cm-conta-rot,
-.cm-continuar .sk-esc-ir,
-.cm-continuar .sk-esc-tit,
 .cm-divisa,
 .cm-doc-hd,
 .cm-doc-tit,

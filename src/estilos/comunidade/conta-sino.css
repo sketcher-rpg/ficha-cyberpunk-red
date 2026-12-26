@@ -86,11 +86,20 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 .cm-cor-mais::after{content:'+';font:800 18px var(--font);color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
 .cm-cor-outra{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .cm-cores .cm-btn{align-self:flex-start}
-/* aviso no topo da lista de sessões quando ainda está numa sessão */
-.cm-volta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid var(--red);border-left-width:6px;padding:10px 12px;margin-bottom:12px;background:var(--tint)}
-.cm-volta-txt{display:flex;flex-direction:column;flex:1 1 180px;min-width:0}
-.cm-volta-txt small{font:700 11px var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--red-tx)}
-.cm-volta-txt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* sala aberta por trás das outras telas: barra fina no pé, igual em todas (o "tocando agora" da mesa) */
+.cm-volta{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:8px clamp(14px,3.4vw,64px) calc(8px + env(safe-area-inset-bottom,0px));color:#fff;background:var(--placa-vidro);box-shadow:0 -10px 24px rgba(0,0,0,.35)}
+.cm-volta::before{content:'';position:absolute;left:0;right:0;top:-2px;height:2px;background:linear-gradient(90deg,var(--acc2),var(--red-tx) 60%,var(--placa))}
+.cm-volta-txt{display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap;flex:1 1 0;min-width:0;max-height:44px;overflow:hidden}
+.cm-volta-txt small{display:flex;align-items:center;gap:9px;font:700 14px/1.2 var(--font-titulo);color:#fff}
+.cm-volta-txt small::before{content:'';width:6px;height:14px;background:var(--acc2);box-shadow:0 0 10px var(--acc2);transform:skewX(-16deg)}
+.cm-volta-txt b{min-width:0;max-width:100%;font:700 19px/1.2 var(--font-titulo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#comu .cm-volta .cm-btn{flex:none;min-height:44px;background:rgba(8,8,11,.35);border-color:rgba(255,255,255,.55);color:#fff}
+#comu .cm-volta .cm-btn:hover{background:rgba(8,8,11,.7);border-color:#fff}
+#comu .cm-volta .cm-btn.cm-pri{background:var(--acc2);border-color:var(--acc2);color:var(--acc2-ink);clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%)}
+#comu .cm-wrap:has(>.cm-volta){padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+#comu:has(.cm-volta) .cm-fx-status{bottom:84px}
+@media (min-width:641px){body:has(.cm-volta) .cm-toasts{bottom:76px}}
+@media (max-width:640px){.cm-volta-txt b{font-size:17px}#comu .cm-volta .cm-btn{padding:0 10px;font-size:12.5px;letter-spacing:.03em}}
 /* meu perfil: a foto escolhida (ou a do Google) e os botões ao lado */
 .cm-perfil-foto{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .cm-perfil-foto .cm-npc-big{width:96px;height:96px;flex:0 0 96px;font-size:34px}

@@ -1,5 +1,6 @@
   // ----- PÁGINA FICHAS: as cópias guardadas neste aparelho (fichas-guardadas.js), fora das sessões e sem precisar de conta -----
-  // A última ficha mexida é a capa; as outras vêm embaixo e, no fim, de onde trazer mais uma.
+  // A última ficha mexida é a capa (a placa cortada na diagonal por cima da foto); as outras vêm embaixo, retratos lado a lado como numa
+  // seleção de personagem, e no fim de onde trazer mais uma.
   // Segurar uma ficha (dedo ou mouse) marca ela, que muda de cor. Com alguma marcada, um toque marca ou desmarca as
   // outras e a barra de ações entra no lugar do título "Outras fichas". Pelo teclado, "Marcar" está no menu ⋮ de cada uma.
   const FX = { marc: new Set(), menu: null, seg: null, engolir: false, toque: false, tMsg: 0 };
@@ -228,7 +229,7 @@
     const f = x.dados.__img, tem = typeof f === 'string' && f.startsWith('data:image/');
     return h('span', { class: `cm-fx-foto ${cls}${tem ? '' : ' cm-fx-sem'}`, 'aria-hidden': 'true' }, tem ? h('img', { src: f, alt: '', draggable: 'false' }) : h('b', { text: iniciais(nomeFx(x)) }));
   };
-  const faixaFx = (t, n, fim) => h('div', { class: 'cm-fx-faixa' }, h('h3', { text: t }), n == null ? null : h('i', { text: String(n).padStart(2, '0') }), fim || null);
+  const faixaFx = (t, n, fim) => h('div', { class: 'cm-fx-faixa' }, h('h3', { text: t }), n == null ? null : h('i', { text: String(n) }), fim || null);
   // nome grande na capa: o tamanho cai com o comprimento, pra caber em duas linhas
   const tamanhoFx = (n) => (n.length <= 8 ? 1 : n.length <= 14 && Math.max(...n.split(/\s+/).map((p) => p.length)) <= 12 ? 2 : 3);
 
@@ -260,7 +261,7 @@
 
     // de onde trazer: a ficha das sessões (a deste aparelho e a de cada sessão como player), um arquivo e o Drive
     const doAparelho = B().montarBackup(SISTEMA.id).ficha, sess = sessoesDePlayer();
-    const origem = (tit, sub, acao, fn) => h('button', { type: 'button', class: 'cm-fx-origem', onclick: fn },
+    const origem = (tit, sub, acao, fn) => h('button', { type: 'button', class: 'cm-fx-origem sk-tira', onclick: fn },
       h('span', { class: 'cm-fx-txt' }, h('b', { text: tit }), h('small', { text: sub })), h('em', { text: acao }));
     const origens = [
       fxVazia(doAparelho) ? null : origem(B().nomeDaFicha(doAparelho) || 'Sem nome', 'Sua ficha nas sessões, neste aparelho', 'Copiar',

@@ -20,7 +20,6 @@
   @supports (color:oklch(from red l c h)){html:not(.cpr-escuro){--red-tx:oklch(from var(--red) min(l,.5) calc(c * .92) h);--c-titulo:oklch(from var(--red) min(l,.57) c h);--c-hud:oklch(from var(--red) min(l,.55) c h);--c-acc2:oklch(from var(--acc2) min(l,.47) c h)}}
 
   html:not(.cpr-escuro) :is(.cm-esc-n,.cm-esc-topo .sk-esc-logo b){color:var(--c-titulo)} /* letra grande: 3 de contraste basta */
-  html:not(.cpr-escuro) .cm-continuar .cm-esc-n{color:var(--ink)}
   /* botão principal: cheio, sem o fio do secundário */
   html:not(.cpr-escuro) :is(.cm-btn.cm-pri,.cfm .ok,.btool.active){border-color:var(--red)}
   /* o que é escuro nos dois modos (barras, capa da ficha, foto da página salva) fica com a cor do site de sempre */
@@ -51,7 +50,6 @@
   html:not(.cpr-escuro) .cm-nota{background-color:#d3d4e0}
 
   html:not(.cpr-escuro) :is(.cm-esc-seta,.cm-esc-trocar-ic) .ic{opacity:.8} /* o preto do desenho vira grafite */
-  html:not(.cpr-escuro) .cm-fx-faixa{border-bottom-color:var(--linha)}
   html:not(.cpr-escuro) .cm-fx-menu{border-color:var(--linha)}
 
   /* janelas: sombra na cor do fundo, sem o preto pesado */

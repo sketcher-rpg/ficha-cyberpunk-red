@@ -1,0 +1,194 @@
+/* =================================================================
+   MENU DE JOGO: a entrada (Mestre, Player, Fichas) e Suas sessões do mestre. A página Fichas segue a mesma ideia (fichas.css).
+   Parente do menu ☰, da sala e de Livros, sem ser cópia: placa de visor com a beirada acesa, faixa de ponta cortada, régua com
+   degrau e código de barras, nome em letra de cartaz e o brilho que vem de baixo.
+   O que a pessoa usou por último abre a tela, na placa (.sk-placa, nucleo/pecas.css); as sessões são blocos que se encaixam; as linhas de lista acendem no mouse
+   e no teclado (.sk-tira). --lado é a margem da tela; a placa encosta na borda esquerda.
+   ================================================================= */
+.cm-body:has(:is(.cm-entrada,.cm-ms)){padding:0;display:flex;flex-direction:column;overflow-x:clip;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--ink) 2.2%,transparent) 3px 4px),radial-gradient(120% 70% at 50% 100%,color-mix(in srgb,var(--red) 24%,var(--paper)),var(--paper) 75%)}
+.cm-body:has(:is(.cm-entrada,.cm-ms))>.cm-folha{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:none;margin:0}
+.cm-folha>.cm-wrap:has(:is(.cm-entrada,.cm-ms)){--lado:clamp(18px,3.4vw,64px);flex:1 0 auto;padding:0 var(--lado) calc(28px + env(safe-area-inset-bottom,0px))}
+.cm-wrap:has(:is(.cm-entrada,.cm-ms))>.cm-rodape{display:none}
+button:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar){zoom:1;margin:0;border:0;border-radius:0;background-color:transparent;color:var(--ink);font-family:var(--font);text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar):focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
+.cm-in-seta{display:flex;font-size:26px;line-height:1;transition:transform .2s}
+:is(.cm-in-op,.cm-ss-op):is(:hover,:focus-visible) .cm-in-seta{transform:translateX(6px)}
+@media (prefers-reduced-motion:reduce){.cm-in-seta{transition:none}}
+:is(.cm-in-nome,.cm-ms .cm-sessao-nome){text-wrap:balance}
+.cm-in-capa .cm-in-seta .ic,:is(.cm-in-op,.cm-ss-op):is(:hover,:focus-visible) .cm-in-seta .ic{filter:invert(1)} /* na placa, a seta clara */
+#comu .sk-tira{background:linear-gradient(90deg,var(--acc2) 0 6px,var(--placa) 6px,var(--placa-fim)) left/0 100% no-repeat;transition:background-size .2s cubic-bezier(.2,.7,.2,1)}
+#comu .sk-tira:is(:hover,:focus-visible,:focus-within):not(:disabled){background-size:100% 100%;color:#fff}
+@media (prefers-reduced-motion:reduce){#comu .sk-tira{transition:none}}
+
+/* faixa de grupo: ponta cortada e a linha até a borda */
+:is(.cm-lado-sessoes h3,.cm-ms .cm-ms-faixa){position:relative;display:flex;align-items:center;gap:14px;margin:0;border-bottom:3px solid var(--red);font:700 17px/37px var(--font-titulo);letter-spacing:.02em;color:#fff}
+:is(.cm-lado-sessoes h3,.cm-ms .cm-ms-faixa)::before{content:'';position:absolute;z-index:-1;left:0;bottom:0;height:37px;width:210px;background:var(--red);clip-path:polygon(0 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+:is(.cm-lado-sessoes h3,.cm-ms .cm-ms-faixa){isolation:isolate;padding-left:16px}
+
+/* botões na placa: só no contorno; o principal enche na cor de destaque no bloco da vez (o da última sessão ou o que está com o mouse) */
+.sk-placa .cm-btn{background:rgba(8,8,11,.35);border-color:rgba(255,255,255,.55);color:#fff}
+.sk-placa .cm-btn:hover{border-color:#fff;background:rgba(8,8,11,.7)}
+#comu .sk-placa .cm-btn.cm-pri{background:rgba(255,255,255,.2);border-color:#fff;color:#fff}
+#comu .sk-placa:is(.cm-ms-capa,:hover,:focus-within) .cm-btn.cm-pri,#comu .sk-placa .cm-btn.cm-pri:hover{background:var(--acc2);border-color:var(--acc2);color:var(--acc2-ink)}
+
+/* ---------- entrada ---------- */
+.cm-entrada{display:flex;flex-direction:column;min-width:0}
+.cm-esc-topo{position:relative;container-type:inline-size;padding:14px 0 26px;margin-bottom:16px}
+/* a régua do nome: linha com degrau e o código de barras na ponta, como o título da sala */
+.cm-esc-topo::after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 5px,var(--red) 5px 9px,transparent 9px 11px,var(--red) 11px 12px,transparent 12px 17px) right 0 top 0/170px 9px no-repeat,linear-gradient(var(--red),var(--red)) left bottom/calc(100% - 184px) 3px no-repeat,linear-gradient(var(--red),var(--red)) right top 11px/172px 3px no-repeat,linear-gradient(to top right,transparent 44%,var(--red) 44% 60%,transparent 60%) right 171px bottom/14px 5px no-repeat}
+.cm-esc-topo .sk-esc-logo{display:flex;flex-direction:column;align-items:center;gap:0;margin:0;text-align:center;white-space:nowrap;
+  font:800 min(10cqi,60px)/1.02 var(--font-titulo);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.cm-esc-topo .sk-esc-logo>*{font:inherit;letter-spacing:inherit;color:inherit}
+/* só o nome do RPG falha; Sketcher fica na letra de sempre */
+.cm-esc-topo .sk-esc-logo b{font-family:"Sketcher Falha",var(--font-titulo);letter-spacing:.05em;margin-top:-.07em;color:var(--red-tx)}
+button.cm-esc-trocar{position:absolute;left:-8px;top:14px;height:min(10.2cqi,61px);width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+.cm-esc-trocar-txt{display:none}
+.cm-esc-trocar-ic{display:block;font-size:26px;line-height:1}
+.cm-esc-conta,.cm-esc-lado{display:none}
+
+/* a última sessão, na placa: uma linha do tamanho das outras; a seta fica dentro da mira do menu ☰ */
+.cm-entrada .cm-in-capa{container-type:inline-size;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:2px 14px;min-width:0;min-height:104px;margin:0 calc(-1 * var(--lado));padding:12px 18px 12px var(--lado)}
+button.cm-in-capa{width:calc(100% + 2 * var(--lado));color:#fff}
+.cm-in-capa small,.cm-ms-capa .cm-sessao-info>small{display:inline-flex;align-items:center;gap:8px;font:700 16px/1.2 var(--font-titulo)}
+.cm-in-capa small::before,.cm-ms-capa .cm-sessao-info>small::before{content:'';width:6px;height:14px;background:var(--acc2);box-shadow:0 0 10px var(--acc2);transform:skewX(-16deg)}
+#comu .cm-in-nome{grid-row:1;grid-column:1;margin:0 0 0 -.02em;padding:.12em 0 0;font:900 clamp(28px,calc((100cqi - 116px) / (var(--n) * .43)),60px)/.94 var(--font-cartaz);font-stretch:62%;letter-spacing:-.01em;text-transform:uppercase;color:inherit;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cm-in-meta{grid-row:2;grid-column:1;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:16px;line-height:1.35}
+.cm-in-capa>.cm-in-seta{position:relative;grid-column:2;grid-row:1/3;width:56px;height:56px;align-items:center;justify-content:center;font-size:27px}
+.cm-in-capa>.cm-in-seta::before{content:'';position:absolute;inset:0;transition:transform .4s cubic-bezier(.2,.7,.2,1);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23fff'%3E%3Ccircle cx='50' cy='50' r='46' stroke-opacity='.75' stroke-width='2.5' stroke-dasharray='58 14.25'/%3E%3Ccircle cx='50' cy='50' r='37' stroke-opacity='.4' stroke-width='5' stroke-dasharray='1.5 4.31'/%3E%3C/svg%3E") center/contain no-repeat}
+.cm-in-capa:is(:hover,:focus-visible)>.cm-in-seta::before{transform:rotate(45deg) scale(1.14)}
+@media (prefers-reduced-motion:reduce){.cm-in-capa>.cm-in-seta::before{transition:none}}
+
+/* Mestre, Player e Fichas: a lista do menu ☰, em letra de cartaz */
+.cm-in-ops{display:flex;flex-direction:column;margin:6px calc(-1 * var(--lado)) 0}
+.cm-in-op{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 14px;min-height:104px;padding:12px 30px 12px var(--lado);clip-path:none;border-bottom:1px solid var(--linha)}
+button.cm-in-op{border-bottom:1px solid var(--linha)}
+.cm-in-op.sk-escolha::after{display:none}
+.cm-in-tit{grid-row:1;font:900 60px/.9 var(--font-cartaz);font-stretch:62%;letter-spacing:-.005em;text-transform:uppercase}
+.cm-in-sub{grid-row:2;grid-column:1;font-size:16px;line-height:1.35;color:var(--tx2)}
+.cm-in-sub em{font:700 13px/1 var(--font-titulo);font-style:normal;padding:4px 14px 4px 8px;margin-left:12px;white-space:nowrap;color:#fff;background:var(--placa);clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.cm-in-op:is(:hover,:focus-visible) .cm-in-sub{color:inherit}
+.cm-in-op>.cm-in-seta{grid-column:3;grid-row:1/3}
+.cm-in-rostos{grid-column:2;grid-row:1/3;display:flex}
+.cm-in-rostos .cm-fx-foto{width:46px;height:56px;margin-left:-10px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.cm-in-rostos .cm-fx-foto:nth-child(n+4){display:none}
+
+/* as sessões do lado (só no PC largo) */
+.cm-lado-sessoes{display:flex;flex-direction:column}
+.cm-lado-sessoes h3 i{position:absolute;left:224px;font-style:normal;color:var(--red-tx)}
+.cm-ss-op{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 16px;width:100%;min-height:66px;padding:10px 18px 10px 18px}
+button.cm-ss-op{border-bottom:1px solid var(--linha)}
+.cm-ss-op b{font:700 20px/1.2 var(--font-titulo);letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-ss-op>span:not(.cm-in-seta){font-size:15.5px;color:var(--tx2)}
+.cm-ss-op:is(:hover,:focus-visible)>span{color:inherit}
+.cm-ss-op .cm-in-seta{font-size:22px}
+#comu .cm-lado-sessoes .cm-sf-vazio{padding:16px 2px;background:none;font-size:17px;line-height:1.45;color:var(--tx2)}
+.cm-lado-sessoes>:is(.cm-login-bts,.cm-row){margin-top:4px}
+
+@media (min-width:641px){
+  .cm-entrada .cm-in-capa{grid-template-columns:minmax(0,auto) minmax(190px,1fr) auto;gap:0 28px;padding-right:27px}
+  #comu .cm-in-nome{grid-row:1;font-size:clamp(34px,min((100cqi - 400px) / (var(--n) * .43),max(64px,min(5vw,10vh))),96px)}
+  .cm-in-meta{grid-row:1;grid-column:2;flex-direction:column;font-size:18px}
+  .cm-in-capa small{font-size:18px}
+  .cm-in-capa>.cm-in-seta{grid-row:1;grid-column:3;width:62px;height:62px;font-size:29px}
+  .cm-in-op{grid-template-columns:clamp(230px,21vw,390px) minmax(0,1fr) auto auto;gap:0 20px;min-height:104px;padding-right:44px}
+  .cm-in-tit{font-size:clamp(64px,min(5vw,10vh),96px)}
+  .cm-in-sub{grid-row:1;grid-column:2;font-size:18px}
+  .cm-in-rostos{grid-column:3;grid-row:1}
+  .cm-in-op>.cm-in-seta{grid-column:4;grid-row:1}
+  .cm-in-rostos .cm-fx-foto{width:62px;height:72px;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);margin-left:-13px}
+  .cm-in-rostos .cm-fx-foto:nth-child(n+4){display:block}
+}
+@media (min-width:1000px){
+  #comu:has(.cm-entrada) .cm-top{display:none} /* a conta já está no alto da direita */
+  .cm-entrada{flex:1;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"topo conta" "capa lado" "ops lado";column-gap:clamp(36px,4.4vw,88px)}
+  /* nome à esquerda numa linha só, com o nome do RPG caído (a quebradinha); a seta de voltar no meio do SKETCHER */
+  .cm-esc-topo{grid-area:topo;display:flex;align-items:center;gap:12px;padding:30px 0 22px}
+  .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:0;text-align:left;letter-spacing:.04em;line-height:1.1;padding-bottom:.36em;font-size:min(calc((100cqi - 64px) / 16.4),46px)}
+  .cm-esc-topo .sk-esc-logo b{position:relative;top:.36em;margin:0} /* colado no Sketcher: um título só */
+  button.cm-esc-trocar{position:static;flex:none;width:52px;height:52px;align-self:flex-start;margin:calc(min(calc((100cqi - 64px) / 16.4),46px) * .48 - 26px) 0 0 -12px}
+  .cm-esc-trocar-ic{font-size:30px}
+  .cm-esc-conta{grid-area:conta;display:flex;align-items:center;justify-content:flex-end}
+  .cm-conta.cm-conta-entrada{background:var(--barra);height:48px;padding:0 12px 0 6px;max-width:none}
+  .cm-entrada .cm-in-capa{grid-area:capa;margin-right:0;min-height:clamp(92px,13vh,146px)}
+  button.cm-in-capa{width:auto}
+  .cm-in-ops{grid-area:ops;margin-right:0;margin-top:0}
+  .cm-in-op{min-height:clamp(92px,13vh,146px)}
+  .cm-esc-lado{grid-area:lado;display:block;min-width:0;padding-top:14px}
+}
+
+/* ---------- Suas sessões (mestre) ---------- */
+.cm-ms{display:flex;flex-direction:column;gap:18px;padding-top:18px;min-width:0}
+/* título de cartaz com a régua da sala */
+.cm-ms .cm-h{position:relative;gap:12px;align-items:center;margin:0 calc(-1 * var(--lado));padding:0 var(--lado) 26px}
+#comu .cm-ms .cm-h h2{flex:1 1 260px;margin:0;padding:.16em 0 0;font:900 clamp(56px,7.4vw,116px)/.8 var(--font-cartaz);font-stretch:62%;letter-spacing:-.025em;text-transform:uppercase;color:var(--ink)}
+.cm-ms .cm-h h2::before,.cm-ms .cm-h h2::after{display:none}
+.cm-ms .cm-h::after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;border-top:3px solid var(--red);box-sizing:border-box;
+  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 5px,var(--red) 5px 9px,transparent 9px 11px,var(--red) 11px 12px,transparent 12px 17px) right 0 top 0/190px 11px no-repeat}
+.cm-ms .cm-btn{font-family:var(--font-titulo)}
+.cm-ms .cm-btn.cm-pri{clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%)}
+.cm-ms .cm-h .cm-pri .ic{filter:invert(1)}
+.cm-ms>.cm-caixa{overflow:clip}
+/* blocos modulares: uma sessão por linha, empilhadas. Cada bloco tem um encaixe em cima e um pino embaixo, com 6 px de folga, e os
+   lados retos; a margem negativa deixa o pino entrar no de baixo. --mod é a beirada, --mod2 é o vidro, 2 px pra dentro. */
+.cm-ms-lista{--mod:polygon(0 0,40px 0,56px 16px,144px 16px,160px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 36px),calc(100% - 20px) calc(100% - 16px),157.5px calc(100% - 16px),141.5px 100%,58.5px 100%,42.5px calc(100% - 16px),14px calc(100% - 16px),0 calc(100% - 30px));--mod2:polygon(2px 2px,39.2px 2px,55.2px 18px,144.8px 18px,160.8px 2px,calc(100% - 20.8px) 2px,calc(100% - 2px) 20.8px,calc(100% - 2px) calc(100% - 36.8px),calc(100% - 20.8px) calc(100% - 18px),156.7px calc(100% - 18px),140.7px calc(100% - 2px),59.3px calc(100% - 2px),43.3px calc(100% - 18px),14.8px calc(100% - 18px),2px calc(100% - 30.8px));
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:10px}
+.cm-ms .cm-sessao{container-type:inline-size;background:none;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:14px;margin-bottom:-16px;padding:32px 20px 36px 22px;opacity:1;color:#fff}
+.cm-ms .cm-sessao::before{background:color-mix(in srgb,var(--red-tx) 55%,var(--placa));clip-path:var(--mod)}
+.cm-ms .cm-sessao:is(.cm-ms-capa,:hover,:focus-within)::before{background:linear-gradient(90deg,var(--red-tx),var(--acc2) 70%)}
+.cm-ms .cm-sessao::after{clip-path:var(--mod2)}
+.cm-ms .cm-sessao-info{gap:7px}
+#comu .cm-ms .cm-sessao-nome{margin-left:-.02em;padding-top:.12em;font:900 clamp(34px,calc((100cqi - 46px) / (var(--n) * .43)),60px)/.94 var(--font-cartaz);font-stretch:62%;letter-spacing:-.01em;text-transform:uppercase;overflow-wrap:anywhere;color:#fff}
+.cm-ms .cm-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:16px}
+#comu .cm-ms .cm-sessao :is(.cm-sub,.cm-ms-pend,.cm-sub :not(.cm-n,.cm-tag)){color:inherit}
+.cm-ms-lugares{display:inline-flex;flex-wrap:wrap;gap:4px;padding:0 3px}
+.cm-ms-lugares i{width:15px;height:13px;box-sizing:border-box;border:2px solid currentColor;transform:skewX(-20deg);opacity:.55}
+.cm-ms-lugares i.on{background:var(--acc2);border-color:var(--acc2);opacity:1}
+.cm-ms-pend{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.cm-ms .cm-ms-pend .cm-n{margin:0}
+.cm-ms-codigo{display:flex;flex-direction:column;gap:3px}
+.cm-ms-codigo small{font-size:14.5px;opacity:.8}
+.cm-ms .cm-codigo span{border:0;padding:0;background:none;color:inherit;font:700 27px/1.1 var(--font-titulo);letter-spacing:.08em;white-space:nowrap}
+.cm-ms .cm-codigo.venc span{opacity:.62}
+.cm-ms .cm-row{gap:10px;flex-wrap:nowrap}
+.cm-ms .cm-row .cm-btn{flex:1 1 auto;min-height:46px}
+/* as encerradas: o mesmo bloco, apagado e baixo, embaixo de uma faixa cinza */
+.cm-ms .cm-ms-faixa{margin:8px calc(-1 * var(--lado)) 0;padding-left:var(--lado)}
+.cm-ms .cm-ms-faixa::before{width:calc(var(--lado) + 176px)}
+.cm-ms .cm-ms-fim{border-color:var(--risco);color:var(--tx1)}
+.cm-ms .cm-ms-fim::before{background:var(--risco)}
+.cm-ms .cm-sessao.cm-off{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-block:26px 32px}
+.cm-ms .cm-off:not(:hover,:focus-within)::before{background:#5b5d68}
+.cm-ms .cm-off::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),linear-gradient(100deg,#34353d,#1e1f25)}
+#comu .cm-ms .cm-off .cm-sessao-nome{font-size:30px}
+
+@media (min-width:900px){
+  .cm-ms{gap:26px}
+  /* no PC, tudo do bloco numa linha: nome, código e botões */
+  .cm-ms .cm-sessao{grid-template-columns:minmax(0,1fr) 190px 350px;align-items:center;gap:20px 44px;min-height:166px;padding:34px 40px 38px 38px}
+  .cm-ms-player .cm-sessao{grid-template-columns:minmax(0,1fr) 340px}
+  #comu .cm-ms .cm-sessao-nome{font-size:clamp(44px,calc((100cqi - 720px) / (var(--n) * .43)),84px)}
+  .cm-ms-codigo{align-items:flex-start}
+  .cm-ms .cm-row{justify-content:flex-end}
+  .cm-ms .cm-row .cm-btn{flex:0 0 auto;padding:0 22px}
+  .cm-ms .cm-sessao.cm-off{grid-template-columns:minmax(0,1fr) auto;min-height:112px;padding-block:26px 36px}
+  #comu .cm-ms .cm-off .cm-sessao-nome{font-size:36px}
+}
+
+/* ---------- Suas sessões (player): a mesma tela, com o código do mestre no lugar do Nova sessão ---------- */
+.cm-ms-entrar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 0;flex:1 1 100%;min-width:0}
+.cm-ms-entrar{align-items:stretch}
+.cm-ms-entrar small{grid-column:1/-1;font:700 15px/1.2 var(--font-titulo);color:var(--tx1)}
+#comu .cm-ms-entrar .cm-in-codigo{width:100%;min-width:0;height:auto;min-height:52px;box-sizing:border-box;border:2px solid var(--red);border-right:0;padding:0 14px;font:700 22px/1 var(--font-titulo);letter-spacing:.1em;text-align:left}
+.cm-ms-entrar .cm-btn{min-height:52px;margin:0}
+.cm-ms-entrar>div{grid-column:1/-1;font-size:16px;line-height:1.35}
+.cm-ms .cm-entra :is(.cm-err,.cm-txt,.cm-row>.cm-sub){color:#fff}
+.cm-ms .cm-entra .cm-txt{max-width:70ch;font-size:16px;line-height:1.45}
+.cm-ms .cm-entra .cm-aviso{max-width:70ch;background:rgba(8,8,11,.45);border-color:var(--acc2);color:#fff}
+.cm-ms>.cm-vazio{border:0;padding:20px 0;text-align:left;font-size:18px;color:var(--tx2)}
+@media (min-width:900px){
+  .cm-ms-player .cm-h{align-items:flex-end}
+  .cm-ms-entrar{flex:0 0 440px}
+}
