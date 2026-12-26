@@ -240,7 +240,7 @@ async def main():
         checar(bool(livro), f'o PDF entrou nos livros: {livro}')
         await gm.click('.cm-tab[data-ferr="fichas"]'); await gm.wait_for_timeout(300)
         await gm.click('.cm-tab[data-ferr="geradores"]'); await gm.wait_for_timeout(300)
-        await gm.wait_for_function("document.querySelector('.cm-ger-ctrl')", timeout=30000)
+        await esperar(gm, "document.querySelector('.cm-ger-ctrl')", 30000)
         niveis = await gm.evaluate("[...document.querySelectorAll('.cm-ger-ctrl [aria-label=\"Nível dos inimigos\"] button')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))")
         checar(niveis == ['Capangas*', 'Tenentes', 'Minichefes', 'Chefe', 'Qualquer'], f'os níveis que o livro tem: {niveis}')
         lidos = await gm.evaluate("__geradoresTeste.ler('inimigos').then(l=>l.map(n=>[n.nome,n.nivel,n.hp,n.armadura.tipo,n.armadura.corpo,n.armas.map(a=>a.join(' ')).join(' | '),n.penalidade]))")
@@ -286,7 +286,7 @@ async def main():
 
         # ---------- encontro ----------
         await clica(gm, '.cm-ger > .cm-ger-seg button:nth-child(2)', 800)
-        await gm.wait_for_function("document.querySelector('[aria-label=\"Tabela de encontro\"]')", timeout=30000)
+        await esperar(gm, "document.querySelector('[aria-label=\"Tabela de encontro\"]')", 30000)
         horas = await gm.evaluate("[...document.querySelectorAll('[aria-label=\"Tabela de encontro\"] button')].map(b=>b.textContent)")
         checar(horas == ['Dia', 'Noite'], f'as duas tabelas de encontro: {horas}')
         enc = await gm.evaluate("__geradoresTeste.ler('encontros').then(t=>t.map(x=>[x.titulo,x.entradas.map(e=>[e.de,e.ate,e.nome])]))")
@@ -309,7 +309,7 @@ async def main():
 
         # ---------- Arquitetura NET ----------
         await clica(gm, '.cm-ger > .cm-ger-seg button:nth-child(3)', 800)
-        await gm.wait_for_function("document.querySelector('[aria-label=\"Dificuldade da Arquitetura\"]')", timeout=30000)
+        await esperar(gm, "document.querySelector('[aria-label=\"Dificuldade da Arquitetura\"]')", 30000)
         difs = await gm.evaluate("[...document.querySelectorAll('[aria-label=\"Dificuldade da Arquitetura\"] button')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))")
         checar(difs == ['Básico', 'Padrão*', 'Incomum', 'Avançado'], f'as dificuldades vêm das colunas da tabela: {difs}')
         await clica(gm, '.cm-ger-corpo .cm-row .cm-pri', 500)

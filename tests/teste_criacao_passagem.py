@@ -53,7 +53,7 @@ async def main():
         checar(agora['passo'] == 1 and agora['chegando'] and agora['real'], 'o passo novo já está na tela (aparece no meio do túnel)')
         await pg.wait_for_timeout(500)
         await pg.screenshot(path=os.path.join(SAIDA, 'passagem-1-tunel.png'))
-        await pg.wait_for_function("!document.querySelector('.sk-cria-tunel')", timeout=5000)
+        await esperar(pg, "!document.querySelector('.sk-cria-tunel')", 5000)
         await pg.wait_for_timeout(200)
         v = await pg.evaluate("(()=>({t:[...__visto.titulos],a:__visto.apagou,r:__visto.religou,q:__visto.quebra}))()")
         corrompido = [t for t in v['t'] if t not in ('Lifepath', 'Papel')]
@@ -78,14 +78,14 @@ async def main():
         await pg.click('.sk-cria-rodape button:not(.pri)'); await pg.wait_for_timeout(100)
         volta = await pg.evaluate("(()=>({v:document.querySelector('.sk-cria-corpo').classList.contains('volta'),f:document.querySelector('.sk-cria-fantasma.volta')!=null,d:__criacaoRapida.estado().desgaste}))()")
         checar(volta['v'] and volta['f'] and volta['d'] == 2, f'voltar atravessa ao contrário (e não piora o desgaste): {volta}')
-        await pg.wait_for_function("!document.querySelector('.sk-cria-tunel')", timeout=5000)
+        await esperar(pg, "!document.querySelector('.sk-cria-tunel')", 5000)
         await pg.screenshot(path=os.path.join(SAIDA, 'passagem-2-cicatriz.png'))
 
         # ---------- celular ----------
         await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.wait_for_timeout(300)
         await pg.click('.sk-cria-passos li:first-child button'); await pg.wait_for_timeout(500)
         await pg.screenshot(path=os.path.join(SAIDA, 'passagem-3-celular.png'))
-        await pg.wait_for_function("!document.querySelector('.sk-cria-tunel')", timeout=5000)
+        await esperar(pg, "!document.querySelector('.sk-cria-tunel')", 5000)
         larg = await pg.evaluate("[document.documentElement.scrollWidth,innerWidth]")
         checar(larg[0] <= larg[1], f'celular: nada passa da largura {larg}')
 

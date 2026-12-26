@@ -85,6 +85,15 @@ async def toasts(pg): return await pg.evaluate("[...document.querySelectorAll('.
 async def neg(pg): return await pg.evaluate("window.__FAKE ? __FAKE.negados.splice(0) : 'sem fake'")
 
 
+async def esperar(pg, expr, ms=30000):
+    """Espera a expressão valer. No lugar do wait_for_function do Playwright, que usa eval, e a proteção do site não deixa."""
+    for _ in range(ms // 50):
+        if await pg.evaluate(f"!!({expr})"):
+            return
+        await pg.wait_for_timeout(50)
+    raise TimeoutError(expr)
+
+
 async def buscar(pg, code):
     await pg.fill('.cm-in-codigo', code)
     await pg.click('#comu button:has-text("Buscar sessão")')
