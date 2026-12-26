@@ -7,7 +7,7 @@
 //   sai:   {c,envia} {c,fecha,motivo} {n,status,tipo,corpo(base64),cab}
 import { createInterface } from 'node:readline';
 import { SalaLogica } from '../servidor/src/sala.js';
-import { ArquivosLogica, tipoDe, PEDACO, FORA_DA_MESA } from '../servidor/src/arquivos.js';
+import { ArquivosLogica, tipoDe, iniciarLivro, espacoDosLivros, PEDACO, FORA_DA_MESA, LIVROS_POR_MESTRE } from '../servidor/src/arquivos.js';
 
 const salas = new Map(), conexoes = new Map(), bloqueados = new Set(), mestres = new Map();
 const arquivos = new ArquivosLogica();
@@ -83,6 +83,7 @@ async function http(e) {
   let m;
   if ((m = /^\/sala\/([^/]+)\/apagar-meus$/.exec(p))) { const r = sala(m[1]).apagarDe(uid); espalhar(m[1], r.todos, r.alguns); return json(200, { ok: true }); }
   if (/^\/sala\/[^/]+\/apagar-sala$/.test(p)) return json(200, { ok: true });
+  if (p === '/espaco-livros') return json(200, { usado: await espacoDosLivros([arquivos], uid), limite: LIVROS_POR_MESTRE });
   if (p === '/apagar-arquivos') return json(200, { ok: true, apagados: arquivos.apagarDono(uid) });
   if ((m = /^\/img\/(?:([0-9a-f]{64})|legado\/([A-Za-z0-9_-]{1,64}))$/.exec(p))) {
     const id = m[1] || 'legado-' + m[2];
@@ -103,7 +104,9 @@ async function http(e) {
       if (fora && d.tamanho > FORA_DA_MESA.max) return json(413, { erro: 'grande' });
       if (arquivos.gastaCota(id, dono) && !arquivos.gastar(uid, d.tamanho)) return json(429, { erro: 'cota' });
     }
-    const r = await arquivos.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono });
+    const envio = { id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo };
+    const r = classe === 'livro' ? await iniciarLivro({ arq: arquivos, partes: [arquivos], uid, dono, envio }) : await arquivos.inicio({ ...envio, dono });
+    if (r.erro === 'espaco') return json(507, r);
     if (fora && !r.erro) for (const velha of arquivos.foraDaMesa(uid, id)) arquivos.soltar(velha, uid + ':perfil');
     return json(r.erro ? 400 : 200, r);
   }
