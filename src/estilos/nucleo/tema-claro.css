@@ -103,12 +103,15 @@
   html:not(.cpr-escuro) :is(.sk-cria,.sk-sorte,.sk-cria-volta){--hud:var(--c-hud);--hud-fundo:var(--bg);--hud-painel:#f1f1f5;--hud-poco:#e4e5ec;--hud-sombra:rgba(45,42,66,.34);
     --hud-brilho:color-mix(in srgb,var(--hud) 22%,transparent);--hud-dim:#a3a1b8;--hud-fio:var(--risco);--hud-grade:color-mix(in srgb,var(--hud) 5%,transparent);--hud-grade2:color-mix(in srgb,var(--hud) 12%,transparent);
     --hud-marca:color-mix(in srgb,var(--red) 13%,#f1f1f5);--vd-texto:#413f54;--vd-texto2:#525067;--vd-faixa:rgba(241,241,245,.94);--hx-brilho:rgba(255,255,255,.5);--acc2:var(--c-acc2);color-scheme:light}
-  html:not(.cpr-escuro) .sk-cria{background:radial-gradient(90% 55% at 50% 0%,color-mix(in srgb,var(--red) 8%,transparent),transparent 70%),var(--hud-fundo)}
+  @media (max-width:999.98px){html:not(.cpr-escuro) .sk-cria{background:radial-gradient(90% 55% at 50% 0%,color-mix(in srgb,var(--red) 8%,transparent),transparent 70%),var(--hud-fundo)}}
   /* no PC as letras ficam soltas no fundo: ele clareia e a cor do site desce, pra ler */
-  @media (min-width:1000px){html:not(.cpr-escuro) .sk-cria{--hud:var(--red-tx);--hud-fundo:#e4e5ec;--hud-marca:color-mix(in srgb,var(--red) 13%,#fafafc)}}
+  @media (min-width:1000px){html:not(.cpr-escuro) .sk-cria{--hud:var(--red-tx);--hud-fundo:#e4e5ec;--hud-marca:color-mix(in srgb,var(--red) 13%,#fafafc);--chao:#e4e5ec;--chapa:#f1f1f5;--halo:16%;--luz:#1c1a28}}
   html:not(.cpr-escuro) :is(.sk-cria-passos .on button,.sk-cria-opc.on,.sk-cria-opc.on .sk-cria-opc-sobre,.sk-cria-mini:hover,.sk-cria-mini:focus-visible,.sk-cria-opcw .sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini,
     .sk-cria-novo:hover,.sk-cria-lin.on>b,.sk-cria-rodape .sk-cria-bt:not(.pri):hover,.sk-cria-ref:hover,.sk-cria-ref.on){color:var(--vd-texto)}
-  html:not(.cpr-escuro) .sk-cria-passos .feito button::before{background:color-mix(in srgb,var(--hud) 45%,transparent)}
+  /* no PC, o que está em cima da placa (que é escura nos dois modos) fica branco */
+  @media (min-width:1000px){html:not(.cpr-escuro) .sk-cria :is(.sk-cria-passos .on button,.sk-cria-opc.on,.sk-cria-opc.on .sk-cria-opc-sobre,.sk-cria-lin.on>b,.sk-cria-opc:not(.sk-cria-novo):is(:hover,:focus-visible),.sk-cria-st:hover:not(:disabled),
+    .sk-cria-opcw:is(:hover,:focus-within) .sk-cria-mini,.sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini){color:#fff}}
+  @media (max-width:999.98px){html:not(.cpr-escuro) .sk-cria-passos .feito button::before{background:color-mix(in srgb,var(--hud) 45%,transparent)}}
   html:not(.cpr-escuro) .sk-cria-passos .feito button b{color:color-mix(in srgb,var(--red-tx) 85%,#1c1a28)}
   html:not(.cpr-escuro) .sk-cria-cont.passou span{color:var(--c-perigo)}
   html:not(.cpr-escuro) .sk-cria-cont.passou .sk-cria-medidor::after{background:repeating-linear-gradient(115deg,var(--c-perigo) 0 4px,transparent 4px 8px)}

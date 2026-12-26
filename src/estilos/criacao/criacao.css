@@ -366,92 +366,163 @@
 .sk-cria-bl-cond{margin-top:8px;padding-top:6px;border-top:1px dashed var(--hud-fio)}
 .sk-cria-sobre-pc{display:none}
 
-/* ---------- no PC: sem caixas ----------
-   Tela de criação de jogo: os passos viram o menu da esquerda e o passo aberto fica solto no fundo, sem moldura nem
-   placa. Opção é texto com um risquinho; só a escolhida (e a do mouse) ganha forma. Quem separa é o espaço. */
+/* a cor de destaque como a pessoa escolheu, pras peças cheias (no claro, a --acc2 da tela escurece pra virar letra) */
+:root{--acc2-viva:var(--acc2)}
+
+/* ---------- no PC: menu de jogo ----------
+   Parente da entrada, de Suas sessões e de Fichas (comunidade/menu-jogo.css): régua no alto,
+   nomes em letra de cartaz, brilho vindo de baixo e a tela usada de ponta a ponta. À esquerda, os passos. Opção é uma
+   faixa com a marca de escolher na frente: vira placa quando é a escolhida. O botão de seguir é o único na cor de destaque.
+   Canto: uma regra só pra toda peça, fechada nos quatro lados e com o corte (--c) embaixo à direita, o do site. O miolo
+   corta um pouco menos que a linha, pra ela ter a mesma grossura na diagonal. --lado é a margem da tela. O fundo (--chao), a chapa das peças (--chapa) e a linha mais
+   viva (--luz) trocam no tema-claro.css. */
 @media (min-width:1000px){
-  .sk-cria{padding:clamp(20px,4vh,44px) clamp(24px,4vw,72px)}
-  .sk-cria-folha{display:grid;grid-template:"topo topo" auto "aviso aviso" auto "passos vidro" minmax(0,1fr) "passos rodape" auto/minmax(190px,250px) minmax(0,1fr);
-    gap:0 clamp(32px,4.5vw,80px);max-width:1440px}
-  .sk-cria-topo{grid-area:topo;margin-bottom:clamp(14px,3vh,32px)}
-  .sk-cria-topo h2{font-size:18px;letter-spacing:.08em;color:var(--vd-texto2)}
+  .sk-cria{--chao:#08070b;--chapa:#0b0a0e;--halo:26%;--luz:#fff;--lado:16px;--hud-borda:color-mix(in srgb,var(--hud) 34%,var(--chapa));--hud-tira:linear-gradient(90deg,color-mix(in srgb,var(--hud) 17%,var(--chapa)),color-mix(in srgb,var(--hud) 8%,var(--chapa)));
+    padding:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 3px 4px),
+      radial-gradient(560px 440px at var(--fx,50%) var(--fy,-60%),color-mix(in srgb,var(--hud) 9%,transparent),transparent 70%),
+      radial-gradient(120% 75% at 50% 100%,color-mix(in srgb,var(--hud) var(--halo),var(--chao)),var(--chao) 78%)}
+  .sk-cria-folha{display:grid;grid-template:"topo topo" auto "aviso aviso" auto "passos vidro" minmax(0,1fr) "passos rodape" auto/clamp(250px,19vw,340px) minmax(0,1fr);
+    gap:0 clamp(32px,3.6vw,72px);max-width:none;padding:0 var(--lado)}
+  .sk-cria :is(.sk-cria-bt,.sk-cria-x,.sk-cria-st,.sk-cria-opc,.sk-cria-ref,.sk-cria-chip,.sk-cria-passos button){--c:12px;--forma:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%);--linha:var(--hud-borda)}
+  .sk-cria :is(.sk-cria-bt,.sk-cria-x,.sk-cria-st,.sk-cria-opc,.sk-cria-ref,.sk-cria-chip,.sk-cria-passos button)::after{--c2:calc(var(--c) - var(--esp)*.586);clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c2)),calc(100% - var(--c2)) 100%,0 100%)}
+  .sk-cria :is(.sk-cria-bt.pri,.sk-cria-tabs.on,.sk-cria-chip.on){--linha:var(--red)}
+  /* no teclado, a própria linha da peça acende (o contorno reto do navegador não segue o corte) */
+  .sk-cria :is(.sk-cria-bt,.sk-cria-x,.sk-cria-st,.sk-cria-opc,.sk-cria-ref,.sk-cria-chip,.sk-cria-passos button):focus-visible{--linha:var(--luz);--esp:3px;outline:2px solid transparent}
+  /* o alto: o nome da tela, a linha e o código de barras, tudo entre as duas margens */
+  .sk-cria-topo{grid-area:topo;position:relative;margin:14px 0 clamp(18px,3.2vh,36px);padding-bottom:4px;border-bottom:3px solid var(--hud)}
+  .sk-cria-topo::after{content:'';position:absolute;right:0;top:calc(100% + 3px);width:182px;height:9px;
+    background:repeating-linear-gradient(90deg,var(--hud) 0 2px,transparent 2px 5px,var(--hud) 5px 9px,transparent 9px 11px,var(--hud) 11px 12px,transparent 12px 17px)}
+  .sk-cria-topo h2{font-size:21px;letter-spacing:.03em;text-transform:none;color:var(--luz)}
+  .sk-cria-topo-bts{margin-right:-12px}
+  .sk-cria .sk-cria-x:not(:focus-visible){--linha:transparent;--miolo:transparent}
+  .sk-cria-x .ic{width:22px;height:22px}
   .sk-cria-folha>.sk-cria-aviso{grid-area:aviso;margin-bottom:14px}
   .sk-cria-vidro{grid-area:vidro}
-  .sk-cria-rodape{grid-area:rodape;padding:14px 0 0 18px}
   .sk-cria-passos[hidden]~:is(.sk-cria-vidro,.sk-cria-rodape){grid-column:1/-1}
   /* da moldura fica só a rachadura do desgaste */
   .sk-cria-vidro>.sk-hud :is(.hd-fd,.hd-g1,.hd-g2,.hd-g3,.hd-morto){display:none}
   .sk-cria-vidro::after{content:none}
-  .sk-cria-x,.sk-cria-rodape .sk-cria-bt:not(.pri),.sk-sorte-bt{--linha:transparent;--miolo:transparent}
-  .sk-cria-rodape .sk-cria-bt:not(.pri){padding-left:0;color:var(--vd-texto2)}
-  .sk-cria-rodape .sk-cria-bt:not(.pri):hover{--linha:transparent;--miolo:transparent;color:#fff}
+  .sk-cria-rodape{grid-area:rodape;padding:14px 0 clamp(18px,3.4vh,36px)}
+  .sk-cria-rodape .sk-cria-bt{min-height:58px;padding:6px 30px;font-size:18px}
+  .sk-cria-rodape .pri{min-width:290px;font-size:21px}
+  .sk-cria .sk-cria-rodape .sk-cria-bt.pri:not(:focus-visible){--linha:var(--acc2-viva)}
+  .sk-cria-rodape .sk-cria-bt.pri{--linha:var(--acc2-viva);--miolo:var(--acc2-viva);color:var(--acc2-ink)}
+  .sk-cria-rodape .sk-cria-bt.pri:is(:hover,:focus-visible):not(:disabled){--linha:var(--luz);--miolo:color-mix(in srgb,var(--acc2-viva) 82%,#fff)}
 
-  .sk-cria-passos:not([hidden]){grid-area:passos;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent}
+  /* os passos */
+  .sk-cria-passos:not([hidden]){grid-area:passos;display:flex;flex-direction:column;gap:4px;padding-bottom:24px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent}
   .sk-cria-passos li{flex:0 0 auto}
-  .sk-cria-passos button{--forma:polygon(0 0,100% 4px,100% 100%,0 calc(100% - 4px));align-items:center;gap:12px;min-height:46px;padding:4px 8px 4px 18px;font-size:18px}
-  .sk-cria-passos button::before{inset:4px auto 4px 0;width:4px;height:auto}
-  .sk-cria-passos button b{min-width:1.1ch;font-size:15px}
-  .sk-cria-passos .on button{font-size:21px}
+  .sk-cria .sk-cria-passos button{--esp:2px;align-items:center;gap:14px;min-height:58px;padding:8px 18px 6px;
+    font:900 30px/.95 var(--font-cartaz);font-stretch:62%;letter-spacing:.005em;text-transform:uppercase;color:var(--vd-texto2)}
+  .sk-cria .sk-cria-passos button::before{inset:0;height:auto;background:var(--linha)}
+  .sk-cria .sk-cria-passos button::after{content:'';inset:var(--esp);background:var(--miolo)}
+  .sk-cria .sk-cria-passos button:not(:hover,:focus-visible){--linha:transparent;--miolo:transparent}
+  .sk-cria .sk-cria-passos button:hover{--miolo:var(--hud-tira);color:var(--luz)}
+  .sk-cria .sk-cria-passos .on button{--miolo:var(--placa-vidro);color:#fff}
+  .sk-cria .sk-cria-passos .on button:not(:focus-visible){--linha:var(--acc2-viva)}
+  .sk-cria-passos button b{flex:none;min-width:1.2ch;font:700 17px/1 var(--font-titulo)}
+  .sk-cria-passos .on button b{color:var(--acc2-viva)}
   .sk-cria-passo-mais button{justify-content:flex-start}
-  .sk-cria-passo-mais button b{font-size:20px}
+  .sk-cria-passo-mais button b{font-size:26px}
 
-  /* folga em cima pro acento do título (PERÍCIAS) não cair na borda que some */
-  .sk-cria-corpo{margin:-12px 0 0;padding:16px 24px 32px 18px}
-  .sk-cria-corpo h3{font-size:clamp(34px,3vw,46px);line-height:1.15}
-  .sk-cria-txt{font-size:17px;max-width:84ch}
-  .sk-cria-grupo{margin-top:34px}
-  .sk-cria-corpo h4,.sk-cria-rtopo>b{font-size:21px}
+  /* o passo aberto. A folga em cima é pro acento do título (PERÍCIAS) não cair na borda que some; a dos lados, pro contorno do teclado */
+  .sk-cria-corpo{margin:-14px calc(-1*var(--lado)) 0 -8px;padding:14px var(--lado) 34px 8px}
+  .sk-cria-corpo h3{margin:0 0 10px;padding-top:.14em;font:900 clamp(56px,min(6vw,11vh),108px)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em}
+  .sk-cria-corpo h3:not(:has(+.sk-cria-txt)){margin-bottom:26px}
+  .sk-cria-corpo h3+.sk-cria-txt:not(.sk-cria-semlivro){margin-top:0}
+  .sk-cria-txt{margin-bottom:18px;font-size:19px;max-width:84ch}
+  /* "Sortear tudo" fica na linha do título, na outra ponta */
+  .sk-cria-corpo:has(>.sk-cria-linha>.sk-sorte-bt){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start}
+  .sk-cria-corpo:has(>.sk-cria-linha>.sk-sorte-bt)>*{grid-column:1/-1}
+  .sk-cria-corpo:has(>.sk-cria-linha>.sk-sorte-bt)>h3{grid-area:1/1}
+  .sk-cria-corpo>.sk-cria-linha:has(>.sk-sorte-bt){grid-area:1/2;align-self:center;margin:0}
+  .sk-sorte-bt:not(.mini){min-height:52px;padding:6px 26px;font-size:17px}
+  .sk-sorte-bt.mini{min-height:38px}
+  .sk-cria-grupo{margin-top:24px}
+  .sk-cria-corpo h4,.sk-cria-rtopo>b{font-size:23px}
   /* o Sortear encosta no título, em vez de ir pra outra ponta da tela */
-  .sk-cria-gtopo{justify-content:flex-start;gap:8px}
+  .sk-cria-gtopo{justify-content:flex-start;gap:18px}
   .sk-cria-gtopo>:first-child,.sk-cria-rtopo>b{flex:0 1 auto}
-  .sk-sorte-bt{color:var(--hud)}
-  .sk-cria-linha>.sk-sorte-bt:not(.mini){margin-left:-16px;padding:6px 16px}
+  .sk-cria-rtopo{gap:6px 18px}
 
-  /* opções */
-  .sk-cria-opcs,.sk-cria-opcs.com-resumo{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:4px 14px;margin-bottom:0;align-items:start;grid-auto-flow:row dense}
-  .sk-cria-opcs.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-  .sk-cria-opc{--linha:transparent;--miolo:transparent;min-height:44px;padding:10px 14px;font-size:17px;
-    background:linear-gradient(var(--hud-dim),var(--hud-dim)) 0 50%/2px 16px no-repeat}
-  .sk-cria-opc:hover{--linha:transparent;--miolo:color-mix(in srgb,var(--red) 18%,transparent)}
-  .sk-cria-opc.on{--linha:var(--hud);--miolo:linear-gradient(315deg,transparent 9px,var(--hud) 9.5px 17px,transparent 17.5px),var(--hud-marca)}
-  .sk-cria-novo{width:44px;padding:0;text-align:center;background:none}
+  /* opções: a faixa com a marca de escolher (o tracinho torto que acende) */
+  .sk-cria-opcs,.sk-cria-opcs.com-resumo{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px;margin-bottom:0;grid-auto-flow:row dense}
+  .sk-cria-opcs.com-resumo:not(:has(>:nth-child(5))){grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* os 10 Papéis em fileiras iguais; com o + do mestre, uma coluna a mais */
+  .sk-cria-opcs.com-resumo:has(>:nth-child(5)){grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}
+  .sk-cria-opcs.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));align-items:start}
+  .sk-cria .sk-cria-opc{--marca:var(--hud);--faixa:var(--hud-tira);
+    --miolo:linear-gradient(106deg,transparent 24%,var(--marca) 25% 75%,transparent 76%) 18px 50%/16px 18px no-repeat,var(--faixa);
+    display:flex;align-items:center;min-height:56px;padding:10px 18px 10px 48px;font-size:18px}
+  .sk-cria .sk-cria-opc:is(:hover,:focus-visible):not(.on){--marca:#fff;--faixa:linear-gradient(90deg,var(--placa),var(--placa-fim))}
+  .sk-cria .sk-cria-opc:hover:not(.on,:focus-visible){--linha:var(--hud)}
+  .sk-cria .sk-cria-opc.on{--marca:var(--acc2-viva);--faixa:var(--placa-vidro)}
+  .sk-cria .sk-cria-opc.on:not(:focus-visible){--linha:var(--acc2-viva);--esp:2px}
+  .sk-cria .sk-cria-lin{--marca:transparent;align-items:baseline;padding-left:18px} /* linha de tabela: o número já é a marca */
+  .sk-cria .sk-cria-lin.sk-cria-lin:is(.on,:hover,:focus-visible){--marca:transparent}
+  .sk-cria-lin>b{font-size:17px}
+  .sk-cria-lin.on>b{color:var(--acc2)}
+  .sk-cria .com-resumo:not(.sk-cria-linhas) .sk-cria-opc{min-height:clamp(56px,7.4vh,76px);padding:14px 10px 10px 44px;font:900 clamp(31px,2.05vw,40px)/.92 var(--font-cartaz);font-stretch:62%;text-transform:uppercase;overflow-wrap:break-word}
+  .sk-cria .com-resumo .sk-cria-opcw>.sk-cria-opc:not(:last-child){padding-right:10px} /* o lápis só aparece com o mouse: não reserva lugar */
+  .sk-cria .sk-cria-opcs .sk-cria-opc.sk-cria-novo{--miolo:var(--hud-tira);padding:0;justify-content:center;font-family:var(--font-titulo)}
   .sk-cria-opcs:not(.sk-cria-linhas) .sk-cria-opc-sobre{display:none}
-  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:10px 0 0;max-width:84ch;font-size:17px;line-height:1.5;color:var(--vd-texto2)}
+  .sk-cria-opc-sobre{font-size:16px}
+  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:8px 0 0;max-width:none;font-size:18px;line-height:1.45;color:var(--vd-texto)}
   .sk-cria-mais{order:2}
-  .sk-cria-mais:not(.editar){margin-top:4px;padding:0;border:0;background:none}
+  .sk-cria-mais:not(.editar){margin-top:0;padding:0;border:0;background:none}
+  .sk-cria-mais-ficha{font-size:16px}
   /* o lápis do mestre só aparece na opção em que o mouse (ou o foco) está */
   .sk-cria-opcw:not(:hover,:focus-within,.editando) .sk-cria-opcmais{opacity:0}
+  .com-resumo .sk-cria-opcmais{top:3px;right:3px;transform:none}
+  .com-resumo .sk-cria-mini{width:22px;height:22px}
+  .com-resumo .sk-cria-mini .ic{width:14px;height:14px}
 
-  /* campos: nome de um lado, linha pra escrever do outro */
-  .sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard.vazio{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,560px);align-items:center;gap:4px 28px;margin:0 0 6px}
-  .sk-cria-corpo>.sk-cria-campo>span{margin:0;font:700 19px/1.2 var(--font-titulo)}
+  /* campos: nome de um lado, faixa pra escrever do outro */
+  .sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard.vazio{display:grid;grid-template-columns:clamp(230px,22vw,350px) minmax(0,1fr);align-items:center;gap:4px 20px;margin:0 0 8px}
+  .sk-cria-corpo>.sk-cria-campo>span{margin:0;font:700 21px/1.2 var(--font-titulo)}
   .sk-cria-rcard:not(.vazio){margin:28px 0 30px}
-  .sk-cria-rcard.vazio .sk-cria-rtopo>b{font-size:19px}
+  .sk-cria-rcard.vazio .sk-cria-rtopo>b{font-size:21px}
   .sk-cria-rcard.vazio small{display:none} /* o aviso do livro já está no topo do passo */
-  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in{max-width:none;margin:0;padding:6px 2px;font-size:17px;background:none;border-width:0 0 1px}
-  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in:focus{box-shadow:0 1px 0 var(--hud)}
+  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in{--c:12px;--l:var(--hud-borda);--g:1.5px;max-width:none;min-height:50px;margin:0;padding:6px 18px;font-size:18px;border:0;
+    clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%);
+    background:linear-gradient(135deg,transparent calc(50% - var(--g)),var(--l) calc(50% - var(--g))) 100% 100%/var(--c) var(--c) no-repeat,linear-gradient(var(--l),var(--l)) 0 0/100% var(--g) no-repeat,linear-gradient(var(--l),var(--l)) 0 0/var(--g) 100% no-repeat,
+      linear-gradient(var(--l),var(--l)) 0 100%/calc(100% - var(--c)) var(--g) no-repeat,linear-gradient(var(--l),var(--l)) 100% 0/var(--g) calc(100% - var(--c)) no-repeat,var(--hud-tira)}
+  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in:focus{--l:var(--luz);--g:2.5px;box-shadow:none}
 
-  /* pontos em colunas, sem linha entre um e outro */
-  .sk-cria-grupo:has(>.sk-cria-per){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px clamp(24px,3.5vw,60px)}
+  /* pontos em colunas */
+  .sk-cria-cont{font-size:18px}
+  .sk-cria-cont b{font-size:26px}
+  .sk-cria-medidor{max-width:none;height:10px}
+  .sk-cria-grupo:has(>.sk-cria-per){display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 clamp(24px,2.6vw,48px)}
   .sk-cria-grupo:has(>.sk-cria-per)>:not(.sk-cria-per){grid-column:1/-1}
-  .sk-cria-per{padding:3px 0 3px 12px;border-bottom:0}
-  .sk-cria-pn{font-size:16px}
-  .sk-cria-pn i.x2{padding:0;border:0;background:none;color:var(--acc2);font-size:13px}
-  .sk-cria-per .sk-cria-st{--linha:transparent;--miolo:transparent}
-  .sk-cria-per .sk-cria-st:hover:not(:disabled){--miolo:color-mix(in srgb,var(--red) 30%,transparent)}
+  .sk-cria-per{min-height:54px;padding:4px 0 4px 14px;border-bottom:1px solid var(--hud-fio)}
+  .sk-cria-per.tem{background:color-mix(in srgb,var(--hud) 10%,transparent)}
+  .sk-cria-per.tem::before{top:0;bottom:0;width:4px;background:var(--acc2)}
+  .sk-cria-pn{font-size:18px}
+  .sk-cria-pn i.x2{padding:0;border:0;background:none;color:var(--acc2);font-size:14px}
+  .sk-cria .sk-cria-st{--miolo:var(--hud-tira)}
+  .sk-cria .sk-cria-st:hover:not(:disabled){--miolo:var(--placa)}
+  .sk-cria-v{font-size:23px}
   .sk-cria-base:empty{display:none}
   .sk-cria-per:has(.sk-cria-base:empty){grid-template-columns:minmax(0,1fr) auto}
 
-  /* recados e resumo: texto solto */
-  .sk-cria-avisos,.sk-cria-val,.sk-cria-sem{background:none;border-width:0 0 0 3px}
-  .sk-cria-val{margin:14px 0 18px;padding:2px 14px}
-  .sk-cria-avisos{padding:2px 14px 2px 34px;margin-bottom:26px;font-size:16px}
-  .sk-cria-semlivro{max-width:none;padding:0;border:0;font-size:16px}
-  .sk-cria-resumo{grid-template-columns:minmax(180px,auto) minmax(0,1fr);gap:0 32px;font-size:16px}
-  .sk-cria-resumo dt,.sk-cria-resumo dd{padding:9px 0;border:0}
-  .sk-cria-resumo dd{max-width:90ch}
-  .sk-cria-refs{margin-top:34px;padding:0;border:0}
-  .sk-cria-refs-bts{gap:4px 26px}
-  .sk-cria-ref{--linha:transparent;--miolo:transparent;padding:6px 0;color:var(--vd-texto2)}
-  .sk-cria-ref:hover,.sk-cria-ref.on{--linha:transparent;--miolo:transparent;color:#fff;text-decoration:underline;text-decoration-color:var(--hud);text-underline-offset:5px}
+  /* recados e resumo */
+  .sk-cria-avisos,.sk-cria-val,.sk-cria-sem{background:color-mix(in srgb,var(--acc2) 9%,var(--chapa));border-width:0 0 0 4px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+  .sk-cria-tag{clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%)}
+  .sk-cria-val{margin:14px 0 18px;padding:8px 16px;font-size:17px}
+  .sk-cria-avisos{padding:12px 16px 12px 38px;margin-bottom:24px;font-size:18px}
+  .sk-cria-semlivro{max-width:none;padding:0;border:0;font-size:18px}
+  .sk-cria-resumo{grid-template-columns:clamp(200px,20vw,320px) minmax(0,1fr);gap:0;font-size:18px}
+  .sk-cria-resumo dt,.sk-cria-resumo dd{padding:12px 0;border-bottom:1px solid var(--hud-fio)}
+  .sk-cria-resumo dt{padding:14px 20px 10px 0;font:900 28px/.95 var(--font-cartaz);font-stretch:62%;text-transform:uppercase}
+  .sk-cria-resumo dd{color:var(--vd-texto)}
+  .sk-cria-refs{margin-top:30px;padding:0;border:0}
+  .sk-cria-refs-tit{font-size:18px}
+  .sk-cria-refs-bts{gap:8px 10px}
+  .sk-cria-ref{padding:9px 16px;font-size:17px}
+  .sk-cria-ref b{font-size:14px}
 }
+@media (min-width:1480px){.sk-cria-opcs.com-resumo{--cols:5}}
+@media (min-width:1720px){.sk-cria-opcs.com-resumo:has(>.sk-cria-novo){--cols:6}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo) .sk-cria-opc.sk-cria-opc{font-size:clamp(28px,1.8vw,38px)}}
+/* no PC a cor acesa tem mais tinta, pra cor escura do site (o roxo) não sumir no fundo */
+@supports (color:oklch(from red l c h)){@media (min-width:1000px){.sk-cria{--hud:oklch(from var(--red) max(l,.68) min(c*1.45,.24) h)}}}

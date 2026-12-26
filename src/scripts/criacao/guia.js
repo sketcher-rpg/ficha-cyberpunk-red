@@ -151,7 +151,7 @@
     document.body.classList.add('sk-criando');
     pintar();
     varrer();
-    requestAnimationFrame(() => { const f = raiz.querySelector('.sk-cria-corpo button, .sk-cria-corpo input'); if (f) f.focus(); });
+    requestAnimationFrame(focarTitulo); // no título, e não no primeiro botão, que já abria aceso como se tivesse sido escolhido
   }
   function fechar(manter = false) {
     if (!raiz) return;
