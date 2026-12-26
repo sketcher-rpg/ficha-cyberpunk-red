@@ -1,0 +1,13 @@
+mudou 71.53%  pc-escuro-1-inicial.png
+só depois  pc-escuro-1b-inicial-mouse.png
+mudou 84.07%  pc-escuro-3-sessoes.png
+mudou 89.46%  pc-escuro-3b-sessoes-fim.png
+mudou 84.63%  pc-escuro-5-player.png
+mudou 82.60%  pc-escuro-6-achada.png
+mudou 70.28%  pc-grande-escuro-1-inicial.png
+só depois  pc-grande-escuro-1b-inicial-mouse.png
+mudou 84.82%  pc-grande-escuro-3-sessoes.png
+mudou 90.54%  pc-grande-escuro-3b-sessoes-fim.png
+mudou 85.28%  pc-grande-escuro-5-player.png
+mudou 83.73%  pc-grande-escuro-6-achada.png
+antes 8866f16a5c2442951729404ee0875491350eacdf, depois fa0649605a24fd60d3af779c5487796d86aab710
