@@ -1020,6 +1020,7 @@ function setupLivros() {
   function umaBarra() {
     const zb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zb')) || 1.25;
     document.documentElement.classList.toggle('lv-uma', innerHeight >= 500 && innerWidth >= Math.max(700, 800 * zb)); // celular deitado tem menos de 500 de altura
+    document.documentElement.classList.toggle('lv-larga', innerWidth >= 980 * zb); // cabe o nome da conta ao lado dela
   }
   addEventListener('resize', umaBarra); addEventListener('sk-botoes', umaBarra); umaBarra();
   // ---- a régua da leitura: onde você está no livro e onde estão as páginas salvas, na cor do grupo ----

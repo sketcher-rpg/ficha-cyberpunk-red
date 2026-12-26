@@ -5,6 +5,7 @@
 :root{--lv-bt:40px;--lv-topo:calc(12px + var(--lv-bt) * var(--zb));--lv-pe:calc(23px + var(--lv-bt) * var(--zb));--gw:390px}
 @media (max-width:1100px){:root{--gw:320px}}
 @media (max-height:480px){:root{--lv-bt:30px}}
+@media (min-width:700px) and (min-height:481px){:root{--lv-topo:calc(19px + var(--lv-bt) * var(--zb))}} /* a da .toolbar: 8 px em cima e embaixo e a linha de 3 */
 .lv-view.reading{position:fixed;top:var(--lv-topo);right:0;bottom:var(--lv-pe);left:0;z-index:140;background:var(--e-leitura,#262626);border:0;overflow:auto;display:block;
   -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y} /* dois dedos: quem dá o zoom é o leitor (marcacoes.js) */
 body.lv-limpa .lv-view.reading{top:0;bottom:0}
@@ -40,6 +41,17 @@ body.reading.lv-sem .lvpe{display:none}
 #lvreader #lvb-salvar{background:#2b2b2b;padding:0 12px 0 8px;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
 #lvreader #lvb-salvar.active{background:var(--red)}
 #lvreader #lvb-salvar span{font-size:calc(13px * var(--zb))}
+/* no PC a barra de cima é a do resto do site (.toolbar, nucleo/barra.css): mesma altura, cor, linha, margem, botões com contorno,
+   título e conta com o nome (que some onde não cabe ao lado da leitura: .lv-larga, marcacoes.js) */
+@media (min-width:700px) and (min-height:481px){
+  .lvbar{gap:12px;padding:0 14px;background:var(--barra);border-bottom-width:3px}
+  #lvreader #lvbar>button{flex:none;border:2px solid var(--red)} /* o tamanho deles vem de nucleo/botoes.css, a camada de cima */
+  #lvreader #lvbar>.cm-conta{font-family:var(--font)}
+  #lvreader #lvb-titulo{padding:0}
+  #lvreader #lvb-titulo b{font-size:19px;letter-spacing:1px;text-transform:uppercase}
+}
+#lvreader #lvb-app{overflow:visible} /* o número de avisos fica na quina, por fora do botão */
+@media (max-width:699px),(max-height:480px){#lvb-app .cm-dot{top:-3px;right:-3px}}
 /* a régua: o branco é até onde você está; cada marca é uma página salva, na cor do grupo */
 .lvregua{position:absolute;left:0;right:0;top:0;height:9px;overflow:hidden}
 .lvregua::before{content:'';position:absolute;left:0;top:0;height:3px;width:var(--p,0);background:#fff}
@@ -54,9 +66,9 @@ body.reading.lv-sem .lvpe{display:none}
 /* no PC a leitura sobe pro meio da barra de cima, onde sobra espaço, e a página ganha a parte de baixo. A régua vira a
    linha de baixo da barra. Onde não cabe (janela estreita ou botões bem grandes) continua embaixo: marcacoes.js, .lv-uma */
 :root.lv-uma{--lv-pe:0px}
-.lv-uma .lvbar.lvpe{top:0;bottom:auto;width:fit-content;height:calc(var(--lv-topo) - 2px);margin:0 auto;padding:0;gap:4px;border:0;background:none}
+.lv-uma .lvbar.lvpe{top:0;bottom:auto;width:fit-content;height:calc(var(--lv-topo) - 3px);margin:0 auto;padding:0;gap:4px;border:0;background:none}
 .lv-uma .lvregua{position:fixed;top:calc(var(--lv-topo) - 7px);height:7px;pointer-events:none}
-.lv-uma .lvregua::before{top:auto;bottom:0;height:2px}
+.lv-uma .lvregua::before{top:auto;bottom:0;height:3px}
 .lv-uma .lvregua i{top:auto;bottom:0;height:7px}
 .lv-uma body.reading:not(.lv-sem) #lvreader #lvb-titulo{max-width:calc(50% - 265px * var(--zb))}
 
