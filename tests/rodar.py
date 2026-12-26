@@ -3,6 +3,7 @@
     python3 tests/rodar.py                 todos
     python3 tests/rodar.py combate ajuda   só os que têm essas palavras no nome
     python3 tests/rodar.py --parte 2/4     só a 2ª de 4 partes (é assim que o GitHub divide entre as máquinas)
+    python3 tests/rodar.py --so chat,lobby só esses, pelo nome certo (a lista vem de tests/escolher.py; "tudo" = todos)
 
 A divisão em partes é sempre a mesma pros mesmos arquivos, e as partes juntas dão a lista toda, sem repetir. Teste novo
 entra sozinho numa delas. Cada parte guarda o resultado em tests/partes/, e tests/juntar.py confere e dá o veredito.
@@ -32,6 +33,15 @@ if '--parte' in filtros:
     if not 1 <= parte <= partes:
         sys.exit(f'--parte {parte}/{partes}: a parte vai de 1 a {partes}')
 testes = sorted(glob.glob(os.path.join(AQUI, 'teste_*.py')))
+if '--so' in filtros:
+    i = filtros.index('--so')
+    so = filtros[i + 1]
+    del filtros[i:i + 2]
+    if so != 'tudo':
+        nomes = set(so.split(','))
+        testes = [t for t in testes if os.path.basename(t)[6:-3] in nomes]
+        if len(testes) != len(nomes):
+            sys.exit(f'--so {so}: tem nome que não é de nenhum teste')
 if filtros:
     testes = [t for t in testes if any(f in os.path.basename(t) for f in filtros)]
 

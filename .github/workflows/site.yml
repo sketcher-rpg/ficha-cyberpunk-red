@@ -2,7 +2,9 @@ name: Site
 
 # Os testes rodam só nos rascunhos (PR). Quando algo entra na main não repetem:
 # a publicação (publicar.yml) é separada e não espera por eles.
-# Pra rodar na main mesmo assim: Actions → Site → Run workflow.
+# Cada rascunho roda só os testes do que ele mexe (tests/escolher.py); na dúvida, todos. A conta é sempre do rascunho
+# inteiro contra a main, não só do último envio.
+# Pra rodar todos, na main ou num ramo: Actions → Site → Run workflow.
 on:
   pull_request:
   workflow_dispatch:
@@ -17,23 +19,32 @@ jobs:
   conferir:
     name: O site monta
     runs-on: ubuntu-latest
+    outputs:
+      testes: ${{ steps.escolher.outputs.testes }}
+      partes: ${{ steps.escolher.outputs.partes }}
     steps:
+      # num rascunho, o commit daqui é a junção dele com a main: o primeiro pai (HEAD^1) é a main
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: escolher
+        run: python3 tests/escolher.py ${{ github.event_name == 'pull_request' && 'HEAD^1 HEAD' || '--tudo' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node tools/build.mjs --conferir
 
-  # Os testes vão divididos entre as máquinas de "parte" (mudar a quantidade é só mudar a lista).
+  # Os testes escolhidos vão divididos entre as máquinas de "parte" (quantas, tests/escolher.py decide: até 4).
   partes:
     name: Testes, parte ${{ matrix.parte }}
     needs: conferir
+    if: ${{ needs.conferir.outputs.testes != 'nenhum' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4]
+        parte: ${{ fromJSON(needs.conferir.outputs.partes) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,8 +57,9 @@ jobs:
       - run: pip install playwright pillow
       # os testes usam o Chrome que já vem na máquina do GitHub (tests/apoio.py); só baixa outro se um dia ele não vier
       - run: test -x /usr/bin/google-chrome || python -m playwright install --with-deps chromium
-      - run: python tests/rodar.py --parte ${{ matrix.parte }}/${{ strategy.job-total }}
+      - run: python tests/rodar.py --so "$TESTES" --parte ${{ matrix.parte }}/${{ strategy.job-total }}
         env:
+          TESTES: ${{ needs.conferir.outputs.testes }}
           TESTES_JUNTOS: '3'
           MOSTRAR: '1'
       - uses: actions/upload-artifact@v4
@@ -63,7 +75,8 @@ jobs:
           path: tests/saida/
           overwrite: true
 
-  # O veredito: só passa se as partes juntas rodaram cada teste uma vez e todos passaram.
+  # O veredito: só passa se as partes juntas rodaram cada teste escolhido uma vez e todos passaram. Aparece sempre, mesmo
+  # quando nada do que mudou entra nos testes.
   testes:
     name: Testes de ponta a ponta
     needs: [conferir, partes]
@@ -73,10 +86,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: ${{ needs.conferir.outputs.testes != 'nenhum' }}
         with:
           pattern: resultado-parte-*
           path: tests/partes/
       - run: python3 tests/juntar.py
+        env:
+          TESTES: ${{ needs.conferir.outputs.testes }}
       - name: Alguma parte falhou
-        if: ${{ needs.partes.result != 'success' }}
+        if: ${{ needs.partes.result != 'success' && needs.conferir.outputs.testes != 'nenhum' }}
         run: exit 1
