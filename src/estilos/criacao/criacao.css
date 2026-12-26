@@ -373,7 +373,7 @@
    O botão de seguir é o único na cor de destaque. --lado é a margem da tela. */
 @media (min-width:1000px){
   .sk-cria{--lado:clamp(24px,3.4vw,64px);--forma-pc:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
-    --hud-tira:linear-gradient(90deg,color-mix(in srgb,var(--hud) 15%,transparent),color-mix(in srgb,var(--hud) 4%,transparent));
+    --hud-tira:linear-gradient(90deg,color-mix(in srgb,var(--hud) 17%,transparent),transparent 96%);
     padding:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 3px 4px),
       radial-gradient(560px 440px at var(--fx,50%) var(--fy,-60%),color-mix(in srgb,var(--hud) 9%,transparent),transparent 70%),
       radial-gradient(120% 75% at 50% 100%,color-mix(in srgb,var(--hud) 26%,#08070b),#08070b 78%)}
@@ -394,7 +394,7 @@
   /* da moldura fica só a rachadura do desgaste */
   .sk-cria-vidro>.sk-hud :is(.hd-fd,.hd-g1,.hd-g2,.hd-g3,.hd-morto){display:none}
   .sk-cria-vidro::after{content:none}
-  .sk-cria-rodape{grid-area:rodape;padding:14px 0 clamp(18px,3.4vh,36px)}
+  .sk-cria-rodape{grid-area:rodape;margin-right:12px;padding:14px 0 clamp(18px,3.4vh,36px)}
   .sk-cria-rodape .sk-cria-bt{min-height:58px;padding:6px 30px;font-size:18px}
   .sk-cria-rodape .pri{min-width:290px;font-size:21px}
   .sk-cria-rodape .sk-cria-bt.pri{--linha:var(--acc2);--miolo:var(--acc2);--forma:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);color:var(--acc2-ink)}
@@ -413,23 +413,23 @@
   .sk-cria-passos .on button::before{background:linear-gradient(90deg,var(--placa),var(--hud) 55%,var(--acc2))}
   .sk-cria-passos .on button::after{inset:2px 2px 2px 0;background:var(--placa-vidro)}
   .sk-cria-passos .on button b{color:var(--acc2)}
+  .sk-cria-passo-mais button{justify-content:flex-start}
   .sk-cria-passo-mais button b{font-size:26px}
   .sk-cria-passos button:focus-visible{outline-offset:-3px}
 
   /* o passo aberto. A folga em cima é pro acento do título (PERÍCIAS) não cair na borda que some; a dos lados, pro contorno do teclado */
   .sk-cria-corpo{margin:-14px -8px 0;padding:14px 20px 34px 8px}
-  .sk-cria-corpo h3{margin:0 0 10px;padding-top:.14em;font:900 clamp(60px,min(6.4vw,12.5vh),118px)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em}
+  .sk-cria-corpo h3{margin:0 0 10px;padding-top:.14em;font:900 clamp(56px,min(6vw,11vh),108px)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em}
   .sk-cria-corpo h3+.sk-cria-txt:not(.sk-cria-semlivro){margin-top:0}
-  .sk-cria-txt{margin-bottom:22px;font-size:19px;max-width:84ch}
+  .sk-cria-txt{margin-bottom:18px;font-size:19px;max-width:84ch}
   /* "Sortear tudo" fica na linha do título, na outra ponta */
   .sk-cria-corpo:has(>.sk-cria-linha>.sk-sorte-bt){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start}
   .sk-cria-corpo:has(>.sk-cria-linha>.sk-sorte-bt)>*{grid-column:1/-1}
   .sk-cria-corpo:has(>.sk-cria-linha>.sk-sorte-bt)>h3{grid-area:1/1}
   .sk-cria-corpo>.sk-cria-linha:has(>.sk-sorte-bt){grid-area:1/2;align-self:center;margin:0}
-  .sk-sorte-bt{--miolo:transparent}
   .sk-sorte-bt:not(.mini){min-height:52px;padding:6px 26px;font-size:17px}
   .sk-sorte-bt.mini{min-height:38px}
-  .sk-cria-grupo{margin-top:30px}
+  .sk-cria-grupo{margin-top:24px}
   .sk-cria-corpo h4,.sk-cria-rtopo>b{font-size:23px}
   /* o Sortear encosta no título, em vez de ir pra outra ponta da tela */
   .sk-cria-gtopo{justify-content:flex-start;gap:18px}
@@ -439,7 +439,9 @@
   /* opções: a faixa com a marca de escolher (o tracinho torto que acende) */
   .sk-cria-opcs,.sk-cria-opcs.com-resumo{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px;margin-bottom:0;grid-auto-flow:row dense}
   .sk-cria-opcs.com-resumo:not(:has(>:nth-child(5))){grid-template-columns:repeat(3,minmax(0,1fr))}
-  .sk-cria-opcs.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+  /* os 10 Papéis em fileiras iguais; com o + do mestre, uma coluna a mais */
+  .sk-cria-opcs.com-resumo:has(>:nth-child(5)){grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}
+  .sk-cria-opcs.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));align-items:start}
   .sk-cria-opc{--forma:var(--forma-pc);--linha:transparent;--marca:var(--hud-dim);--faixa:var(--hud-tira);
     --miolo:linear-gradient(106deg,transparent 24%,var(--marca) 25% 75%,transparent 76%) 18px 50%/16px 18px no-repeat,var(--faixa);
     display:flex;align-items:center;min-height:56px;padding:10px 18px 10px 48px;font-size:18px}
@@ -450,10 +452,11 @@
   .sk-cria-lin:is(.on,:hover,:focus-visible){--marca:transparent}
   .sk-cria-lin>b{font-size:17px}
   .sk-cria-lin.on>b{color:var(--acc2)}
-  .com-resumo:not(.sk-cria-linhas) .sk-cria-opc{min-height:clamp(58px,8.4vh,84px);padding-top:14px;font:900 clamp(32px,2.3vw,42px)/.92 var(--font-cartaz);font-stretch:62%;text-transform:uppercase}
+  .com-resumo:not(.sk-cria-linhas) .sk-cria-opc{min-height:clamp(56px,7.4vh,76px);padding:14px 10px 10px 44px;font:900 clamp(31px,2.05vw,40px)/.92 var(--font-cartaz);font-stretch:62%;text-transform:uppercase;overflow-wrap:break-word}
+  .com-resumo .sk-cria-opcw>.sk-cria-opc:not(:last-child){padding-right:10px} /* o lápis só aparece com o mouse: não reserva lugar */
   .sk-cria-opc.sk-cria-novo{--miolo:var(--hud-tira);padding:0;justify-content:center;font-family:var(--font-titulo)}
   .sk-cria-opcs:not(.sk-cria-linhas) .sk-cria-opc-sobre{display:none}
-  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:8px 0 0;max-width:96ch;font-size:19px;line-height:1.45;color:var(--vd-texto)}
+  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:8px 0 0;max-width:none;font-size:18px;line-height:1.45;color:var(--vd-texto)}
   .sk-cria-mais{order:2}
   .sk-cria-mais:not(.editar){margin-top:0;padding:0;border:0;background:none}
   .sk-cria-mais-ficha{font-size:16px}
@@ -498,8 +501,9 @@
   .sk-cria-refs{margin-top:30px;padding:0;border:0}
   .sk-cria-refs-tit{font-size:18px}
   .sk-cria-refs-bts{gap:8px 10px}
-  .sk-cria-ref{--miolo:transparent;padding:9px 16px;font-size:17px}
+  .sk-cria-ref{padding:9px 16px;font-size:17px}
   .sk-cria-ref b{font-size:14px}
 }
+@media (min-width:1480px){.sk-cria-opcs.com-resumo{--cols:5}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo){--cols:6}}
 /* no PC a cor acesa tem mais tinta, pra cor escura do site (o roxo) não sumir no fundo */
 @supports (color:oklch(from red l c h)){@media (min-width:1000px){.sk-cria{--hud:oklch(from var(--red) max(l,.68) min(c*1.45,.24) h)}}}
