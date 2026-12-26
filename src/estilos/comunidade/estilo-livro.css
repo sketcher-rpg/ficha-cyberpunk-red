@@ -18,10 +18,11 @@
 
 /* etiquetas de margem (STREET / EDGE / DATA do livro), com a régua fina que segue até a borda */
 .cm-faixa{position:relative;background:var(--red);color:#fff;font:800 12.5px var(--font);letter-spacing:.18em;padding:4px 14px 4px 10px;clip-path:none;overflow:visible}
-.cm-faixa::after{content:'';position:absolute;left:100%;bottom:0;width:2400px;height:2px;background:var(--linha);pointer-events:none}
+/* o risco é a sobra de um border-image: chega na borda sem contar na largura (com width, a tela rolava de lado) */
+.cm-faixa::after{content:'';position:absolute;left:100%;bottom:0;width:1px;height:2px;--fio:var(--linha);border-image:linear-gradient(var(--fio),var(--fio)) fill 0/0/0 2400px 0 0;pointer-events:none}
 .cm-faixa.cm-faixa-aliado{background:var(--faixa)}
 .cm-faixa.cm-faixa-mortos{background:var(--faixa2)}
-.cm-faixa.cm-faixa-mortos::after{background:var(--faixa2)}
+.cm-faixa.cm-faixa-mortos::after{--fio:var(--faixa2)}
 .cm-lado .cm-faixa::after,.cm-faixa-link::after,#cm-remota .cm-faixa::after{display:none}
 .cm-lado{overflow-x:clip}
 
