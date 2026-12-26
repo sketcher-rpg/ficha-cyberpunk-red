@@ -10,6 +10,8 @@
   }
   window.__cmLivros = {
     sala: () => (S.sess ? { gm: S.sess.gm, sid: S.sess.id, mestre: S.mestre, nome: S.sess.nome || 'Sessão' } : null),
+    // { usado, limite } dos livros do mestre no servidor; null pra player ou sem o servidor da sala
+    espaco: async () => (S.sess && S.mestre && arquivos.ligado() ? arquivos.espaco() : null),
     // antes de escolher de novo (logo depois de abrir o site), vale o papel da última vez
     papel: () => S.lob.papel || S.lob.ultimo || null,
     async enviar(meta, bytes, prog) {
@@ -35,7 +37,7 @@
       if (!S.sess || !S.mestre) throw { code: 'invalid_argument' };
       const l = (S.d.livrosMesa || []).find((x) => x.id === id);
       await dok('livros', id).delete();
-      if (l && l.arquivo) { await arquivos.soltar(l.arquivo, S.sess.id, id).catch(() => {}); return; }
+      if (l && l.arquivo) { const sid = S.sess.id, soltar = () => arquivos.soltar(l.arquivo, sid, id); await soltar().catch(soltar).catch(() => {}); return; }
       for (let i = 0; i < ((l && l.partes) || 0); i++) await dok('livrosPartes', `${id}~${i}`).delete();
     },
   };
@@ -64,7 +66,11 @@
         const arquivo = await arquivos.enviar(bytes, 'application/pdf', S.sess.id, null, l.id);
         await dok('livros', l.id).update({ arquivo });
         toast('Livros', `“${l.nome || 'Livro'}” foi pro servidor novo.`);
-      } catch (e) { console.warn('livro antigo', l.id, e && (e.code || e.message)); levando.delete(l.id); }
+      } catch (e) { console.warn('livro antigo', l.id, e && (e.code || e.message));
+        // não coube no limite do mestre: o livro segue no Firestore, e só tenta de novo ao abrir o site outra vez
+        if (e && e.code === 'espaco_livros') toast('Livros', `“${l.nome || 'Livro'}” ficou no servidor antigo: seu espaço pra livros está cheio.`);
+        else levando.delete(l.id);
+      }
     }
   }
   const SALA_KEY = 'cpr-com-sala', PAPEL_KEY = 'cpr-com-papel', ULTIMA_KEY = 'cpr-com-ultima';

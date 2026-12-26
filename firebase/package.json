@@ -1,7 +1,7 @@
 {
   "name": "sketcher-regras",
   "private": true,
-  "description": "Testes do firestore.rules no emulador do Firestore (precisa de Java 11 ou mais novo).",
+  "description": "Testes do firestore.rules no emulador do Firestore (precisa de Java 21 ou mais novo).",
   "type": "module",
   "scripts": {
     "teste": "firebase emulators:exec --only firestore --project demo-sketcher \"node --test teste/regras.test.mjs\""

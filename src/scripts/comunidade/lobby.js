@@ -196,6 +196,7 @@
       const nm = nomeI.value.trim(); if (!nm) { nomeI.focus(); return; }
       const limite = Math.max(1, Math.min(20, +lim.value || 5));
       salvarB.disabled = true; st.textContent = 'Salvando…';
+      let semCidade = false;
       const ok = await salvar(async () => {
         if (s.id) {
           await sessRef(S.me, s.id).update({ nome: nm, descricao: desc.value.trim(), limite, aprovacao: apr.value, validadeDias: +val.value, ts: agora() });
@@ -205,11 +206,12 @@
         const { codigoId } = await criarConvite(ref.id);
         await ref.set({ nome: nm, descricao: desc.value.trim(), limite, aprovacao: apr.value, validadeDias: +val.value, codigoId, codigoExpira: expiraEm(+val.value), encerrada: false, gm: S.me, sistema: SISTEMA.id, criada: agora(), ts: agora() });
         await S.db.doc('sessoes/' + ref.id).set({ gm: S.me, ts: agora() });
-        if (ex && ex.checked) await criarExemplo(ref.id);
+        // a sessão já existe: se só a cidade falhar, avisa e segue (tentar de novo criaria outra sessão)
+        if (ex && ex.checked) await criarExemplo(ref.id).catch(() => { semCidade = true; });
         S.lob.ger = ref.id;
       });
       salvarB.disabled = false; st.textContent = '';
-      if (ok) { S.lob.criando = false; S.lob.editando = false; toast('Sessão', s.id ? 'Salvo.' : 'Sessão criada.'); atualizarLobby(); }
+      if (ok) { S.lob.criando = false; S.lob.editando = false; toast('Sessão', s.id ? 'Salvo.' : semCidade ? 'Sessão criada, mas a cidade de exemplo não foi inteira. Pra tentar de novo, crie outra sessão.' : 'Sessão criada.'); atualizarLobby(); }
     }, 'cm-pri');
     return h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: s.id ? 'Editar sessão' : 'Nova sessão' }),
       lbl('Nome da campanha', nomeI), lbl('Descrição', desc),

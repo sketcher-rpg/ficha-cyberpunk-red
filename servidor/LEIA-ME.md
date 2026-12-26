@@ -10,6 +10,13 @@ conexão aberta recebe tudo sem custo por leitura.
 ## Como funciona
 
 - **Worker** (`src/index.js`): recebe a conexão em `wss://<endereço>/sala/<id da sessão>` e manda pra sala certa.
+- **A porta** (`podeAbrir` em `src/index.js`): antes de acordar a sala, o Worker confere a origem (tem que ser o site),
+  o limite de conexões por minuto (60 por endereço de internet, 20 por conta: `[[ratelimits]]` no `wrangler.toml`) e o
+  token do login, que vem em `Sec-WebSocket-Protocol: sketcher, login.<token>`. Recusou: 403, 429 ou 401, e nenhum
+  Durable Object é usado. A página aberta antes dessa mudança conecta sem o token: ela entra até `ENTRADA_ANTIGA_ATE`
+  (cada conexão conta 3 no limite do endereço). Depois da data dá pra apagar essa exceção e o `semLogin` do site.
+  Pedido recusado ainda conta nos 100 mil por dia do Worker: barrar antes dele só com um domínio próprio na Cloudflare
+  (regra de limite do WAF, que não vale em `workers.dev`) ou no plano pago, que não tem esse teto.
 - **Durable Object `Sala`**: uma por sessão, com um banco SQLite próprio. Ela guarda as últimas 2000 mensagens
   (envia as 100 mais novas pra quem entra) e o quadro inteiro: até 1000 coisas, mais o fundo escolhido pelo
   mestre. O quadro vai pra quem entra em pedaços de até 400 KB. Também guarda os documentos da mesa (tabela
@@ -83,6 +90,10 @@ conta, 1 GB por objeto).
   GIF, WebP, AVIF); senão o envio sai e a resposta é 415. Cada conta envia até 100 imagens novas e 40 MB por dia
   (UTC); imagem que já existe ou envio retomado não conta. Passou disso, 429. A conta do dia e a lista das fotos
   ficam num `Arquivos` à parte, `contas-<1º caractere do uid>` (tabela `contas`).
+- **Limite dos livros**: cada mestre guarda até 1 GB de livros (`LIVROS_POR_MESTRE`), somando as sessões dele; o mesmo
+  PDF em duas sessões conta uma vez, e o envio que começou já conta inteiro. Passou, o `inicio` responde 507
+  (`{erro:'espaco', usado, limite}`). Quem já passava não perde nada, só não envia livro novo.
+  `GET /espaco-livros` devolve `{usado, limite}` de quem pediu (a barra da Estante).
 - **Livro**: `GET /arquivo/<id>/bloco/<b>?sala=` devolve 8 MB por vez (cabeçalho `X-Blocos`), só pra quem é da mesa
   e se a lista de livros da sessão (`livros` nos documentos da sala) tem aquele arquivo.
 - **Imagem**: `GET /img/<sha>` (o site usa o id `i_<sha>`). As antigas do Firestore (`assets/{id}`) vêm por
@@ -99,9 +110,15 @@ configuração fica no painel da Cloudflare, em Workers & Pages → `sketcher-sa
 `/servidor`, sem comando de build, publicação com `npx wrangler deploy`. Nenhum token fica no GitHub. O
 andamento de cada publicação aparece em Deployments.
 
+Antes de publicar, o `npx wrangler deploy` roda os testes do servidor (`[build]` no `wrangler.toml`). Se um falhar, a
+publicação para e o servidor continua na versão de antes: o erro aparece no check "Workers Builds: sketcher-sala" da
+`main`. Pra tentar de novo sem mudar nada, "Retry build" no painel. Os testes do site e os das regras não seguram essa
+publicação: eles só rodam no rascunho.
+
 Endereço: `wss://sketcher-sala.matheus95533.workers.dev`. Ele fica em `salaUrl`, no
-`src/publico/firebase-config.js`. Com `salaUrl` vazio, o site volta a usar o Firestore pro chat. Isso serve de
-plano B se o servidor der problema.
+`src/publico/firebase-config.js`. Com `salaUrl` vazio, o site volta a usar o Firestore, mas
+as regras do banco não aceitam mais gravação nos lugares antigos: pra isso servir de plano B, é preciso antes voltar
+no console as regras de antes da etapa 5c.
 
 Limites do plano grátis (por dia): 100 mil pedidos ao Worker/Durable Objects (mensagens de WebSocket contam
 1 a cada 20), 5 milhões de linhas lidas e 100 mil linhas gravadas no SQLite, 5 GB guardados na conta (1 GB por
@@ -114,4 +131,5 @@ roda no `tests/rodar.py`): lógica
 da sala, token (chaves RSA geradas na hora), conferência de acesso (Firestore falso) e o Durable Object com
 SQLite de verdade (`node:sqlite`). O site com o servidor: `python3 tests/teste_sala_ao_vivo.py`.
 As regras do Firestore (que o servidor usa pra conferir quem é da mesa) têm testes próprios no emulador: ver
-`firebase/teste/`.
+`firebase/teste/`. No GitHub, a ação Regras e servidor (`.github/workflows/regras-e-servidor.yml`) roda em todo rascunho
+esses testes e a publicação de mentira do servidor (`wrangler deploy --dry-run`).

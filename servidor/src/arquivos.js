@@ -11,6 +11,9 @@ export const PEDACO = 1024 * 1024;
 export const BLOCO = 8; // pedaços por download (8 MB)
 export const MAX_PEDACOS = { imagem: 4, livro: 300 }; // imagem até 4 MB; livro até 300 MB
 const TIPOS = { 'image/jpeg': 'imagem', 'image/png': 'imagem', 'image/webp': 'imagem', 'image/gif': 'imagem', 'image/avif': 'imagem', 'application/pdf': 'livro' };
+// livros de cada mestre, somando todas as sessões dele. Quem já passava disso quando o limite chegou não perde nada:
+// só não envia livro novo até tirar algum. O mesmo PDF em duas sessões do mestre conta uma vez
+export const LIVROS_POR_MESTRE = 1024 * PEDACO; // 1 GB
 const INCOMPLETO_VALE = 24 * 3600e3; // envio que parou no meio: os pedaços saem depois de um dia
 // imagens por conta, por dia (UTC): quantas novas e quantos bytes. Imagem que já existe (outra pessoa enviou) não conta
 export const COTA_DIA = { n: 100, bytes: 40 * PEDACO };
@@ -62,8 +65,23 @@ export function bancoNaMemoria() {
     donoTirar(id, d) { const s = donos.get(id); if (s) s.delete(d); },
     donosDe(id) { return [...(donos.get(id) || [])]; },
     donosComeco(uid) { const out = []; for (const [id, s] of donos) for (const d of s) if (d === uid || d.startsWith(uid + ':')) out.push({ id, dono: d }); return out; },
+    livrosDe(uid) { return [...donos].filter(([id, s]) => tipoDe(arqs.get(id).tipo) === 'livro' && [...s].some((d) => d.startsWith(uid + ':'))).map(([id]) => arqs.get(id).tamanho); },
     incompletosAntes(ts) { return [...arqs.values()].filter((a) => !a.completo && a.ts < ts).map((a) => a.id); },
   };
+}
+
+// quanto os livros do mestre ocupam (o envio que começou já reserva o tamanho todo). partes: todos os `Arquivos`
+export const espacoDosLivros = async (partes, uid) => (await Promise.all(partes.map((p) => p.livrosDe(uid)))).reduce((s, n) => s + n, 0);
+// começa o envio de um livro, se couber no limite do mestre. Primeiro reserva, depois soma: dois envios ao mesmo tempo
+// não passam juntos do limite (no pior caso os dois são recusados)
+export async function iniciarLivro({ arq, partes, uid, dono, envio, limite = LIVROS_POR_MESTRE }) {
+  const antes = await arq.livroAntes(envio.id, uid, dono);
+  const r = await arq.inicio({ ...envio, dono });
+  if (r.erro || antes.guardado) return r;
+  const usado = await espacoDosLivros(partes, uid);
+  if (usado <= limite) return r;
+  if (!antes.dono) await arq.soltar(envio.id, dono);
+  return { erro: 'espaco', usado: usado - envio.tamanho, limite };
 }
 
 export class ArquivosLogica {
@@ -104,6 +122,14 @@ export class ArquivosLogica {
 
   // o envio vai gastar a cota? Não, se o arquivo já está completo ou se esta pessoa já começou ele (está retomando)
   gastaCota(id, dono) { const a = this.banco.arqPegar(id); return !(a && (a.completo || this.banco.donosDe(id).includes(dono))); }
+
+  // ---- o limite de espaço dos livros (iniciarLivro, espacoDosLivros) ----
+  livrosDe(uid) { this.limpar(); return this.banco.livrosDe(uid).reduce((s, n) => s + n, 0); }
+  // guardado: o mestre já tem este livro inteiro (em outra sessão); dono: este envio já tinha começado
+  livroAntes(id, uid, dono) {
+    const a = this.banco.arqPegar(id), donos = a ? this.banco.donosDe(id) : [];
+    return { guardado: !!(a && a.completo) && donos.some((d) => d.startsWith(uid + ':')), dono: donos.includes(dono) };
+  }
 
   // ---- contas (num Arquivos à parte, "contas-<x>", só com isto): a cota do dia e as fotos de fora da mesa ----
   conta(uid) { const c = this.banco.contaPegar(uid); const dia = Math.floor(this.agora() / 864e5); return c && c.dia === dia ? c : { dia, n: 0, bytes: 0, fotos: c ? c.fotos : [] }; }

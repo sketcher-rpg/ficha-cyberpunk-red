@@ -12,6 +12,8 @@ const SISTEMAS = {
     nome: 'Cyberpunk RED',
     previa: 'Night City, 2045: edgerunners cheios de cromo sobrevivendo entre gangues e corporações.',
     paginas: ['Personagem', 'Equipamento', 'Cyberware'], // desenho do PDF oficial
+    // onde começa cada coluna de cada página (px do desenho): no celular em pé a ficha para numa delas (nucleo/nitidez.js)
+    colunas: [[0, 530, 992, 1370], [0, 485, 960, 1370], [0, 540, 845, 1370]],
     // livros que a ficha já conhece (o PDF é reconhecido pelo número de páginas e as marcações continuam valendo)
     livros: {
       regras: { nome: 'CEMK — Livro de Regras', paginas: 71, dim: [992, 1404] },

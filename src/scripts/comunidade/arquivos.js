@@ -9,7 +9,7 @@
     const ligado = () => salaAoVivo.ativo();
     const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
     const sha256 = async (d) => hex(await crypto.subtle.digest('SHA-256', d));
-    const erroDe = (status) => ({ code: status === 429 ? 'cota_imagens' : status === 415 ? 'tipo_imagem' : status === 403 || status === 401 || status === 400 || status === 413 ? 'invalid_argument' : status === 404 ? 'not-found' : 'unavailable', status });
+    const erroDe = (status) => ({ code: status === 429 ? 'cota_imagens' : status === 415 ? 'tipo_imagem' : status === 507 ? 'espaco_livros' : status === 403 || status === 401 || status === 400 || status === 413 ? 'invalid_argument' : status === 404 ? 'not-found' : 'unavailable', status });
     async function pedir(caminho, op = {}) {
       let tk = null; try { tk = await S.user.token(); } catch { /* sem login */ }
       if (!tk) throw erroDe(401);
@@ -17,6 +17,7 @@
       let ac = null; try { ac = S.user.appCheck ? await S.user.appCheck() : null; } catch { /* desligado */ }
       let r;
       try { r = await fetch(base() + caminho, { ...op, headers: { ...(op.headers || {}), Authorization: 'Bearer ' + tk, ...(ac ? { 'X-Firebase-AppCheck': ac } : {}) } }); } catch { throw erroDe(0); }
+      if (r.status === 507) throw { ...erroDe(507), ...(await r.json().catch(() => ({}))) }; // usado e limite
       if (!r.ok) throw erroDe(r.status);
       return r;
     }
@@ -76,9 +77,11 @@
       const r = await pedir(/^i_[0-9a-f]{64}$/.test(id) ? `/img/${id.slice(2)}` : `/img/legado/${encodeURIComponent(id)}`);
       return URL.createObjectURL(await r.blob());
     }
+    // quanto os livros do mestre ocupam no servidor, somando as sessões dele: { usado, limite } em bytes
+    const espaco = async () => (await pedir('/espaco-livros')).json();
     // excluir conta: tudo o que a pessoa enviou (imagens e livros) perde ela como dona
     const apagarMeus = () => pedir('/apagar-arquivos', { method: 'POST' }).catch(() => {});
 
-    return { ligado, enviar, baixar, soltar, enviarImagem, imagem, apagarMeus };
+    return { ligado, enviar, baixar, soltar, espaco, enviarImagem, imagem, apagarMeus };
   })();
   window.__cmArquivos = arquivos;

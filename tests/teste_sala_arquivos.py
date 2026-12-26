@@ -52,7 +52,7 @@ async def main():
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
         code = await txt(gm, '.cm-codigo.grande span')
         # um livro da mesa do jeito antigo (pedaços no Firestore), antes do servidor
-        await gm.evaluate("""async ([BYTES]) => { const mk = eval(BYTES), u = mk(1300000, 3), sid = __comuEstado.lob.minhas[0].id, db = await claude.use('db');
+        await gm.evaluate("""async ([BYTES]) => { const mk = eval(BYTES), u = mk(1300000, 3), sid = __comuEstado.lob.minhas[0].id, db = { doc: (p) => ({ set: async (d) => { __FAKE.store[p] = d; __FAKE.save(); } }) };
           const b64 = (x) => { let t = ''; for (let i = 0; i < x.length; i += 0x8000) t += String.fromCharCode.apply(null, x.subarray(i, i + 0x8000)); return btoa(t); };
           const base = 'mestres/gm/sessoes/' + sid + '/';
           await db.doc(base + 'livrosPartes/velho~0').set({ livro: 'velho', i: 0, d: b64(u.subarray(0, 600000)) });
@@ -98,6 +98,23 @@ async def main():
         checar(r == 'baixou', 'o livro velho continua')
         checar(await p1.evaluate("__cmLivrosLista.map(x => x.id).sort().join()") == 'velho', 'a lista do player ficou só com o velho')
 
+        # o limite do mestre: 1 GB somando os livros (aqui, 1023 MB reservados só com os hashes)
+        await gm.evaluate("""async () => { const hex = (b) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+          const sha = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+          for (const [n, mb] of [['a', 300], ['b', 300], ['c', 300], ['d', 121]]) {
+            const hashes = await Promise.all(Array.from({ length: mb }, (_, i) => sha(n + i)));
+            const r = await fetch(`https://sala.test/arquivo/${await sha(hashes.join(''))}/inicio?sala=${__comuEstado.sess.id}&livro=${n}`, { method: 'POST',
+              headers: { Authorization: 'Bearer fake:gm', 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, tamanho: mb * 1048576, tipo: 'application/pdf' }) });
+            if (!r.ok) throw new Error(n + ' ' + r.status); } }""")
+        r = await gm.evaluate("""async ([BYTES]) => __cmLivros.enviar({ id: 'grande', nome: 'Grande', paginas: 9 }, eval(BYTES)(2600000, 4).buffer).then(() => 'enviou', e => [e.code, e.limite])""", [BYTES])
+        checar(r == ['espaco_livros', 1073741824], f'o livro que passa de 1 GB é recusado: {r}')
+        checar(await gm.evaluate("!__cmLivrosLista.some(x => x.id === 'grande')"), 'e não entra na lista da mesa')
+        await gm.evaluate("__livroEstante(true)"); await gm.wait_for_timeout(700)
+        t = await gm.evaluate("(document.querySelector('.lv-espaco.quase') || {}).textContent || ''")
+        checar('de 1 GB' in t and 'acabou' in t, f'a Estante do mestre mostra o espaço: {t}')
+        await p1.evaluate("__livroEstante(true)"); await p1.wait_for_timeout(500)
+        checar(await p1.evaluate("!document.querySelector('.lv-espaco')"), 'o player não vê essa barra')
+
         # imagem no quadro: vai pro servidor (id i_<sha>) e aparece pro player
         await gm.bring_to_front()
         await gm.evaluate("__comuAbrir('historia')"); await gm.wait_for_timeout(500)
@@ -108,7 +125,7 @@ async def main():
         src = await p1.evaluate("(document.querySelector('.cm-qtabua .cm-q-imagem img') || {}).src || ''")
         checar(src.startswith('blob:'), f'e aparece pro player: {src[:20]}')
         # imagem antiga (assets do Firestore): o servidor traz uma vez
-        await p1.evaluate("""async () => { const db = await claude.use('db'); await db.doc('assets/fotoVelha').set({ dono: 'p1', url: 'data:image/png;base64,iVBORw0KGgo=', ts: 1 }); }""")
+        await p1.evaluate("""async () => { const db = { doc: (p) => ({ set: async (d) => { __FAKE.store[p] = d; __FAKE.save(); } }) }; await db.doc('assets/fotoVelha').set({ dono: 'p1', url: 'data:image/png;base64,iVBORw0KGgo=', ts: 1 }); }""")
         await gm.wait_for_timeout(500)  # o localStorage de uma aba demora um pouco pra aparecer na outra
         tam = await gm.evaluate("async () => (await (await fetch(await __cmArquivos.imagem('fotoVelha'))).arrayBuffer()).byteLength")
         checar(tam == 8, f'a imagem antiga vem pelo servidor: {tam} bytes')

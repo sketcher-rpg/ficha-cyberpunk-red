@@ -1,25 +1,33 @@
 /* ===== ficha nítida no celular =====
    Em pé, a ficha inteira cabe em ~20% do tamanho e o texto vira borrão. Aqui:
-   - tocar na ficha (página inteira) amplia no ponto tocado, num tamanho que dá pra ler e editar;
+   - em pé ela já abre no tamanho de leitura: uma coluna do desenho ocupa a largura da tela. Rolando de lado, ela para
+     no começo de uma coluna (SISTEMA.colunas), sem cortar nenhuma no meio;
+   - tocar na ficha (página inteira) amplia na coluna tocada, no mesmo tamanho;
    - botões − / + / "Página inteira" no canto; tocar duas vezes num espaço vazio volta pra página inteira.
    A ampliação muda o tamanho de verdade (zoom do CSS), então o navegador redesenha tudo nítido. */
 (() => {
   const PASSOS = [0.35, 0.45, 0.6, 0.8, 1, 1.25];
   const PADRAO = 0.45;
+  const COLUNA = 550; // px do desenho que cabem na largura da tela no tamanho de leitura (a coluna mais larga tem 530)
   const stage = document.querySelector('.stage');
   if (!stage || typeof applyScale !== 'function') return;
   const emPe = () => celular() && !document.body.classList.contains('land');
   const folha = () => document.querySelector('.sheet.active');
   const ehPdf = () => { const s = folha(); return !!(s && s.classList.contains('pdfpage')); };
   const ampliada = () => zoomMode === 'manual';
+  const leitura = () => (emPe() ? Math.min(0.85, Math.max(PADRAO, (document.documentElement.clientWidth - 8) / COLUNA)) : PADRAO);
+  const lendo = () => ampliada() && emPe() && Math.abs(zoomVal - leitura()) < 0.001;
+  const colunas = () => (SISTEMA.colunas || [])[sequencia.atual()] || [0];
+  let querInteira = false; // escolheu ver a página inteira: girar o celular não desfaz
+  let auto = false;        // está no tamanho de leitura: ele acompanha a largura da tela
 
   const b = (txt, tit, fn, cls) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'zmc-b' + (cls ? ' ' + cls : ''); e.textContent = txt; e.title = tit; e.setAttribute('aria-label', tit); e.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); }); return e; };
   const ctl = document.createElement('div'); ctl.className = 'zmc'; ctl.hidden = true;
   const menos = b('−', 'Diminuir', () => passo(-1));
   const pct = document.createElement('span'); pct.className = 'zmc-pct';
   const mais = b('+', 'Aumentar', () => passo(1));
-  const inteira = b('Página inteira', 'Ver a página inteira', () => { aplicar(null); sequencia.rolarPara(sequencia.atual()); }, 'zmc-largo');
-  const ampliar = b('Ampliar', 'Ampliar a ficha', () => aplicar(PADRAO, centro()), 'zmc-largo zmc-pri');
+  const inteira = b('Página inteira', 'Ver a página inteira', verInteira, 'zmc-largo');
+  const ampliar = b('Ampliar', 'Ampliar a ficha', () => { if (emPe()) ler(0); else aplicar(PADRAO, centro()); }, 'zmc-largo zmc-pri');
   const dica = document.createElement('span'); dica.className = 'zmc-dica'; dica.textContent = 'ou toque na ficha';
   ctl.append(ampliar, dica, menos, pct, mais, inteira);
   document.body.append(ctl);
@@ -30,6 +38,7 @@
     let rel = null;
     if (ancora && sh) { const r = sh.getBoundingClientRect(); rel = { x: (ancora.x - r.left) / r.width, y: (ancora.y - r.top) / r.height, cx: ancora.x, cy: ancora.y }; }
     if (v == null) zoomMode = 'fit'; else { zoomMode = 'manual'; zoomVal = v; }
+    auto = lendo();
     applyScale();
     if (rel && sh) {
       const r = sh.getBoundingClientRect();
@@ -38,6 +47,13 @@
     } else if (v == null) { stage.scrollLeft = 0; }
     pintar();
   }
+  // tamanho de leitura, com a coluna que tem o ponto x (px do desenho) encostada na esquerda da tela
+  function ler(x, ancora) {
+    querInteira = false;
+    aplicar(leitura(), ancora);
+    stage.scrollLeft = colunas().reduce((c, n) => (n <= x ? n : c), 0) * zoomVal;
+  }
+  function verInteira() { querInteira = true; aplicar(null); sequencia.rolarPara(sequencia.atual()); }
   // modo ajuda (celular): 1) página inteira pro player ver onde fica; 2) amplia no campo num tamanho que dá pra ler
   window.__cprAjudaCel = (el, etapa) => {
     if (!el || !celular() || !ehPdf()) return false;
@@ -53,11 +69,10 @@
     return true;
   };
   function passo(d) {
-    const atual = ampliada() ? zoomVal : 0;
-    let i = PASSOS.findIndex((x) => x > atual + 0.001);
-    if (d < 0) { i = PASSOS.slice().reverse().findIndex((x) => x < atual - 0.001); i = i < 0 ? -1 : PASSOS.length - 1 - i; }
-    if (i < 0) { aplicar(null); return; }
-    aplicar(PASSOS[i], centro());
+    const atual = ampliada() ? zoomVal : 0, l = leitura();
+    const passos = [...PASSOS.filter((x) => Math.abs(x - l) > 0.06), l].sort((a, b) => a - b); // o de leitura é um dos passos
+    const v = d < 0 ? passos.filter((x) => x < atual - 0.001).pop() : passos.find((x) => x > atual + 0.001);
+    if (v) aplicar(v, centro()); else if (d < 0) verInteira();
   }
   function pintar() {
     const mostra = celular() && ehPdf() && !document.body.classList.contains('comu-on') && !(document.getElementById('menu') || {}).classList?.contains('open');
@@ -66,6 +81,7 @@
     const amp = ampliada();
     document.body.classList.toggle('zm-ampliada', amp && celular());
     document.body.classList.toggle('zm-toca', !amp && emPe());
+    document.body.classList.toggle('zm-colunas', lendo());
     ampliar.hidden = dica.hidden = amp;
     dica.hidden = amp || !emPe();
     menos.hidden = pct.hidden = mais.hidden = inteira.hidden = !amp;
@@ -76,22 +92,35 @@
     if (ampliada() || !emPe() || !ehPdf()) return;
     const sh = folha(); if (!sh || !sh.contains(e.target)) return;
     e.preventDefault();
-    aplicar(PADRAO, { x: e.clientX, y: e.clientY });
+    const r = sh.getBoundingClientRect();
+    ler(((e.clientX - r.left) / r.width) * 1920, { x: e.clientX, y: e.clientY });
   });
   // ampliada: dois toques num espaço sem campo voltam pra página inteira
   stage.addEventListener('dblclick', (e) => {
     if (!ampliada() || !celular() || !ehPdf()) return;
     if (e.target.closest('input,textarea,select,button,label,[contenteditable]')) return;
-    aplicar(null);
-    sequencia.rolarPara(sequencia.atual());
+    verInteira();
   });
-  // girou o celular: volta pro encaixe automático
-  let larg = innerWidth;
-  addEventListener('resize', () => { if (Math.abs(innerWidth - larg) > 80 && ampliada() && celular()) { larg = innerWidth; aplicar(null); } else { larg = innerWidth; pintar(); } });
-  addEventListener('sk:pagina', () => setTimeout(pintar, 0));
-  new MutationObserver(pintar).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // girou o celular: deitado a página inteira já dá pra ler; em pé volta pro tamanho de leitura
+  // (alguns avisam da posição nova antes de trocar a largura, por isso o tamanho é conferido de novo)
+  let estavaEmPe = null, larg = innerWidth;
+  function conferir() {
+    const pe = emPe(), virou = pe !== estavaEmPe;
+    const mudou = Math.abs(innerWidth - larg) > 80;
+    estavaEmPe = pe; larg = innerWidth;
+    if (pe && !querInteira && (virou || (auto && ampliada() && !lendo()))) aplicar(leitura());
+    else if (celular() && !pe && ampliada() && (virou || mudou)) aplicar(null);
+    else pintar();
+  }
+  // as marcas onde a rolagem de lado para (o CSS só liga elas no tamanho de leitura)
+  document.querySelectorAll('#stage > .scaler').forEach((sc, i) => {
+    for (const x of (SISTEMA.colunas || [])[i] || []) { const m = document.createElement('i'); m.className = 'zm-col'; m.style.left = `${x / 19.2}%`; sc.append(m); }
+  });
+  addEventListener('resize', conferir);
+  addEventListener('sk:pagina', (e) => { if (celular() && !e.detail.rolando) stage.scrollLeft = 0; setTimeout(pintar, 0); });
+  new MutationObserver(conferir).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const mn = document.getElementById('menu'); if (mn) new MutationObserver(pintar).observe(mn, { attributes: true, attributeFilter: ['class'] });
-  pintar();
+  conferir();
 })();
 
 (() => {
