@@ -1,8 +1,8 @@
 /* Comunidade › Fichas: as fichas guardadas neste aparelho (scripts/comunidade/pagina-fichas.js), no mesmo desenho da entrada
-   (menu-jogo.css). A última mexida é a capa: o papel do Sketcher rasgado por cima da foto. Embaixo as outras, retratos lado a
+   (menu-jogo.css). A última mexida é a capa: a placa do visor cortada na diagonal por cima da foto. Embaixo as outras, retratos lado a
    lado como numa seleção de personagem, e de onde trazer mais uma. Segurar uma ficha marca ela (.cm-fx-on): o fundo vira a cor
    do site, com a letra (--fx-tinta) clara ou escura conforme a cor. */
-.cm-body:has(.cm-fx){padding:0;display:flex;flex-direction:column;overflow-x:clip;overflow-anchor:none}
+.cm-body:has(.cm-fx){padding:0;display:flex;flex-direction:column;overflow-x:clip;overflow-anchor:none;background:radial-gradient(120% 60% at 50% 100%,color-mix(in srgb,var(--red) 22%,var(--paper)),var(--paper) 75%)}
 .cm-body:has(.cm-fx)>.cm-folha{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:none;margin:0}
 .cm-folha>.cm-wrap:has(.cm-fx){--fx-lado:clamp(16px,3.4vw,56px);flex:1 0 auto;padding:0 var(--fx-lado) 40px;gap:20px}
 .cm-wrap:has(.cm-fx)>.cm-rodape{display:none}
@@ -35,24 +35,26 @@
 .cm-fxp-op.on small{color:inherit}
 @media (hover:hover){.cm-fxp-op:not(.on):hover{background:var(--tint)}}
 
-/* retrato; sem foto, as iniciais grandes no papel. ::after é a cor de quando está marcada */
+/* retrato; sem foto, as iniciais na hachura. ::after é a cor de quando está marcada */
 .cm-fx-foto{position:relative;display:block;overflow:hidden;flex:none;background:var(--red)}
 .cm-fx-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 24%;display:block}
 .cm-fx-foto::after{content:'';position:absolute;inset:0;background:var(--red);opacity:0}
-.cm-fx-sem{container-type:size;display:grid;place-items:center;color:var(--papel-tinta);background:linear-gradient(var(--red),var(--red)),url("../inicio/papel.webp") center/420px auto,var(--red);background-blend-mode:color,multiply}
-.cm-fx-sem b{position:relative;z-index:1;font:800 44cqmin/1 var(--font-titulo);letter-spacing:.02em}
+.cm-fx-sem{container-type:size;display:grid;place-items:center;color:#fff;background:repeating-linear-gradient(135deg,rgba(255,255,255,.13) 0 1px,transparent 1px 7px),var(--placa-vidro)}
+.cm-fx-sem b{position:relative;z-index:1;font:900 62cqmin/1 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em}
 
-/* ---------- capa: a foto embaixo e o papel rasgado por cima, com o nome ---------- */
-.cm-fx-capa{position:relative;height:clamp(400px,50vh,520px);margin:0 calc(-1 * var(--fx-lado));overflow:hidden;color:var(--papel-tinta);background:var(--fx-noite)}
-.cm-fx-capa>.cm-fx-foto{position:absolute;inset:0 0 0 auto;width:52%;height:100%}
+/* ---------- capa: a foto embaixo e a placa cortada na diagonal por cima, com o nome ---------- */
+.cm-fx-capa{position:relative;height:clamp(400px,50vh,520px);margin:0 calc(-1 * var(--fx-lado));overflow:hidden;color:#fff;background:var(--fx-noite);border-bottom:3px solid var(--red)}
+.cm-fx-capa>.cm-fx-foto{position:absolute;inset:0 0 0 auto;width:58%;height:100%}
 .cm-fx-capa>.cm-fx-foto img{object-position:50% 30%}
-.cm-fx-capa>.cm-fx-sem{background:color-mix(in srgb,var(--red) 38%,#0b0b0e);color:color-mix(in srgb,var(--red) 70%,#fff)}
+.cm-fx-capa>.cm-fx-sem{background:repeating-linear-gradient(135deg,rgba(255,255,255,.1) 0 1px,transparent 1px 9px),#0b0b0e;color:color-mix(in srgb,var(--red) 70%,#fff)}
+/* linhas de varredura por cima da foto, como na página salva de Livros */
+.cm-fx-capa>.cm-fx-foto::before{content:'';position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 4px)}
 .cm-fx-capa>.cm-fx-sem b{font-size:min(56cqmin,230px)}
-.cm-fx-veu{position:absolute;inset:0 auto 0 0;width:54%;pointer-events:none;isolation:isolate}
+.cm-fx-veu{position:absolute;inset:0 auto 0 0;width:58%;pointer-events:none;isolation:isolate}
 .cm-fx-veu::before,.cm-fx-veu::after{content:'';position:absolute;inset:0}
-.cm-fx-veu::before{background:var(--papel-fibra);clip-path:var(--rasgo-lado)}
-.cm-fx-veu::after,.cm-fx-capa.cm-fx-vazia{background:linear-gradient(var(--red),var(--red)),url("../inicio/papel.webp") center/max(100%,900px) auto,var(--red);background-blend-mode:color,multiply}
-.cm-fx-veu::after{clip-path:var(--rasgo-lado2)}
+.cm-fx-veu::before{background:linear-gradient(180deg,var(--acc2),var(--red-tx));clip-path:var(--placa-lado)}
+.cm-fx-veu::after,.cm-fx-capa.cm-fx-vazia{background:var(--placa-vidro)}
+.cm-fx-veu::after{clip-path:var(--placa-lado2)}
 .cm-fx-topo{position:absolute;left:var(--fx-lado);right:var(--fx-lado);top:20px;display:flex;justify-content:space-between;align-items:center}
 .cm-fx-topo-d{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .cm-fx-tit{position:absolute;left:var(--fx-lado);right:var(--fx-lado);bottom:36px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;pointer-events:none}
@@ -60,18 +62,19 @@
 .cm-fx-tit>small{font-size:17px}
 .cm-fx-tit>p{font-size:24px;line-height:1.3}
 .cm-fx-tit>p:empty{display:none}
-.cm-fx .cm-fx-tit>h2{max-width:48%;font:800 min(150px,8.4vw)/.9 var(--font-titulo);letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.04em;padding:.16em .04em .1em;
+.cm-fx .cm-fx-tit>h2{max-width:46%;font:900 min(230px,12.6vw)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.04em;padding:.16em .04em .1em;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(92px,5.2vw);line-height:.96}
-.cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(64px,3.7vw);line-height:1}
+.cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(160px,8.8vw)}
+.cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(112px,6.2vw);line-height:.88}
 .cm-fx-capa .ic{filter:invert(1)}
-/* em cima da foto, os botões têm fundo escuro; no papel, só o contorno, e o principal cheio na cor da letra */
+/* em cima da foto, os botões têm fundo escuro; na placa, só o contorno, e o principal na cor de destaque */
 .cm-fx-topo-d .cm-btn{color:#fff;border-color:transparent;background:rgba(8,8,11,.72)}
 .cm-fx-topo-d .cm-btn:hover{background:#08080b}
-.cm-fx-acoes .cm-btn,.cm-fx-capa .cm-fx-pts{background:transparent;border-color:color-mix(in srgb,var(--papel-tinta) 60%,transparent);color:inherit}
-:is(.cm-fx-acoes .cm-btn,.cm-fx-capa .cm-fx-pts):hover{background:color-mix(in srgb,var(--papel-tinta) 14%,transparent);border-color:var(--papel-tinta)}
-.cm-fx-acoes .cm-btn.cm-pri,.cm-fx-acoes .cm-btn.cm-pri:hover{background:var(--papel-tinta);border-color:var(--papel-tinta);color:var(--red)}
-/* sem nenhuma ficha: a capa inteira de papel */
+.cm-fx-acoes .cm-btn,.cm-fx-capa .cm-fx-pts{background:rgba(8,8,11,.35);border-color:rgba(255,255,255,.55);color:#fff}
+:is(.cm-fx-acoes .cm-btn,.cm-fx-capa .cm-fx-pts):hover{background:rgba(8,8,11,.7);border-color:#fff}
+.cm-fx-acoes .cm-btn.cm-pri,.cm-fx-acoes .cm-btn.cm-pri:hover{background:var(--acc2);border-color:var(--acc2);color:var(--acc2-ink);clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%)}
+.cm-fx-topo-d .cm-btn{clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+/* sem nenhuma ficha: a capa inteira na placa */
 .cm-fx .cm-fx-vazia .cm-fx-tit>h2{max-width:none}
 .cm-fx-vazia .cm-fx-topo .cm-btn{background:rgba(8,8,11,.72)}
 .cm-fx-vazia .cm-btn .ic{filter:none}
@@ -96,9 +99,10 @@
 
 /* ---------- as outras fichas ---------- */
 .cm-fx-parte{display:flex;flex-direction:column;gap:14px;min-width:0}
-.cm-fx-faixa{display:flex;align-items:center;gap:12px}
-.cm-fx .cm-fx-faixa h3{font:800 28px/1.1 var(--font-titulo);color:var(--ink);white-space:nowrap}
-.cm-fx-faixa i{font:800 28px/1.1 var(--font-titulo);color:var(--red-tx)}
+/* título de grupo: a faixa de ponta cortada e a linha até a borda, como na sala */
+.cm-fx-faixa{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--red)}
+.cm-fx .cm-fx-faixa h3{min-width:190px;box-sizing:border-box;padding:0 40px 0 16px;font:700 17px/37px var(--font-titulo);letter-spacing:.02em;color:var(--fx-tinta);background:var(--red);clip-path:polygon(0 0,100% 0,calc(100% - 24px) 100%,0 100%);white-space:nowrap}
+.cm-fx-faixa i{font:700 17px/1 var(--font-titulo);color:var(--red-tx)}
 .cm-fx-faixa small{margin-left:auto;font-size:15.5px;color:var(--tx2)}
 /* a área de toque do botão passa um pouco da linha do título, sem deixar ela mais alta */
 .cm-fx-faixa .cm-fx-todas{align-self:center;margin:-14px 0 -14px 8px;padding-right:0}
@@ -106,7 +110,7 @@
 .cm-fx-vaga{display:flex;flex-direction:column;justify-content:flex-end;min-height:60px}
 .cm-fx-vaga:empty{display:none}
 .cm-fx-vaga:has(.cm-fx-barra){position:sticky;top:0;z-index:4}
-.cm-fx-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;padding:6px 8px 6px 16px;background:var(--barra);color:#fff}
+.cm-fx-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;box-sizing:border-box;padding:6px 8px 6px 20px;background:linear-gradient(90deg,var(--acc2) 0 6px,transparent 6px),linear-gradient(var(--placa),var(--placa));color:#fff}
 .cm-fx-quais{flex:1 1 150px;min-width:0;font-size:16px;color:#d5d3ce;overflow-wrap:anywhere}
 .cm-fx-quais span{white-space:nowrap}
 .cm-fx-quais b{font:700 18px/1.1 var(--font-titulo);color:#fff;margin-right:6px}
@@ -119,9 +123,14 @@
 .cm-fx-card:has(.cm-fx-menu){z-index:5}
 .cm-fx .cm-fx-abre,.cm-fx .cm-fx-origem{zoom:1}
 .cm-fx-abre{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:0;border:0;background:none;color:inherit;font-family:var(--font);text-align:left}
-.cm-fx-card .cm-fx-foto{width:100%;aspect-ratio:4/5;clip-path:var(--rasgo-foto)}
+.cm-fx-card .cm-fx-foto{width:100%;aspect-ratio:4/5;clip-path:polygon(0 0,100% 0,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%)}
+/* a luz embaixo do retrato: acende inteira na cor de destaque com o mouse */
+.cm-fx-abre::before{content:'';order:1;height:4px;margin:-6px 0 -4px;background:linear-gradient(90deg,var(--acc2) 0 26px,var(--linha) 26px);transition:background-size .2s}
+.cm-fx-abre .cm-fx-foto{order:0}
+.cm-fx-abre .cm-fx-txt{order:2}
+@media (hover:hover){.cm-fx-card:hover .cm-fx-abre::before{background:var(--acc2)}}
 .cm-fx-card .cm-fx-foto img{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
-.cm-fx-abre .cm-fx-txt b{font-size:21px}
+.cm-fx-abre .cm-fx-txt b{font:850 31px/.95 var(--font-cartaz);font-stretch:66%;letter-spacing:0;text-transform:uppercase}
 .cm-fx-card>.cm-fx-mais{position:absolute;top:0;right:0}
 .cm-fx-card .cm-fx-pts{background:rgba(8,8,11,.6);color:#fff}
 .cm-fx-card .cm-fx-pts:is(:hover,[aria-expanded=true]){background:#08080b}
@@ -142,11 +151,14 @@
 .cm-fx-capa.cm-fx-on::after{content:'';position:absolute;inset:0;border:8px solid var(--fx-tinta);pointer-events:none}
 
 /* ---------- trazer uma ficha ---------- */
-.cm-fx-origens{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 0;margin:0 -18px}
-.cm-fx-origem{display:flex;align-items:center;gap:18px;min-width:0;min-height:84px;padding:14px 24px 14px 18px;border:0;background:none;color:var(--ink);font-family:var(--font);text-align:left}
-.cm-fx-origem b{font-size:20px}
+/* de onde trazer: a vaga hachurada, como a de adicionar gente no combate */
+.cm-fx-origens{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.cm-fx .cm-fx-origem{display:flex;align-items:center;gap:18px;min-width:0;min-height:96px;padding:14px 26px 14px 20px;border:0;color:var(--ink);font-family:var(--font);text-align:left;background-color:color-mix(in srgb,var(--ink) 4%,transparent);
+  background-image:linear-gradient(90deg,var(--acc2) 0 6px,var(--placa) 6px,var(--placa-fim)),var(--hachura);background-repeat:no-repeat,repeat;background-size:0 100%,auto;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
+.cm-fx .cm-fx-origem:is(:hover,:focus-visible){background-size:100% 100%,auto}
+.cm-fx-origem .cm-fx-txt b{font-size:20px}
 .cm-fx-origem small{font-size:15.5px}
-.cm-fx-origem em{font:700 15px/1 var(--font-titulo);color:var(--red-tx);text-decoration:underline;text-underline-offset:4px}
+.cm-fx-origem em{font:700 15px/1 var(--font-titulo);color:var(--red-tx)}
 .cm-fx-origem:is(:hover,:focus-visible) :is(small,em){color:inherit}
 /* por que não tem sessão pra trazer: no PC vai na linha do título, no celular embaixo */
 .cm-fx-parte>.cm-fx-recado{display:none}
@@ -155,10 +167,10 @@
 .cm-fx-status:empty{padding:0;border:0;box-shadow:none}
 .cm-fx-fala{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* tela média ou celular deitado: o papel cresce pra caberem os botões */
+/* tela média ou celular deitado: a placa cresce pra caberem os botões */
 @media (min-width:761px) and (max-width:1100px){
-  .cm-fx-veu{width:64%}
-  .cm-fx-capa>.cm-fx-foto{width:42%}
+  .cm-fx-veu{width:76%}
+  .cm-fx-capa>.cm-fx-foto{width:50%}
   .cm-fx .cm-fx-tit>h2{max-width:56%}
   .cm-fx-acoes .cm-btn{padding:0 16px;font-size:14px}
 }
@@ -170,9 +182,9 @@
   .cm-fx-tit>p{font-size:18px}
   .cm-fx-acoes{margin-top:6px}
   .cm-fx-acoes .cm-btn,.cm-fx-capa .cm-fx-pts{min-height:46px;height:46px}
-  .cm-fx .cm-fx-tit>h2{font-size:64px}
-  .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:42px}
-  .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:30px}
+  .cm-fx .cm-fx-tit>h2{font-size:96px}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:72px}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:48px}
   /* a capa é baixa: o menu dela em duas colunas, pra não sair por cima */
   .cm-fx-capa .cm-fx-menu{display:grid;grid-template-columns:1fr 1fr;width:350px}
   .cm-fx-capa .cm-fx-menu p{grid-column:1/-1}
@@ -183,10 +195,10 @@
   .cm-fx-capa{height:min(600px,78vh)}
   .cm-fx-capa>.cm-fx-foto{width:100%;height:calc(100% - 226px);inset:0}
   .cm-fx-capa>.cm-fx-foto img{object-position:50% 22%}
-  /* o papel vem de baixo, com o rasgo em cima */
-  .cm-fx-veu{inset:auto 0 0;width:auto;height:264px}
-  .cm-fx-veu::before{clip-path:var(--rasgo-alto)}
-  .cm-fx-veu::after{clip-path:var(--rasgo-alto2)}
+  /* a placa vem de baixo, com o degrau em cima */
+  .cm-fx-veu{inset:auto 0 0;width:auto;height:270px}
+  .cm-fx-veu::before{background:linear-gradient(90deg,var(--placa),var(--red-tx) 45%,var(--acc2));clip-path:polygon(0 34px,50% 34px,calc(50% + 34px) 0,100% 0,100% 100%,0 100%)}
+  .cm-fx-veu::after{clip-path:polygon(0 37px,calc(50% + 1px) 37px,calc(50% + 35px) 3px,100% 3px,100% 100%,0 100%)}
   .cm-fx-volta{padding-left:8px;background:rgba(8,8,11,.6);color:#fff}
   .cm-fx-topo{top:12px}
   .cm-fx-topo .cm-btn{padding:0 10px;font-size:12.5px;letter-spacing:.05em}
@@ -194,16 +206,16 @@
   .cm-fx-tit{bottom:20px;gap:7px}
   .cm-fx-tit>small{font-size:15px}
   .cm-fx-tit>p{font-size:19px}
-  .cm-fx .cm-fx-tit>h2{max-width:none;font-size:min(84px,21.5vw)}
-  .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(50px,12.8vw)}
-  .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(38px,9.7vw)}
+  .cm-fx .cm-fx-tit>h2{max-width:none;font-size:min(130px,32vw)}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t2{font-size:min(92px,23vw)}
+  .cm-fx .cm-fx-tit>h2.cm-fx-t3{font-size:min(62px,15.6vw)}
   .cm-fx-acoes{position:relative;align-self:stretch;gap:8px;margin-top:8px}
   .cm-fx-acoes .cm-btn{flex:1 1 auto;min-height:54px;padding:0 6px;font-size:min(14px,3.5vw);letter-spacing:.07em}
   .cm-fx-acoes .cm-fx-mais{position:static} /* o menu abre encostado na direita da tela, onde quer que o ⋮ caia */
   .cm-fx-capa .cm-fx-pts{width:50px;height:54px}
   .cm-fx-capa .cm-fx-menu{left:auto;right:0}
   .cm-fx-capa.cm-fx-vazia{height:340px}
-  .cm-fx .cm-fx-faixa :is(h3,i){font-size:23px}
+  .cm-fx .cm-fx-faixa h3{min-width:0;font-size:16px;padding:0 34px 0 14px}
   .cm-fx-faixa small{font-size:14.5px}
   .cm-fx-faixa .cm-fx-recado{display:none}
   .cm-fx-parte>.cm-fx-recado{display:block}
@@ -221,14 +233,16 @@
   .cm-fx-barra :is(.cm-fx-desmarcar,.cm-fx-todas){order:1;margin-left:auto;padding:0}
   .cm-fx-barra .cm-btn{order:2;flex:1 1 auto;padding:0 10px;font-size:12.5px}
   .cm-fx-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
-  .cm-fx-abre .cm-fx-txt b{font-size:19px}
+  .cm-fx-abre .cm-fx-txt b{font-size:28px}
   /* o menu abre pra dentro da tela nas duas colunas */
   .cm-fx-card>.cm-fx-mais{position:static}
   .cm-fx-card .cm-fx-pts{position:absolute;top:0;right:0}
   .cm-fx-card .cm-fx-menu{top:44px;right:0}
   .cm-fx-card:nth-child(odd) .cm-fx-menu{right:auto;left:0}
   .cm-fx-card .cm-fx-menu.cm-fx-cima{top:auto}
-  .cm-fx-origens{grid-template-columns:minmax(0,1fr);margin:0 calc(-1 * var(--fx-lado))}
+  .cm-fx-origens{grid-template-columns:minmax(0,1fr);gap:10px}
+  .cm-fx .cm-fx-origem{min-height:80px;padding:12px 22px 12px 16px}
+}
   .cm-fx-origem{min-height:74px;padding:12px 22px 12px var(--fx-lado)}
 }
 /* marca no canto enquanto uma ficha guardada está aberta (fichas-guardadas.js): botão que volta pra lista.

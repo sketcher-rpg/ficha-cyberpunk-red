@@ -1,5 +1,5 @@
   // ----- PÁGINA FICHAS: as cópias guardadas neste aparelho (fichas-guardadas.js), fora das sessões e sem precisar de conta -----
-  // A última ficha mexida é a capa (o papel rasgado por cima da foto); as outras vêm embaixo, retratos lado a lado como numa
+  // A última ficha mexida é a capa (a placa cortada na diagonal por cima da foto); as outras vêm embaixo, retratos lado a lado como numa
   // seleção de personagem, e no fim de onde trazer mais uma.
   // Segurar uma ficha (dedo ou mouse) marca ela, que muda de cor. Com alguma marcada, um toque marca ou desmarca as
   // outras e a barra de ações entra no lugar do título "Outras fichas". Pelo teclado, "Marcar" está no menu ⋮ de cada uma.
