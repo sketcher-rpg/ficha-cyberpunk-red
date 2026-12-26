@@ -86,7 +86,7 @@
     FXG.id = x.id; FXG.mestre = !!mestre;
     window.__fichaRemota = {
       salvou: (d) => {
-        try { fxAtualizar(FXG.id, d); } catch (e) { return 'Não consegui salvar (armazenamento cheio?)'; }
+        try { fxAtualizar(FXG.id, d); avisoCheio('a ficha guardada', null); } catch (e) { avisoCheio('a ficha guardada', true); return 'Não consegui salvar (armazenamento cheio?)'; }
         pintarGuardada(window.__backup.nomeDaFicha(d));
         return FXG.mestre ? 'Salvo na sua ficha padrão' : 'Salvo na ficha guardada';
       },
@@ -120,6 +120,7 @@
     const mestre = FXG.mestre;
     FXG.id = null; FXG.mestre = false;
     window.__fichaRemota = null;
+    avisoCheio('a ficha guardada', null); // a cópia fechou: o aviso dela não vale mais
     document.body.classList.remove('cm-guardada', 'cm-padrao');
     rotularAbas();
     if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();

@@ -184,6 +184,7 @@ button.cm-esc-op,button.cm-esc-trocar{zoom:1}
 }
 /* painel da direita: as sessões em que a pessoa está, pra entrar direto */
 .cm-lado-sessoes{display:flex;flex-direction:column}
+.cm-lado-sessoes>.cm-login-bts{margin-top:14px}
 .cm-ss-tag{font-size:17px;letter-spacing:.08em;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--red)}
 .cm-lado-sessoes .cm-esc-op{grid-template-columns:52px minmax(0,1fr) auto}
 .cm-lado-sessoes .cm-esc-op .sk-esc-tit{text-transform:none;letter-spacing:.03em;font-size:22px}
