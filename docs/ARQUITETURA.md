@@ -164,6 +164,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   capa que deixa a página rolar (`usar()` em `historia/quadro.js`); tocar nele, ou abrir pelo menu, põe em uso. Ficha guardada
   mostra só as páginas da ficha; mestre sem ficha, só a escolha. Página fora da tela não é desenhada (`content-visibility`) e o
   Quadro só monta quando falta uma tela pra chegar nele.
+- **Memória do navegador cheia** (`scripts/nucleo/aviso-cheio.js`): quem grava ficha, anotações, quadro ou marcações chama
+  `avisoCheio(oque, erro, repetir)` quando falha e `avisoCheio(oque, null)` quando salva; a faixa fica embaixo da barra até tudo
+  voltar a caber, com o botão que baixa a cópia do que está na tela.
 - **Ficha no celular em pé** (`nucleo/nitidez.js`): abre no tamanho de leitura, com uma coluna do desenho na largura da tela, e a
   rolagem de lado para no começo de cada coluna (`colunas` do sistema, em `nucleo/sistemas.js`). "Página inteira" vale até a
   pessoa ampliar de novo; deitado abre na página inteira.
