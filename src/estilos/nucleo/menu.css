@@ -4,6 +4,7 @@
 #menu{position:fixed;top:0;left:0;bottom:0;width:320px;max-width:88vw;z-index:100;background:#111;
   border-right:3px solid var(--red);transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;
   display:flex;flex-direction:column;color:#fff;overflow-y:auto}
+body:not(.mob):not(.land) #menu{width:400px} /* no PC, mais largo */
 #menu.open{transform:translateX(0);visibility:visible;transition:transform .22s ease} /* fechado fica fora da tela: escondido, o Tab não entra nele */
 @media (prefers-reduced-motion:reduce){#menu,#menu.open,#backdrop{transition:none}}
 #menu .m-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;
