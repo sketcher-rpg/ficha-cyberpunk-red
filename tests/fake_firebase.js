@@ -80,6 +80,12 @@ function pode(op, path, novo) {
     && (d.tipo !== 'marca' || so(d, ['tipo', 'x', 'y', 'cor', 'autor', 'ts']));
   const resumoConversa = (d) => Object.keys(d).length <= 12 && txt(d, 'ultimoTexto', 300) && txt(d, 'ultimoNpc', 100) && txt(d, 'ultimoDe', 20) && num(d, 'ultimoTs') && num(d, 'ts');
   const msgNpc = (d) => so(d, ['npc', 'de', 'autor', 'texto', 'ts']) && txt(d, 'npc', 100) && txt(d, 'de', 20) && txt(d, 'autor', 128) && typeof d.texto === 'string' && d.texto.length <= 2000 && num(d, 'ts');
+  // lugares antigos do que mudou pro servidor da sala: com ele ligado (salaUrl), ninguém grava mais; só lê e apaga. Sem
+  // salaUrl, valem as regras de antes: é como os testes montam uma mesa antiga (sala_teste.py, site_antigo)
+  if (!leitura && op !== 'delete' && (W.FIREBASE_CONFIG || {}).salaUrl && (c0 === 'assets'
+    || (c0 === 'data' && s.length > 4 && !(c2 === 'convite' && c === 'atual' && s.length === 6 && so(novo, ['codigo', 'codigoId', 'ts'])))
+    || (c0 === 'mestres' && s.length === 6 && !['membros', 'pedidos'].includes(c2))
+    || (c0 === 'sessoes' && s.length === 4 && ['quadro', 'chat', 'aceites', 'fichas', 'alertas', 'ataques'].includes(c1)))) return false;
   if (c0 === 'usuarios' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['nome', 'ts', 'termos', 'termosTs']) && typeof novo.nome === 'string' && novo.nome.length <= 80 && txt(novo, 'termos', 40) && num(novo, 'ts') && num(novo, 'termosTs'));
   if (c0 === 'perfis' && s.length === 2) return op === 'get' || (op === 'delete' && a === me) || (!leitura && op !== 'delete' && a === me && so(novo, ['apelido', 'personagem', 'papelPj', 'bio', 'foto', 'ts']) && txt(novo, 'apelido', 60) && txt(novo, 'personagem', 80) && txt(novo, 'papelPj', 60) && txt(novo, 'bio', 2000) && txt(novo, 'foto', 200) && num(novo, 'ts'));
   if (c0 === 'pedidos' && s.length === 2) return a === me && (leitura || op === 'delete' || (so(novo, ['itens', 'ts']) && ehMapa(novo.itens || {}) && Object.keys(novo.itens || {}).length <= 300 && num(novo, 'ts')));

@@ -52,7 +52,7 @@ async def main():
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
         code = await txt(gm, '.cm-codigo.grande span')
         # um livro da mesa do jeito antigo (pedaços no Firestore), antes do servidor
-        await gm.evaluate("""async ([BYTES]) => { const mk = eval(BYTES), u = mk(1300000, 3), sid = __comuEstado.lob.minhas[0].id, db = await claude.use('db');
+        await gm.evaluate("""async ([BYTES]) => { const mk = eval(BYTES), u = mk(1300000, 3), sid = __comuEstado.lob.minhas[0].id, db = { doc: (p) => ({ set: async (d) => { __FAKE.store[p] = d; __FAKE.save(); } }) };
           const b64 = (x) => { let t = ''; for (let i = 0; i < x.length; i += 0x8000) t += String.fromCharCode.apply(null, x.subarray(i, i + 0x8000)); return btoa(t); };
           const base = 'mestres/gm/sessoes/' + sid + '/';
           await db.doc(base + 'livrosPartes/velho~0').set({ livro: 'velho', i: 0, d: b64(u.subarray(0, 600000)) });
@@ -125,7 +125,7 @@ async def main():
         src = await p1.evaluate("(document.querySelector('.cm-qtabua .cm-q-imagem img') || {}).src || ''")
         checar(src.startswith('blob:'), f'e aparece pro player: {src[:20]}')
         # imagem antiga (assets do Firestore): o servidor traz uma vez
-        await p1.evaluate("""async () => { const db = await claude.use('db'); await db.doc('assets/fotoVelha').set({ dono: 'p1', url: 'data:image/png;base64,iVBORw0KGgo=', ts: 1 }); }""")
+        await p1.evaluate("""async () => { const db = { doc: (p) => ({ set: async (d) => { __FAKE.store[p] = d; __FAKE.save(); } }) }; await db.doc('assets/fotoVelha').set({ dono: 'p1', url: 'data:image/png;base64,iVBORw0KGgo=', ts: 1 }); }""")
         await gm.wait_for_timeout(500)  # o localStorage de uma aba demora um pouco pra aparecer na outra
         tam = await gm.evaluate("async () => (await (await fetch(await __cmArquivos.imagem('fotoVelha'))).arrayBuffer()).byteLength")
         checar(tam == 8, f'a imagem antiga vem pelo servidor: {tam} bytes')
