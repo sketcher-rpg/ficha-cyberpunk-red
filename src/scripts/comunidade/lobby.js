@@ -91,13 +91,14 @@
     atualizarLobby();
   }
   const voltarAqui = () => { try { sessionStorage.setItem('cpr-com-poslogin', S.lob.papel || ''); } catch { /* ok */ } };
+  const botoesEntrar = () => h('div', { class: 'cm-row cm-login-bts' }, btn('Entrar com Google', () => { voltarAqui(); window.__cmLogin(); }, 'cm-pri'), btn('Entrar com e-mail', () => contaEmail.abrir('entrar', { antes: voltarAqui })));
   function atualizarLobby() {
     const L = S.ui.lob; if (!L) return;
     if (S.lob.fichas) { rc(L, telaFichas()); return; } // "Fichas" (pagina-fichas.js): as fichas deste aparelho, sem sessão nem conta
     if (S.me && S.lob.editarPerfil) { rc(L, telaPerfil()); return; } // "Perfil" (menu da conta) fora da sala
     if (!papelVisto()) { rc(L, telaEscolha()); return; }
     if (!S.me) {
-      if (window.__cmLogin && (S.db || S.erro || S.semConta)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre na sua conta pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), h('div', { class: 'cm-row cm-login-bts' }, btn('Entrar com Google', () => { voltarAqui(); window.__cmLogin(); }, 'cm-pri'), btn('Entrar com e-mail', () => contaEmail.abrir('entrar', { antes: voltarAqui }))))); return; }
+      if (window.__cmLogin && (S.db || S.erro || S.semConta)) { rc(L, h('div', { class: 'cm-h' }, h('h2', { text: S.lob.papel === 'mestre' ? 'Mestre' : 'Player' }), btn('Trocar', () => trocarPapel(null), 'cm-mini')), h('div', { class: 'cm-caixa cm-login' }, h('div', { class: 'cm-txt', text: 'Entre na sua conta pra ' + (S.lob.papel === 'mestre' ? 'criar sessões.' : 'entrar numa sessão.') }), botoesEntrar())); return; }
       rc(L, h('div', { class: 'cm-vazio', text: S.db ? 'Entre na sua conta pra usar a Comunidade.' : 'Conectando…' })); return;
     }
     rc(L, S.lob.papel === 'mestre' ? (S.lob.acessoMestre !== true ? telaAcessoMestre() : S.lob.ger ? painelSessao() : telaMestre()) : telaPlayer());
@@ -143,6 +144,13 @@
     const lista = S.me ? minhasSessoes() : [];
     if (S.barrado) return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa', text: 'Suas sessões' }),
       h('div', { class: 'cm-esc-lista' }, h('div', { class: 'cm-sf-vazio', text: 'A verificação do Google (reCAPTCHA) não carregou, e sem ela as sessões não aparecem. Desligue o bloqueador neste site e tente de novo.' })), h('div', { class: 'cm-row', style: 'margin-top:14px' }, btn('Tentar de novo', tentarDeNovo, 'cm-pri')));
+    // sem conta não vem lista nenhuma: convida a entrar (ou diz por que não dá), em vez de ficar em "Carregando…"
+    if (!S.me && (S.erro || S.semConta || S.db)) {
+      const convite = !S.erro && !!window.__cmLogin;
+      return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa', text: 'Suas sessões' }),
+        h('div', { class: 'cm-esc-lista' }, h('div', { class: 'cm-sf-vazio', text: S.erro ? semAcesso().textContent : convite ? 'Entre pra ver suas sessões.' : 'A conta não está disponível neste endereço.' })),
+        convite ? botoesEntrar() : null);
+    }
     const carregando = !S.carregou.has('lob:minhas') && !S.carregou.has('lob:meus');
     return h('div', { class: 'cm-lado-sessoes' }, h('div', { class: 'cm-faixa' }, 'Suas sessões', h('span', { class: 'cm-sf-conta', text: String(lista.length).padStart(2, '0') })),
       h('div', { class: 'cm-esc-lista' }, lista.length ? lista.slice(0, 6).map((x) => h('button', { type: 'button', class: 'cm-esc-op cm-ss-op', onclick: () => entrarComo(x.p, x.gm, x.sid, x.dados) },
