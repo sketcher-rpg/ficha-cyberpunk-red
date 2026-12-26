@@ -17,7 +17,7 @@ def checar(cond, msg):
     print(('ok: ' if cond else 'FALHOU: ') + msg)
 
 
-FONTES = ['Ficha Sans', 'Sketcher Titulo', 'Sk Alegreya', 'Sk Caveat']
+FONTES = ['Ficha Sans', 'Sketcher Titulo', 'Sk Alegreya', 'Sk Caveat', 'Sketcher Cartaz', 'Sketcher Falha']
 CARREGAM = """async (nomes) => { const r = {}; for (const n of nomes) { try { r[n] = (await document.fonts.load(`700 20px "${n}"`)).length > 0; } catch { r[n] = false; } } return r; }"""
 GUARDADAS = "(async () => (await (await caches.open('sketcher-v2')).keys()).filter((r) => /\\/site\\/.*\\.woff2?$/.test(r.url)).length)()"
 
