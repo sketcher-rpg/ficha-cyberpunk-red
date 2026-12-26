@@ -91,9 +91,10 @@
       armas: [['Submetralhadora acoplada', '2d6', '30', '1', 'Rajada 3d6']], armadura: [['Carcaça', 11, '0']], extra: { 'PONTOS DE VIDA 1': '25' } }],
   ];
   async function criarDemos(sidNova) {
-    // ids fixos: criar de novo só refaz as fichas de demonstração. Na sessão que acabou de ser criada (sidNova, ainda
-    // no lobby) elas vão pro Firestore e o servidor da sala traz quando o mestre abrir; dentro da sala, pelo dok()
-    const ref = (id) => (sidNova ? S.db.doc(`data/users/${S.me}/s-${sidNova}/fichasMestre/${id}`) : dok('fichasMestre', id));
+    // ids fixos: criar de novo só refaz as fichas de demonstração. sidNova: a sessão que acabou de ser criada, ainda
+    // no lobby (cidade-exemplo.js); dentro da sala, pelo dok()
+    const ref = (id) => (!sidNova ? dok('fichasMestre', id) : salaAoVivo.ativo() ? naSessao(sidNova, 'fichasMestre').doc(id)
+      : S.db.doc(`data/users/${S.me}/s-${sidNova}/fichasMestre/${id}`));
     const t = agora();
     for (const [i, [tipo, lado, b]] of DEMOS.entries()) {
       const dados = fichaDemo(b);

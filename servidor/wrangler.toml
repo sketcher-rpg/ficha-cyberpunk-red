@@ -28,3 +28,7 @@ new_sqlite_classes = ["Arquivos"]
 
 [observability]
 enabled = true
+
+# o wrangler roda isto antes de publicar: se um teste do servidor falhar, nada é publicado e fica a versão de antes
+[build]
+command = "node --no-warnings --test teste/*.test.mjs"
