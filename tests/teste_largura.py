@@ -41,15 +41,15 @@ async def main():
             await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_selector('.cm-codigo.grande span')
             await conferir(gm, 'gerenciar sessão')
             code = await txt(gm, '.cm-codigo.grande span')
+            # o risco da faixa vai até perto da borda direita sem alargar a página
+            fio = await gm.evaluate("getComputedStyle([...document.querySelectorAll('#comu .cm-faixa')].find((e) => e.textContent === 'Código de convite'), '::after').borderImageOutset")
+            print(f"{'ok' if '2400px' in fio else 'FALHOU'}: risco da faixa desenhado ({fio})")
             await gm.evaluate("__comuLugar.ir('perfil:mestre')"); await conferir(gm, 'perfil')
 
             p1 = await nova('p1'); await p1.click('.sk-escolha.player'); await conferir(p1, 'Player sem sessão')
             await buscar(p1, code); await conferir(p1, 'Player, sessão encontrada')
             await p1.click('#comu button:has-text("Solicitar entrada")')
-            await p1.wait_for_selector('#comu .cm-faixa:has-text("Minhas sessões")'); await conferir(p1, 'Player com sessão na lista')
-            # o risco continua lá: do lado da faixa, até perto da borda direita
-            fio = await p1.evaluate("getComputedStyle([...document.querySelectorAll('#comu .cm-faixa')].find((e) => e.textContent === 'Minhas sessões'), '::after').borderImageOutset")
-            print(f"{'ok' if '2400px' in fio else 'FALHOU'}: risco da faixa desenhado ({fio})")
+            await p1.wait_for_selector('#comu .cm-ms-lista .cm-sessao'); await conferir(p1, 'Player com sessão na lista')
             print('erros:', erros)
             await ctx.close()
         await b.close()

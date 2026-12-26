@@ -39,7 +39,7 @@ async def main():
         p1 = await pg_new('p1')
         await p1.wait_for_selector('.sk-escolha'); await p1.click('.sk-escolha.player'); await p1.wait_for_timeout(200)
         await buscar(p1, 'ABCD-2345'); print('inexistente', await msgs(p1))
-        await buscar(p1, code); print('achou', await txt(p1, '.cm-entra .cm-nome'), await txt(p1, '.cm-entra .cm-meta'))
+        await buscar(p1, code); print('achou', await txt(p1, '.cm-entra .cm-sessao-nome'), await txt(p1, '.cm-entra .cm-sub'))
         await p1.click('#comu button:has-text("Solicitar entrada")'); await p1.wait_for_timeout(700)
         print('neg p1', await neg(p1))
         # intruso tenta ler conteúdo e pedidos diretamente

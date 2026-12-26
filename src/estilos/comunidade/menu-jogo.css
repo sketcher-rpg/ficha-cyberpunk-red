@@ -34,10 +34,7 @@ button:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar){zoom:1;margin:0;border
 
 /* ---------- entrada ---------- */
 .cm-entrada{display:flex;flex-direction:column;min-width:0}
-.cm-esc-topo{position:relative;container-type:inline-size;padding:14px 0 26px;margin-bottom:16px}
-/* a régua do nome: linha com degrau e o código de barras na ponta, como o título da sala */
-.cm-esc-topo::after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;pointer-events:none;
-  background:repeating-linear-gradient(90deg,var(--red) 0 2px,transparent 2px 5px,var(--red) 5px 9px,transparent 9px 11px,var(--red) 11px 12px,transparent 12px 17px) right 0 top 0/170px 9px no-repeat,linear-gradient(var(--red),var(--red)) left bottom/calc(100% - 184px) 3px no-repeat,linear-gradient(var(--red),var(--red)) right top 11px/172px 3px no-repeat,linear-gradient(to top right,transparent 44%,var(--red) 44% 60%,transparent 60%) right 171px bottom/14px 5px no-repeat}
+.cm-esc-topo{position:relative;container-type:inline-size;padding:14px 0 6px;margin-bottom:12px}
 .cm-esc-topo .sk-esc-logo{display:flex;flex-direction:column;align-items:center;gap:0;margin:0;text-align:center;white-space:nowrap;
   font:800 min(10cqi,60px)/1.02 var(--font-titulo);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .cm-esc-topo .sk-esc-logo>*{font:inherit;letter-spacing:inherit;color:inherit}
@@ -103,7 +100,7 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
   #comu:has(.cm-entrada) .cm-top{display:none} /* a conta já está no alto da direita */
   .cm-entrada{flex:1;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"topo conta" "capa lado" "ops lado";column-gap:clamp(36px,4.4vw,88px)}
   /* nome à esquerda numa linha só, com o nome do RPG caído (a quebradinha); a seta de voltar no meio do SKETCHER */
-  .cm-esc-topo{grid-area:topo;display:flex;align-items:center;gap:12px;padding:30px 0 22px}
+  .cm-esc-topo{grid-area:topo;display:flex;align-items:center;gap:12px;padding:30px 0 8px}
   .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:.28em;text-align:left;letter-spacing:.04em;line-height:1.1;padding-bottom:.36em;font-size:min(calc((100cqi - 64px) / 16.4),46px)}
   .cm-esc-topo .sk-esc-logo b{position:relative;top:.36em}
   button.cm-esc-trocar{position:static;flex:none;width:52px;height:52px;align-self:flex-start;margin:calc(min(calc((100cqi - 64px) / 16.4),46px) * .48 - 26px) 0 0 -12px}
@@ -185,4 +182,22 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
   .cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t3{font-size:min(130px,7.4vw)}
   .cm-ms .cm-ms-capa .cm-codigo span{font-size:46px}
   .cm-ms .cm-ms-capa .cm-btn{min-height:54px;padding:0 24px;font-size:16px}
+}
+
+/* ---------- Suas sessões (player): a mesma tela, com o código do mestre no lugar do Nova sessão ---------- */
+.cm-ms-entrar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 0;flex:1 1 100%;min-width:0}
+.cm-ms-entrar small{grid-column:1/-1;font:700 15px/1.2 var(--font-titulo);color:var(--tx1)}
+#comu .cm-ms-entrar .cm-in-codigo{width:100%;min-width:0;height:52px;box-sizing:border-box;border:2px solid var(--red);border-right:0;padding:0 14px;font:700 22px/1 var(--font-titulo);letter-spacing:.1em;text-align:left}
+.cm-ms-entrar .cm-btn{min-height:52px;margin:0}
+.cm-ms-entrar>div{grid-column:1/-1;font-size:16px;line-height:1.35}
+.cm-ms .cm-entra :is(.cm-err,.cm-txt,.cm-row>.cm-sub){color:#fff}
+.cm-ms .cm-entra .cm-txt{max-width:70ch;font-size:16px;line-height:1.45}
+.cm-ms .cm-entra .cm-aviso{max-width:70ch;background:rgba(8,8,11,.45);border-color:var(--acc2);color:#fff}
+.cm-ms>.cm-vazio{border:0;padding:20px 0;text-align:left;font-size:18px;color:var(--tx2)}
+@media (min-width:900px){
+  .cm-ms-player .cm-h{align-items:flex-end}
+  .cm-ms-entrar{flex:0 0 440px}
+  .cm-ms-player .cm-sessao{grid-template-columns:minmax(0,1fr) 340px}
+  .cm-ms-player .cm-ms-capa{grid-template-columns:minmax(0,1fr) auto}
+  .cm-ms-player .cm-ms-capa .cm-row{grid-row:1/3;max-width:420px}
 }

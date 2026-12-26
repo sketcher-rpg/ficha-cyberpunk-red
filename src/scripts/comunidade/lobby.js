@@ -277,26 +277,40 @@
 
   // ----- PLAYER -----
   function telaPlayer() {
-    const out = [h('div', { class: 'cm-h' }, h('h2', { text: 'Entrar numa sessão' }))];
-    const inp = h('input', { class: 'cm-in cm-in-codigo', placeholder: 'XXXX-XXXX', maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Código da sessão', value: (S.lob.busca && S.lob.busca.codigo) || '' });
+    const b = S.lob.busca;
+    const inp = h('input', { class: 'cm-in cm-in-codigo', placeholder: 'XXXX-XXXX', maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Código da sessão', value: (b && b.codigo) || '' });
     inp.addEventListener('input', () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); });
     const ir = btn('Buscar sessão', () => buscarCodigo(inp.value), 'cm-pri');
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir.click(); });
-    out.push(h('div', { class: 'cm-caixa' }, h('div', { class: 'cm-faixa', text: 'Código do mestre' }),
-      h('div', { class: 'cm-row', style: 'flex-wrap:nowrap' }, inp, ir), S.lob.busca && S.lob.busca.msg ? h('div', { class: S.lob.busca.erro ? 'cm-err' : 'cm-sub', role: 'status', text: S.lob.busca.msg }) : null));
-    if (S.lob.busca && S.lob.busca.sess) out.push(cartaoEncontrada(S.lob.busca));
-    const minhas = Object.entries(S.lob.meusPedidos).filter(([, it]) => it && !it.cancelado);
+    const out = [h('div', { class: 'cm-h' }, h('h2', { text: 'Suas sessões' }),
+      h('div', { class: 'cm-ms-entrar' }, h('small', { text: 'Código do mestre' }), inp, ir, b && b.msg ? h('div', { class: b.erro ? 'cm-err' : 'cm-sub', role: 'status', text: b.msg }) : null))];
+    if (b && b.sess) out.push(cartaoEncontrada(b));
     if (!S.carregou.has('lob:meus')) out.push(h('div', { class: 'cm-vazio', text: 'Carregando…' }));
-    else if (minhas.length) out.push(h('div', { class: 'cm-faixa', text: 'Minhas sessões' }), h('div', { class: 'cm-lista' }, minhas.map(([sid, it]) => {
-      const ss = S.lob.sessDe[sid];
-      const st = ss === undefined ? 'carregando' : acesso(ss, S.lob.meuMembro[sid], it);
-      return h('div', { class: 'cm-sessao' + (st === 'ok' ? '' : ' cm-off') },
-        h('div', { class: 'cm-sessao-info' }, h('b', { class: 'cm-sessao-nome', text: (ss && ss.nome) || it.nome || 'Sessão' }),
-          h('span', { class: 'cm-sub' }, tagSistema(ss), st === 'carregando' ? '…' : ESTADO_TXT[st], ' · mestre ', spanNome(it.gm))),
-        h('div', { class: 'cm-row' }, st === 'ok' ? btn('Entrar na sala', () => entrarSala(it.gm, sid, ss), 'cm-mini cm-pri') : null,
-          btn(st === 'pendente' ? 'Cancelar pedido' : 'Tirar', () => cancelarPedido(sid), 'cm-mini')));
-    })));
-    return out;
+    else {
+      const minhas = Object.entries(S.lob.meusPedidos).filter(([, it]) => it && !it.cancelado).map(([sid, it]) => {
+        const ss = S.lob.sessDe[sid];
+        return { sid, it, ss, st: ss === undefined ? 'carregando' : acesso(ss, S.lob.meuMembro[sid], it) };
+      });
+      let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
+      // a última em que entrou, na placa; com uma sessão recém-encontrada, a placa é dela
+      const capa = !(b && b.sess) && u && u.me === S.me && u.papel !== 'mestre' ? minhas.find((m) => m.sid === u.sid && m.st === 'ok') : null;
+      if (capa) out.push(cartaoSessaoPlayer(capa, u.ts));
+      const viva = (m) => ['ok', 'pendente', 'carregando'].includes(m.st), resto = minhas.filter((m) => m !== capa && viva(m)), fim = minhas.filter((m) => !viva(m));
+      if (resto.length) out.push(h('h3', { class: 'cm-ms-faixa', text: capa ? 'Outras sessões' : 'Abertas' }), h('div', { class: 'cm-ms-lista' }, resto.map((m) => cartaoSessaoPlayer(m))));
+      if (fim.length) out.push(h('h3', { class: 'cm-ms-faixa cm-ms-fim', text: 'Sem acesso' }), h('div', { class: 'cm-ms-lista' }, fim.map((m) => cartaoSessaoPlayer(m))));
+      if (!minhas.length && !(b && b.sess)) out.push(h('div', { class: 'cm-vazio', text: 'Nenhuma sessão ainda. Coloque o código que o mestre passou e peça pra entrar.' }));
+    }
+    return h('div', { class: 'cm-ms cm-ms-player' }, out);
+  }
+  function cartaoSessaoPlayer({ sid, it, ss, st }, ts) {
+    const nm = (ss && ss.nome) || it.nome || 'Sessão', capa = ts !== undefined;
+    return h('div', { class: 'cm-sessao ' + (capa ? 'cm-ms-capa sk-placa' : 'sk-tira') + (['ok', 'pendente', 'carregando'].includes(st) ? '' : ' cm-off') },
+      h('div', { class: 'cm-sessao-info' },
+        capa ? h('small', { text: 'Última em que você entrou' + (ts ? ', ' + quando(ts) : '') }) : null,
+        h('b', { class: 'cm-sessao-nome' + (capa ? ' cm-fx-t' + tamanhoFx(nm) : ''), text: nm }),
+        h('span', { class: 'cm-sub' }, tagSistema(ss), h('span', null, 'Mestre ', spanNome(it.gm)), st === 'ok' ? null : h('span', { class: st === 'pendente' ? 'cm-ms-pend' : '', text: st === 'carregando' ? '…' : ESTADO_TXT[st] }))),
+      h('div', { class: 'cm-row' }, st === 'ok' ? btn('Entrar na sala', () => entrarSala(it.gm, sid, ss), 'cm-pri') : null,
+        btn(st === 'pendente' ? 'Cancelar pedido' : 'Tirar', () => cancelarPedido(sid))));
   }
   async function buscarCodigo(txt) {
     const codigo = limparCodigo(txt);
@@ -331,11 +345,13 @@
       : st === 'removido' || st === 'recusado' ? h('div', { class: 'cm-err', text: ESTADO_TXT[st] + ' nesta sessão.' })
       : lotada ? h('div', { class: 'cm-err', text: `Sessão lotada (${b.ocup}/${s.limite}).` })
       : btn(s.aprovacao === 'automatica' ? 'Confirmar entrada' : 'Solicitar entrada', () => pedirEntrada(s, b.codigo), 'cm-pri');
-    return h('div', { class: 'cm-caixa cm-entra' }, h('div', { class: 'cm-faixa', text: 'Sessão encontrada' }),
-      h('div', { class: 'cm-sessao-nome cm-nome', text: s.nome }),
-      deOutroSistema(s) ? h('div', { class: 'cm-aviso', text: `Essa sessão é de ${SISTEMAS[sistemaDe(s)].nome}. Ao entrar, o Sketcher abre o ${SISTEMAS[sistemaDe(s)].nome} (a sua ficha de ${SISTEMA.nome} continua guardada).` }) : null,
-      h('div', { class: 'cm-meta' }, h('span', null, tagSistema(s), 'Mestre ', spanNome(s.gm)), h('span', { text: `${b.ocup}/${s.limite} jogadores` }), h('span', { text: s.aprovacao === 'automatica' ? 'entrada direta' : 'o mestre aprova' })),
-      s.descricao ? h('div', { class: 'cm-txt', text: s.descricao }) : null, acao);
+    return h('div', { class: 'cm-sessao cm-ms-capa cm-entra sk-placa' },
+      h('div', { class: 'cm-sessao-info' }, h('small', { text: 'Sessão encontrada' }),
+        h('b', { class: 'cm-sessao-nome cm-fx-t' + tamanhoFx(s.nome || ''), text: s.nome }),
+        h('span', { class: 'cm-sub' }, tagSistema(s), h('span', null, 'Mestre ', spanNome(s.gm)), h('span', { text: `${b.ocup}/${s.limite} jogadores` }), h('span', { text: s.aprovacao === 'automatica' ? 'Entrada direta' : 'O mestre aprova' })),
+        s.descricao ? h('div', { class: 'cm-txt', text: s.descricao }) : null,
+        deOutroSistema(s) ? h('div', { class: 'cm-aviso', text: `Essa sessão é de ${SISTEMAS[sistemaDe(s)].nome}. Ao entrar, o Sketcher abre o ${SISTEMAS[sistemaDe(s)].nome} (a sua ficha de ${SISTEMA.nome} continua guardada).` }) : null),
+      h('div', { class: 'cm-row' }, acao));
   }
   async function pedirEntrada(sess, codigo) {
     const atual = { ...S.lob.meusPedidos };
