@@ -1,0 +1,13 @@
+mudou 1.70%  celular-claro-mestre-393.png
+igual  celular-claro-player-393.png
+mudou 1.65%  celular-escuro-mestre-393.png
+igual  celular-escuro-player-393.png
+mudou 10.91%  pc-claro-mestre-2490.png
+mudou 20.83%  pc-claro-player-1366.png
+mudou 15.08%  pc-claro-player-1868.png
+mudou 10.95%  pc-claro-player-2490.png
+mudou 10.88%  pc-escuro-mestre-2490.png
+mudou 20.40%  pc-escuro-player-1366.png
+mudou 14.75%  pc-escuro-player-1868.png
+mudou 10.91%  pc-escuro-player-2490.png
+antes 88c2868082ea2347dda0106d20e925eb5d3c6411, depois c5610080dd6d1a5e77c8aca38432c9bc490af596
