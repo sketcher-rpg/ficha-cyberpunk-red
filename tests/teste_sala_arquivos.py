@@ -34,6 +34,7 @@ async def main():
         ctx = await b.new_context(viewport={'width': 1300, 'height': 860})
         await ctx.route('**/*', handler)
         await ligar_sala(ctx, None, ponte)
+        await ctx.add_init_script(f'window.BYTES={BYTES};window.IGUAL={IGUAL}')
         erros = []
 
         async def nova(u):
@@ -52,13 +53,13 @@ async def main():
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
         code = await txt(gm, '.cm-codigo.grande span')
         # um livro da mesa do jeito antigo (pedaços no Firestore), antes do servidor
-        await gm.evaluate("""async ([BYTES]) => { const mk = eval(BYTES), u = mk(1300000, 3), sid = __comuEstado.lob.minhas[0].id, db = { doc: (p) => ({ set: async (d) => { __FAKE.store[p] = d; __FAKE.save(); } }) };
+        await gm.evaluate("""async () => { const mk = BYTES, u = mk(1300000, 3), sid = __comuEstado.lob.minhas[0].id, db = { doc: (p) => ({ set: async (d) => { __FAKE.store[p] = d; __FAKE.save(); } }) };
           const b64 = (x) => { let t = ''; for (let i = 0; i < x.length; i += 0x8000) t += String.fromCharCode.apply(null, x.subarray(i, i + 0x8000)); return btoa(t); };
           const base = 'mestres/gm/sessoes/' + sid + '/';
           await db.doc(base + 'livrosPartes/velho~0').set({ livro: 'velho', i: 0, d: b64(u.subarray(0, 600000)) });
           await db.doc(base + 'livrosPartes/velho~1').set({ livro: 'velho', i: 1, d: b64(u.subarray(600000, 1200000)) });
           await db.doc(base + 'livrosPartes/velho~2').set({ livro: 'velho', i: 2, d: b64(u.subarray(1200000)) });
-          await db.doc(base + 'livros/velho').set({ nome: 'Livro velho', paginas: 3, partes: 3, tamanho: u.length, autor: 'gm', ts: 1 }); }""", [BYTES])
+          await db.doc(base + 'livros/velho').set({ nome: 'Livro velho', paginas: 3, partes: 3, tamanho: u.length, autor: 'gm', ts: 1 }); }""")
         fs0 = await gm.evaluate(FS)
         await gm.locator('#comu button').filter(has_text='Abrir sala').first.click(); await gm.wait_for_timeout(3000)
         l = await gm.evaluate("(__comuEstado.d.livrosMesa || []).map(l => [l.id, !!l.arquivo])")
@@ -70,23 +71,23 @@ async def main():
         await p1.click('.sk-escolha.player')
         await buscar(p1, code)
         await p1.click('#comu button:has-text("Confirmar entrada")'); await p1.wait_for_timeout(1500)
-        ok = await p1.evaluate("""async ([BYTES, IGUAL]) => { const l = __cmLivrosLista.find(x => x.id === 'velho');
-          const b = await __cmLivros.baixar(l); return eval(IGUAL)(b, eval(BYTES)(1300000, 3)); }""", [BYTES, IGUAL])
+        ok = await p1.evaluate("""async () => { const l = __cmLivrosLista.find(x => x.id === 'velho');
+          const b = await __cmLivros.baixar(l); return IGUAL(b, BYTES(1300000, 3)); }""")
         checar(ok, 'o player baixa o livro antigo pelo servidor, com os mesmos bytes')
 
         # o mestre compartilha um livro novo (vai em pedaços pro servidor); o player baixa
-        prog = await gm.evaluate("""async ([BYTES]) => { const ps = []; await __cmLivros.enviar({ id: 'novo', nome: 'Livro novo', paginas: 9, dim: [600, 800] }, eval(BYTES)(2600000, 9).buffer, (x) => ps.push(x)); return ps; }""", [BYTES])
+        prog = await gm.evaluate("""async () => { const ps = []; await __cmLivros.enviar({ id: 'novo', nome: 'Livro novo', paginas: 9, dim: [600, 800] }, BYTES(2600000, 9).buffer, (x) => ps.push(x)); return ps; }""")
         checar(len(prog) >= 3 and prog[-1] == 1, f'envio com progresso: {prog}')
         await p1.wait_for_timeout(600)
-        ok = await p1.evaluate("""async ([BYTES, IGUAL]) => { const l = __cmLivrosLista.find(x => x.id === 'novo'); if (!l) return 'não chegou na lista';
-          const ps = []; const b = await __cmLivros.baixar(l, (x) => ps.push(x)); return eval(IGUAL)(b, eval(BYTES)(2600000, 9)) && ps.at(-1) === 1; }""", [BYTES, IGUAL])
+        ok = await p1.evaluate("""async () => { const l = __cmLivrosLista.find(x => x.id === 'novo'); if (!l) return 'não chegou na lista';
+          const ps = []; const b = await __cmLivros.baixar(l, (x) => ps.push(x)); return IGUAL(b, BYTES(2600000, 9)) && ps.at(-1) === 1; }""")
         checar(ok is True, f'o player vê o livro novo na lista e baixa: {ok}')
         # o mesmo livro de novo: nada sobe (já está guardado)
         n0 = len(ponte.enviadas)
-        prog = await gm.evaluate("""async ([BYTES]) => { const ps = []; await __cmLivros.enviar({ id: 'copia', nome: 'Cópia', paginas: 9 }, eval(BYTES)(2600000, 9).buffer, (x) => ps.push(x)); return ps; }""", [BYTES])
+        prog = await gm.evaluate("""async () => { const ps = []; await __cmLivros.enviar({ id: 'copia', nome: 'Cópia', paginas: 9 }, BYTES(2600000, 9).buffer, (x) => ps.push(x)); return ps; }""")
         checar(prog == [1], f'o mesmo arquivo não sobe de novo: {prog}')
         # player não compartilha livro com a mesa
-        r = await p1.evaluate("""async ([BYTES]) => __cmArquivos.enviar(eval(BYTES)(1000, 1).buffer, 'application/pdf', __comuEstado.sess.id).then(() => 'enviou', e => e.code)""", [BYTES])
+        r = await p1.evaluate("""async () => __cmArquivos.enviar(BYTES(1000, 1).buffer, 'application/pdf', __comuEstado.sess.id).then(() => 'enviou', e => e.code)""")
         checar(r == 'invalid_argument', f'o servidor recusa player mandando livro pra mesa: {r}')
         # o mestre tira o livro novo (a cópia continua usando o mesmo arquivo); depois tira a cópia
         await gm.evaluate("__cmLivros.tirar('novo')"); await p1.wait_for_timeout(500)
@@ -106,7 +107,7 @@ async def main():
             const r = await fetch(`https://sala.test/arquivo/${await sha(hashes.join(''))}/inicio?sala=${__comuEstado.sess.id}&livro=${n}`, { method: 'POST',
               headers: { Authorization: 'Bearer fake:gm', 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, tamanho: mb * 1048576, tipo: 'application/pdf' }) });
             if (!r.ok) throw new Error(n + ' ' + r.status); } }""")
-        r = await gm.evaluate("""async ([BYTES]) => __cmLivros.enviar({ id: 'grande', nome: 'Grande', paginas: 9 }, eval(BYTES)(2600000, 4).buffer).then(() => 'enviou', e => [e.code, e.limite])""", [BYTES])
+        r = await gm.evaluate("""async () => __cmLivros.enviar({ id: 'grande', nome: 'Grande', paginas: 9 }, BYTES(2600000, 4).buffer).then(() => 'enviou', e => [e.code, e.limite])""")
         checar(r == ['espaco_livros', 1073741824], f'o livro que passa de 1 GB é recusado: {r}')
         checar(await gm.evaluate("!__cmLivrosLista.some(x => x.id === 'grande')"), 'e não entra na lista da mesa')
         await gm.evaluate("__livroEstante(true)"); await gm.wait_for_timeout(700)

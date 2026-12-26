@@ -35,7 +35,8 @@ function buildPrintPages() {
   boards.forEach((pg, i) => {
     const sc = el('div', 'scaler print-pg');
     const sheet = el('section', 'sheet p5');
-    sheet.append(el('div', 'phead', (boards.length > 1 ? `Quadro Livre (${i + 1}/${boards.length})` : 'Quadro Livre') + (pg.title ? ` — ${pg.title}` : '')));
+    const cab = el('div', 'phead'); cab.textContent = (boards.length > 1 ? `Quadro Livre (${i + 1}/${boards.length})` : 'Quadro Livre') + (pg.title ? ` — ${pg.title}` : '');
+    sheet.append(cab);
     // a folha tem 1860 × 840; o quadro que cresce (mundo) entra inteiro, reduzido pra caber; as páginas de antes
     // (quadro nunca aberto) têm esse tamanho mesmo
     const bd = el('div', 'board');

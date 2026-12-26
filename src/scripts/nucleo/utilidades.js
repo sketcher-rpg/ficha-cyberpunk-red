@@ -34,7 +34,7 @@ function limparHtml(html) {
     for (const f of [...no.childNodes]) {
       if (f.nodeType === 3) continue;
       if (f.nodeType !== 1) { f.remove(); continue; }
-      if (HTML_TAGS_FORA.has(f.tagName)) { f.remove(); continue; }
+      if (HTML_TAGS_FORA.has(f.tagName.toUpperCase())) { f.remove(); continue; } // dentro de um svg o nome vem em minúscula
       limpar(f);
       if (!HTML_TAGS_OK.has(f.tagName)) { f.replaceWith(...f.childNodes); continue; }
       for (const a of [...f.attributes]) {

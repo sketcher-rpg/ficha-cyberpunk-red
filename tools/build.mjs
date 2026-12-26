@@ -18,6 +18,7 @@
 //   <style>{{> a.css}}…</style>   cada arquivo vai pra camada dele (@layer) e as telas ganham @scope (tools/camadas.mjs).
 //                          Sai em duas versões, com e sem @scope (navegador sem @scope descarta o bloco inteiro);
 //                          o <head> escolhe a certa na hora de carregar.
+//   __CSP__                a lista do que pode rodar na página (tools/csp.mjs)
 //   __CPR_BUILD__          vira a impressão digital desta versão (avisa quem está com a página velha aberta)
 
 import { createHash } from 'node:crypto';
@@ -29,6 +30,7 @@ import vm from 'node:vm';
 import { ORDEM, partirEmCamadas, escopar } from './camadas.mjs';
 import { svgEnxuto, urlSvg } from './svg.mjs';
 import { conferirBarreiras } from './barreiras.mjs';
+import { csp } from './csp.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(RAIZ, 'src');
@@ -149,6 +151,8 @@ html = html.replace(/<script data-arte="(\w+)">([\s\S]*?)<\/script>\n?/g, (_, ta
 html = html.replace('__ARTES__', () => JSON.stringify(artes));
 html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (todo, attrs, codigo) =>
   (/\bsrc=|type="module"/.test(attrs) || codigo.length <= PEQUENO ? todo : `<script${attrs} src="${nomeDe(codigo, /COMUNIDADE =/.test(codigo.slice(0, 300)) ? 'comunidade' : 'sketcher', 'js')}"></script>`));
+// por último, com os <script> da página já como vão pro ar
+html = html.replace('__CSP__', () => csp(html, readFileSync(join(PUBLICO, 'firebase-config.js'), 'utf8')));
 
 // ---------- grava ----------
 if (saida === MONTADO) rmSync(MONTADO, { recursive: true, force: true }); // começa do zero: arquivo apagado de src/publico/ não sobra
