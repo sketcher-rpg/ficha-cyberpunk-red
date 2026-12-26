@@ -294,14 +294,14 @@ try {
 
   // ---------- aviso dentro do leitor quando o livro não está no aparelho ----------
   let tAviso = 0;
-  function aviso(msg, fica) {
+  function aviso(msg, fica, ms = 4000) {
     const v = document.getElementById('lv-view');
     let a = document.getElementById('lv-msg');
     if (!a && v) { a = document.createElement('div'); a.id = 'lv-msg'; a.setAttribute('role', 'status'); document.getElementById('lvreader').append(a); } // por cima do livro e do painel
     if (!a) return;
     a.textContent = msg; a.hidden = false;
     clearTimeout(tAviso);
-    if (!fica) tAviso = setTimeout(() => { a.hidden = true; }, 4000);
+    if (!fica) tAviso = setTimeout(() => { a.hidden = true; }, ms);
   }
   window.__livroAviso = (b) => {
     const v = document.getElementById('lv-view');
@@ -347,6 +347,15 @@ try {
   };
   // ---------- livros da mesa (Comunidade): baixar, e o mestre envia ----------
   const mb = (n) => `${Math.max(0.1, (n || 0) / 1048576).toFixed(1).replace('.', ',')} MB`;
+  const gb = (n) => (n >= 1073741824 ? `${(n / 1073741824).toFixed(1).replace('.', ',').replace(',0', '')} GB` : `${Math.round(n / 1048576)} MB`);
+  // o espaço do mestre no servidor (todas as sessões dele): pedido quando a Estante aparece e depois de enviar ou tirar
+  let espaco = null, espacoLido = 0;
+  async function lerEspaco() {
+    if (Date.now() - espacoLido < 60e3 || !window.__cmLivros || !window.__cmLivros.espaco) return;
+    espacoLido = Date.now();
+    try { espaco = await window.__cmLivros.espaco(); if (espaco) estante(); } catch { /* sem internet: a Estante fica sem a barra */ }
+  }
+  const espacoMudou = () => { espacoLido = 0; return lerEspaco(); };
   let baixando = false;
   const tentados = new Set();
   async function baixarDaMesa(id) {
@@ -400,7 +409,7 @@ try {
     const conf = (t, b) => (window.confirmar ? window.confirmar(t, b) : Promise.resolve(true));
     if (l.mesa) {
       if (!(await conf(`Tirar “${l.nome}” da sessão “${sala.nome}”? Quem já baixou continua com ele no aparelho.`, 'Tirar'))) return;
-      try { await window.__cmLivros.tirar(id); aviso('Livro tirado da mesa.'); } catch { aviso('Não deu pra tirar agora.'); }
+      try { await window.__cmLivros.tirar(id); aviso('Livro tirado da mesa.'); espacoMudou(); } catch { aviso('Não deu pra tirar agora.'); }
       return;
     }
     const r = await op('pdfs', 'readonly', (s) => s.get(id)).catch(() => null);
@@ -409,9 +418,12 @@ try {
     enviando = true;
     try {
       await window.__cmLivros.enviar({ id, nome: l.nome, paginas: l.paginas, dim: l.dim }, r.bytes, (f) => aviso(`Enviando “${l.nome}”… ${Math.round(f * 100)}%`, true));
-      aviso(`“${l.nome}” está na mesa. Os jogadores já podem baixar.`);
+      await espacoMudou();
+      const quase = espaco && espaco.usado >= espaco.limite * 0.8;
+      aviso(`“${l.nome}” está na mesa. Os jogadores já podem baixar.${quase ? ` Seus livros já ocupam ${gb(espaco.usado)} de ${gb(espaco.limite)}.` : ''}`, false, quase ? 8000 : 4000);
     } catch (e) {
       console.error(e);
+      if (e && e.code === 'espaco_livros') { espacoMudou(); aviso(`“${l.nome}” não coube: seus livros já ocupam ${gb(e.usado || 0)} de ${gb(e.limite || 1073741824)}, somando todas as suas sessões. Tire um livro da mesa pra abrir espaço.`, false, 12000); return; }
       aviso(e && e.code === 'quota_exceeded' ? 'O espaço gratuito do banco encheu.' : 'Não deu pra enviar agora. Tente de novo.');
     } finally { enviando = false; }
   }
@@ -442,7 +454,20 @@ try {
     });
     const add = no('button', 'btool lv-livro-add'), mais = no('i', 'ic ic-mais'); mais.setAttribute('aria-hidden', 'true'); add.append(mais, no('span', '', 'Adicionar PDF'));
     add.addEventListener('click', () => window.__livroEscolher());
-    box.replaceChildren(...(linhas.length ? linhas : [no('div', 'lv-empty', 'Nenhum livro ainda. Adicione um PDF seu ou entre na sessão do mestre.')]), add);
+    const topo = [];
+    if (sala && sala.mestre) {
+      if (vendo) lerEspaco();
+      if (espaco) {
+        const { usado, limite } = espaco, cheio = usado >= limite * 0.98, quase = usado >= limite * 0.8;
+        const e = no('div', 'lv-espaco'), b = no('div', 'lv-espaco-barra'); e.classList.toggle('quase', quase);
+        b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${Math.min(100, Math.round((usado / limite) * 100))}% do espaço usado`);
+        b.style.setProperty('--usado', `${Math.min(100, (usado / limite) * 100)}%`);
+        e.append(no('b', '', `Livros na mesa: ${gb(usado)} de ${gb(limite)}`), b,
+          no('small', '', cheio ? 'O espaço acabou. Tire um livro da mesa pra enviar outro.' : quase ? 'O espaço está acabando. Vale pra todas as suas sessões juntas.' : 'Vale pra todas as suas sessões juntas.'));
+        topo.push(e);
+      }
+    }
+    box.replaceChildren(...topo, ...(linhas.length ? linhas : [no('div', 'lv-empty', 'Nenhum livro ainda. Adicione um PDF seu ou entre na sessão do mestre.')]), add);
   }
   window.__livroEstante = estante;
   if (window.__cmLivrosLista) dispatchEvent(new Event('livros-mesa'));

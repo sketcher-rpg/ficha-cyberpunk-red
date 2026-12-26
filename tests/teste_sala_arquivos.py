@@ -98,6 +98,23 @@ async def main():
         checar(r == 'baixou', 'o livro velho continua')
         checar(await p1.evaluate("__cmLivrosLista.map(x => x.id).sort().join()") == 'velho', 'a lista do player ficou só com o velho')
 
+        # o limite do mestre: 1 GB somando os livros (aqui, 1023 MB reservados só com os hashes)
+        await gm.evaluate("""async () => { const hex = (b) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+          const sha = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+          for (const [n, mb] of [['a', 300], ['b', 300], ['c', 300], ['d', 121]]) {
+            const hashes = await Promise.all(Array.from({ length: mb }, (_, i) => sha(n + i)));
+            const r = await fetch(`https://sala.test/arquivo/${await sha(hashes.join(''))}/inicio?sala=${__comuEstado.sess.id}&livro=${n}`, { method: 'POST',
+              headers: { Authorization: 'Bearer fake:gm', 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, tamanho: mb * 1048576, tipo: 'application/pdf' }) });
+            if (!r.ok) throw new Error(n + ' ' + r.status); } }""")
+        r = await gm.evaluate("""async ([BYTES]) => __cmLivros.enviar({ id: 'grande', nome: 'Grande', paginas: 9 }, eval(BYTES)(2600000, 4).buffer).then(() => 'enviou', e => [e.code, e.limite])""", [BYTES])
+        checar(r == ['espaco_livros', 1073741824], f'o livro que passa de 1 GB é recusado: {r}')
+        checar(await gm.evaluate("!__cmLivrosLista.some(x => x.id === 'grande')"), 'e não entra na lista da mesa')
+        await gm.evaluate("__livroEstante(true)"); await gm.wait_for_timeout(700)
+        t = await gm.evaluate("(document.querySelector('.lv-espaco.quase') || {}).textContent || ''")
+        checar('de 1 GB' in t and 'acabou' in t, f'a Estante do mestre mostra o espaço: {t}')
+        await p1.evaluate("__livroEstante(true)"); await p1.wait_for_timeout(500)
+        checar(await p1.evaluate("!document.querySelector('.lv-espaco')"), 'o player não vê essa barra')
+
         # imagem no quadro: vai pro servidor (id i_<sha>) e aparece pro player
         await gm.bring_to_front()
         await gm.evaluate("__comuAbrir('historia')"); await gm.wait_for_timeout(500)

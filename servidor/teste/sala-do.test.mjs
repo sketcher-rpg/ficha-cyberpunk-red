@@ -205,7 +205,8 @@ test('o Worker: rotas, origem e as chamadas de apagar', async () => {
   assert.equal((await pedir('/nada')).status, 404);
   assert.equal((await pedir('/sala/s1')).status, 426);
   assert.equal((await pedir('/sala/s1', { headers: { Upgrade: 'websocket', Origin: 'https://malvado.example' } })).status, 403);
-  assert.equal(await (await pedir('/sala/s1', { headers: { Upgrade: 'websocket', Origin: 'https://sketcher-rpg.github.io' } })).text(), 'ws');
+  const site = { Upgrade: 'websocket', Origin: 'https://sketcher-rpg.github.io' }, comLogin = async (d) => ({ ...site, 'Sec-WebSocket-Protocol': 'sketcher, login.' + await token(k, d) });
+  assert.equal(await (await pedir('/sala/s1', { headers: await comLogin({ sub: 'p1' }) })).text(), 'ws');
   const pre = await pedir('/sala/s1/apagar-meus', { method: 'OPTIONS', headers: { Origin: 'https://sketcher-rpg.github.io' } });
   assert.equal(pre.status, 204); assert.equal(pre.headers.get('Access-Control-Allow-Origin'), 'https://sketcher-rpg.github.io');
   assert.equal((await pedir('/sala/s1/apagar-meus', { method: 'POST', headers: { Authorization: 'Bearer fake:p1' } })).status, 401);
@@ -214,6 +215,45 @@ test('o Worker: rotas, origem e as chamadas de apagar', async () => {
   assert.equal((await pedir('/sala/s1/apagar-sala', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(k, { sub: 'p1' }) } })).status, 403);
   assert.equal((await pedir('/sala/s1/apagar-sala', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(k, { sub: 'gm' }) } })).status, 200);
   assert.deepEqual(chamadas, [['apagarDe', 'p1'], ['apagarTudo']]);
+});
+
+test('a porta: sem login, sem origem ou acima do limite a sala nem acorda', async () => {
+  globalThis.fetch = fetchFalso({ jwks: [k.jwk], docs });
+  let acordou = 0;
+  const contador = (max) => { const usos = {}; return { usos, limit: async ({ key, delta = 1 }) => { const pode = (usos[key] || 0) < max; if (pode) usos[key] = (usos[key] || 0) + delta; return { success: pode }; } }; };
+  const e = { ...env, SALA: { idFromName: (n) => n, get: () => ({ fetch: async () => { acordou++; return new Response('ws'); } }) }, LIMITE_ENDERECO: contador(60), LIMITE_CONTA: contador(20) };
+  const site = { Upgrade: 'websocket', Origin: 'https://sketcher-rpg.github.io' };
+  const abrir = (h, ip = '1.1.1.1', amb = e) => worker.fetch(new Request('https://sala.x/sala/inventada', { headers: { 'CF-Connecting-IP': ip, ...h } }), amb).then((r) => r.status);
+  const login = async (d, c) => ({ 'Sec-WebSocket-Protocol': 'sketcher, login.' + await token(k, d, c) });
+  assert.equal(await abrir({ Upgrade: 'websocket', ...await login({ sub: 'p1' }) }), 403); // não diz de que site veio
+  assert.equal(await abrir(site), 401); // sem login
+  assert.equal(await abrir({ ...site, 'Sec-WebSocket-Protocol': 'sketcher, login.abc' }), 401);
+  assert.equal(await abrir({ ...site, ...await login({ sub: 'p1', exp: 1000 }) }), 401); // login vencido
+  assert.equal(await abrir({ ...site, ...await login({ sub: 'p1', aud: 'outro' }) }), 401); // login de outro site
+  assert.equal(acordou, 0);
+  // a mesma conta em vários endereços: 20 por minuto
+  const p1 = await login({ sub: 'p1' });
+  for (let i = 0; i < 20; i++) assert.equal(await abrir({ ...site, ...p1 }, '2.2.2.' + i), 200);
+  assert.equal(await abrir({ ...site, ...p1 }, '2.2.2.99'), 429);
+  assert.equal(acordou, 20);
+  // o mesmo endereço com várias contas: 60 por minuto, e a faixa IPv6 da casa conta junta
+  for (let i = 0; i < 60; i++) assert.equal(await abrir({ ...site, ...await login({ sub: 'c' + i }) }, '2804:14d:0:1::' + i.toString(16)), 200);
+  assert.equal(await abrir({ ...site, ...await login({ sub: 'c99' }) }, '2804:14d:0:1:aaaa:bbbb:cccc:dddd'), 429);
+  assert.equal(await abrir({ ...site, ...await login({ sub: 'c99' }) }, '2804:14d:0:2::1'), 200);
+  // a página aberta antes da mudança (sem o login junto): entra até a data, no máximo 20 por minuto por endereço
+  const antiga = { ...e, ENTRADA_ANTIGA_ATE: new Date(Date.now() + 60e3).toISOString() };
+  for (let i = 0; i < 20; i++) assert.equal(await abrir(site, '3.3.3.3', antiga), 200);
+  assert.equal(await abrir(site, '3.3.3.3', antiga), 429);
+  assert.equal(await abrir(site, '3.3.3.4', { ...e, ENTRADA_ANTIGA_ATE: new Date(Date.now() - 60e3).toISOString() }), 401);
+  // limite que falha não derruba a mesa
+  assert.equal(await abrir({ ...site, ...await login({ sub: 'z' }) }, '4.4.4.4', { ...e, LIMITE_CONTA: { limit: async () => { throw new Error('fora'); } } }), 200);
+});
+
+test('a sala responde o protocolo só pra quem pediu', async () => {
+  const { sala } = await montar();
+  const abrir = (h) => sala.fetch(new Request('https://x/sala/s1', { headers: { Upgrade: 'websocket', ...h } }));
+  assert.equal((await abrir({ 'Sec-WebSocket-Protocol': 'sketcher, login.abc' })).headers.get('Sec-WebSocket-Protocol'), 'sketcher');
+  assert.equal((await abrir({})).headers.get('Sec-WebSocket-Protocol'), null);
 });
 
 test('quadro: importa do Firestore (coisas e fundo), guarda no SQLite e chega pra todos', async () => {

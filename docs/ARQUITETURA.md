@@ -449,7 +449,7 @@ lista dos livros da mesa, e o conteúdo do mestre (cidade, lugares, NPCs, missõ
 Firestore ficam contas, perfis, sessões, membros, pedidos, convites e as conversas com NPCs; o resto o site do mestre
 apaga de lá depois que o servidor trouxe (`limpeza-firestore.js`). Os PDFs dos livros e as imagens ficam no servidor
 de arquivos (`servidor/src/arquivos.js`;
-no site, `scripts/comunidade/arquivos.js`): imagem nova tem id `i_<sha>`, a antiga (id do Firestore) vem por ele. O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
+no site, `scripts/comunidade/arquivos.js`): imagem nova tem id `i_<sha>`, a antiga (id do Firestore) vem por ele. O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login já no pedido (sem ele a sala nem abre); o servidor
 confere no Firestore se a pessoa está na mesa. `dados.js` escolhe pra onde cada coleção vai (`col()`, `dok()`,
 `naSessao()`, `vivoGravar()`). `salaUrl` vazio no `firebase-config.js` = tudo no Firestore, nos caminhos de antes,
 que com o servidor ligado só são lidos uma vez, pra levar pra lá. Nesses caminhos as regras do banco só deixam ler e

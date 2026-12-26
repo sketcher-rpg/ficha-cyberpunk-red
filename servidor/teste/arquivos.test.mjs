@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ArquivosLogica, bancoNaMemoria, PEDACO, BLOCO, sha256, idDeHashes, parteDe, assinaturaOk, COTA_DIA, FORA_DA_MESA } from '../src/arquivos.js';
+import { ArquivosLogica, bancoNaMemoria, PEDACO, BLOCO, sha256, idDeHashes, parteDe, assinaturaOk, COTA_DIA, FORA_DA_MESA, iniciarLivro, espacoDosLivros, LIVROS_POR_MESTRE } from '../src/arquivos.js';
 
 // um "arquivo" de n pedaços com bytes conhecidos, e o que o site manda pra começar o envio
 // cabeca: os primeiros bytes (o começo de um PNG, de um JPEG…)
@@ -147,4 +147,45 @@ test('fotos de fora da mesa: ficam as últimas; excluir conta tira a linha', () 
   assert.ok(s.gastar('u', 10));
   assert.deepEqual(s.apagarConta('u'), ['c', 'a', 'd']);
   assert.equal(s.banco.contaPegar('u'), null);
+});
+
+// um envio só com os hashes (não precisa dos bytes pra reservar o espaço)
+async function envioDe(mb, semente) {
+  const hashes = await Promise.all(Array.from({ length: mb }, (_, i) => sha256(`${semente}-${i}`)));
+  return { id: await idDeHashes(hashes), hashes, tamanho: mb * PEDACO, tipo: 'application/pdf' };
+}
+
+test('limite de livros: 1 GB por mestre, somando as sessões; passou, não entra e nada do que já estava sai', async () => {
+  let t = 1000;
+  const partes = [nova(() => t), nova(() => t)], ini = (n, envio, dono) => iniciarLivro({ arq: partes[n], partes, uid: dono.split(':')[0], dono, envio });
+  const a = await envioDe(300, 'a'), b = await envioDe(300, 'b'), c = await envioDe(300, 'c'), d = await envioDe(124, 'd'), e = await envioDe(1, 'e');
+  assert.equal(LIVROS_POR_MESTRE, 1024 * PEDACO);
+  assert.ok((await ini(0, a, 'gm:s1:a')).falta); assert.ok((await ini(1, b, 'gm:s2:b')).falta); assert.ok((await ini(0, c, 'gm:s1:c')).falta);
+  assert.ok((await ini(1, d, 'gm:s1:d')).falta, 'cabe até o último byte');
+  assert.deepEqual(await ini(0, e, 'gm:s1:e'), { erro: 'espaco', usado: LIVROS_POR_MESTRE, limite: LIVROS_POR_MESTRE });
+  assert.equal(partes[0].banco.arqPegar(e.id), null, 'o recusado não fica');
+  assert.equal(await espacoDosLivros(partes, 'gm'), LIVROS_POR_MESTRE);
+  assert.ok((await ini(0, a, 'gm:s1:a')).falta, 'retomar o que já tinha começado continua valendo');
+  assert.ok((await ini(0, a, 'gm:s3:a')).falta, 'o mesmo PDF em outra sessão conta uma vez');
+  assert.ok((await ini(0, e, 'outro:s9:e')).falta, 'o limite é de cada mestre');
+  assert.equal(await espacoDosLivros(partes, 'gm2'), 0);
+  // tirou um livro: abre espaço
+  partes[1].soltar(d.id, 'gm:s1:d');
+  assert.ok((await ini(0, e, 'gm:s1:e')).falta);
+  // envio que parou há mais de um dia não segura o espaço
+  t += 25 * 3600e3;
+  assert.equal(await espacoDosLivros(partes, 'gm'), 0);
+});
+
+test('limite de livros: quem já passava fica com o que tem; dois envios ao mesmo tempo não passam juntos', async () => {
+  const s = nova(), dois = await arquivo(PEDACO * 2), um = await arquivo(PEDACO, 5), x = await arquivo(PEDACO, 6), y = await arquivo(PEDACO, 7);
+  const envio = (a) => ({ id: a.id, hashes: a.hashes, tamanho: a.bytes.length, tipo: 'application/pdf' });
+  const ini = (a, dono, limite) => iniciarLivro({ arq: s, partes: [s], uid: 'gm', dono, envio: envio(a), limite });
+  await ini(dois, 'gm:s1:l'); for (const i of [0, 1]) await s.pedaco(dois.id, i, dois.pedacos[i]);
+  assert.equal((await ini(um, 'gm:s1:um', PEDACO)).erro, 'espaco');
+  assert.deepEqual(await ini(dois, 'gm:s2:l', PEDACO), { falta: [] }, 'o livro que já é dele vai pra outra sessão');
+  assert.ok(s.ler(dois.id, 0), 'o que já estava continua');
+  const r = await Promise.all([ini(x, 'gm:s1:x', PEDACO * 3), ini(y, 'gm:s1:y', PEDACO * 3)]);
+  assert.ok(r.some((z) => z.erro === 'espaco'));
+  assert.ok(await espacoDosLivros([s], 'gm') <= PEDACO * 3);
 });
