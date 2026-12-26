@@ -65,7 +65,7 @@
 #comu .cm-fx-tit>h2{max-width:46%;font:900 min(230px,12.6vw)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere;margin:-.16em 0 -.1em -.04em;padding:.16em .04em .1em;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #comu .cm-fx-tit>h2.cm-fx-t2{font-size:min(160px,8.8vw)}
-#comu .cm-fx-tit>h2.cm-fx-t3{font-size:min(112px,6.2vw);line-height:.88}
+#comu .cm-fx-tit>h2.cm-fx-t3{font-size:min(112px,6.2vw);line-height:.88;-webkit-line-clamp:3}
 .cm-fx-capa .ic{filter:invert(1)}
 /* em cima da foto, os botões têm fundo escuro; na placa, só o contorno, e o principal na cor de destaque */
 .cm-fx-topo-d .cm-btn{color:#fff;border-color:transparent;background:rgba(8,8,11,.72)}
@@ -208,6 +208,7 @@
   .cm-fx-tit>p{font-size:19px}
   #comu .cm-fx-tit>h2{max-width:none;font-size:min(130px,32vw)}
   #comu .cm-fx-tit>h2.cm-fx-t2{font-size:min(92px,23vw)}
+  #comu .cm-fx-vazia .cm-fx-tit>h2{font-size:min(104px,25vw)}
   #comu .cm-fx-tit>h2.cm-fx-t3{font-size:min(62px,15.6vw)}
   .cm-fx-acoes{position:relative;align-self:stretch;gap:8px;margin-top:8px}
   .cm-fx-acoes .cm-btn{flex:1 1 auto;min-height:54px;padding:0 6px;font-size:min(14px,3.5vw);letter-spacing:.07em}

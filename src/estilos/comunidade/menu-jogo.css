@@ -53,9 +53,10 @@ button.cm-esc-trocar{position:absolute;left:-8px;top:14px;height:min(10.2cqi,61p
 button.cm-in-capa{width:calc(100% + 2 * var(--lado));color:#fff}
 .cm-in-capa small,.cm-ms-capa small:first-child{display:flex;align-items:center;gap:10px;font:700 18px/1.2 var(--font-titulo)}
 .cm-in-capa small::before,.cm-ms-capa .cm-sessao-info>small::before{content:'';width:6px;height:15px;background:var(--acc2);box-shadow:0 0 10px var(--acc2);transform:skewX(-16deg)}
-.cm-entrada .cm-in-nome{margin:0 0 0 -.02em;font:900 min(130px,30vw)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.015em;text-transform:uppercase;color:inherit;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:.16em 0 .06em}
-.cm-entrada .cm-in-nome.cm-fx-t2{font-size:min(92px,22vw)}
-.cm-entrada .cm-in-nome.cm-fx-t3{font-size:min(66px,16vw);line-height:.88}
+#comu .cm-in-nome{margin:0 0 0 -.02em;font:900 min(130px,30vw)/.84 var(--font-cartaz);font-stretch:62%;letter-spacing:-.015em;text-transform:uppercase;color:inherit;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:.16em 0 .06em}
+#comu .cm-in-nome.cm-fx-t2{font-size:min(92px,22vw)}
+#comu .cm-in-nome.cm-fx-t3{font-size:min(66px,16vw);line-height:.88;-webkit-line-clamp:3}
+.cm-entrada .cm-in-vazia{padding-right:var(--lado)}
 .cm-in-meta{font-size:17px;line-height:1.35}
 .cm-in-capa>.cm-in-seta{position:absolute;right:34px;top:50%;width:62px;height:62px;margin-top:-31px;align-items:center;justify-content:center;font-size:30px}
 .cm-in-capa>.cm-in-seta::before{content:'';position:absolute;inset:0;transition:transform .4s cubic-bezier(.2,.7,.2,1);
@@ -86,7 +87,7 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
 .cm-ss-op>span:not(.cm-in-seta){font-size:15.5px;color:var(--tx2)}
 .cm-ss-op:is(:hover,:focus-visible)>span{color:inherit}
 .cm-ss-op .cm-in-seta{font-size:22px}
-.cm-lado-sessoes .cm-sf-vazio{padding:16px 2px;background:none;font-size:17px;line-height:1.45;color:var(--tx2)}
+#comu .cm-lado-sessoes .cm-sf-vazio{padding:16px 2px;background:none;font-size:17px;line-height:1.45;color:var(--tx2)}
 .cm-lado-sessoes>:is(.cm-login-bts,.cm-row){margin-top:4px}
 
 @media (min-width:641px){
@@ -111,9 +112,9 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
   .cm-conta.cm-conta-entrada{background:var(--barra);height:48px;padding:0 12px 0 6px;max-width:none}
   .cm-entrada .cm-in-capa{grid-area:capa;margin-right:0;min-height:clamp(250px,35vh,400px);padding:46px 190px 40px var(--lado)}
   button.cm-in-capa{width:auto}
-  .cm-entrada .cm-in-nome{font-size:min(210px,11.6vw)}
-  .cm-entrada .cm-in-nome.cm-fx-t2{font-size:min(160px,8.8vw)}
-  .cm-entrada .cm-in-nome.cm-fx-t3{font-size:min(124px,6.8vw)}
+  #comu .cm-in-nome{font-size:min(210px,11.6vw)}
+  #comu .cm-in-nome.cm-fx-t2{font-size:min(160px,8.8vw)}
+  #comu .cm-in-nome.cm-fx-t3{font-size:min(124px,6.8vw)}
   .cm-in-capa small{font-size:20px}
   .cm-in-meta{font-size:19px}
   .cm-in-capa>.cm-in-seta{right:52px;width:112px;height:112px;margin-top:-56px;font-size:46px}
