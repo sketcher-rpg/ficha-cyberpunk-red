@@ -769,7 +769,7 @@ function setupLivros() {
       if (books.length > 1) { const bl = el('div', 'bl'); bl.textContent = LIVROS[b].nome; txt.append(bl); }
       if (a > 0) snip.append('…');
       snip.append(document.createTextNode(pages[i].slice(a, at)));
-      snip.append(el('b', '', pages[i].slice(at, at + len)));
+      const achado = el('b'); achado.textContent = pages[i].slice(at, at + len); snip.append(achado); // texto do PDF: nunca vira HTML
       snip.append(document.createTextNode(pages[i].slice(at + len, z)));
       if (z < pages[i].length) snip.append('…');
       txt.append(snip); item.append(txt);
@@ -780,7 +780,7 @@ function setupLivros() {
     clearTimeout(avisoBusca);
     contarAchados();
     box.innerHTML = '';
-    if (!total) { box.append(el('div', 'lv-empty', `Nada encontrado pra “${raw}”.`)); return; }
+    if (!total) { const nada = el('div', 'lv-empty'); nada.textContent = `Nada encontrado pra “${raw}”.`; box.append(nada); return; }
     const conta = el('div', 'lv-conta'), limpa = el('button', 'lv-limpar', 'Limpar'); limpa.type = 'button';
     const quantas = el('span'); quantas.textContent = semFrase ? `“${raw}” não aparece inteiro. ${total} página${total > 1 ? 's têm' : ' tem'} todas as palavras` : `${total} página${total > 1 ? 's' : ''} com “${raw}”`;
     limpa.addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); $('#lv-q').focus(); });

@@ -772,7 +772,7 @@ function setupBoard() {
     im.addEventListener('load', desenharLinks);
   }
   function addPing(pos) {
-    const n = (pos && pos.n) || String([...mundo.querySelectorAll('.bping')].length + 1).padStart(2, '0');
+    const n = String((pos && pos.n) || '').replace(/[^\w-]/g, '').slice(0, 12) || String([...mundo.querySelectorAll('.bping')].length + 1).padStart(2, '0');
     const w = el('div', 'bimg bping', `<i class="qd-ping-alvo" aria-hidden="true"></i><b>PING ${n}</b>`);
     w.dataset.n = n;
     w.setAttribute('aria-label', `Ping ${n}`);
