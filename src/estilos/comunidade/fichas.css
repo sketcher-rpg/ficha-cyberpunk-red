@@ -208,7 +208,7 @@
   .cm-fx-tit>p{font-size:19px}
   #comu .cm-fx-tit>h2{max-width:none;font-size:min(130px,32vw)}
   #comu .cm-fx-tit>h2.cm-fx-t2{font-size:min(92px,23vw)}
-  #comu .cm-fx-vazia .cm-fx-tit>h2{font-size:min(92px,21.5vw)}
+  #comu .cm-fx-vazia .cm-fx-tit>h2{font-size:min(70px,16vw)}
   #comu .cm-fx-tit>h2.cm-fx-t3{font-size:min(62px,15.6vw)}
   .cm-fx-acoes{position:relative;align-self:stretch;gap:8px;margin-top:8px}
   .cm-fx-acoes .cm-btn{flex:1 1 auto;min-height:54px;padding:0 6px;font-size:min(14px,3.5vw);letter-spacing:.07em}
