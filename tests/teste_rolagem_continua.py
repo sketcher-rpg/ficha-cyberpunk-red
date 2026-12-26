@@ -144,10 +144,11 @@ async def celular(b, erros):
     await pg.goto('https://ficha.test/index.html#solo=1'); await pg.wait_for_timeout(1200)
     await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(700)
     checar(await pg.evaluate(ATIVA) == 0 and [x[0] for x in await pg.evaluate(FILA)] == [0, 1, 2, 3, 4], 'celular: página 1 aberta, as outras embaixo')
-    # em pé cabem várias páginas na tela: tocar numa amplia aquela
+    # em pé a ficha abre no tamanho de leitura; na página inteira cabem várias na tela: tocar numa amplia aquela
+    await pg.click('.zmc button:has-text("Página inteira")'); await pg.wait_for_timeout(400)
     f = await pg.evaluate(FILA)
     await pg.touchscreen.tap(200, f[1][1] + f[1][2] / 2); await pg.wait_for_timeout(500)
-    checar(await pg.evaluate("[zoomMode,zoomVal]") == ['manual', 0.45] and await pg.evaluate(ATIVA) == 1, 'celular: tocar na página 2 amplia a página 2')
+    checar(await pg.evaluate("zoomMode") == 'manual' and 0.69 < await pg.evaluate('zoomVal') < 0.71 and await pg.evaluate(ATIVA) == 1, 'celular: tocar na página 2 amplia a página 2')
     # ampliada e rolada de lado, as Anotações continuam na tela
     await pg.evaluate("document.querySelector('.stage').scrollLeft=300"); await pg.wait_for_timeout(200)
     x = await pg.evaluate("document.querySelectorAll('#stage > .scaler')[3].getBoundingClientRect().left")
