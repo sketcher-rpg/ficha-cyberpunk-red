@@ -11,7 +11,7 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const RAMOS = path.join(aqui, 'ramos'); // pasta de passagem, apagada a cada abertura
 const rl = createInterface({ input: process.stdin });
 const linhas = rl[Symbol.asyncIterator]();
-const perguntar = async (t) => { process.stdout.write(t); const { value } = await linhas.next(); return String(value ?? '').trim(); };
+const perguntar = async (t) => { process.stdout.write(t); const { value, done } = await linhas.next(); if (done) process.exit(0); return String(value ?? '').trim(); };
 
 async function escolher() {
   let lista = [];
@@ -86,7 +86,8 @@ async function guardar(raiz) {
   return m;
 }
 function servir(site, porta) {
-  const limite = porta + 8;
+  const limite = porta + 200;
+  return new Promise((ok, falhou) => {
   const srv = createServer(async (q, s) => {
     try {
       let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
@@ -97,21 +98,26 @@ function servir(site, porta) {
       s.end(corpo);
     } catch { s.writeHead(404); s.end('Nao achei'); }
   });
-  srv.on('error', (e) => { if (e.code === 'EADDRINUSE' && porta < limite) srv.listen(++porta, '127.0.0.1'); else { console.log(e.message); process.exit(1); } });
+  srv.on('error', (e) => { if (e.code === 'EADDRINUSE' && porta < limite) srv.listen(++porta, '127.0.0.1'); else falhou(e); });
   srv.on('listening', () => {
     const url = `http://localhost:${porta}/`;
-    console.log(`\nPronto: ${url}\nDeixe esta janela aberta. Pra pegar uma versao mais nova, feche e abra de novo.`);
+    console.log(`\nPronto: ${url}\nDeixe esta janela aberta enquanto usa.`);
     if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
+    ok();
   });
   srv.listen(porta, '127.0.0.1');
+  });
 }
 
-try {
-  const ramo = await escolher();
-  console.log('\nComo abrir?\n  1. Com a sessao de exemplo, sem login\n  2. Como no site, com o seu login (no PC as sessoes podem nao carregar)');
-  const exemplo = (await perguntar('\nDigite 1 ou 2 e aperte Enter [1]: ')) !== '2';
-  rl.close();
-  await rm(RAMOS, { recursive: true, force: true });
-  const pasta = await baixar(ramo);
-  servir(await guardar(exemplo ? await comExemplo(pasta) : path.join(pasta, 'montado')), exemplo ? 8091 : 8080);
-} catch (e) { console.log('\nNao deu certo: ' + e.message); process.exit(1); }
+// Depois de abrir um ramo, volta pra lista ja pronta pro proximo. Os que ja abriram continuam no ar ate fechar a janela.
+for (let vez = 0; ; vez++) {
+  try {
+    if (vez) console.log('\n----------------------------------------\nQuer abrir outro? Escolha aqui embaixo. Pra sair, feche esta janela.\n');
+    const ramo = await escolher();
+    console.log('\nComo abrir?\n  1. Com a sessao de exemplo, sem login\n  2. Como no site, com o seu login (no PC as sessoes podem nao carregar)');
+    const exemplo = (await perguntar('\nDigite 1 ou 2 e aperte Enter [1]: ')) !== '2';
+    await rm(RAMOS, { recursive: true, force: true });
+    const pasta = await baixar(ramo);
+    await servir(await guardar(exemplo ? await comExemplo(pasta) : path.join(pasta, 'montado')), exemplo ? 8091 : 8080);
+  } catch (e) { console.log('\nNao deu certo: ' + e.message); }
+}
