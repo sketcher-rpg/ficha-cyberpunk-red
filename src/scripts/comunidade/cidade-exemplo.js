@@ -1,11 +1,14 @@
   // ----- cidade de exemplo pra uma sessão nova -----
-  async function criarExemplo(sid) {
+  // com o servidor da sala ligado vai tudo pra ele (o banco não aceita mais gravação nos lugares antigos)
+  const criarExemplo = (sid) => (salaAoVivo.ativo() ? salaAoVivo.com(sid, (enviar) => porExemplo(sid, enviar)) : porExemplo(sid));
+  async function porExemplo(sid, enviar) {
     const base = `mestres/${S.me}/sessoes/${sid}/`;
     const t = agora();
-    const w = (p, d) => S.db.doc(base + p).set({ ...d, autor: S.me });
+    const w = (p, d) => { const [c, id] = p.split('/'); return (enviar ? naSessao(sid, c).doc(id) : S.db.doc(base + p)).set({ ...d, autor: S.me }); };
     await w('conteudo/mapa', { cidade: 'Porto Sombrio (exemplo)', descricao: 'Cidade de exemplo: uma metrópole portuária dividida em seis distritos, onde corporações mandam de dia e gangues mandam de noite. Edite ou apague à vontade.', ts: t });
     // o mapa da cidade vai direto pro quadro da História (atrás da grade)
-    await S.db.doc(`sessoes/${sid}/quadro/ex-mapa`).set({ tipo: 'imagem', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', x: 0, y: 0, w: QW, h: QH, autor: S.me, ts: t });
+    const mapa = { tipo: 'imagem', img: 'd047cb35c00e6aebc7ce5a6dd96966ae', x: 0, y: 0, w: QW, h: QH, autor: S.me, ts: t };
+    await (enviar ? enviar({ t: 'quadro+', itens: [{ ...mapa, id: 'ex-mapa' }] }) : S.db.doc(`sessoes/${sid}/quadro/ex-mapa`).set(mapa));
     const L = [['ex-neon', 'Distrito Neon', 'distrito', '#ff2a6d', 'Bares, clubes e letreiros que nunca apagam.'], ['ex-corp', 'Centro Corporativo', 'distrito', '#05d9e8', 'Torres de vidro, seguranças privados e notícias oficiais.'],
       ['ex-mercado', 'Mercado Underground', 'distrito', '#f2a900', 'Peças, cromo usado e personalizações sem nota fiscal.'], ['ex-resid', 'Distrito Residencial', 'distrito', '#3fae5a', 'Conjuntos apertados e vizinhos que sabem de tudo.'],
       ['ex-sub', 'Submundo Digital', 'distrito', '#9b59cf', 'Servidores piratas, arquivos vazados e enigmas.'], ['ex-ind', 'Zona Industrial', 'distrito', '#e06c1f', 'Fábricas, oficinas e projetos que ninguém devia construir.'],
@@ -15,7 +18,8 @@
     await criarDemos(sid);
     await w('missoes/ex-m1', { titulo: 'Rastrear a carga', tipo: 'comunidade', desc: 'Descubram de onde vem e pra onde vai a carga do Píer 7.', pontos: 5, premio: '', meta: 3, prazo: null, local: 'ex-ind', npc: 'ex-kira', status: 'aberta', ts: t });
     // primeira mensagem do chat da mesa, pra mesa ver onde se conversa
-    await S.db.doc(`sessoes/${sid}/chat/ex-oi`).set({ autor: S.me, texto: 'Bem-vindos a Porto Sombrio! Aqui é o chat da mesa: todo mundo da sessão conversa junto.', ts: t });
+    const texto = 'Bem-vindos a Porto Sombrio! Aqui é o chat da mesa: todo mundo da sessão conversa junto.';
+    await (enviar ? enviar({ t: 'chat', texto }) : S.db.doc(`sessoes/${sid}/chat/ex-oi`).set({ autor: S.me, texto, ts: t }));
   }
 
   async function iniciar() {

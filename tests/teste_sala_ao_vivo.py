@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import *  # noqa: E402,F401,F403
-from sala_teste import Ponte, ligar_sala  # noqa: E402
+from sala_teste import Ponte, ligar_sala, site_antigo  # noqa: E402
 
 falhas = []
 
@@ -50,7 +50,9 @@ async def main():
         await gm.fill('label:has-text("Nome da campanha") input', 'Mesa ao vivo')
         await gm.select_option('label:has-text("Entrada") select', 'automatica')
         await gm.check('label:has-text("cidade de exemplo") input')
+        await site_antigo(gm, True)  # uma mesa criada antes do servidor da sala: a cidade de exemplo fica no Firestore
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
+        await site_antigo(gm, False)
         code = await txt(gm, '.cm-codigo.grande span')
         checar(not ponte.abertas, 'no lobby ainda não conecta na sala')
         await gm.locator('#comu button').filter(has_text='Abrir sala').first.click(); await gm.wait_for_timeout(1500)

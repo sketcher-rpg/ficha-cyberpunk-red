@@ -313,6 +313,12 @@
       try { await fetch(url, { method: 'POST', headers: await comAppCheck({ Authorization: 'Bearer ' + tk }) }); } catch { /* segue */ }
     }
 
+    // várias gravações seguidas numa sessão que não é a aberta (a cidade de exemplo de uma sessão nova), numa conexão só
+    async function com(sid, fn) {
+      const cx = conexao(sid); cx.usar();
+      try { return await fn((d) => cx.enviar(d)); } finally { cx.soltar(); }
+    }
+
     // o mestre tirou alguém da mesa (já gravado no Firestore): o servidor fecha as conexões dessa pessoa na hora.
     // Usa a conexão da sessão (abre uma se o mestre não está na sala) e não trava a tela se falhar
     async function expulsar(sid, uid) {
@@ -327,7 +333,7 @@
     addEventListener('online', reconectar);
 
     return {
-      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat, expulsar,
+      ativo, entrar, sair, enviar, soltar, doc, col, mexerQuadro, quadroConfLocal, mexerChat, expulsar, com,
       apagarMeus: (id) => apagar('apagar-meus', id), apagarSala: (id) => apagar('apagar-sala', id),
       pronto: () => { const cx = daSala(); return !!(cx && cx.pronto); },
       importados: () => { const cx = daSala(); return (cx && cx.importados) || null; },
