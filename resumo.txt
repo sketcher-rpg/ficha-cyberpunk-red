@@ -1,0 +1,8 @@
+só depois  pc-escuro-c1-livre.png
+só depois  pc-escuro-c2-estados.png
+só depois  pc-escuro-c3-lifepath.png
+só depois  pc-escuro-c4-vida.png
+só depois  pc-escuro-c5-pronto.png
+só depois  pc-escuro-c6-125.png
+só depois  pc-escuro-c7-150.png
+antes 82a31552253a023dc96e568129f3c39d5c02254e, depois cc85cd264136472289e6918a66327db032162804
