@@ -131,14 +131,10 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
 .cm-ms .cm-btn.cm-pri{clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%)}
 .cm-ms .cm-h .cm-pri .ic{filter:invert(1)}
 .cm-ms>.cm-caixa{overflow:clip}
-/* blocos modulares: cada sessão encaixa só na de cima e na de baixo, com 6 px de folga; os lados são retos. --enc é a fundura do
-   encaixe de cima e --pino o tamanho do pino de baixo: zero na primeira e na última linha, que ficam lisas. A margem negativa deixa o
-   pino entrar no vizinho. Uma coluna no celular, duas no PC; em número ímpar, a primeira ocupa a linha toda e segura as duas de
-   baixo. --mod é a beirada, --mod2 é o vidro, 2 px pra dentro. */
-.cm-ms-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-.cm-ms .cm-sessao{--enc:16px;--pino:16px;--mod:polygon(0 0,40px 0,56px var(--enc),144px var(--enc),160px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 36px),calc(100% - 20px) calc(100% - 16px),157.5px calc(100% - 16px),141.5px calc(100% - 16px + var(--pino)),58.5px calc(100% - 16px + var(--pino)),42.5px calc(100% - 16px),14px calc(100% - 16px),0 calc(100% - 30px));--mod2:polygon(2px 2px,39.2px 2px,55.2px calc(var(--enc) + 2px),144.8px calc(var(--enc) + 2px),160.8px 2px,calc(100% - 20.8px) 2px,calc(100% - 2px) 20.8px,calc(100% - 2px) calc(100% - 36.8px),calc(100% - 20.8px) calc(100% - 18px),156.7px calc(100% - 18px),140.7px calc(100% - 18px + var(--pino)),59.3px calc(100% - 18px + var(--pino)),43.3px calc(100% - 18px),14.8px calc(100% - 18px),2px calc(100% - 30.8px))}
-.cm-ms .cm-sessao:first-child{--enc:0px}
-.cm-ms .cm-sessao:last-child{--pino:0px}
+/* blocos modulares: uma sessão por linha, empilhadas. Cada bloco tem um encaixe em cima e um pino embaixo, com 6 px de folga, e os
+   lados retos; a margem negativa deixa o pino entrar no de baixo. --mod é a beirada, --mod2 é o vidro, 2 px pra dentro. */
+.cm-ms-lista{--mod:polygon(0 0,40px 0,56px 16px,144px 16px,160px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 36px),calc(100% - 20px) calc(100% - 16px),157.5px calc(100% - 16px),141.5px 100%,58.5px 100%,42.5px calc(100% - 16px),14px calc(100% - 16px),0 calc(100% - 30px));--mod2:polygon(2px 2px,39.2px 2px,55.2px 18px,144.8px 18px,160.8px 2px,calc(100% - 20.8px) 2px,calc(100% - 2px) 20.8px,calc(100% - 2px) calc(100% - 36.8px),calc(100% - 20.8px) calc(100% - 18px),156.7px calc(100% - 18px),140.7px calc(100% - 2px),59.3px calc(100% - 2px),43.3px calc(100% - 18px),14.8px calc(100% - 18px),2px calc(100% - 30.8px));
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:10px}
 .cm-ms .cm-sessao{container-type:inline-size;background:none;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:14px;margin-bottom:-16px;padding:32px 20px 36px 22px;opacity:1;color:#fff}
 .cm-ms .cm-sessao::before{background:color-mix(in srgb,var(--red-tx) 55%,var(--placa));clip-path:var(--mod)}
 .cm-ms .cm-sessao:is(.cm-ms-capa,:hover,:focus-within)::before{background:linear-gradient(90deg,var(--red-tx),var(--acc2) 70%)}
@@ -168,24 +164,17 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
 .cm-ms .cm-off::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),linear-gradient(100deg,#34353d,#1e1f25)}
 #comu .cm-ms .cm-off .cm-sessao-nome{font-size:30px}
 
-@media (min-width:1000px){
+@media (min-width:900px){
   .cm-ms{gap:26px}
-  .cm-ms-lista{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cm-ms .cm-sessao:nth-child(2):nth-last-child(odd){--enc:0px}
-  .cm-ms .cm-sessao:nth-last-child(2){--pino:0px}
-  .cm-ms .cm-sessao{grid-template-columns:minmax(0,1fr) auto;align-content:space-between;gap:20px 28px;min-height:206px;padding:36px 34px 40px 38px}
-  .cm-ms .cm-sessao:first-child:nth-last-child(odd){--mod:polygon(0 0,40px 0,56px var(--enc),144px var(--enc),160px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 36px),calc(100% - 20px) calc(100% - 16px),calc(50% + 160.5px) calc(100% - 16px),calc(50% + 144.5px) calc(100% - 16px + var(--pino)),calc(50% + 61.5px) calc(100% - 16px + var(--pino)),calc(50% + 45.5px) calc(100% - 16px),157.5px calc(100% - 16px),141.5px calc(100% - 16px + var(--pino)),58.5px calc(100% - 16px + var(--pino)),42.5px calc(100% - 16px),14px calc(100% - 16px),0 calc(100% - 30px));--mod2:polygon(2px 2px,39.2px 2px,55.2px calc(var(--enc) + 2px),144.8px calc(var(--enc) + 2px),160.8px 2px,calc(100% - 20.8px) 2px,calc(100% - 2px) 20.8px,calc(100% - 2px) calc(100% - 36.8px),calc(100% - 20.8px) calc(100% - 18px),calc(50% + 159.7px) calc(100% - 18px),calc(50% + 143.7px) calc(100% - 18px + var(--pino)),calc(50% + 62.3px) calc(100% - 18px + var(--pino)),calc(50% + 46.3px) calc(100% - 18px),156.7px calc(100% - 18px),140.7px calc(100% - 18px + var(--pino)),59.3px calc(100% - 18px + var(--pino)),43.3px calc(100% - 18px),14.8px calc(100% - 18px),2px calc(100% - 30.8px));grid-column:1/-1}
-  #comu .cm-ms .cm-sessao-nome{font-size:clamp(44px,calc((100cqi - 250px) / (var(--n) * .43)),76px)}
+  /* no PC, tudo do bloco numa linha: nome, código e botões */
+  .cm-ms .cm-sessao{grid-template-columns:minmax(0,1fr) 190px 300px;align-items:center;gap:20px 44px;min-height:166px;padding:34px 40px 38px 38px}
+  .cm-ms-player .cm-sessao{grid-template-columns:minmax(0,1fr) 340px}
+  #comu .cm-ms .cm-sessao-nome{font-size:clamp(44px,calc((100cqi - 660px) / (var(--n) * .43)),84px)}
   .cm-ms-codigo{text-align:right}
-  .cm-ms .cm-row{grid-column:1/-1;justify-content:flex-start}
+  .cm-ms .cm-row{justify-content:flex-end}
   .cm-ms .cm-row .cm-btn{flex:0 0 auto;padding:0 22px}
-  /* a que ocupa a linha toda põe tudo lado a lado */
-  .cm-ms .cm-sessao:first-child:nth-last-child(odd){grid-template-columns:minmax(0,1fr) auto auto;align-content:center;align-items:center;gap:20px 48px;min-height:176px}
-  .cm-ms .cm-sessao:first-child:nth-last-child(odd) .cm-row{grid-column:auto}
-  #comu .cm-ms .cm-sessao:first-child:nth-last-child(odd) .cm-sessao-nome{font-size:clamp(44px,calc((100cqi - 660px) / (var(--n) * .43)),96px)}
-  .cm-ms .cm-sessao.cm-off,.cm-ms .cm-sessao.cm-off:first-child:nth-last-child(odd){grid-template-columns:minmax(0,1fr) auto;align-content:center;min-height:128px;padding-block:28px 40px}
-  .cm-ms .cm-off .cm-row{grid-column:auto}
-  #comu .cm-ms .cm-off .cm-sessao-nome,#comu .cm-ms .cm-off:first-child:nth-last-child(odd) .cm-sessao-nome{font-size:36px}
+  .cm-ms .cm-sessao.cm-off{grid-template-columns:minmax(0,1fr) auto;min-height:112px;padding-block:26px 36px}
+  #comu .cm-ms .cm-off .cm-sessao-nome{font-size:36px}
 }
 
 /* ---------- Suas sessões (player): a mesma tela, com o código do mestre no lugar do Nova sessão ---------- */
