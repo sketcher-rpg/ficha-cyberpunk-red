@@ -8,7 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import *  # noqa: E402,F401,F403
-from sala_teste import Ponte, ligar_sala  # noqa: E402
+from sala_teste import Ponte, ligar_sala, site_antigo  # noqa: E402
 
 falhas = []
 
@@ -20,7 +20,7 @@ def checar(ok, msg):
 
 
 CHAVES = """(sid) => Object.keys(JSON.parse(localStorage.getItem('fakefs') || '{}')).filter(k => k.includes(sid)).map(k => k.replace(sid, 'S').replace(/^data\\/users\\/gm\\/s-S/, 'priv')).sort()"""
-LIVRO_VELHO = """async () => { const sid = __comuEstado.lob.minhas[0].id, db = await claude.use('db'), base = 'mestres/gm/sessoes/' + sid + '/';
+LIVRO_VELHO = """async () => { const sid = __comuEstado.lob.minhas[0].id, db = { doc: (p) => ({ set: async (d) => { __FAKE.store[p] = d; __FAKE.save(); } }) }, base = 'mestres/gm/sessoes/' + sid + '/';
   const u = new Uint8Array(900000); for (let i = 0; i < u.length; i++) u[i] = (i * 5) & 255;
   const b64 = (x) => { let t = ''; for (let i = 0; i < x.length; i += 0x8000) t += String.fromCharCode.apply(null, x.subarray(i, i + 0x8000)); return btoa(t); };
   await db.doc(base + 'livrosPartes/velho~0').set({ livro: 'velho', i: 0, d: b64(u.subarray(0, 600000)) });
@@ -53,7 +53,9 @@ async def main():
         await gm.fill('label:has-text("Nome da campanha") input', 'Mesa da limpeza')
         await gm.select_option('label:has-text("Entrada") select', 'automatica')
         await gm.check('label:has-text("cidade de exemplo") input')
+        await site_antigo(gm, True)  # uma mesa criada antes do servidor da sala: a cidade de exemplo fica no Firestore
         await gm.click('#comu button:has-text("Criar sessão")'); await gm.wait_for_timeout(2500)
+        await site_antigo(gm, False)
         code = await txt(gm, '.cm-codigo.grande span')
         sid = await gm.evaluate(LIVRO_VELHO)
         antes = await gm.evaluate(CHAVES, sid)

@@ -6,21 +6,31 @@
 .lv-tools .lv-addrow{margin-top:0}
 /* Tirar / Apagar cópia: vermelho de perigo, como o Sair e o Excluir conta do menu da conta (fica vermelho
    qualquer que seja a cor do site): borda e texto vermelhos, sem fundo pintado; no escuro, o vermelho claro do menu.
-   Na leitura, Adicionar PDF vai pra barra de cima (#lvb-add) e o Tirar ocupa a linha inteira da gaveta */
+   Na leitura, Adicionar PDF fica na Estante e o Tirar ocupa a linha inteira da gaveta */
 #lv-rem.btool{--perigo:#cf2b21;border-color:var(--perigo);color:var(--perigo)}
 #lv-rem.btool:hover{background:color-mix(in srgb,var(--perigo) 12%,transparent)}
 html.cpr-escuro #lv-rem.btool{--perigo:#ff8a80}
 html.cpr-escuro #lv-rem.btool:hover{background:color-mix(in srgb,var(--perigo) 35%,transparent);color:#fff}
-body.reading .lvdrawer #lv-add{display:none}
-body.reading .lvdrawer .lv-addrow #lv-rem{flex:1 1 auto}
-.lvbar #lvb-add{display:inline-flex;align-items:center;justify-content:center;gap:4px}
-.lvbar #lvb-add[hidden]{display:none}
-@media (max-width:699px){.lvbar .lvb-rot{display:none}}
-#lv-falta{position:sticky;top:74px;z-index:5;margin:74px auto 14px;max-width:440px;background:var(--janela);color:var(--ink);border:3px solid var(--linha);padding:0 0 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;font-size:15px;line-height:1.4}
-#lv-falta b{align-self:stretch;background:var(--faixa);color:#fff;font-size:15px;letter-spacing:1px;text-transform:uppercase;padding:6px 12px}
-#lv-falta p{margin:0;padding:0 16px;color:var(--tx1)}
+/* aviso rápido (baixando, livro adicionado): por cima do livro e do painel, logo acima da barra de baixo */
+#lv-msg{display:none}
+body.reading #lv-msg:not([hidden]){display:block;position:fixed;left:12px;right:12px;bottom:calc(var(--lv-pe) + 12px);z-index:160;width:fit-content;max-width:min(440px,calc(100% - 24px));margin:0 auto;padding:10px 14px;background:#000;color:#fff;border:2px solid var(--red);font-size:15px}
+/* sem o livro no aparelho: o aviso ocupa a tela, com uma prateleira e um vão pro livro que falta */
+#lv-falta{min-height:100%;display:grid;grid-template:auto auto auto minmax(110px,1fr)/minmax(0,1fr);color:#ece8e1;background:radial-gradient(120% 70% at 50% 100%,color-mix(in srgb,var(--red) 26%,#0d0e10),#0d0e10 75%);overflow:hidden}
+#lv-falta>:not(.lv-prat){width:100%;max-width:1160px;margin-inline:auto;padding-inline:20px}
+#lv-falta>b{padding-top:clamp(18px,7vh,72px);font-size:clamp(30px,4.4vw,52px);line-height:1.05;font-weight:800;text-wrap:balance}
+#lv-falta p>span{display:block;max-width:34em}
+#lv-falta p{font-size:clamp(17px,1.5vw,19px);line-height:1.45;color:#d2cec7;padding-top:10px;text-wrap:pretty}
 #lv-falta[hidden],#lv-msg[hidden]{display:none!important}
-#lv-msg{position:sticky;top:0;z-index:6;background:#111;color:#fff;padding:8px 12px;font-size:14px;text-align:center;border-bottom:2px solid var(--tint,#e0004d)}
+.lv-falta-bts{display:flex;gap:10px;flex-wrap:wrap}.lv-falta-bts [hidden]{display:none!important}
+#lv-falta .lv-falta-bts{padding-top:20px;padding-bottom:28px}
+#lv-falta .btool{min-height:38px;border-width:2px;background:none;color:#fff;font-size:13px;letter-spacing:0;text-transform:none}
+#lv-falta .btool .ic{filter:invert(1)}
+#lv-falta .btool.active{background:var(--red);border-color:var(--red);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.lv-prat{display:flex;align-items:flex-end;justify-content:center;gap:5px;border-bottom:14px solid #000;box-shadow:inset 0 -3px var(--red)}
+.lv-prat>i{flex:none;border:2px solid color-mix(in srgb,var(--red) 55%,#15161a);border-bottom:0;background:linear-gradient(color-mix(in srgb,var(--red) 40%,#15161a) 0 0) 0 var(--f)/100% var(--e) no-repeat,color-mix(in srgb,var(--red) 7%,#0f1013)}
+.lv-prat>.cai{transform:rotate(7deg);transform-origin:0 100%;margin-right:26px}
+.lv-prat>b{flex:none;cursor:pointer;width:clamp(112px,11vw,150px);height:min(88%,340px);display:grid;place-items:center;background:var(--red);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)}
+.lv-prat .ic{width:46px;height:46px;filter:invert(1)}
+@media (max-height:480px){#lv-falta{grid-template-rows:auto auto auto minmax(70px,1fr)}#lv-falta>b{padding-top:12px;font-size:28px}#lv-falta .lv-falta-bts{padding-top:12px;padding-bottom:12px}.lv-prat .ic{width:26px;height:26px}}
 #lv-mesa{width:100%;margin-top:6px}#lv-mesa[hidden]{display:none!important}
-.lv-falta-bts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.lv-falta-bts [hidden]{display:none!important}
 .lv-semlivro .lv-stack,.lv-semlivro #lv-frame{display:none}

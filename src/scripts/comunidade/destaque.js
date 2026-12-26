@@ -63,7 +63,7 @@
         h('button', { type: 'button', class: 'cm-seg-b' + (pa === p ? ' on' : ''), 'aria-pressed': String(pa === p), onclick: () => { if (pa === p && !S.sess) { fecharPops(); S.lob.fichas = false; abrir(); return; } mudarPapel(p); } }, n)))));
       if (S.sess) out.push(sec('Sessão atual', h('div', { class: 'cm-conta-atual' }, h('b', { text: S.sess.nome || 'Sessão' }), h('small', { text: S.mestre ? 'Você é o mestre' : 'Você é player' })),
         h('div', { class: 'cm-row' },
-          S.aberto && !S.verLobby ? (!S.mestre ? btn('Ir pra ficha', () => { fecharPops(); fechar(); }, 'cm-mini') : null) : btn('Ir pra sala', () => { fecharPops(); abrir(); }, 'cm-mini cm-pri'),
+          S.aberto && !S.verLobby ? (!S.mestre || fxPadrao(S.sess.id) ? btn('Ir pra ficha', () => { fecharPops(); fechar(); }, 'cm-mini') : null) : btn('Ir pra sala', () => { fecharPops(); abrir(); }, 'cm-mini cm-pri'),
           btn('Sair da sala', () => { fecharPops(); sairDaSala(); }, 'cm-mini'))));
       const lista = minhasSessoes().filter((x) => !(S.sess && x.sid === S.sess.id));
       out.push(sec(S.sess ? 'Trocar de sessão' : 'Suas sessões',

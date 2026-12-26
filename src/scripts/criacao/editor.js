@@ -1,4 +1,4 @@
-/* ================= Criação rápida: o editor do mestre (botão "Configurar") =================
+/* ================= Criação rápida: o editor do mestre (o "Configurar"; abre pelo + dos passos) =================
    Nada vem pronto: o mestre monta a criação inteira aqui. Cada etapa vira um passo do guia, na ordem da lista, e
    junta blocos: texto, roleta (tabela com dado; dá pra ler a tabela do PDF carregado em Livros), escolha, texto
    livre, pontos pra dividir, valor fixo e página do livro. Cada bloco escreve num campo da ficha (qualquer um).
@@ -19,7 +19,7 @@
     const vistos = new Set();
     for (const el of document.querySelectorAll('[data-f]')) {
       const k = el.dataset.f;
-      if (!k || vistos.has(k) || el.type === 'checkbox' || el.type === 'file') continue;
+      if (!k || vistos.has(k) || el.type === 'checkbox' || el.type === 'file' || el.type === 'hidden') continue;
       const lab = el.getAttribute('aria-label') || '';
       vistos.add(k); CAMPOS.push({ k, lab: lab && lab !== k ? lab : '', n: el.type === 'number' });
     }

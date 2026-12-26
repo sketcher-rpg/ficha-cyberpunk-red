@@ -5,7 +5,7 @@
    (clip-path: path() com um retângulo por quadradinho no lugar); os cubos vão num <canvas> por cima, leve
    mesmo com centenas. Quem chama já mudou o estado (classes, cliques); o efeito é só visual e, durante ele,
    op.classe mantém o elemento visível. Pra quem pede menos movimento, nada de cubos.
-   Usos: a barra de cima (tocar na página esconde/mostra) e o painel de livros/páginas salvas/busca. */
+   Usos: as barras de cima e de baixo (tocar na página esconde/mostra) e o painel de livros/páginas salvas/busca. */
 (() => {
   const ativos = new Map(); // elemento → { raf, fim() }
 
@@ -108,14 +108,17 @@
   }
   const sorte = (a, b) => a + Math.random() * (b - a);
 
-  // barra de cima: some da esquerda pra direita (cada pedaço pula e cai); volta subindo de baixo, espalhada
+  // barras de cima e de baixo: somem da esquerda pra direita (cada pedaço pula e cai); volta subindo de baixo, espalhada
   function alternarBarraLeitura(mostrar) {
-    const bar = document.getElementById('lvbar'); if (!bar) return;
-    pararCubos(bar);
-    const some = mostrar === undefined ? !bar.classList.contains('oculta') : !mostrar;
-    if (some === bar.classList.contains('oculta')) return;
-    bar.classList.toggle('oculta', some); // o estado (e os cliques) mudam na hora
-    efeitoCubos(bar, some, { classe: 'lvb-cubos', eixo: 'x', sai: () => [sorte(-90, 90), sorte(-200, -60)], vem: () => [sorte(-110, 110), sorte(50, 200)] });
+    const bars = [...document.querySelectorAll('.lvbar')]; if (!bars.length) return;
+    bars.forEach(pararCubos);
+    const some = mostrar === undefined ? !bars[0].classList.contains('oculta') : !mostrar;
+    if (some === bars[0].classList.contains('oculta')) return;
+    document.body.classList.toggle('lv-limpa', some); // sem as barras, a página usa a tela toda
+    for (const bar of bars) {
+      bar.classList.toggle('oculta', some); // o estado (e os cliques) mudam na hora
+      efeitoCubos(bar, some, { classe: 'lvb-cubos', eixo: 'x', sai: () => [sorte(-90, 90), sorte(-200, -60)], vem: () => [sorte(-110, 110), sorte(50, 200)] });
+    }
   }
   // painel (livros, páginas salvas, busca): monta de cima pra baixo (saindo do botão), os cubos vindo da
   // direita; desmonta na mesma ordem, os cubos voando pra direita e caindo

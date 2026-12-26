@@ -1,7 +1,7 @@
 /* ============ base: cores e fonte do site, zerar margens, foco ============
-   As cores neutras das telas saem todas destas variáveis. O modo escuro (tema-escuro.css) só troca o valor delas:
-   regra nova usa a variável, nunca #fff/#000 direto em cima do papel. O que é sempre escuro nos dois modos
-   (terminal das Anotações, Quadro, Criação, menus de vidro) tem as próprias cores. */
+   As cores neutras das telas saem todas destas variáveis. Estes valores valem na impressão; na tela quem troca é
+   tema-claro.css ou tema-escuro.css. Regra nova usa a variável, nunca #fff/#000 direto em cima do papel. O que é escuro nos dois modos
+   (barra de cima, menus de vidro) tem as próprias cores. */
 :root{
   color-scheme:light;
   --red:#cf2b21;
@@ -35,6 +35,8 @@ html{scrollbar-color:var(--red) var(--bg)}
 body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 :focus-visible{outline:3px solid var(--red);outline-offset:1px}
 button{cursor:pointer;font-family:var(--font)}
+/* toques rápidos seguidos (+ e −, por exemplo) não dão zoom na página; a pinça continua */
+button,summary,[role=button]{touch-action:manipulation}
 input,textarea{font-family:var(--font);color:var(--ink)}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}

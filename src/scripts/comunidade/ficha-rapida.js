@@ -58,9 +58,9 @@
     FR.pv = null;
     if (!reg || !S.sess || !S.mestre) return;
     const campo = SISTEMA.fichaRapida.vida, { id: _i, ...resto } = reg, dados = { ...(reg.dados || {}), [campo]: String(pv) };
-    const novo = { ...resto, dados, ts: agora(), por: S.me, nome: dados.NOME || '' };
-    const antes = { dados: reg.dados, ts: reg.ts, por: reg.por };
-    Object.assign(reg, { dados, ts: novo.ts, por: novo.por });
+    const novo = { ...resto, ...(tipo === 'player' ? fichaDoMestre(dados, reg) : { dados, ts: agora(), por: S.me, nome: dados.NOME || '' }) };
+    const antes = { dados: reg.dados, ts: reg.ts, por: reg.por, carimbos: reg.carimbos };
+    Object.assign(reg, { dados, ts: novo.ts, por: novo.por, carimbos: novo.carimbos });
     salvar(() => refFicha(tipo, id).set(novo)).then((ok) => { if (!ok && reg.dados === dados) { Object.assign(reg, antes); mudou(); } });
     mudou();
   }
@@ -89,8 +89,8 @@
     reg = registroDe(tipo, id);
     if (!reg || !S.sess || !S.mestre) return;
     const { id: _i, ...resto } = reg, dados = b.ficha;
-    const novo = { ...resto, dados, ts: agora(), por: S.me, nome: dados.NOME || '' };
-    if (await salvar(() => refFicha(tipo, id).set(novo))) { Object.assign(reg, { dados, ts: novo.ts, por: novo.por }); toast('Ficha', 'Ficha trocada pela do arquivo.'); mudou(); }
+    const novo = { ...resto, ...(tipo === 'player' ? fichaDoMestre(dados, reg) : { dados, ts: agora(), por: S.me, nome: dados.NOME || '' }) };
+    if (await salvar(() => refFicha(tipo, id).set(novo))) { Object.assign(reg, { dados, ts: novo.ts, por: novo.por, carimbos: novo.carimbos }); toast('Ficha', 'Ficha trocada pela do arquivo.'); mudou(); }
   }
 
   // ----- desenho -----

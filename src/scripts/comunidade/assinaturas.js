@@ -65,14 +65,21 @@
     // a ficha sincroniza mesmo com a aba em segundo plano (lá o requestAnimationFrame não roda)
     clearTimeout(tSinc); tSinc = setTimeout(sincFichas, 30);
     if (tMudou) return;
-    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); badges(); atualizar(); pintarTopo(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); pintarRapida(); });
+    tMudou = requestAnimationFrame(() => { tMudou = 0; preNomes(); garantirPerfis(); verificarLobby(); publicarOrdem(); badges(); atualizar(); pintarTopo(); pintarOrdemLado(); pintarSino(); pintarMarca(); pintarAjuda(); pintarSemFicha(); pintarNetFlut(); pintarRapida(); });
   }
   function pintarTopo() {
     avisoLento.hidden = !(S.lento && S.aberto && !S.barrado);
     const c = painel.querySelector('.cm-cidade'), sm = painel.querySelector('.cm-tit small');
     painel.classList.toggle('cm-l-mestre', noLobby() && papelVisto() === 'mestre');
     painel.classList.toggle('cm-l-player', noLobby() && papelVisto() === 'player');
-    tabs.hidden = noLobby();
+    const jogo = !!S.sess && !noLobby();
+    painel.classList.toggle('cm-jogo', jogo);
+    document.body.classList.toggle('cm-jogo-on', !!S.sess); // as janelas (dano, ataque, aviso) abrem fora do painel
+    tabs.hidden = !jogo || emCombate();
+    naMesa.hidden = !jogo;
+    pintarResumo();
+    if (jogo) naMesa.lastChild.textContent = membrosSala().length + 1;
+    else if (S.resumo) alternarResumo(false);
     const passou = !!(papelVisto() || S.sess);
     sinoBtn.hidden = !passou;
     sinoBtnT.hidden = !passou;
@@ -99,7 +106,7 @@
     salaAoVivo.sair();
     fecharThread();
     S.d = { quadro: [], quadroConf: null, mapa: null, locais: [], npcs: [], chat: [], missoes: [], aceites: [], rep: {}, perfis: S.d.perfis || {}, muralAntigo: null, pistasAntigas: null, conversas: [], minhaConv: null, msgs: [], thread: [], fichas: [], fichasM: [], ataques: [], ordem: null };
-    S.visto = null; S.conhecidos = null; S.vivo = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
+    S.visto = null; S.conhecidos = null; S.vivo = null; S.ordemPub = null; S.ferrAntes = null; S.carregou = new Set([...S.carregou].filter((k) => k.startsWith('lob:'))); S.lob.membrosSala = {}; S.lento = false;
     S.npcAberto = null; S.chatNpc = null; S.perfilAberto = null; S.ui = {};
   }
   // Criação rápida (scripts/criacao/dados.js): a criação que o mestre montou; o mestre manda, todos leem
@@ -108,6 +115,8 @@
     naSala: () => !!S.sess,
     mestre: () => !!(S.sess && S.mestre),
     nome: () => (S.sess && S.sess.nome) || '',
+    fichaNova: () => !S.comoPlayer && !!(S.mestre || S.lob.papel === 'mestre'), // o mestre cria sempre numa ficha nova
+    criarFicha: (dados) => fichaDaCriacao(dados),
     tabelas: () => (S.sess && S.d.criacao) || null,
     salvar: (o) => dok('conteudo', 'criacao').set({ dados: String(o.dados || ''), autor: S.me, ts: agora() }),
   };

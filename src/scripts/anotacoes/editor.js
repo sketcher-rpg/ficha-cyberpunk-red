@@ -49,8 +49,9 @@ function setupNotes() {
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify({ cur: nCur, pages: nPages }));
       scheduleSave(); // atualiza o status "salvo às…"
+      avisoCheio('as anotações', null);
       return true;
-    } catch { status.textContent = 'Anotações grandes demais pro armazenamento do navegador'; return false; }
+    } catch (e) { status.textContent = 'Anotações grandes demais pro armazenamento do navegador'; avisoCheio('as anotações', e, persist); return false; }
   }
   function saveNotes() { snapshot(); T().salvo(persist()); }
   const T = () => window.__tm || { trocar: (f) => f(), apagar: (f) => f(), salvo() { }, marcar() { }, status() { }, ligar() { } };

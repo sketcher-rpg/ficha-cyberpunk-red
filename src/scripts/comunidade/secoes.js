@@ -8,7 +8,7 @@
     moldura.seguir(wrap.parentNode);
     corpo.scrollTop = 0;
     S.ui = {};
-    pintarTopo();
+    pintarTopo(); pintarOrdemLado();
     if (!S.sess && (!papelVisto() || S.lob.fichas)) { montarLobby(wrap); wrap.append(rodape('00', 'Comunidade')); return; } // a escolha e as Fichas não dependem da conexão
     if (S.erro) { wrap.append(semAcesso(), h('div', { class: 'cm-row', style: 'justify-content:center' }, btn('Abrir a ficha', fechar, 'cm-pri'))); return; }
     if (!S.db && !S.semConta) { wrap.append(h('div', { class: 'cm-vazio', text: 'Conectando…' })); return; }
@@ -19,10 +19,12 @@
     const principal = h('div', { class: 'cm-principal' });
     S.ui.lado = h('aside', { class: 'cm-lado', 'aria-label': 'Resumo da sessão' });
     wrap.classList.add('cm-com-lado');
-    wrap.append(principal, S.ui.lado);
+    S.ui.ordemLado = h('aside', { class: 'cm-ordem-lado', 'aria-label': 'Ordem de jogada', hidden: true });
+    wrap.append(principal, S.ui.ordemLado, S.ui.lado);
     SECOES[S.sec].montar(principal);
+    porResumo(principal);
     wrap.append(rodape(String(SECS.findIndex(([k]) => k === S.sec) + 1).padStart(2, '0'), S.sess.nome || 'Sessão'));
-    atualizar();
+    atualizar(); pintarOrdemLado();
   }
   const rodape = (n, txt) => h('footer', { class: 'cm-rodape', 'aria-hidden': 'true' }, h('b', { text: n }), h('span', { class: 'cm-estatica' }), h('small', { text: txt }));
   // coluna lateral: o que está rolando nas outras seções, pra não precisar ficar trocando de aba
@@ -43,7 +45,8 @@
     const mesa = [S.sess.gm, ...membrosSala()];
     out.push(h('div', { class: 'cm-bloco' }, h('div', { class: 'cm-faixa' }, `Na mesa (${mesa.length})`),
       h('div', { class: 'cm-lista cm-mini-lista' }, mesa.map((u) => h('div', { class: 'cm-linha cm-linha-fixa' }, h('span', { class: 'cm-linha-txt' }, h('b', null, spanNome(u)), u === S.sess.gm ? h('small', { text: 'mestre' }) : (S.d.perfis[u] && S.d.perfis[u].personagem ? h('small', { text: S.d.perfis[u].personagem }) : null)))))));
-    rc(L, ...out);
+    rc(L, h('div', { class: 'cm-lado-cab' }, h('span', { text: 'Resumo' }),
+      h('button', { type: 'button', class: 'cm-lado-x', 'aria-label': 'Fechar o resumo', onclick: () => { alternarResumo(false); resumoBt.focus(); } }, icone('fechar'))), ...out);
     badges();
   }
   let pendente = false;

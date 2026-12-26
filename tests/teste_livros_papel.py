@@ -53,11 +53,17 @@ async def main():
         await pg.click('#cm-conta-painel .cm-seg-b:has-text("Player")'); await pg.wait_for_timeout(800)
         o = await pg.evaluate(OPC)
         checar(o == ['Livro A'], f'como Player: o PDF do aparelho continua, sem os "adicionar PDF": {o}')
-        # na leitura, o Player também tem "+ PDF" e a conta (perfil) na barra de cima
+        # na leitura, o Player também tem a busca e a conta (perfil) na barra de cima, e o Adicionar PDF na Estante
         await pg.evaluate("showPage(5)"); await pg.wait_for_timeout(800)
         barra = await pg.evaluate("""() => { const v = (e) => !!e && e.getClientRects().length > 0;
-          return { add: v(document.getElementById('lvb-add')), conta: v(document.querySelector('#lvbar .cm-conta')) }; }""")
-        checar(barra['add'] and barra['conta'], f'leitura como Player: "+ PDF" e a conta na barra de cima: {barra}')
+          return { busca: v(document.getElementById('lvb-busca')), conta: v(document.querySelector('#lvbar .cm-conta')) }; }""")
+        checar(barra['busca'] and barra['conta'], f'leitura como Player: a busca e a conta na barra de cima: {barra}')
+        await pg.click('#lvb-busca'); await pg.wait_for_timeout(800)
+        checar(await pg.evaluate("document.body.classList.contains('gaveta') && document.activeElement.id === 'lv-q'"), 'a lupa abre o painel na busca, com o cursor no campo')
+        await pg.click('#lv-tab-estante'); await pg.wait_for_timeout(400)
+        checar(await pg.locator('#lv-estante .lv-livro-add').is_visible(), 'como Player, a Estante tem o Adicionar PDF')
+        await pg.click('#lvb-busca'); await pg.wait_for_timeout(300); await pg.click('#lvb-busca'); await pg.wait_for_timeout(800)
+        checar(not await pg.evaluate("document.body.classList.contains('gaveta')"), 'a lupa de novo fecha o painel')
         arq2 = os.path.join(SAIDA, 'Livro B.pdf')
         with open(arq2, 'wb') as f:
             f.write(pdf_teste(4, 1000))

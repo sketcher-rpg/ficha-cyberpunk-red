@@ -1,7 +1,7 @@
 // Sketcher — servidor da sala ao vivo (Cloudflare Worker + Durable Objects, plano grátis).
 //
-// Uma sala (Durable Object `Sala`) por sessão, com o banco SQLite dela. O site conecta por WebSocket em /sala/<sessão>,
-// manda { t:'oi', token } com o token do login do Firebase e o servidor confere: token válido (token.js) e pessoa
+// Uma sala (Durable Object `Sala`) por sessão, com o banco SQLite dela. O site conecta por WebSocket em /sala/<sessão>
+// já com o login (podeAbrir: sem ele o Worker recusa e a sala nem acorda), manda { t:'oi', token } com o token do login do Firebase e o servidor confere: token válido (token.js) e pessoa
 // liberada na mesa (firestore.js, a mesma conta das regras do Firestore). Daí em diante a sala troca mensagens com
 // todo mundo que está nela (sala.js). Sala sem ninguém dorme (hibernação) e não gasta.
 // Os arquivos (PDFs dos livros da mesa e imagens) ficam em 16 Durable Objects `Arquivos`, pelo começo do id
@@ -16,13 +16,14 @@
 //   GET    /arquivo/<id>/bloco/<b>?sala=<sid> → 8 MB do livro, pra quem é da mesa que tem o livro
 //   DELETE /arquivo/<id>?sala=<sid>&livro=<l> → o mestre tira o livro da sessão (o arquivo sai se ninguém mais usa)
 //   GET    /img/<id> · /img/legado/<id>       → uma imagem (as antigas vêm do Firestore uma vez e ficam aqui)
+//   GET    /espaco-livros                     → quanto os livros da pessoa (mestre) ocupam e o limite
 //   POST   /apagar-arquivos                   → excluir conta: tudo o que a pessoa enviou
 
 import { DurableObject } from 'cloudflare:workers';
 import { SalaLogica } from './sala.js';
 import { verificarToken } from './token.js';
 import { credencial, conferirAcesso, lerChatAntigo, lerQuadroAntigo, lerDocsAntigos, lerFichaAntiga, lerLivrosAntigos, lerImagemAntiga, lerConteudoAntigo, lerNpcsAntigos } from './firestore.js';
-import { ArquivosLogica, parteDe, tipoDe, PEDACO, FORA_DA_MESA } from './arquivos.js';
+import { ArquivosLogica, parteDe, tipoDe, iniciarLivro, espacoDosLivros, PEDACO, FORA_DA_MESA, LIVROS_POR_MESTRE } from './arquivos.js';
 
 const ACESSO_VALE = 15 * 60e3; // a conferência de acesso vale isso (depois confere de novo no Firestore)
 const ACESSO_NEGADO_VALE = 60e3; // recusa guardada por pouco tempo: o mestre pode aprovar já já
@@ -57,6 +58,39 @@ const arquivosDe = (env, id) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquiv
 // a cota de imagens de cada conta fica num Arquivos à parte (só a tabela das contas), pelo começo do uid
 const contasDe = (env, uid) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('contas-' + uid[0]));
 const PARTES = '0123456789abcdef';
+const todosArquivos = (env) => [...PARTES].map((p) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquivos-' + p)));
+
+// ---------- a porta da sala: quem não fez login não chega a acordar o Durable Object ----------
+// O navegador não deixa pôr cabeçalho numa conexão WebSocket: o token vem na lista de "protocolos" dela
+// (Sec-WebSocket-Protocol: sketcher, login.<token>), e a sala responde que escolheu "sketcher".
+const PROTOCOLO = 'sketcher';
+const protocolosDe = (req) => (req.headers.get('Sec-WebSocket-Protocol') || '').split(',').map((x) => x.trim());
+// o endereço de internet de quem pediu; em IPv6 cada casa tem uma faixa /64 inteira, então conta a faixa
+function enderecoDe(req) {
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (!ip.includes(':')) return ip;
+  const [a, b] = ip.toLowerCase().split('::'), ini = a ? a.split(':') : [], fim = b ? b.split(':') : [];
+  const g = b === undefined ? ini : [...ini, ...Array(Math.max(0, 8 - ini.length - fim.length)).fill('0'), ...fim];
+  return g.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+// os limites por minuto (wrangler.toml, [[ratelimits]]); sem eles (testes) ou se falharem, deixa passar
+async function cabeNoLimite(limite, key, delta = 1) {
+  if (!limite || !key) return true;
+  try { return (await limite.limit({ key, delta })).success; } catch (e) { console.warn('limite', e && e.message); return true; }
+}
+// null = pode abrir; senão, a resposta com a recusa
+async function podeAbrir(req, env) {
+  const nao = (status, texto) => new Response(texto, { status });
+  if (!origens(env).includes(req.headers.get('Origin'))) return nao(403, 'Origem não permitida.'); // o navegador sempre diz a origem
+  const p = protocolosDe(req).find((x) => x.startsWith('login.')), token = p && p.slice(6);
+  // página aberta antes desta versão conecta sem o login e só o manda no "oi": vale até ENTRADA_ANTIGA_ATE, e cada
+  // conexão assim pesa 3 no limite do endereço. Passou da data, precisa recarregar o site
+  if (!(await cabeNoLimite(env.LIMITE_ENDERECO, enderecoDe(req), token ? 1 : 3))) return nao(429, 'Muitas conexões. Espere um pouco.');
+  if (!token) return Date.now() < Date.parse(env.ENTRADA_ANTIGA_ATE || '') ? null : nao(401, 'Entre na conta.');
+  let uid;
+  try { uid = await verificarToken(token, env.PROJETO); } catch { return nao(401, 'Entre na conta.'); }
+  return (await cabeNoLimite(env.LIMITE_CONTA, uid)) ? null : nao(429, 'Muitas conexões. Espere um pouco.');
+}
 
 export default {
   async fetch(req, env) {
@@ -67,7 +101,7 @@ export default {
     const m = /^\/sala\/([^/]+)(\/apagar-meus|\/apagar-sala)?$/.exec(url.pathname);
     if (m && sidOk(m[1]) && !m[2]) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Só WebSocket.', { status: 426 });
-      return salaDe(env, m[1]).fetch(req);
+      return (await podeAbrir(req, env)) || salaDe(env, m[1]).fetch(req);
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     // daqui pra baixo, tudo com o token do login
@@ -89,17 +123,18 @@ export default {
     }
     const ma = /^\/arquivo\/([0-9a-f]{64})(?:\/(inicio|\d+|bloco\/\d+))?$/.exec(url.pathname);
     const mi = /^\/img\/(?:([0-9a-f]{64})|legado\/([A-Za-z0-9_-]{1,64}))$/.exec(url.pathname);
-    if (!ma && !mi && url.pathname !== '/apagar-arquivos') return new Response('Não achei.', { status: 404, headers: h });
+    if (!ma && !mi && url.pathname !== '/apagar-arquivos' && url.pathname !== '/espaco-livros') return new Response('Não achei.', { status: 404, headers: h });
     if (!(await entrar())) return resposta({ erro: 'token' }, 401, h);
     const sid = url.searchParams.get('sala'), livro = url.searchParams.get('livro');
     if ((sid !== null && !sidOk(sid)) || (livro !== null && !sidOk(livro))) return resposta({ erro: 'formato' }, 400, h);
     try {
       if (url.pathname === '/apagar-arquivos' && req.method === 'POST') {
         let n = 0;
-        for (const p of PARTES) n += await env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquivos-' + p)).apagarDono(uid);
+        for (const p of todosArquivos(env)) n += await p.apagarDono(uid);
         await contasDe(env, uid).apagarConta(uid);
         return resposta({ ok: true, apagados: n }, 200, h);
       }
+      if (url.pathname === '/espaco-livros' && req.method === 'GET') return resposta({ usado: await espacoDosLivros(todosArquivos(env), uid), limite: LIVROS_POR_MESTRE }, 200, h);
       if (mi) {
         if (req.method !== 'GET') return resposta({ erro: 'metodo' }, 405, h);
         const id = mi[1] || 'legado-' + mi[2], arq = arquivosDe(env, id);
@@ -124,7 +159,12 @@ export default {
         // livro: só o mestre da sessão; o dono é "mestre:sessão:livro" (o mesmo PDF em dois livros da mesa são dois
         // donos). Imagem: qualquer um que entrou, dono é ele
         if (classe === 'livro' && (!sid || !livro || !(await salaDe(env, sid).ehMestre(sid, uid, cred)))) return resposta({ erro: 'sem-permissao' }, 403, h);
-        const r = await arq.inicio({ id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo, dono: classe === 'livro' ? `${uid}:${sid}:${livro}` : fora ? uid + ':perfil' : uid });
+        const envio = { id, hashes: d.hashes, tamanho: d.tamanho, tipo: d.tipo };
+        if (classe === 'livro') { // cabe no limite do mestre?
+          const r = await iniciarLivro({ arq, partes: todosArquivos(env), uid, dono: `${uid}:${sid}:${livro}`, envio });
+          return resposta(r, r.erro === 'espaco' ? 507 : r.erro ? 400 : 200, h);
+        }
+        const r = await arq.inicio({ ...envio, dono: fora ? uid + ':perfil' : uid });
         if (fora && !r.erro) for (const velha of await contasDe(env, uid).foraDaMesa(uid, id)) await arquivosDe(env, velha).soltar(velha, uid + ':perfil');
         return resposta(r, r.erro ? 400 : 200, h);
       }
@@ -238,7 +278,9 @@ export class Sala extends DurableObject {
     this.ctx.acceptWebSocket(servidor);
     servidor.serializeAttachment({ sid, uid: null, mestre: false, conf: 0, desde: Date.now() });
     await this.marcarFaxina();
-    return new Response(null, { status: 101, webSocket: cliente });
+    // o navegador derruba a conexão se pediu um protocolo e o servidor não diz qual escolheu
+    const headers = protocolosDe(req).includes(PROTOCOLO) ? { 'Sec-WebSocket-Protocol': PROTOCOLO } : {};
+    return new Response(null, { status: 101, webSocket: cliente, headers });
   }
 
   // fecha quem não se identificou a tempo e quem passou de CONEXAO_VELHA sem renovar; conta o resto
@@ -446,6 +488,8 @@ function bancoArquivosSql(sql) {
     donoTirar(id, d) { sql.exec('DELETE FROM donos WHERE id = ? AND dono = ?', id, d); },
     donosDe(id) { return sql.exec('SELECT dono FROM donos WHERE id = ?', id).toArray().map((r) => r.dono); },
     donosComeco(uid) { return sql.exec('SELECT id, dono FROM donos WHERE dono = ? OR substr(dono, 1, ?) = ?', uid, uid.length + 1, uid + ':').toArray().map((r) => ({ id: r.id, dono: r.dono })); },
+    // pelo índice donos_dono (';' é o caractere depois de ':'): só lê as linhas deste mestre
+    livrosDe(uid) { return sql.exec("SELECT DISTINCT a.id, a.tamanho FROM donos d JOIN arquivos a ON a.id = d.id WHERE d.dono >= ? AND d.dono < ? AND a.tipo = 'application/pdf'", uid + ':', uid + ';').toArray().map((r) => r.tamanho); },
     contaPegar(uid) { const r = um(sql.exec('SELECT * FROM contas WHERE uid = ?', uid)); return r ? { dia: r.dia, n: r.n, bytes: r.bytes, fotos: JSON.parse(r.fotos) } : null; },
     contaPor(uid, c) { sql.exec('INSERT OR REPLACE INTO contas (uid, dia, n, bytes, fotos) VALUES (?, ?, ?, ?, ?)', uid, c.dia, c.n, c.bytes, JSON.stringify(c.fotos)); },
     contaApagar(uid) { sql.exec('DELETE FROM contas WHERE uid = ?', uid); },
@@ -466,6 +510,8 @@ export class Arquivos extends DurableObject {
   }
   inicio(d) { return this.logica.inicio(d); }
   gastaCota(id, dono) { return this.logica.gastaCota(id, dono); }
+  livrosDe(uid) { return this.logica.livrosDe(uid); }
+  livroAntes(id, uid, dono) { return this.logica.livroAntes(id, uid, dono); }
   gastar(uid, bytes) { return this.logica.gastar(uid, bytes); }
   foraDaMesa(uid, id) { return this.logica.foraDaMesa(uid, id); }
   apagarConta(uid) { return this.logica.apagarConta(uid); }

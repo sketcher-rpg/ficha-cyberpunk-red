@@ -28,9 +28,8 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
   é o documento `chaves/{uid}`, criado só no console (docs/FIREBASE.md). Chave de assinar o app e qualquer
   segredo nunca vão pro repositório (ficam nos segredos do GitHub). PDFs com direitos autorais também não.
 - Regras do Firestore (`firebase/firestore.rules`) são publicadas à mão pelo Matheus no console do Firebase:
-  avise quando uma mudança exigir publicar. Mudou as regras: `cd firebase && npm install && npm run teste`
-  (emulador, precisa de Java; é a exceção: a ação Site ainda não roda esses) e ponha um caso novo em
-  `firebase/teste/regras.test.mjs`.
+  avise quando uma mudança exigir publicar. Mudou as regras: ponha um caso novo em `firebase/teste/regras.test.mjs`;
+  a ação Regras e servidor roda esses testes no emulador em todo PR.
 
 ## Onde está cada coisa
 - `docs/ARQUITETURA.md` — pastas, build, como as partes conversam, sistemas de RPG, dados. **Leia antes de mexer.**
@@ -39,7 +38,7 @@ Comunidade (sessões, mesa, perfis) usa Firebase / Firestore (projeto `ficha-cpr
 - `src/paginas/` — o HTML de cada página (barra, menu, anotações, história, livros…); o build junta num `index.html` só.
 - `src/sistemas/<id>/` — o que é de cada RPG; `src/scripts/nucleo/` — plataforma; `src/scripts/comunidade/` — sessões.
 - `servidor/` — servidor da sala ao vivo (Cloudflare): tudo da mesa (chat, quadro, fichas, combate, conteúdo do mestre,
-  livros e imagens); no Firestore ficam contas, perfis, sessões e membros. O que falta em `docs/PLANO.md`. Publica sozinho pelo GitHub; `salaUrl` no `firebase-config.js` liga o site nele.
+  livros e imagens); no Firestore ficam contas, perfis, sessões e membros. O que falta em `docs/PLANO.md`. Publica sozinho pelo GitHub, se os testes do servidor passarem; `salaUrl` no `firebase-config.js` liga o site nele.
 - `app/` — app do Windows (Electron, montado pela ação App Windows); `app-android/` — app do Android
   (Trusted Web Activity, ação App Android; a chave de assinar fica só nos segredos do GitHub, ver `app-android/LEIA-ME.md`).
 

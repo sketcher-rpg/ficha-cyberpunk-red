@@ -1,0 +1,167 @@
+/* ================= MODO CLARO =================
+   O claro descansa: cinza puxado pro lilás no lugar do branco puro, letra grafite no lugar do preto, o contorno no grupo
+   (e não em cada item) e a cor do site só no que a pessoa escolhe, no botão principal e nos títulos.
+   Do fundo pra perto da pessoa: fundo da ficha < campo < página < cartão e janela.
+   Vale só na tela: a impressão continua com o branco e o preto de nucleo/base.css. O escuro não passa por aqui.
+   As variáveis --c-* só existem aqui (nas telas elas têm o valor de sempre do lado); as --e-* são as do tema-escuro.css.
+   A sala do jogo parte daqui e puxa mais pro contraste (comunidade/sala-cyber.css). */
+@media screen{
+  html:not(.cpr-escuro){
+    --bg:#cbccd6;--paper:#e4e5ec;--cartao:#f1f1f5;--janela:#f1f1f5;--campo:#dadbe5;
+    --barra:#2c2a39;--faixa:#353346;--faixa2:#57556b;--e-faixa:#2c2a39;--e-faixa2:#57556b;
+    --ink:#413f54;--tx1:#4a485e;--tx2:#525067;--tx3:#5a586f;--e-tx1:#4a485e;--e-tx3:#5a586f;
+    --chip:#f1f1f5;--chip-tx:#413f54;--contorno:#413f54;--contorno-tx:#f1f1f5;--e-contorno2:#6d6b83;
+    --risco:#c3c4d3;--linha:#b4b5c8;--e-recuo:#e4e5ec;--c-fio:#807d96;--c-botao:#d6d7e3;--c-botao-fio:#d6d7e3;
+    --red-tx:color-mix(in srgb,var(--red) 80%,#1c1a28);--red-tx2:var(--red-tx);--c-titulo:var(--red);
+    --c-hud:var(--red);--c-acc2:color-mix(in srgb,var(--acc2) 45%,#1c1a28);--c-info:#00637f;--c-perigo:#a8241b;--e-leitura:#b4b5c4;
+    --tint:color-mix(in srgb,var(--red) 7%,#eaeaf0);--tint2:color-mix(in srgb,var(--red) 13%,#e4e5ec);--tint3:color-mix(in srgb,var(--red) 18%,#cfd0dd);
+    --salmao:#e9e9f0;--salmao2:color-mix(in srgb,var(--red) 10%,#e4e5ec)}
+  /* a cor do site como letra desce até dar leitura no cinza, qualquer que seja a cor escolhida */
+  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro){--red-tx:oklch(from var(--red) min(l,.5) calc(c * .92) h);--c-titulo:oklch(from var(--red) min(l,.57) c h);--c-hud:oklch(from var(--red) min(l,.55) c h);--c-acc2:oklch(from var(--acc2) min(l,.47) c h)}}
+
+  html:not(.cpr-escuro) :is(.cm-esc-n,.cm-esc-topo .sk-esc-logo b){color:var(--c-titulo)} /* letra grande: 3 de contraste basta */
+  html:not(.cpr-escuro) .cm-continuar .cm-esc-n{color:var(--ink)}
+  /* botão principal: cheio, sem o fio do secundário */
+  html:not(.cpr-escuro) :is(.cm-btn.cm-pri,.cfm .ok,.btool.active){border-color:var(--red)}
+  /* o que é escuro nos dois modos (barras, capa da ficha, foto da página salva) fica com a cor do site de sempre */
+  html:not(.cpr-escuro) :is(.toolbar,.lvbar,.linkbar,.bk-foto,#menu,.cm-top,.cm-fx-capa,.cm-fx-barra,.cm-cb-vezbar,.cm-net-vivo,#cm-conta-painel,#cm-remota,.cm-marca,.cm-tb-ficha){--red-tx:var(--red);--red-tx2:var(--red-dark);--c-botao-fio:var(--red);--c-botao:var(--cartao)}
+
+  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro) .toolbar .brand em{color:oklch(from var(--red) max(l,.63) c h)}} /* o nome do RPG na barra */
+
+  /* ficha (páginas 1 a 3): o mesmo desenho do PDF num papel sem branco puro, com as linhas mais baixas que o que se escreve */
+  html:not(.cpr-escuro) .sheet{--paper:#f1f1f5}
+  html:not(.cpr-escuro) .pdfart{color:color-mix(in srgb,var(--red) 75%,#b4a9bd)}
+  html:not(.cpr-escuro) .pdfbg path[fill="#fff"],html:not(.cpr-escuro) .pdfbg circle[fill="#fff"]{fill:var(--paper)}
+  html:not(.cpr-escuro) .pdfbg path[fill="#000"]{fill:var(--faixa)}
+  html:not(.cpr-escuro) .pdfbg g[fill="#000"]{fill:var(--ink)}
+  html:not(.cpr-escuro) .pdfbg g[fill="currentColor"]{fill:var(--red-tx)}
+
+  /* campo de escrever: recuado no cinza, com um fio só embaixo; a cor do site aparece quando a pessoa entra nele */
+  html:not(.cpr-escuro) :is(.cm-in,.cm-ta,.cm-sel,.cm-net-sel,.cm-ger-num,.jn-q,.pgsel,.pgtitle,.cfm input,.p6 select,.p6 .lvpage,.p6 .lv-searchbar input){border-color:transparent transparent var(--c-fio)}
+  html:not(.cpr-escuro) :is(.cm-in,.cm-ta,.cm-sel,.cm-net-sel,.cm-ger-num,.jn-q,.pgsel,.pgtitle,.cfm input,.p6 select,.p6 .lvpage,.p6 .lv-searchbar input):focus{border-bottom-color:var(--red)}
+  html:not(.cpr-escuro) :is(.cm-in,.cm-ta)::placeholder{color:#5f5d74;font-weight:400}
+
+  /* barra de cima: o vermelho fica na linha de baixo e no retrato, não em volta de cada botão */
+  html:not(.cpr-escuro) :is(.hamb,.cm-bar .cm-app,.cm-sino,.cm-conta){border-color:#5b5870}
+
+  /* entrada e listas: um fio neutro entre as linhas; o número já leva a cor */
+  html:not(.cpr-escuro) .cm-esc-op::before{background:linear-gradient(var(--risco),var(--risco)) left bottom/100% 1px no-repeat}
+  html:not(.cpr-escuro) .cm-sf-vazio{background:linear-gradient(var(--risco),var(--risco)) left bottom/100% 1px no-repeat}
+  html:not(.cpr-escuro) :is(.cm-esc-sub,.cm-sf-vazio,.cm-lado .cm-vazio,.cm-chat-mesa>.cm-vazio){color:var(--tx2)}
+  html:not(.cpr-escuro) .cm-nota{background-color:#d3d4e0}
+
+  html:not(.cpr-escuro) :is(.cm-esc-seta,.cm-esc-trocar-ic) .ic{opacity:.8} /* o preto do desenho vira grafite */
+  html:not(.cpr-escuro) .cm-fx-faixa{border-bottom-color:var(--linha)}
+  html:not(.cpr-escuro) .cm-fx-menu{border-color:var(--linha)}
+
+  /* janelas: sombra na cor do fundo, sem o preto pesado */
+  html:not(.cpr-escuro) :is(.cfm,.jn,.cm-pop,.cm-fx-menu){box-shadow:0 10px 32px rgba(45,42,66,.34)}
+
+  /* ---------- as telas de HUD (Anotações, Quadro da ficha, Criação rápida, ficha rápida) ----------
+     A moldura do grupo segue na cor do site; dentro dela o contorno é neutro e só o escolhido leva a cor.
+     O que a pessoa escreveu ou desenhou com a caneta foi gravado em cor clara, pra ler no escuro. Aqui ela só APARECE mais
+     escura (filter), sem mexer no que está salvo: a mesma ficha aberta no escuro continua igual. */
+
+  /* Anotações */
+  html:not(.cpr-escuro) .p4.tm{--hud:var(--c-hud);--hud-brilho:color-mix(in srgb,var(--hud) 22%,transparent);--tm-fundo:#f1f1f5;--tm-gut:#e4e5ec;--tm-tx:#413f54;--tm-mu:#5f5d74;
+    --tm-ciano:var(--c-info);--tm-verde:#1f6b2a;--tm-amarelo:#8a5a00;--tm-sombra:rgba(45,42,66,.34);--tm-claro:rgba(45,42,66,.025)}
+  html:not(.cpr-escuro) :is(.tm-bt,.tm-fb) .ic{filter:none;opacity:.8}
+  html:not(.cpr-escuro) .tm-bt{background:var(--c-botao);border-color:transparent}
+  html:not(.cpr-escuro) .tm-bt::before,html:not(.cpr-escuro) .tm-bt::after{color:var(--tm-mu)}
+  html:not(.cpr-escuro) :is(.tm-aba.on,.tm-bt.tm-perigo){color:color-mix(in srgb,var(--red-tx) 85%,#1c1a28)}
+  html:not(.cpr-escuro) .tm-aba:not(.on){background:var(--paper);border-color:var(--linha)}
+  html:not(.cpr-escuro) :is(.tm-cab,.tm-status){border-color:var(--risco)}
+  html:not(.cpr-escuro) .p4.tm .npedit :is([style*="color"]:not([style*="rgb(17, 17, 17)"]),font[color]:not([color="#111111"])){--tm-ciano:#4de1ff;filter:brightness(.46) saturate(1.3)}
+  html:not(.cpr-escuro) .p4.tm .npedit :is([style][style][style*="rgb(223, 230, 238)"],[style][style][style*="rgb(255, 255, 255)"]){filter:brightness(.29)} /* a normal e a branca ficam como a letra da página */
+  html:not(.cpr-escuro) .p4.tm .npedit :is([style*="color"]:not([style*="rgb(17, 17, 17)"]),font[color]:not([color="#111111"])) :is([style*="color"],font[color]){filter:none}
+  /* as cores da caneta: o valor continua o do escuro (é o que caneta.js grava), só a amostra aparece como vai ficar no texto */
+  html:not(.cpr-escuro) .tm-pc:not(.tm-pc-roda){--tm-tx:#dfe6ee;--hud:color-mix(in srgb,var(--red) 80%,#fff);--tm-mu:#c3c4d3;--tm-fundo:#fff;filter:brightness(.46) saturate(1.3)}
+  @supports (color:oklch(from red l c h)){html:not(.cpr-escuro) .tm-pc:not(.tm-pc-roda){--hud:oklch(from var(--red) max(l,.64) c h)}}
+  html:not(.cpr-escuro) .tm-pc[data-cor=normal]{filter:brightness(.29)}
+  html:not(.cpr-escuro) .tm-pc:not(.tm-pc-roda){border-color:transparent;background-clip:padding-box}
+  html:not(.cpr-escuro) :is(.tm-pc-roda i,.tm-amostra i){filter:brightness(.46) saturate(1.3)}
+
+  /* Quadro da ficha */
+  html:not(.cpr-escuro) .p5.qd{--hud:var(--c-hud);--hud-brilho:color-mix(in srgb,var(--hud) 22%,transparent);--hud-painel:rgba(241,241,245,.95);--qd-tx:#413f54;--qd-tx2:#525067;--qd-fundo:#f1f1f5;--qd-ciano:var(--c-info)}
+  html:not(.cpr-escuro) .p5.qd .board{--qd-f:#e6e7ee;--qd-g:rgba(87,85,107,.13);--qd-g2:rgba(87,85,107,.26)}
+  html:not(.cpr-escuro) .p5.qd .board[data-fundo=hex]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='121'%3E%3Cpath d='M35 0 70 20v40L35 80 0 60V20zM35 80v41M0 121V60M70 121V60' fill='none' stroke='%2357556b' stroke-opacity='.26' stroke-width='2.5'/%3E%3C/svg%3E")}
+  html:not(.cpr-escuro) .p5.qd .board[data-fundo=circuito]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%2357556b' stroke-opacity='.28' stroke-width='2.5'%3E%3Cpath d='M0 40h50l20 20h40l20-20h30M40 160v-50l20-20V0M120 160v-30l-20-20H70M160 120h-30'/%3E%3C/g%3E%3Cg fill='%2357556b' fill-opacity='.4'%3E%3Ccircle cx='50' cy='40' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Ccircle cx='100' cy='110' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E")}
+  html:not(.cpr-escuro) .p5.qd .board:not([data-fundo=branco]) :is(.qd-tile,.qd-sel-px,#board-fx),
+  html:not(.cpr-escuro) .p5.qd:has(.board:not([data-fundo=branco])) .qd-cor:not(.qd-outra){filter:brightness(.5) saturate(1.4)}
+  html:not(.cpr-escuro) .p5.qd .board:not([data-fundo=branco]) .btxt:not(.nota) .bedit[style*="color"]{filter:brightness(.46) saturate(1.3)}
+  html:not(.cpr-escuro) .qd-cor{border-color:transparent;box-shadow:none}
+  html:not(.cpr-escuro) .p5.qd .qd-bt{background:var(--c-botao);border-color:transparent;color:var(--qd-tx)}
+  html:not(.cpr-escuro) .p5.qd .qd-bt:is(.on,[aria-pressed=true]){background:var(--hud);color:#fff}
+  html:not(.cpr-escuro) .p5.qd .qd-bt.qd-perigo:not(.on){color:var(--c-perigo)}
+  html:not(.cpr-escuro) .qd-bt .ic{filter:none;opacity:.8}
+  html:not(.cpr-escuro) .qd-bt:is(.on,[aria-pressed=true]) .ic{filter:invert(1);opacity:1}
+  html:not(.cpr-escuro) .qd-campo select{border-color:transparent transparent var(--c-fio)}
+  html:not(.cpr-escuro) .p5.qd :is(.qd-mira,.qd-sel-n,.bping b){color:var(--qd-tx);background:rgba(241,241,245,.9)}
+  html:not(.cpr-escuro) .p5.qd .btxt.nota .bedit{background:rgba(250,250,252,.95);box-shadow:0 4px 14px rgba(45,42,66,.18),inset 0 0 0 1px var(--linha)}
+  html:not(.cpr-escuro) .p5.qd .qd-lk-luz{fill:var(--qd-ciano)}
+  html:not(.cpr-escuro) .p5.qd :is(.qd-lk,.qd-lk-luz){filter:none}
+
+  /* Criação rápida */
+  html:not(.cpr-escuro) :is(.sk-cria,.sk-sorte,.sk-cria-volta){--hud:var(--c-hud);--hud-fundo:var(--bg);--hud-painel:#f1f1f5;--hud-poco:#e4e5ec;--hud-sombra:rgba(45,42,66,.34);
+    --hud-brilho:color-mix(in srgb,var(--hud) 22%,transparent);--hud-dim:#a3a1b8;--hud-fio:var(--risco);--hud-grade:color-mix(in srgb,var(--hud) 5%,transparent);--hud-grade2:color-mix(in srgb,var(--hud) 12%,transparent);
+    --hud-marca:color-mix(in srgb,var(--red) 13%,#f1f1f5);--vd-texto:#413f54;--vd-texto2:#525067;--vd-faixa:rgba(241,241,245,.94);--hx-brilho:rgba(255,255,255,.5);--acc2:var(--c-acc2);color-scheme:light}
+  html:not(.cpr-escuro) .sk-cria{background:radial-gradient(90% 55% at 50% 0%,color-mix(in srgb,var(--red) 8%,transparent),transparent 70%),var(--hud-fundo)}
+  /* no PC as letras ficam soltas no fundo: ele clareia e a cor do site desce, pra ler */
+  @media (min-width:1000px){html:not(.cpr-escuro) .sk-cria{--hud:var(--red-tx);--hud-fundo:#e4e5ec;--hud-marca:color-mix(in srgb,var(--red) 13%,#fafafc)}}
+  html:not(.cpr-escuro) :is(.sk-cria-passos .on button,.sk-cria-opc.on,.sk-cria-opc.on .sk-cria-opc-sobre,.sk-cria-mini:hover,.sk-cria-mini:focus-visible,.sk-cria-opcw .sk-cria-opc.on~.sk-cria-opcmais .sk-cria-mini,
+    .sk-cria-novo:hover,.sk-cria-lin.on>b,.sk-cria-rodape .sk-cria-bt:not(.pri):hover,.sk-cria-ref:hover,.sk-cria-ref.on){color:var(--vd-texto)}
+  html:not(.cpr-escuro) .sk-cria-passos .feito button::before{background:color-mix(in srgb,var(--hud) 45%,transparent)}
+  html:not(.cpr-escuro) .sk-cria-passos .feito button b{color:color-mix(in srgb,var(--red-tx) 85%,#1c1a28)}
+  html:not(.cpr-escuro) .sk-cria-cont.passou span{color:var(--c-perigo)}
+  html:not(.cpr-escuro) .sk-cria-cont.passou .sk-cria-medidor::after{background:repeating-linear-gradient(115deg,var(--c-perigo) 0 4px,transparent 4px 8px)}
+  html:not(.cpr-escuro) .sk-cria.apagada .sk-cria-folha{filter:brightness(.8)}
+  html:not(.cpr-escuro) .sk-cria-vidro.queda .sk-hud .hd-trinca{stroke:var(--vd-texto)}
+
+  /* ficha rápida do mestre */
+  html:not(.cpr-escuro) .cm-fr-fundo{--fr-chao:#f1f1f5;--fr-peca:#e0e1ea;--fr-preto:#2c2a39;--fr-luz:var(--c-acc2);--fr-txt:#413f54;--fr-sub:#525067;--fr-risco:#b4b5c8;--fr-perigo:var(--c-perigo);--fr-veu:rgba(45,42,66,.5)}
+  html:not(.cpr-escuro) .cm-fr-quem h2{text-shadow:none}
+  html:not(.cpr-escuro) :is(.cm-fr-at,.cm-fr-foto,.cm-fr-fundo .cm-fr-bt:hover){color:#fff}
+  html:not(.cpr-escuro) .cm-fr-fundo .cm-fr-bt:not(:hover,[data-fr="x"]){background:var(--c-botao);border-color:transparent}
+
+  /* resultado do dano (.cm-dn): o mesmo painel */
+  html:not(.cpr-escuro) .cm-dn{--dn-chao:#e0e1ea;--dn-peca:#f1f1f5;--dn-txt:#413f54;--dn-sub:#525067;--dn-risco:#b4b5c8;--dn-luz:var(--c-acc2);--dn-cor:var(--c-hud);--dn-perigo:var(--c-perigo)}
+
+  /* Livros: a estante sem o livro e a janela da página salva (a foto da página continua com a letra clara por cima) */
+  html:not(.cpr-escuro) #lv-falta{color:var(--ink);background:radial-gradient(120% 70% at 50% 100%,color-mix(in srgb,var(--red) 15%,var(--paper)),var(--paper) 75%)}
+  html:not(.cpr-escuro) #lv-falta p{color:var(--tx2)}
+  html:not(.cpr-escuro) #lv-falta .btool:not(.active){color:var(--ink);background:var(--c-botao);border-color:transparent}
+  html:not(.cpr-escuro) #lv-falta .btool:not(.active) .ic{filter:none}
+  html:not(.cpr-escuro) .lv-prat{border-bottom-color:var(--faixa2)}
+  html:not(.cpr-escuro) .lv-prat>i{border-color:color-mix(in srgb,var(--red) 35%,#a3a1b8);background:linear-gradient(color-mix(in srgb,var(--red) 40%,#c3c4d3) 0 0) 0 var(--f)/100% var(--e) no-repeat,color-mix(in srgb,var(--red) 7%,#dcdde6)}
+  html:not(.cpr-escuro) .bkmodal{background:rgba(45,42,66,.5)}
+  html:not(.cpr-escuro) .bkmodal .bkbox{background:var(--janela);border-color:var(--linha);color:var(--ink)}
+  html:not(.cpr-escuro) .bkmodal :is(label,.bk-grupo-topo,.bklinkinfo,.bk-g){color:var(--tx2)}
+  html:not(.cpr-escuro) .bkmodal .bk-g[style*="color"]{filter:brightness(.6)}
+  html:not(.cpr-escuro) .bkmodal .bk-g-mais{color:var(--ink);opacity:.8}
+  html:not(.cpr-escuro) .bkmodal :is(input[type=number],select,textarea,.bk-busca-txt){background:var(--campo);border-color:transparent transparent var(--c-fio);color:var(--ink)}
+  html:not(.cpr-escuro) .bkmodal :is(input[type=number],select,textarea,.bk-busca-txt):focus{border-bottom-color:var(--red)}
+  html:not(.cpr-escuro) .bkmodal :is(.bk-x,.bkbtns button:not(.bk-salvar)){background:var(--c-botao);border-color:transparent;color:var(--ink)}
+  html:not(.cpr-escuro) .bkmodal .bkbtns .bk-lixo.bk-lixo{color:var(--c-perigo)}
+  html:not(.cpr-escuro) .bkmodal .bk-regua{border-color:var(--linha);background:repeating-linear-gradient(90deg,var(--linha) 0 1px,transparent 1px 8px)}
+  html:not(.cpr-escuro) .bkmodal .bk-trilho{background:var(--risco)}
+
+  /* quadro da sala: as peças em volta, sempre; o desenho, só quando o mestre deixou o fundo padrão (.cm-qdia, historia.js) */
+  html:not(.cpr-escuro) .cm-qcena{--q-doca:#f1f1f5}
+  html:not(.cpr-escuro) :is(.cm-qdb,.cm-qdb:hover):not(.on){color:var(--ink)}
+  html:not(.cpr-escuro) :is(.cm-qdb,.cm-qsb,.cm-qzb):not(.on):hover{background:var(--c-botao)}
+  html:not(.cpr-escuro) .cm-qcena :is(.cm-qsb:not(.cm-qsb-x),.cm-qzb,.cm-qoutra,.cm-qtam,.cm-qdica){color:var(--ink)}
+  html:not(.cpr-escuro) .cm-qsb-x{color:var(--c-perigo)}
+  html:not(.cpr-escuro) :is(.cm-qsb-n,.cm-qmira){color:var(--c-info)}
+  html:not(.cpr-escuro) .cm-qmira{background:rgba(241,241,245,.9)}
+  html:not(.cpr-escuro) .cm-qtam{border-color:var(--linha)}
+  html:not(.cpr-escuro) .cm-qtam i{background:var(--ink)}
+  html:not(.cpr-escuro) :is(.cm-qcor,.cm-qoutra i){border-color:rgba(65,63,84,.35)}
+  html:not(.cpr-escuro) :is(.cm-qcor.on,.cm-qoutra.on i){outline-color:var(--ink)}
+  html:not(.cpr-escuro) .cm-qnota .cm-qtexto{color:var(--ink);background:rgba(250,250,252,.95);border-left-color:var(--c-info);box-shadow:inset 0 0 0 2px var(--linha)}
+  html:not(.cpr-escuro) .cm-qnota .cm-qtexto::first-line{color:var(--c-info)}
+  html:not(.cpr-escuro) .cm-qdia .cm-qvinheta{box-shadow:inset 0 0 70px rgba(45,42,66,.12)}
+  html:not(.cpr-escuro) .cm-qdia :is(.cm-qvazio,.cm-qvazio-cel) span{color:var(--tx2)}
+  html:not(.cpr-escuro) .cm-qdia :is(.cm-qvazio,.cm-qvazio-cel) b{color:var(--c-titulo)}
+  html:not(.cpr-escuro) .cm-qdia .cm-qlk{stroke:var(--c-info);filter:none}
+  html:not(.cpr-escuro) .cm-qdia .cm-qlk-luz{fill:var(--c-info);filter:none}
+}

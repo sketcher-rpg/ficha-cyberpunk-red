@@ -136,6 +136,12 @@ class Ponte:
 
 
 
+async def site_antigo(pg, sim):
+    """True: a aba grava no Firestore, como o site de antes do servidor da sala, com as regras de antes (pra montar uma
+    mesa antiga que o servidor vai trazer). False: volta ao de hoje, em que ninguém grava mais nos lugares antigos."""
+    await pg.evaluate("(u) => { window.FIREBASE_CONFIG.salaUrl = u; }", '' if sim else 'wss://sala.test/')
+
+
 async def ligar_sala(ctx, posts=None, ponte=None):
     """firebase-config com o servidor da sala ligado e o servidor HTTP (guarda os pedidos em posts). Com ponte, os
     pedidos HTTP (arquivos, excluir conta) são atendidos por ela; sem, todo pedido responde {"ok":true}."""

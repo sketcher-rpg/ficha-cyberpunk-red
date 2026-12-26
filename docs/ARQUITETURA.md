@@ -53,11 +53,13 @@ CSS (com e sem `@scope`) e um script no `<head>` carrega a certa (`window.CSSSco
 
 As cores neutras das telas saem de variáveis em `estilos/nucleo/base.css`: superfícies (`--bg`, `--campo`, `--paper`,
 `--cartao`, `--janela`, `--barra`, `--faixa`), textos (`--ink`, `--tx1`, `--tx2`, `--tx3`), contornos (`--linha`,
-`--risco`, `--contorno`) e a cor do site como letra (`--red-tx`). O modo escuro (`estilos/nucleo/tema-escuro.css`) só troca
-o valor delas, com uma paleta própria; nenhuma regra é copiada. Regra nova usa a variável: `background:#fff` numa tela fica
-branco também no escuro. As variáveis `--e-*` só existem no escuro e aparecem com o valor do claro do lado
-(`var(--e-recuo,#efefef)`). O que é sempre escuro nos dois modos (Anotações, Quadro, Criação, menus de vidro, ficha rápida)
-tem as próprias cores. A impressão sai sempre no claro.
+`--risco`, `--contorno`) e a cor do site como letra (`--red-tx`). O branco e o preto de lá valem na impressão; na tela
+quem dá o valor é `estilos/nucleo/tema-claro.css` (cinza-lilás, contorno no grupo, cor do site só no que importa) ou
+`estilos/nucleo/tema-escuro.css`, cada um com uma paleta própria; nenhuma regra é copiada. Regra nova usa a variável: `background:#fff` numa tela fica
+branco também no escuro. As variáveis `--e-*` (dos temas) e `--c-*` (só do claro) aparecem com o valor de
+base do lado (`var(--e-recuo,#efefef)`). O que é sempre escuro nos dois modos (barra de cima, menus de vidro, barras da leitura)
+tem as próprias cores. As telas de HUD (Anotações, Quadro, Criação rápida, ficha rápida) têm variáveis próprias, trocadas no
+`tema-claro.css`; o que a pessoa escreveu ou desenhou nelas é gravado sempre na cor clara e no claro só aparece mais escuro. A impressão sai sempre no claro.
 Quem nunca escolheu tema segue o do aparelho (`prefers-color-scheme`), inclusive se ele mudar com o site aberto; a chave
 "Modo escuro" do menu da conta grava a escolha em `cpr-escuro`, e daí em diante vale ela (script no `<head>` de `pagina.html`).
 O escuro tem três tons: Grafite (o principal), Preto e Vinho. A escolha aparece embaixo da chave quando o escuro está ligado e
@@ -86,6 +88,9 @@ Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
   O desenho é corpo preto com contorno branco; em fundo escuro (barras pretas, modo escuro) o CSS inverte (`filter:invert`).
 - `__CPR_BUILD__` — vira a impressão digital da versão; o site compara com a do servidor e avisa
   quando sai versão nova.
+- `__CSP__` — a proteção contra código malicioso (`tools/csp.mjs`): a lista do que pode rodar na página e com quem ela
+  conversa. O navegador barra o resto. **Serviço novo de fora (script, conexão, janela, imagem) entra lá**; os `<script>`
+  de dentro da página entram sozinhos, e `onclick="…"` no HTML não roda. Os testes falham se ela barrar algo do site.
 
 O JS e o CSS saem sem comentários e sem espaços (`tools/enxugar.mjs`), inclusive os `.js` soltos de `src/publico/`. O código
 continua o mesmo: nada de encurtar nomes nem de reescrever contas, pra um erro no console ainda dar pra ler. Sem o esbuild
@@ -105,8 +110,8 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   `aoEsc()`, `abrirEscolhaRpg()`, `applyTheme(cor)` / `corDaFicha()` (cor do site, `nucleo/cores.js`),
   `dobrar(cabeçalho, corpo, fechar, animar)` (abre/fecha uma seção do menu ☰ com o glitch, `nucleo/dobra.js`).
 - **Efeitos**: glitch ao passar o mouse em itens do menu e botões (`nucleo/glitch.js` + `glitch.css`) e glitch
-  ao abrir/fechar as seções do menu (`nucleo/dobra.js` + `dobra.css`); no leitor de livros, a barra de cima e o
-  painel (livros, páginas salvas, busca) somem e se montam em cubos (`livros/cubos.js`, `efeitoCubos()`: recorta
+  ao abrir/fechar as seções do menu (`nucleo/dobra.js` + `dobra.css`); no leitor de livros, as duas barras e o
+  painel (páginas salvas, busca, estante) somem e se montam em cubos (`livros/cubos.js`, `efeitoCubos()`: recorta
   o elemento com `clip-path: path()` e desenha os cubos num canvas). Todos respeitam "menos movimento".
   O menu ☰ tem cara de visor (scouter): pontas afiadas e lascas nas bordas por `clip-path`, luzinha, mira e
   réguas na cor do site (`estilos/nucleo/menu-scouter.css`); as lascas só mordem a margem, nunca o texto. O painel
@@ -119,7 +124,7 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   (iguais nos dois modos).
   Tamanho dos botões: `estilos/nucleo/botoes.css` põe `zoom:var(--zb)` em todo `<button>` (fora os cartões
   `.sk-escolha`); `--zb` é 1,25 por padrão e a pessoa escolhe de 50% a 300% numa barra (100% no meio) no menu da conta → Aparência
-  (`scripts/cabeca/botoes.js`, salvo em `sk-botoes`, aplicado já no `<head>`); a barra da leitura de livros cresce em altura (a gaveta e a página descem junto) e as barras do
+  (`scripts/cabeca/botoes.js`, salvo em `sk-botoes`, aplicado já no `<head>`); as barras da leitura de livros crescem em altura (o painel e a página acompanham) e as barras do
   celular que já repartem a largura (anotações) ficam só mais altas. Quem mede posição dentro de um botão
   (ex.: `glitch.js`) tem que converter pela escala (`getBoundingClientRect().width / offsetWidth`).
   O menu da conta (`#cm-conta-painel`) é o mesmo vidro de visor (`estilos/comunidade/conta-visor.css`, cores em
@@ -167,17 +172,55 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   capa que deixa a página rolar (`usar()` em `historia/quadro.js`); tocar nele, ou abrir pelo menu, põe em uso. Ficha guardada
   mostra só as páginas da ficha; mestre sem ficha, só a escolha. Página fora da tela não é desenhada (`content-visibility`) e o
   Quadro só monta quando falta uma tela pra chegar nele.
+- **Memória do navegador cheia** (`scripts/nucleo/aviso-cheio.js`): quem grava ficha, anotações, quadro ou marcações chama
+  `avisoCheio(oque, erro, repetir)` quando falha e `avisoCheio(oque, null)` quando salva; a faixa fica embaixo da barra até tudo
+  voltar a caber, com o botão que baixa a cópia do que está na tela.
+- **Ficha no celular em pé** (`nucleo/nitidez.js`): abre no tamanho de leitura, com uma coluna do desenho na largura da tela, e a
+  rolagem de lado para no começo de cada coluna (`colunas` do sistema, em `nucleo/sistemas.js`). "Página inteira" vale até a
+  pessoa ampliar de novo; deitado abre na página inteira.
 - **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
   que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
   as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.
+  Cada gravação leva a ficha inteira, então vai junto a hora em que cada campo mudou (`carimbos: { ts, c: { campo: hora } }`; no
+  navegador, `cpr-com-ficha-horas-<rpg>`): quando duas gravações se cruzam, em cada campo vale a mais nova, e quem percebe que
+  falta algo no servidor manda de novo. O mestre grava com `fichaDoMestre()`. Quem gravar uma ficha de player sem os carimbos
+  (página antiga) cai na conta de antes, pela `base`. Só vai pelo servidor da sala: as regras do Firestore não aceitam o campo.
+- **A mesma ficha em duas abas** (`scripts/nucleo/persistencia.js`): a ficha guardada é uma só pro navegador. Cada aba lembra como
+  ela estava da última vez que olhou; antes de salvar, e no evento `storage`, põe na tela os campos que outra aba mudou e ela não.
+  No mesmo campo vale a última. Se as duas salvam no mesmo instante e uma não viu a outra, quem nota que perdeu algo recém-salvo
+  salva de novo. Anotações, quadro e livros têm chaves próprias e ainda não fazem isso.
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
   a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,
-  Esc desmarca. O voltar do aparelho também desmarca (`CAMADAS` em `nucleo/voltar.js`).
+  Esc desmarca. O voltar do aparelho também desmarca (`CAMADAS` em `nucleo/voltar.js`). O botão Livros abre o leitor; com uma
+  ficha guardada aberta, o menu ☰ tem as páginas dela e Livros.
+- **Ficha padrão do mestre** (`fichas-guardadas.js`, `porPadrao()`): no menu ⋮ de cada ficha, "Tornar padrão" abre as
+  sessões em que a pessoa é mestre, e ela escolhe uma ou mais (`padraoEm: [ids]` na cópia, só neste aparelho; cada sessão tem uma só).
+  Nelas, o mestre cai nessa ficha ao entrar, como o player, com a sala a um toque; o que ela muda vai pra cópia e os players não veem. A ficha de um player ou NPC aberta pelo mestre
+  passa na frente, e a padrão volta quando ele fecha. Sem padrão (ou com ela apagada) o mestre cai na sala.
+  `padrao: true` é da primeira versão, que valia em todas: segue valendo onde não tem uma escolhida, até a pessoa abrir a janela e salvar. É separada de "Usar nas
+  sessões", que troca a ficha com que a pessoa joga como player. Classe no `body`: `cm-padrao` (a guardada solta é `cm-guardada`).
 - **Ficha rápida do mestre** (`scripts/comunidade/ficha-rapida.js`): 1 clique num card de Fichas ou Combate abre a janela curta;
   2 cliques abrem a completa. O que aparece sai de `SISTEMA.fichaRapida.resumo(dados)` (`sistemas/cpr/ficha-rapida.js`);
   sistema sem `fichaRapida` abre direto a completa. Só a vida é gravada por ali.
+- **Páginas dos livros em segundo plano** (`publico/livros_fundo.js`, um worker que abre o PDF do IndexedDB): desenha a página, lê o texto e
+  acha as letras fora da linha da tela, pra rolagem não engasgar. O trabalho em si está em `publico/livros_paginas.js`, que a tela usa
+  (`pagina` em `livros_local.js`) quando o navegador não tem worker com `OffscreenCanvas` ou a página usa troca de tons. A camada de
+  texto é montada aos poucos, nos momentos livres.
+- **Zoom e busca do livro** (`livros/marcacoes.js`): no gesto (Ctrl + rodinha, dois dedos, A−/A+) só a pilha de páginas é esticada, com
+  `transform`; quando ele acaba vira `--lvz` com a rolagem no mesmo ponto, e a página da tela é desenhada maior (`__livroNitida`). A busca
+  roda enquanto a pessoa digita, em fatias, e cada busca nova cancela a anterior. Com mais de uma palavra vale a frase inteira; se ela não
+  existe no livro, as páginas com todas as palavras. As setas da barrinha `#lvachados` andam por
+  `ocorrencias()`, a mesma conta que faz as marcas, então a marca `data-n` da página é a vez que a seta procura.
 - **Fila das páginas dos livros** (`livros_local.js`, `livros/fila-pdf.js`): desenha uma página por vez; a pedida por último vai primeiro. Na rolagem (`buildStack` em `livros/marcacoes.js`), as páginas perto da tela são pedidas da mais longe pra mais perto (a do meio da tela sai primeiro, depois as seguintes e só então as anteriores) e a que se afasta antes de começar sai da fila (`__livroCancelar`). O player baixa o livro da mesa em blocos de 8 MB, 3 por vez (`comunidade/arquivos.js`).
+- **Leitor de livros** (`paginas/livros-leitor.html`, `estilos/livros/leitura.css`): a página fica entre duas barras: em cima o livro (menu, nome, busca, painel, conta), embaixo a leitura (`#lvpe`: régua, página, letra, salvar). No PC, quando
+  cabe (`umaBarra` em `livros/marcacoes.js`, `.lv-uma`), a leitura sobe pro centro da barra de cima, a régua vira a linha de baixo dela e `--lv-pe` é 0. As alturas
+  são `--lv-topo` e `--lv-pe`; tocar na página esconde as duas (`body.lv-limpa`). A régua mostra o quanto já passou e as páginas
+  salvas na cor do grupo. O painel (`#lvdrawer`: Páginas salvas, Buscar, Estante) cobre a tela até 699 px e é uma coluna à
+  direita dali pra cima. A Estante e o aviso de tela cheia sem livro (`#lv-falta`, `body.lv-sem`) são de `publico/livros_local.js`.
+- **Palavras pesquisadas marcadas na página, na cor secundária** (`marcarBusca` em `livros/marcacoes.js`): caixas em `.lv-marcas`, em %
+  da página, no lugar que cada letra tem no próprio PDF (`__livroLetras`, que refaz as contas do desenho do pdf.js; a camada de texto
+  usa outra fonte e não serve). Mesma regra da busca (sem acento nem maiúscula). Some ao limpar a busca. PDF só de imagem não tem o que marcar.
 - **Girar o celular lendo um livro** (`livros/marcacoes.js`, o ponto de leitura): a cada rolagem o leitor anota a página, quanto dela já passou e o meio pro lado (zoom); quando a área de leitura muda de tamanho, um `ResizeObserver` volta pra esse ponto antes de a tela ser desenhada. Rolagem sem gesto nos 600 ms depois da mudança é do navegador e é desfeita.
 - **Puxador do livro no celular** (`livros/puxador.js`): na leitura, só no celular, um puxador grande na borda direita
   desce e sobe o livro (arrastar, com a página num balão; tocar no trilho pula pra lá). Some com a gaveta aberta.
@@ -228,7 +271,8 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    Começar cai sempre na entrada, também pelo "Trocar de RPG" no meio de uma ficha ou sala (`sk-rpg-escolhido` →
    `irEntrada()` em `comunidade/painel.js`), nunca direto em Player ou Mestre: `S.lob.entrada` troca só a tela, e a sessão e
    o papel continuam por baixo. Fechar com Esc ou o voltar, sem escolher, fica onde estava.
-   O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre, que não tem ficha, cai na sala.
+   O player que entra numa sessão cai na ficha (a sala fica a um toque); o mestre cai na sala, ou na
+   ficha padrão dele, se escolheu uma.
 
 4. `scripts/nucleo/ficha.js` põe na tela as páginas de ficha do sistema aberto (`<template id="paginas-<id>">`,
    de `src/sistemas/<id>/ficha/paginas.html`) e completa com vagas escondidas as que ele não usa: as abas
@@ -236,9 +280,10 @@ O Sketcher roda **um sistema por carregamento** — trocar recarrega a página.
    A ficha do sistema se registra com `registrarFicha(id, { montar(dados), remontar(dados),
    recalcular(), gatilhoCalculo })` — ver `nucleo/sistemas.js`.
 
-**Criação rápida** (menu ☰ → Ficha → Criar personagem, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (visual de tela de
-HUD: a moldura em SVG de `hud.js`, refeita quando muda de tamanho; luz que segue o mouse acendendo a grade; passos em
-setas; botões e opções com contorno e cantos cortados; tudo a partir de `--red` e `--acc2`, sempre escura). Trocar de
+**Criação rápida** (menu ☰ → Ficha → Criar personagem, vale pra qualquer sistema): `scripts/criacao/` + `estilos/criacao/criacao.css` (tela de
+HUD: uma moldura só, em SVG de `hud.js`, refeita quando muda de tamanho; o quadro usa a versão cheia dela; passos numa
+barra por passo; só o botão de seguir é cheio, sortear é contorno; a partir de 1000 px de
+largura some a moldura, os passos viram um menu na esquerda e as opções, texto solto; tudo a partir de `--red` e `--acc2`). Trocar de
 passo atravessa um túnel de anéis com números, queda de energia e dano (`passagem.js`, canvas por cima; o passo novo já
 está na tela na hora), e a moldura se desgasta a cada passo (pixels mortos, rachadura). Nada
 vem pronto: o mestre monta tudo no Configurar (`editor.js`), em etapas com blocos (texto, roleta, escolha, texto
@@ -265,7 +310,7 @@ mão); `segue`: texto livre com as opções da linha que outra roleta tirou (a l
 impressa → página do PDF vem do deslocamento mais votado nas páginas em volta (`paginaNoPdf`). Marcar uma opção
 (escolha e linha de roleta) abre embaixo o complemento dela, quando tem: o "Sobre" (`| SOBRE = …` na opção, não vai
 pra ficha) e o que mais ela põe na ficha (a seta ▾ saiu em dez/2026); quem pode mexer na criação (`D.podeEditar()`) vê o lápis (nome, Sobre e campos ali mesmo; trocar
-o nome acompanha nas condições) e um + no fim da lista; o + no fim dos passos põe uma etapa nova e abre no Configurar. A mudança vai por `D.editar(fn)`: na criação do aparelho e,
+o nome acompanha nas condições) e um + no fim da lista (menos no Jeito de criar); o + no fim dos passos põe uma etapa nova e abre no Configurar (o botão Configurar do topo saiu em dez/2026). A mudança vai por `D.editar(fn)`: na criação do aparelho e,
 se a mesa usa a criação deste mestre, na da mesa na hora. As contas que a ficha não faz
 sozinha são do sistema, via `registrarCriacao(id, { depois(o, mexeu, ficha) })` (no CPR,
 `sistemas/cpr/criacao-regras.js`: Pontos de Vida, Ferido, Morte e Humanidade, e a Humanidade que o cyberware do
@@ -289,6 +334,8 @@ vira etapas), com arquivo .json e "Mandar pra mesa" (`conteudo/criacao` no servi
 JSON, até 1,2 MB; `window.__cmCriacao` em `comunidade/assinaturas.js`). Nada do texto do livro vem no site: a
 roleta pode ler a tabela de uma página do PDF que o mestre carregou (`pdf.js`, com `__livroItensPag` do
 `livros_local.js`).
+Pro mestre, abrir pelo menu começa em branco e preencher cria uma ficha nova (NPC na sessão; fora dela, uma guardada na
+página Fichas), sem mexer na que está aberta (`fichaDaCriacao`, `comunidade/marca-canto.js`). Pro player, preenche a dele.
 
 **Interruptor Mestre** (barra de abas da Comunidade, `painel.js`): só o mestre vê. Desligado, a barra mostra as abas da
 mesa (História, NPCs, Chat, Missões, Perfis); ligado, troca pelas ferramentas do mestre (Fichas, Combate, Geradores,
@@ -308,6 +355,15 @@ do sistema fica em `SISTEMA.geradores` (no CPR, `sistemas/cpr/geradores.js`: as 
 417–425, NET 211 —, os níveis e `ficha(npc, nome)`, que leva cada perícia do livro, em inglês, pro campo da ficha:
 nível = base − atributo; a habilidade do Papel vira Papel/Habilidade/Nível; cyberware no lugar dele; o que não tem
 campo vai pras Notas). O livro usado é o Livro Básico (`livro: 'red'`) ou, sem ele, o escolhido na Criação rápida.
+
+**Dentro do jogo** (sessão aberta): o visual fica em `estilos/comunidade/sala-cyber.css`, só com `.cm-jogo` no painel e
+`.cm-jogo-on` no `<body>` (postas por `pintarTopo`). No combate, as abas dão lugar ao Voltar e a ordem de jogada
+(`comunidade/ordem-lado.js`) vira uma coluna à direita, que o X fecha e o botão "Ordem de jogada" abre; no celular o botão
+abre a lista em tela cheia. A ordem de verdade continua em `mestreEstado/ordem` (só o mestre); a mesa vê um resumo
+(`vivo.ordem`: nomes, tipo e a vez; ficha oculta vai como `???`), que `publicarOrdem` grava quando muda. As outras seções
+(antes a coluna do lado) ficam no Resumo, um painel que empurra a tela, aberto pelo puxador na beirada direita (`porResumo`). No ataque, quem ataca e quem recebe saem das fichas tocadas, de qualquer
+lado: no player vira um ataque pendente; em NPC, monstro e demonstração o dano é aplicado na hora e fica anotado em
+`ataques` com `estado: 'aplicado'`.
 
 **Netrun** (Comunidade › Ferramentas › Netrun; `comunidade/netrun.js` + `estilos/comunidade/netrun.css`, só nos sistemas
 com `geradores`): o mestre monta Arquiteturas NET num editor (principal + galhos que saem de um andar dele; cada andar tem
@@ -360,12 +416,19 @@ que cresce (até x −4800…9600, y −4800…9200; o tamanho é de cada tela, 
 antes, em campos a mais: `nota` (texto), `liga` (ids ligados por uma linha), `n` (número da marca), `cortes` (onde o
 traço recomeça em `pts`) e `des` no fundo. O servidor aceita `quadro~` com `itens` (várias de uma vez).
 
+O quadro da História só anda depois de um clique (`qAcender`): apagado, a rodinha e o dedo por cima dele rolam a página, e o
+clique que liga não desenha nem pega nada. Ferramenta e zoom também ligam; clicar fora ou Esc apaga; na tela cheia fica ligado.
+Texto e nota abertos (`qEditarTexto`): clicar fora só fecha e guarda; Enter guarda, Ctrl+Enter e Shift+Enter descem uma linha
+(no toque, o Enter desce); Esc fecha sem guardar.
+
 Na Comunidade, o quadro da História tem texto, imagem e traço (do mestre) e `marca` (o alvo que o player põe); o
 player só marca e usa o laser, que passa pela sala ao vivo (`{t:'laser'}`) e não fica guardado. O Dano do mestre
 (`scripts/comunidade/ataque.js`) manda no ataque `local` ('corpo' ou 'cabeca'), `arm` (o campo "PB n" da armadura
 do alvo, ou vazio pra ignorar) e `lesao`; quem aplica (o player ao aceitar, ou o mestre quando ele não se defende)
 tira dano − PB (na cabeça, o que passa dobra), gasta 1 de PB quando o dano passa e escreve a lesão em LESÕES
-CRÍTICAS. A lista de lesões vem das tabelas das págs. 187/188 do PDF do mestre (2d6), lidas na hora. Em Ferramentas,
+CRÍTICAS. Se a armadura é de cabeça ou de corpo quem diz é `localDaArmadura(dados, n)` (`sistemas/cpr/ficha.js`): a marca
+da pessoa (`LOCAL ARMADURA n` = 'cabeca' ou 'corpo', o crânio ao lado do PB; é um campo da ficha como os
+outros) e, sem marca, o palpite pelo nome. A lista de lesões vem das tabelas das págs. 187/188 do PDF do mestre (2d6), lidas na hora. Em Ferramentas,
 "Ver como player" troca as telas do mestre pelas de um player (`S.comoPlayer`); nada é gravado até ele voltar.
 
 **No Firestore** (Comunidade), em resumo:
@@ -394,10 +457,11 @@ lista dos livros da mesa, e o conteúdo do mestre (cidade, lugares, NPCs, missõ
 Firestore ficam contas, perfis, sessões, membros, pedidos, convites e as conversas com NPCs; o resto o site do mestre
 apaga de lá depois que o servidor trouxe (`limpeza-firestore.js`). Os PDFs dos livros e as imagens ficam no servidor
 de arquivos (`servidor/src/arquivos.js`;
-no site, `scripts/comunidade/arquivos.js`): imagem nova tem id `i_<sha>`, a antiga (id do Firestore) vem por ele. O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
+no site, `scripts/comunidade/arquivos.js`): imagem nova tem id `i_<sha>`, a antiga (id do Firestore) vem por ele. O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login já no pedido (sem ele a sala nem abre); o servidor
 confere no Firestore se a pessoa está na mesa. `dados.js` escolhe pra onde cada coleção vai (`col()`, `dok()`,
 `naSessao()`, `vivoGravar()`). `salaUrl` vazio no `firebase-config.js` = tudo no Firestore, nos caminhos de antes,
-que com o servidor ligado só são lidos uma vez, pra levar pra lá.
+que com o servidor ligado só são lidos uma vez, pra levar pra lá. Nesses caminhos as regras do banco só deixam ler e
+apagar (ninguém grava mais); nos testes, `site_antigo()` (`tests/sala_teste.py`) monta uma mesa de antes.
 
 ## Testes
 

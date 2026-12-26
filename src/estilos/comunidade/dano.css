@@ -1,5 +1,5 @@
 /* ---------- janela Dano (mestre) e aviso de ataque (player) ----------
-   O resultado aparece nos dois no mesmo painel de HUD (.cm-dn), sempre escuro como a ficha rápida: o dano rolado, o que
+   O resultado aparece nos dois no mesmo painel de HUD (.cm-dn), escuro como a ficha rápida (no modo claro, nucleo/tema-claro.css): o dano rolado, o que
    segurou, o dano final e a vida caindo. As cores escuras ficam em variáveis pra o modo escuro gerado não clarear. */
 .cm-dn{--dn-chao:#101014;--dn-peca:#1f1f26;--dn-txt:#fff;--dn-sub:#c4c2bd;--dn-risco:#3a3a43;--dn-luz:var(--acc2);--dn-cor:color-mix(in srgb,var(--red) 58%,#fff);--dn-perigo:#ff6b5e;
   background:var(--dn-chao);color:var(--dn-txt);padding:14px 16px 16px;display:flex;flex-direction:column;gap:14px;font-family:var(--font);
@@ -18,7 +18,9 @@
 .cm-dn-via i{position:relative;height:3px;background:var(--red);margin:0 9px 20px 0}
 .cm-dn-via i::after{content:'';position:absolute;right:-9px;top:-6px;border:7.5px solid transparent;border-left:10px solid var(--red);border-right:0}
 .cm-at-final{background:var(--red);padding:8px 14px 10px;margin:-2px 0;min-width:76px;box-sizing:border-box;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
-.cm-at-final small,.cm-at-dano .cm-at-final b{color:var(--dn-txt)}
+/* letra em cima da cor cheia: branca nas cores escuras (vermelho, roxo), preta nas claras (amarelo, azul), nos dois modos */
+.cm-at-final small,.cm-at-dano .cm-at-final b{color:#fff}
+@supports (color:oklch(from red l c h)){.cm-at-final small,.cm-at-dano .cm-at-final b{color:oklch(from var(--red) clamp(0,(.62 - l) * 1000,1) 0 0)}}
 /* a vida: o que fica, o que sai neste golpe e o que já faltava */
 .cm-dn-vida{display:flex;flex-direction:column;gap:7px}
 .cm-dn-vida>span{display:flex;justify-content:space-between;align-items:baseline;gap:10px}

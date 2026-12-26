@@ -51,7 +51,10 @@ async def main():
         await pg.evaluate(IR_FICHA); await pg.wait_for_timeout(500)
         await pg.evaluate('showPage(5)'); await pg.wait_for_timeout(800)
         await pg.click('#lvb-menu'); await pg.wait_for_timeout(1000)  # a lista fica na gaveta da leitura
-        await pg.select_option('#lv-book', 'jacket'); await pg.wait_for_timeout(600)
+        await pg.click('#lv-tab-estante'); await pg.wait_for_timeout(300)
+        nomes = await pg.evaluate("[...document.querySelectorAll('#lv-estante .lv-livro-nome')].map(b => b.textContent)")
+        checar('CEMK — The Jacket' in nomes and 'CEMK — Livro de Regras' in nomes, f'a estante do mestre mostra os livros conhecidos: {nomes}')
+        await pg.click('#lv-estante .lv-livro-nome:has-text("The Jacket")'); await pg.wait_for_timeout(600)
         checar(await pg.locator('#lv-falta .lv-addpdf').is_visible(), 'The Jacket sem PDF: o aviso oferece Adicionar PDF')
         async with pg.expect_file_chooser() as fc:
             await pg.click('#lv-falta .lv-addpdf')
@@ -60,11 +63,14 @@ async def main():
         checar('CEMK — The Jacket' in o and 'CEMK — The Jacket (adicionar PDF)' not in o, f'adicionado pelo aviso, vira The Jacket (edição com 5 páginas): {o}')
         checar(any(x.startswith('jacket|CEMK — The Jacket') for x in await pg.evaluate(IDB)), 'guardado como o livro conhecido (jacket)')
 
+        if not await pg.evaluate("document.body.classList.contains('gaveta')"):
+            await pg.click('#lvb-menu'); await pg.wait_for_timeout(800)
+        await pg.click('#lv-tab-estante'); await pg.wait_for_timeout(400)
         async with pg.expect_file_chooser() as fc:
-            await pg.click('#lvb-add')
+            await pg.click('#lv-estante .lv-livro-add')
         await (await fc.value).set_files(outro); await pg.wait_for_timeout(1500)
         o = await pg.evaluate(OPC)
-        checar('Homebrew' in o and 'CEMK — Livro de Regras (adicionar PDF)' in o, f'pelo "+ PDF" de cima, um PDF desconhecido entra com o nome do arquivo: {o}')
+        checar('Homebrew' in o and 'CEMK — Livro de Regras (adicionar PDF)' in o, f'pelo Adicionar PDF da Estante, um PDF desconhecido entra com o nome do arquivo: {o}')
 
         await pg.evaluate(LIVRE, base64.b64encode(pdf_teste(6, 1000)).decode())
         await pg.reload(); await pg.wait_for_timeout(2000)

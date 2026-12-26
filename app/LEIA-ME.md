@@ -11,7 +11,7 @@ Na página **Releases** do repositório, pegue a versão mais nova:
 O Windows pode avisar "O Windows protegeu o computador" (o app não tem assinatura digital paga). Clique em **Mais informações → Executar assim mesmo**.
 
 ## Seus dados
-O app guarda as fichas no próprio app (separado do navegador), na mesma pasta de antes do nome Sketcher. Pra levar a ficha do navegador pro app: no site, abra o menu → **Ficha → Salvar backup completo**; no app, menu → **Ficha → Carregar backup**.
+O app guarda as fichas no próprio app (separado do navegador), na mesma pasta de antes do nome Sketcher. Pra levar a ficha do navegador pro app: no site, abra o menu → **RPG → Salvar backup completo**; no app, menu → **RPG → Carregar backup**.
 
 ## Gerar uma versão nova do app
 Só é preciso quando mudar algo do próprio app (este diretório). Suba o número em `package.json` → `version` e envie pro GitHub: a ação **App Windows** monta o instalador e cria a Release `app-vX.Y.Z` sozinha. Também dá pra rodar à mão em **Actions → App Windows → Run workflow**.

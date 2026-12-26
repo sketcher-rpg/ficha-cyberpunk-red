@@ -34,6 +34,9 @@ async def handler(route):
     if path == 'firebase-config.js' and CFG == 'ok':
         return await route.fulfill(body='window.FIREBASE_CONFIG={apiKey:"teste",projectId:"x"};', content_type='text/javascript')
     fp = os.path.join(ROOT, path)
+    if path == 'index.html':  # a proteção (tools/csp.mjs) só conhece o servidor da sala de verdade: aqui entra o dos testes
+        html = open(fp, encoding='utf-8').read().replace("connect-src 'self'", "connect-src 'self' wss://sala.test https://sala.test", 1)
+        return await route.fulfill(body=html, content_type='text/html; charset=utf-8')
     if os.path.isfile(fp):
         ct = 'text/javascript' if fp.endswith('.js') else (mimetypes.guess_type(fp)[0] or 'application/octet-stream')
         await route.fulfill(path=fp, content_type=ct)
@@ -48,6 +51,8 @@ async def lancar(p, **kw):
     e já com um RPG escolhido (Cyberpunk RED), pra tela de escolha de RPG (que abre toda vez) não cobrir a página.
     Pra testar a escolha (primeira visita ou abrir de novo): b.new_context(primeira_visita=True).
     Os Termos de Uso já vêm aceitos; pra testar a tela de aceite: b.new_context(termos=False).
+    Se a proteção contra código malicioso (tools/csp.mjs) barrar algo do site, o teste falha; pra barrar de propósito:
+    b.new_context(vigiar=False).
     """
     if CHROME:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'], **kw)
@@ -55,9 +60,12 @@ async def lancar(p, **kw):
         b = await p.chromium.launch(**kw)
     original = b.new_context
 
-    async def novo_contexto(primeira_visita=False, termos=True, **opcoes):
+    async def novo_contexto(primeira_visita=False, termos=True, vigiar=True, **opcoes):
         opcoes.setdefault('service_workers', 'block')
         ctx = await original(**opcoes)
+        if vigiar:
+            await ctx.add_init_script("addEventListener('securitypolicyviolation',(e)=>console.warn('[protecao] '+e.effectiveDirective+' '+e.blockedURI+' '+e.sourceFile+':'+e.lineNumber))")
+            ctx.on('console', lambda m: print('FALHOU: a proteção barrou ' + m.text[11:]) if m.text.startswith('[protecao] ') else None)
         if termos:
             await ctx.add_init_script("try{if(!localStorage.getItem('sk-termos'))localStorage.setItem('sk-termos',JSON.stringify({v:%r,ts:1}))}catch(e){}" % TERMOS_VERSAO)
         # quem entra já logado (#login=1, ou o login falso desta aba) é como quem tem conta no aparelho: o Firebase
@@ -75,6 +83,15 @@ async def txt(pg, sel): return await pg.evaluate(f"(()=>{{const e=document.query
 async def msgs(pg): return await pg.evaluate("[...document.querySelectorAll('#comu .cm-err, #comu [role=status]')].map(e=>e.textContent)")
 async def toasts(pg): return await pg.evaluate("[...document.querySelectorAll('.cm-toast')].map(t=>t.textContent)")
 async def neg(pg): return await pg.evaluate("window.__FAKE ? __FAKE.negados.splice(0) : 'sem fake'")
+
+
+async def esperar(pg, expr, ms=30000):
+    """Espera a expressão valer. No lugar do wait_for_function do Playwright, que usa eval, e a proteção do site não deixa."""
+    for _ in range(ms // 50):
+        if await pg.evaluate(f"!!({expr})"):
+            return
+        await pg.wait_for_timeout(50)
+    raise TimeoutError(expr)
 
 
 async def buscar(pg, code):

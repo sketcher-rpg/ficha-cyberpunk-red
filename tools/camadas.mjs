@@ -8,8 +8,8 @@
 //   nucleo   peças da plataforma: barra de cima, menu ☰, palco, escolhas, janelas, impressão
 //   telas    cada tela: ficha, anotações, história, livros, Comunidade, criação
 //   celular  ajustes do celular em pé e deitado (body.mob / body.land) e o zoom do celular
-//   escuro   a paleta do modo escuro (estilos/nucleo/tema-escuro.css)
-//   ajustes  arquivos por assunto que mexem em várias telas de propósito (cor de destaque, setas, menu, botões)
+//   escuro   as paletas da tela, claro e escuro (estilos/nucleo/tema-claro.css e tema-escuro.css)
+//   ajustes  arquivos por assunto que mexem em várias telas de propósito (cor de destaque, setas, menu, botões, a sala do jogo)
 //
 // A divisão foi feita pra nenhuma tela mudar: a comparação de quem ganhava antes (especificidade + ordem) com quem
 // ganha agora (camadas) achou as regras que precisavam ficar em outra camada. São as EXCECOES abaixo, cada uma
@@ -29,12 +29,12 @@ export const CAMADA = {
   'estilos/nucleo/fonte.css': B, 'estilos/nucleo/base.css': B, 'estilos/nucleo/icones.css': B, 'estilos/nucleo/fonte-titulos.css': B,
   'estilos/nucleo/barra.css': N, 'estilos/nucleo/menu.css': N, 'estilos/nucleo/palco.css': N, 'estilos/nucleo/escolha.css': N,
   'estilos/nucleo/termos.css': N, 'estilos/nucleo/retrato.css': N, 'estilos/nucleo/pecas.css': N, 'estilos/nucleo/impressao.css': N,
-  'estilos/nucleo/aviso-versao.css': N, 'estilos/nucleo/confirmar.css': N,
+  'estilos/nucleo/aviso-versao.css': N, 'estilos/nucleo/aviso-cheio.css': N, 'estilos/nucleo/confirmar.css': N,
   'estilos/nucleo/escolha-rpg.css': A, 'estilos/nucleo/neon.css': A, 'estilos/nucleo/destaque.css': A, 'estilos/nucleo/seta.css': A,
   'estilos/nucleo/menu-principal.css': A, 'estilos/nucleo/menu-scouter.css': A, 'estilos/nucleo/glitch.css': A,
-  'estilos/nucleo/dobra.css': A, 'estilos/nucleo/botoes.css': A,
+  'estilos/nucleo/dobra.css': A, 'estilos/nucleo/botoes.css': A, 'estilos/comunidade/sala-cyber.css': A,
   'estilos/celular/em-pe.css': C, 'estilos/celular/deitado.css': C, 'estilos/celular/zoom.css': C,
-  'estilos/nucleo/tema-escuro.css': 'escuro',
+  'estilos/nucleo/tema-claro.css': 'escuro', 'estilos/nucleo/tema-escuro.css': 'escuro',
   // telas: o resto (sistemas/, anotacoes/, historia/, livros/, comunidade/, criacao/)
 };
 export function camadaDoArquivo(arq) {
@@ -59,7 +59,6 @@ export const EXCECOES = {
   'estilos/nucleo/botoes.css': {
     'button:not(.sk-escolha,.sk-rpg-cartao)': T,
     '#lvb-app .ic,#lvb-menu .ic @(min-width:700px)': B,
-    '#lvbar button @(max-width:699px)': T,
   },
   'estilos/anotacoes/anotacoes.css': { 'body.mob .p4.tm .npedit,body.land .p4.tm .npedit': C },
   'estilos/celular/em-pe.css': { 'body.mob .npedit': T, 'body.mob .btool': T },

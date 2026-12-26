@@ -1,51 +1,35 @@
 /* ---------- Criação rápida (scripts/criacao/): tela de HUD ----------
-   O guia é uma tela de HUD: a moldura em SVG (hud.js) com chanfros, aba listrada, barra embaixo, moldura fina de
-   dentro e detalhes de visor nas margens; o conteúdo fica dentro dela. O fundo é escuro com grade e linhas de monitor;
-   uma luz acompanha o mouse no fundo e, mais forte, dentro da tela, acendendo a grade. Passos em setas, botões e opções
-   com contorno e cantos cortados (o desenho do contorno vem de ::before e o miolo de ::after, os dois recortados com
-   --forma); o principal e o escolhido ficam cheios na cor do site.
-   Sempre escura (igual nos dois modos): as cores neutras ficam em variáveis pro gerador do modo escuro não mexer.
-   Tudo sai de --red (a cor do site, clareada pra linha acesa) e --acc2 (a de destaque, nos detalhes). */
+   Uma tela escura (igual nos dois modos) com uma moldura só (SVG de hud.js) e o conteúdo dentro. A cor do site fica
+   pro que importa: o passo atual, o que foi escolhido e o botão de seguir, que é o único cheio. Sortear é contorno.
+   Nada de enfeite atrás do texto; no mouse, uma luz acende a grade onde ele passa.
+   Botões e opções têm o contorno em ::before e o miolo em ::after, os dois recortados com --forma. As cores neutras
+   ficam em variáveis pro gerador do modo escuro não mexer. Tudo sai de --red (a cor do site, clareada pra linha
+   acesa) e --acc2 (a de destaque, nos detalhes). */
 .sk-cria,.sk-sorte,.sk-cria-volta{
   --hud:color-mix(in srgb,var(--red) 80%,#fff);
-  --hud-fundo:#040203;--hud-painel:rgba(9,4,6,.92);--hud-poco:rgba(0,0,0,.55);--hud-sombra:rgba(0,0,0,.7);--hud-linha:rgba(0,0,0,.28);
+  --hud-fundo:#040203;--hud-painel:color-mix(in srgb,var(--red) 6%,#08080b);--hud-poco:rgba(0,0,0,.55);--hud-sombra:rgba(0,0,0,.7);
   --hud-brilho:color-mix(in srgb,var(--hud) 55%,transparent);--hud-dim:color-mix(in srgb,var(--hud) 45%,transparent);
-  --hud-fio:color-mix(in srgb,var(--hud) 22%,transparent);--hud-grade:color-mix(in srgb,var(--hud) 7%,transparent);--hud-grade2:color-mix(in srgb,var(--hud) 30%,transparent);
-  --hud-listra:rgba(0,0,0,.22);
-  --vd-texto:#f2f2f5;--vd-texto2:rgba(228,228,236,.66);--vd-faixa:rgba(9,4,6,.88);
+  --hud-fio:color-mix(in srgb,var(--hud) 38%,transparent);--hud-grade:color-mix(in srgb,var(--hud) 7%,transparent);--hud-grade2:color-mix(in srgb,var(--hud) 18%,transparent);
+  --hud-marca:color-mix(in srgb,var(--red) 34%,#0b0608);--no-cheio:#fff;
+  --vd-texto:#f2f2f5;--vd-texto2:rgba(228,228,236,.8);--vd-faixa:rgba(9,4,6,.88);
   --hx-brilho:rgba(255,255,255,.05);--emi-cl:var(--hud)}
 /* a linha acesa: a cor do site mais clara (mesmo tom), pra brilhar no fundo escuro */
-@supports (color:oklch(from red l c h)){.sk-cria,.sk-sorte,.sk-cria-volta{--hud:oklch(from var(--red) max(l,.64) c h)}}
+@supports (color:oklch(from red l c h)){.sk-cria,.sk-sorte,.sk-cria-volta{--hud:oklch(from var(--red) max(l,.64) c h);
+  /* letra em cima da cor cheia: preta nas cores claras (amarelo, azul, ciano), branca nas escuras (vermelho) */
+  --no-cheio:oklch(from var(--red) calc((.62 - l)*1000) 0 0)}}
 
 .sk-cria{position:fixed;inset:0;z-index:250;display:flex;overflow:hidden;color:var(--vd-texto);font-family:var(--font);
   background:radial-gradient(560px 440px at var(--fx,50%) var(--fy,-10%),color-mix(in srgb,var(--hud) 10%,transparent),transparent 70%),
     radial-gradient(90% 55% at 50% 0%,color-mix(in srgb,var(--red) 15%,transparent),transparent 70%),var(--hud-fundo);
-  padding:clamp(10px,3vh,32px) 12px}
-/* fundo: grade de tela e linhas de monitor */
-.sk-cria::before,.sk-cria::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
-.sk-cria::before{background:linear-gradient(var(--hud-grade) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,var(--hud-grade) 1px,transparent 1px) 0 0/44px 44px;
-  -webkit-mask:radial-gradient(ellipse 80% 75% at 50% 40%,#000 20%,transparent 85%);mask:radial-gradient(ellipse 80% 75% at 50% 40%,#000 20%,transparent 85%)}
-.sk-cria::after{background:repeating-linear-gradient(0deg,transparent 0 3px,var(--hud-linha) 3px 4px)}
+  color-scheme:dark;
+  padding:clamp(10px,3vh,32px) 12px max(clamp(10px,3vh,32px),env(safe-area-inset-bottom,0px))}
 .sk-cria[hidden],.sk-cria-volta[hidden],.sk-cria-passos[hidden],.sk-cria-bt[hidden]{display:none}
-.sk-cria button,.sk-cria-volta{zoom:1}
+.sk-cria button,.sk-cria-volta{zoom:1;touch-action:manipulation}
 #sk-cria .ic,.sk-cria-volta .ic{background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:none}
-.sk-cria-folha{display:flex;flex-direction:column;gap:12px;width:100%;max-width:1040px;margin:0 auto;min-height:0}
+.sk-cria-folha{display:flex;flex-direction:column;gap:14px;width:100%;max-width:1040px;margin:0 auto;min-height:0}
 
-/* título: letras claras com brilho na cor do site, LED piscando, a mira e a régua com marcas de escala e falhas */
-.sk-cria-topo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:16px}
-.sk-cria-topo::before,.sk-cria-topo::after{content:'';position:absolute;left:0;right:0;pointer-events:none;
-  -webkit-mask:linear-gradient(90deg,#000 0 56%,transparent 56% 58%,#000 58% 83%,transparent 83% 84.5%,#000 84.5%);
-  mask:linear-gradient(90deg,#000 0 56%,transparent 56% 58%,#000 58% 83%,transparent 83% 84.5%,#000 84.5%)}
-.sk-cria-topo::before{bottom:4px;height:9px;background:repeating-linear-gradient(90deg,var(--hud-dim) 0 1px,transparent 1px 8px) left bottom/100% 4px no-repeat,
-  repeating-linear-gradient(90deg,var(--hud) 0 2px,transparent 2px 80px) left bottom/100% 9px no-repeat}
-.sk-cria-topo::after{bottom:0;height:2px;background:var(--hud);box-shadow:0 0 8px var(--hud-brilho)}
-.sk-cria-topo h2{margin:0;font-size:clamp(22px,4.6vw,32px);font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.02;
-  color:var(--vd-texto);text-shadow:0 0 14px var(--hud-brilho)}
-.sk-cria-topo h2 small{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:11px;letter-spacing:.22em;color:var(--hud);text-shadow:none}
-.sk-cria-topo h2 small::before{content:'';width:7px;height:7px;background:var(--hud);box-shadow:0 0 8px var(--hud);animation:sk-cria-led 1.8s steps(1,end) infinite}
-@keyframes sk-cria-led{50%{opacity:.25}}
-.sk-cria-topo h2::after{content:'';display:inline-block;width:.5em;height:.5em;margin-left:14px;vertical-align:.04em;border:2px solid var(--hud);border-radius:50%;
-  box-shadow:0 0 8px var(--hud-brilho);background:linear-gradient(var(--hud),var(--hud)) center/2px 100% no-repeat,linear-gradient(var(--hud),var(--hud)) center/100% 2px no-repeat}
+.sk-cria-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sk-cria-topo h2{margin:0;font-size:clamp(20px,3.4vw,28px);font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.05;color:var(--vd-texto)}
 .sk-cria-topo-bts{display:flex;align-items:center;gap:8px}
 
 /* peças com contorno e cantos cortados: ::before é a linha, ::after o miolo (os dois recortados com --forma) */
@@ -58,45 +42,48 @@
   background:var(--miolo);clip-path:var(--forma);transition:background .15s}
 :is(.sk-cria-bt,.sk-cria-x,.sk-cria-st,.sk-cria-opc,.sk-cria-ref,.sk-cria-chip,.sk-cria-passos button):focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
 
-/* botões: contorno na cor do site; passando o mouse acende; o principal é cheio, com listras na ponta */
+/* botões: contorno na cor do site; passando o mouse acende; só o principal é cheio */
 .sk-cria-bt,.sk-cria-volta{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:6px 22px;
   font-family:var(--font-titulo);font-size:15px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 .sk-cria-bt .ic{width:18px;height:18px}
 .sk-sorte-bt .ic{width:22px;height:22px}
 .sk-cria-bt:hover:not(:disabled),.sk-cria-bt:focus-visible,.sk-cria-x:hover,.sk-cria-x:focus-visible,.sk-cria-st:hover:not(:disabled),.sk-cria-ref:hover,.sk-cria-ref.on,.sk-cria-chip:hover{
-  --linha:var(--hud);--miolo:color-mix(in srgb,var(--red) 24%,var(--hud-painel));filter:drop-shadow(0 0 6px var(--hud-brilho))}
-.sk-cria-bt.pri,.sk-cria-tabs.on,.sk-cria-volta{--linha:var(--hud);color:#fff;text-shadow:0 1px 2px var(--hud-sombra);
-  --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/26px 100% no-repeat,var(--red)}
-.sk-cria-bt.pri:hover:not(:disabled),.sk-cria-bt.pri:focus-visible,.sk-cria-volta:hover{
-  --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/26px 100% no-repeat,color-mix(in srgb,var(--red) 78%,#fff);
-  filter:drop-shadow(0 0 10px var(--hud-brilho))}
+  --linha:var(--hud);--miolo:color-mix(in srgb,var(--red) 24%,var(--hud-painel))}
+.sk-cria-bt.pri,.sk-cria-tabs.on,.sk-cria-volta{--linha:var(--red);--miolo:var(--red);color:var(--no-cheio)}
+.sk-cria-bt.pri:hover:not(:disabled),.sk-cria-bt.pri:focus-visible,.sk-cria-volta:hover{--linha:var(--vd-texto);--miolo:color-mix(in srgb,var(--red) 88%,#fff);filter:none}
+/* sortear: ajuda, não é o caminho principal; contorno e o ícone aceso */
+.sk-sorte-bt .ic{color:var(--hud)}
 .sk-cria-bt.mini{min-height:34px;padding:3px 15px;font-size:13px;--forma:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
 .sk-cria-bt:disabled{opacity:.35;cursor:default}
-.sk-cria-rodape{display:flex;justify-content:space-between;gap:10px}
-.sk-cria-x{flex:0 0 auto;width:40px;height:40px;display:grid;place-items:center;padding:0}
+.sk-cria-rodape{display:flex;gap:10px}
+.sk-cria-rodape .sk-cria-bt{min-height:48px}
+.sk-cria-rodape .pri{margin-left:auto;min-width:200px;font-size:17px}
+.sk-cria-rodape .sk-cria-bt:first-child:disabled{display:none} /* no primeiro passo não tem pra onde voltar */
+.sk-cria-x{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;padding:0}
 .sk-cria-x .ic{width:18px;height:18px}
 
-/* passos: setas em fila; a atual cheia, as feitas com o número aceso */
-.sk-cria-passos{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:2px;margin:0;padding:0;list-style:none}
-.sk-cria-passos.com-mais{grid-template-columns:repeat(var(--n,6),minmax(0,1fr)) 52px}
-.sk-cria-passo-mais button{justify-content:center;padding:0 6px 0 14px}
-.sk-cria-passo-mais button b{font-size:20px;color:var(--vd-texto2)}
-.sk-cria-passo-mais button:hover b{color:#fff}
-.sk-cria-passos button{--forma:polygon(0 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,0 100%,11px 50%);--linha:var(--hud-fio);
-  display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:4px 18px 4px 20px;
-  font-family:var(--font-titulo);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto2)}
-.sk-cria-passos li:first-child button{--forma:polygon(0 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,0 100%);padding-left:12px}
-.sk-cria-passos button b{font-size:15px;font-variant-numeric:tabular-nums}
-.sk-cria-passos button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sk-cria-passos button:hover{--linha:var(--hud-dim);color:var(--vd-texto)}
-.sk-cria-passos .feito button{--linha:var(--hud-dim);--miolo:color-mix(in srgb,var(--red) 18%,var(--hud-painel));color:var(--vd-texto)}
+/* passos: uma barra por passo, com o número e o nome embaixo; as feitas acesas, a atual cheia */
+.sk-cria-passos{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
+.sk-cria-passos.com-mais{grid-template-columns:repeat(var(--n,6),minmax(0,1fr)) 40px}
+.sk-cria-passos button{--forma:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);display:flex;align-items:baseline;gap:7px;width:100%;height:100%;min-height:44px;padding:14px 2px 4px;
+  text-align:left;font-family:var(--font-titulo);font-size:15px;font-weight:700;line-height:1.15;color:var(--vd-texto2)}
+.sk-cria-passos button::before{inset:0 0 auto;height:6px;background:var(--hud-fio)}
+.sk-cria-passos button::after{content:none}
+.sk-cria-passos button b{font-variant-numeric:tabular-nums}
+.sk-cria-passos button span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sk-cria-passos button:hover{color:var(--vd-texto)}
+.sk-cria-passos button:hover::before,.sk-cria-passos .feito button::before{background:var(--hud-dim)}
 .sk-cria-passos .feito button b{color:var(--hud)}
-.sk-cria-passos .on button{--linha:var(--hud);--miolo:var(--red);color:#fff;filter:drop-shadow(0 0 7px var(--hud-brilho))}
+.sk-cria-passos .on button{color:#fff}
+.sk-cria-passos .on button::before{background:var(--hud)}
 .sk-cria-passos button:disabled{opacity:.45;cursor:default}
+.sk-cria-passo-mais button{justify-content:center}
+.sk-cria-passo-mais button b{font-size:20px;line-height:1}
 
-/* a tela: a moldura de HUD (svg), a luz do mouse com a grade que ela acende e o conteúdo dentro da moldura de dentro */
+/* a tela: a moldura (svg), a grade que a luz do mouse acende e o conteúdo */
 .sk-cria-vidro{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .sk-hud{position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--hud);filter:drop-shadow(0 0 3px var(--hud-brilho))}
+.sk-cria-vidro>.sk-hud{filter:none}
 .sk-hud .hd-fd{fill:var(--hud-painel);stroke:none}
 .sk-hud .hd-l{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:miter}
 .sk-hud .hd-l2{fill:none;stroke:currentColor;stroke-width:1;opacity:.42}
@@ -105,33 +92,35 @@
 .sk-hud .hd-c{fill:none;stroke:currentColor;stroke-width:1.6}
 .sk-cria-vidro.liga .sk-hud{animation:sk-hud-liga .55s steps(1,end)}
 @keyframes sk-hud-liga{0%{opacity:.15}18%{opacity:1}32%{opacity:.35}50%{opacity:1}68%{opacity:.6}84%{opacity:1}}
-.sk-cria-vidro::before,.sk-cria-vidro::after{content:'';position:absolute;inset:20px 12px 20px 16px;z-index:1;pointer-events:none}
-.sk-cria-vidro::before{background:radial-gradient(360px 300px at calc(var(--mx,26%) - 16px) calc(var(--my,6%) - 20px),color-mix(in srgb,var(--hud) 15%,transparent),transparent 70%),
-  linear-gradient(var(--hud-grade) 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,var(--hud-grade) 1px,transparent 1px) 0 0/26px 26px}
-.sk-cria-vidro::after{background:linear-gradient(var(--hud-grade2) 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,var(--hud-grade2) 1px,transparent 1px) 0 0/26px 26px;
-  -webkit-mask:radial-gradient(230px 190px at calc(var(--mx,26%) - 16px) calc(var(--my,6%) - 20px),#000,transparent 72%);
-  mask:radial-gradient(230px 190px at calc(var(--mx,26%) - 16px) calc(var(--my,6%) - 20px),#000,transparent 72%)}
-.sk-cria-corpo{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:36px 24px 36px 30px;padding:4px 12px 12px 8px;
+@media (hover:hover){
+  .sk-cria-vidro::after{content:'';position:absolute;inset:2px;z-index:1;pointer-events:none;
+    background:linear-gradient(var(--hud-grade2) 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,var(--hud-grade2) 1px,transparent 1px) 0 0/26px 26px;
+    -webkit-mask:radial-gradient(230px 190px at var(--mx,-400px) var(--my,-400px),#000,transparent 72%);mask:radial-gradient(230px 190px at var(--mx,-400px) var(--my,-400px),#000,transparent 72%)}
+}
+.sk-cria-corpo{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:12px 10px 6px 14px;padding:14px 18px 22px;
   scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent;
-  /* o que rola some devagar na borda, em vez de cortar em cima dos detalhes da moldura */
-  -webkit-mask:linear-gradient(transparent,#000 8px,#000 calc(100% - 18px),transparent);mask:linear-gradient(transparent,#000 8px,#000 calc(100% - 18px),transparent)}
-.sk-cria-corpo h3{margin:0 0 6px;font-size:clamp(20px,3.6vw,26px);letter-spacing:.08em;text-transform:uppercase;outline:none;color:var(--vd-texto);text-shadow:0 0 12px var(--hud-brilho)}
-.sk-cria-txt{margin:0 0 16px;color:var(--vd-texto2);font-size:16px;line-height:1.5;max-width:68ch}
-.sk-cria-corpo h4{display:flex;align-items:center;gap:10px;margin:20px 0 10px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--hud)}
-.sk-cria-corpo h4::before{content:'';flex:0 0 auto;width:8px;height:8px;background:var(--hud);clip-path:polygon(0 0,100% 0,100% 45%,45% 100%,0 100%)}
-.sk-cria-corpo h4::after{content:'';flex:1 1 auto;height:1px;min-width:20px;background:linear-gradient(90deg,var(--hud-dim),transparent)}
+  /* o que rola some devagar na borda, em vez de cortar seco */
+  -webkit-mask:linear-gradient(transparent,#000 8px,#000 calc(100% - 24px),transparent);mask:linear-gradient(transparent,#000 8px,#000 calc(100% - 24px),transparent)}
+.sk-cria-corpo h3{margin:0 0 14px;font-size:clamp(26px,4.4vw,34px);line-height:1.05;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere;outline:none;color:var(--vd-texto)}
+.sk-cria-corpo h3+.sk-cria-txt:not(.sk-cria-semlivro){margin-top:-6px}
+.sk-cria-txt{margin:0 0 18px;color:var(--vd-texto2);font-size:16px;line-height:1.5;max-width:68ch}
+/* nome de cada parte, com o Sortear dela na mesma linha */
+.sk-cria-corpo h4,.sk-cria-rtopo>b{margin:0;font-size:19px;font-weight:700;line-height:1.2;letter-spacing:.01em;color:var(--vd-texto);overflow-wrap:anywhere}
+.sk-cria-gtopo{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;margin:0 0 10px}
+.sk-cria-gtopo>:first-child{flex:1 1 auto;min-width:0}
+.sk-cria-gtopo .sk-cria-bt,.sk-cria-rtopo .sk-cria-bt{flex:0 0 auto}
 
 /* campos: fundo escuro, fio fino e a linha de baixo acesa; no foco, tudo acende */
-.sk-cria-in,.sk-cria-sel,.sk-cria-area{color:var(--vd-texto);background:var(--hud-poco);border:1px solid var(--hud-fio);border-bottom:2px solid var(--hud-dim);border-radius:0;
+.sk-cria-in,.sk-cria-sel,.sk-cria-area{color:var(--vd-texto);background:var(--hud-poco);border:1px solid var(--hud-dim);border-radius:0;
   transition:border-color .15s,box-shadow .2s}
-.sk-cria-in,.sk-cria-sel{min-height:42px;padding:6px 12px;font:16px var(--font)}
+.sk-cria-in,.sk-cria-sel{min-height:46px;padding:6px 14px;font:16px var(--font)}
 .sk-cria-in{width:100%;max-width:520px;margin:0 0 14px}
-.sk-cria-in::placeholder,.sk-cria-area::placeholder{color:var(--vd-texto2);opacity:.6}
+.sk-cria-in::placeholder,.sk-cria-area::placeholder{color:var(--vd-texto2);opacity:.75}
 .sk-cria-in.mini{width:9em;min-height:30px;margin:0 0 0 6px;padding:2px 6px;font-size:14px}
 .sk-cria-sel option{color:var(--ink)}
-.sk-cria-in:focus,.sk-cria-sel:focus,.sk-cria-area:focus{outline:none;border-color:var(--hud);box-shadow:0 0 0 1px var(--hud),0 0 14px var(--hud-brilho)}
+.sk-cria-in:focus,.sk-cria-sel:focus,.sk-cria-area:focus{outline:none;border-color:var(--hud);box-shadow:0 0 0 1px var(--hud)}
 .sk-cria-campo{display:block}
-.sk-cria-campo>span{display:block;margin-bottom:7px;font-size:15px;color:var(--vd-texto2)}
+.sk-cria-campo>span{display:block;margin-bottom:7px;font-size:15px;color:var(--vd-texto)}
 .sk-cria-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 
 /* contador de pontos com o medidor listrado, e os + / − */
@@ -142,11 +131,11 @@
 .sk-cria-cont.passou span{color:#ff8a80}
 .sk-cria-medidor{position:relative;display:block;max-width:460px;height:8px;margin-top:9px;background:repeating-linear-gradient(115deg,var(--hud-fio) 0 4px,transparent 4px 8px)}
 .sk-cria-medidor::after{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(min(var(--p,0),1) * 100%);
-  background:repeating-linear-gradient(115deg,var(--hud) 0 4px,transparent 4px 8px);filter:drop-shadow(0 0 3px var(--hud-brilho));transition:width .25s ease-out}
+  background:repeating-linear-gradient(115deg,var(--hud) 0 4px,transparent 4px 8px);transition:width .25s ease-out}
 .sk-cria-cont.certo .sk-cria-medidor::after{background:repeating-linear-gradient(115deg,var(--acc2) 0 4px,transparent 4px 8px)}
 .sk-cria-cont.passou .sk-cria-medidor::after{background:repeating-linear-gradient(115deg,#ff8a80 0 4px,transparent 4px 8px)}
 .sk-cria-stepper{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
-.sk-cria-st{--forma:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);width:34px;height:34px;display:grid;place-items:center;padding:0}
+.sk-cria-st{--forma:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);width:40px;height:40px;display:grid;place-items:center;padding:0}
 .sk-cria-st .ic{width:15px;height:15px}
 .sk-cria-st:disabled{opacity:.25;cursor:default}
 .sk-cria-v{min-width:2.2ch;text-align:center;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--vd-texto2)}
@@ -154,18 +143,18 @@
 /* linhas de pontos: tracejado entre elas; a que ganhou ponto acende a barrinha e o número */
 .sk-cria-per{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:4px 4px 4px 14px;border-bottom:1px dashed var(--hud-fio)}
 .sk-cria-per:hover{background:var(--hud-grade)}
-.sk-cria-per.tem::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;background:var(--hud);box-shadow:0 0 6px var(--hud-brilho)}
-.sk-cria-per.tem .sk-cria-v{color:var(--vd-texto);text-shadow:0 0 10px var(--hud-brilho)}
+.sk-cria-per.tem::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;background:var(--hud)}
+.sk-cria-per.tem .sk-cria-v{color:var(--vd-texto)}
 .sk-cria-pn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:15px;min-width:0}
 .sk-cria-pn i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 5px;border:1px solid var(--hud-dim);color:var(--vd-texto2)}
-.sk-cria-pn i.x2{border-color:var(--hud);color:#fff;background:var(--red)}
+.sk-cria-pn i.x2{border-color:var(--red);color:var(--no-cheio);background:var(--red)}
 .sk-cria-base{font-size:13px;color:var(--vd-texto2);white-space:nowrap}
 
 /* Pronto */
 .sk-cria-resumo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;margin:0;font-size:15px;line-height:1.45}
 .sk-cria-resumo dt,.sk-cria-resumo dd{padding:8px 0;border-bottom:1px dashed var(--hud-fio)}
-.sk-cria-resumo dt{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--hud)}
-.sk-cria-resumo dd{margin:0}
+.sk-cria-resumo dt{font-weight:700;font-size:16px;color:var(--vd-texto)}
+.sk-cria-resumo dd{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--vd-texto2)}
 
 /* avisos e caixas de recado: fundo escuro, fio fino e a barra grossa na cor de destaque */
 .sk-cria-avisos,.sk-cria-aviso,.sk-cria-sem,.sk-cria-val,.sk-cria-fonte,.sk-cria-ed-mesa{background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--acc2)}
@@ -181,7 +170,7 @@
 
 /* "No livro de regras": cada referência mostra a página aqui mesmo */
 .sk-cria-refs{position:relative;margin-top:22px;padding-top:14px;border-top:1px dashed var(--hud-fio)}
-.sk-cria-refs-tit{margin:0 0 9px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--hud)}
+.sk-cria-refs-tit{margin:0 0 10px;font-size:16px;font-weight:700;color:var(--vd-texto)}
 .sk-cria-refs-bts{display:flex;flex-wrap:wrap;gap:7px}
 .sk-cria-ref{--linha:var(--hud-fio);--forma:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);display:inline-flex;align-items:baseline;gap:9px;padding:7px 13px;font:15px var(--font)}
 .sk-cria-ref b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2)}
@@ -198,36 +187,30 @@
 .sk-cria-volta .ic{width:18px;height:18px}
 .sk-cria-volta .ic.ic{filter:none}
 
-/* Dois pedaços de regra sem seletor estavam soltos aqui (sobra de uma edição antiga). O navegador juntava
-   esses pedaços com a regra seguinte (.sk-cria-rcard), que por isso nunca valeu. Tirei os pedaços sem mudar o
-   resultado: a regra continua desligada aqui embaixo. Ligar a regra muda a tela (decidir à parte):
-   .sk-cria-rcard{position:relative;margin:0 0 12px;padding:10px 12px 12px 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)} */
-.sk-cria-rcard::after{content:'';position:absolute;right:-1px;top:-1px;width:12px;height:12px;background:var(--hud);clip-path:polygon(0 0,100% 0,100% 100%)}
-.sk-cria-rcard.vazio{border-left-color:var(--hud-dim)}
-.sk-cria-rcard.vazio::after{background:var(--hud-dim)}
+/* cada roleta: sem caixa, só o espaço separando uma da outra */
+.sk-cria-rcard{margin:0 0 26px}
 .sk-cria-rtopo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.sk-cria-rtopo>b{flex:1 1 160px;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.sk-cria-rtopo>b{flex:1 1 160px;min-width:0;font-family:var(--font-titulo)}
 .sk-cria-rtopo>small{font-size:12px;color:var(--vd-texto2);margin-right:8px}
 .sk-cria-rtopo .sk-cria-sel{max-width:min(100%,260px)}
 .sk-cria-sel.mini{min-height:34px;padding:3px 8px;font-size:14px}
 .sk-cria-in.sk-cria-res{display:block;width:100%;max-width:none;margin:8px 0 0;min-height:36px;font-size:15px}
 .sk-cria-sr{display:block;margin-top:5px;font-size:12px;color:var(--vd-texto2);min-height:1em}
-.sk-cria-grupo{margin-top:8px}
+.sk-cria-grupo{margin:26px 0 0}
 .sk-cria-grupo>.sk-cria-linha>span{font-size:15px;color:var(--vd-texto2)}
 .sk-cria-per.falta .sk-cria-sel{max-width:240px}
 
-/* escolha: placas com contorno; a escolhida fica cheia na cor do site, com listras na ponta */
+/* escolha: placas com contorno; a escolhida acende a linha e o miolo, com a pontinha cheia no canto cortado */
 .sk-cria-opcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:14px}
-.sk-cria-opc{--forma:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);--linha:var(--hud-fio);
-  padding:11px 16px;text-align:left;font:15px var(--font)}
-.sk-cria-opc:hover{--linha:var(--hud);--miolo:color-mix(in srgb,var(--red) 16%,var(--hud-painel));filter:drop-shadow(0 0 5px var(--hud-brilho))}
-.sk-cria-opc.on{--linha:var(--hud);color:#fff;filter:drop-shadow(0 0 7px var(--hud-brilho));
-  --miolo:repeating-linear-gradient(115deg,transparent 0 5px,var(--hud-listra) 5px 8px) right center/24px 100% no-repeat,var(--red)}
+.sk-cria-opc{--forma:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);--linha:var(--hud-fio);
+  min-height:48px;padding:12px 16px;text-align:left;font:16px/1.35 var(--font);overflow-wrap:anywhere}
+.sk-cria-opc:hover{--linha:var(--hud);--miolo:color-mix(in srgb,var(--red) 16%,var(--hud-painel))}
+.sk-cria-opc.on{--linha:var(--hud);--esp:2px;color:#fff;--miolo:linear-gradient(315deg,transparent 9px,var(--hud) 9.5px 17px,transparent 17.5px),var(--hud-marca)}
 .sk-cria-bltxt{white-space:pre-line}
 /* opção com resumo: o nome e, embaixo, o resumo em letra menor (placas mais largas) */
 .sk-cria-opcs.com-resumo{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .sk-cria-opc-nome{display:block}
-.sk-cria-opc-sobre{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:var(--vd-texto2)}
+.sk-cria-opc-sobre{display:block;margin-top:4px;font-size:14px;line-height:1.45;color:var(--vd-texto2)}
 .sk-cria-opc.on .sk-cria-opc-sobre{color:#fff;opacity:.88}
 .sk-cria-lin-txt{display:block;min-width:0}
 /* cada opção: o botão de marcar e, no canto, o lápis (só o mestre); a opção marcada abre embaixo o complemento
@@ -257,7 +240,7 @@
 .sk-cria-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:620px;margin:10px 0 0}
 .sk-cria-num{display:flex;flex-direction:column;gap:3px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--vd-texto2)}
 .sk-cria-num .sk-cria-in{width:100%;min-height:38px;font-size:17px;text-align:center}
-.sk-cria-semlivro{margin:0 0 12px;padding:8px 12px;border:1px dashed var(--hud-dim);font-size:14px;color:var(--vd-texto2)}
+.sk-cria-semlivro{margin:0 0 20px;padding:8px 12px;border:1px dashed var(--hud-dim);font-size:14px;color:var(--vd-texto2)}
 
 /* peças do editor (Configurar): etapas em caixas com a barra grossa; os blocos tracejados dentro delas */
 .sk-cria-ed-abas{display:flex;gap:6px;margin:0 0 16px}
@@ -270,12 +253,12 @@
 .sk-cria-ed-mesa p{margin:0 0 8px;font-size:15px;line-height:1.4}
 .sk-cria-ed-mesa .sk-cria-linha{margin:0}
 .sk-cria-in.mini.nome{flex:1 1 200px;width:auto;margin:0}
-.sk-cria-tag{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;color:#fff;background:var(--red);
+.sk-cria-tag{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;color:var(--no-cheio);background:var(--red);
   clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
 .sk-cria-area{display:block;width:100%;min-height:90px;margin:0 0 6px;padding:8px 10px;resize:vertical;font:14px/1.5 var(--font)}
 .sk-cria-corpo>small{display:block;margin:0 0 4px;font-size:13px;color:var(--vd-texto2)}
 .sk-cria-chip{--forma:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);--linha:var(--hud-fio);padding:4px 12px;font:14px var(--font)}
-.sk-cria-chip.on{--linha:var(--hud);--miolo:var(--red);color:#fff}
+.sk-cria-chip.on{--linha:var(--red);--miolo:var(--red);color:var(--no-cheio)}
 .sk-cria-et{margin:0 0 14px;background:var(--hud-poco);border:1px solid var(--hud-fio);border-left:3px solid var(--hud)}
 .sk-cria-et>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 12px;cursor:pointer}
 .sk-cria-et>summary:hover{background:var(--hud-grade)}
@@ -327,18 +310,39 @@
 .sk-cria-vidro.queda .sk-hud .hd-trinca{stroke:#fff;stroke-width:1.5;opacity:1}
 
 @media (max-width:760px){
-  .sk-cria{padding:8px 6px}
+  .sk-cria{padding:8px 8px max(8px,env(safe-area-inset-bottom,0px))}
   .sk-cria-folha{gap:10px}
-  .sk-cria-passos button,.sk-cria-passos li:first-child button{justify-content:center;padding:4px 12px 4px 14px}
-  .sk-cria-passos button span{display:none}
-  .sk-cria-corpo{margin:34px 18px 34px 22px;padding:2px 6px 10px 4px}
+  .sk-cria-passos button{align-items:flex-start;padding:12px 0 0 2px;font-size:14px}
+  /* poucos passos: só o nome; passos demais pra caber o nome: só o número (o nome do atual é o título da tela) */
+  .sk-cria-passos:not(.muitos) li:not(.sk-cria-passo-mais) button b{display:none}
+  .sk-cria-passos.muitos{gap:4px}
+  .sk-cria-passos.muitos button{justify-content:center;padding:12px 0 0}
+  .sk-cria-passos.muitos button span{display:none}
+  .sk-cria-passos.muitos .on button b{font-size:20px;line-height:1}
+  .sk-cria-corpo{margin:8px 3px 3px;padding:12px 13px 24px}
   .sk-cria-per{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
   .sk-cria-base{grid-column:1;grid-row:2;font-size:12px}
-  .sk-cria-per .sk-cria-stepper{grid-column:2;grid-row:1/3}
+  .sk-cria-base:empty{display:none}
+  .sk-cria-per .sk-cria-stepper{grid-column:2}
+  .sk-cria-base:not(:empty)~.sk-cria-stepper{grid-row:1/3}
+  /* os números (atributos) ocupam a coluna deles, em vez da largura fixa, que passava por cima do vizinho */
+  .sk-cria-nums{gap:8px 6px}
+  .sk-cria-num .sk-cria-in.sk-cria-in.mini{width:100%;margin:0;padding-inline:2px}
   .sk-cria-bt{padding:6px 15px}
+  /* seguir é o botão grande, na mão */
+  .sk-cria-rodape .pri{flex:1 1 auto;min-width:0;letter-spacing:.05em;white-space:nowrap}
+  /* o resumo do Pronto empilha: o nome da etapa em cima, o que vai pra ficha embaixo */
+  .sk-cria-resumo{grid-template-columns:minmax(0,1fr)}
+  .sk-cria-resumo dt{padding:12px 0 2px;border-bottom:0}
+  .sk-cria-resumo dd{padding:0 0 12px}
+}
+/* tela estreita: "Preencher a ficha" cabe numa linha ao lado do Voltar */
+@media (max-width:380px){
+  .sk-cria-rodape .sk-cria-bt{padding:6px 12px;font-size:14px}
+  .sk-cria-rodape .pri{padding:6px 8px;font-size:15px;letter-spacing:.03em}
 }
 @media (prefers-reduced-motion:reduce){
-  .sk-cria-topo h2 small::before,.sk-cria-vidro.liga .sk-hud,.sk-cria-vidro.oscila{animation:none}
+  .sk-cria-vidro.liga .sk-hud,.sk-cria-vidro.oscila{animation:none}
 }
 
 /* tabela do livro por opção (perícias, armas, equipamento e cyberware do Papel) */
@@ -352,10 +356,102 @@
 .sk-cria-kit li.escolha .sk-cria-opcs{margin:2px 0 4px}
 .sk-cria-kit li.falta .sk-cria-opc{border-style:dashed}
 /* tabelas do Papel juntas: o nome de cada uma e o grupo do que já vem (fechado até abrir) */
-.sk-cria-sub{margin:12px 0 2px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--vd-texto2)}
+.sk-cria-sub{margin:12px 0 2px;font-size:15px;font-weight:700;color:var(--vd-texto2)}
 .sk-cria-ganhos>summary{list-style:none;cursor:pointer}
 .sk-cria-ganhos>summary::-webkit-details-marker{display:none}
-.sk-cria-ganhos>summary h4::after{content:'+';flex:0 0 auto;width:auto;height:auto;min-width:0;background:none;font-size:18px;letter-spacing:0;color:var(--hud)}
+.sk-cria-ganhos>summary h4{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.sk-cria-ganhos>summary h4::after{content:'+';flex:0 0 auto;font-size:22px;color:var(--hud)}
 .sk-cria-ganhos[open]>summary h4::after{content:'−'}
 .sk-cria-ganhos>summary:focus-visible{outline:2px solid var(--hud);outline-offset:2px}
 .sk-cria-bl-cond{margin-top:8px;padding-top:6px;border-top:1px dashed var(--hud-fio)}
+.sk-cria-sobre-pc{display:none}
+
+/* ---------- no PC: sem caixas ----------
+   Tela de criação de jogo: os passos viram o menu da esquerda e o passo aberto fica solto no fundo, sem moldura nem
+   placa. Opção é texto com um risquinho; só a escolhida (e a do mouse) ganha forma. Quem separa é o espaço. */
+@media (min-width:1000px){
+  .sk-cria{padding:clamp(20px,4vh,44px) clamp(24px,4vw,72px)}
+  .sk-cria-folha{display:grid;grid-template:"topo topo" auto "aviso aviso" auto "passos vidro" minmax(0,1fr) "passos rodape" auto/minmax(190px,250px) minmax(0,1fr);
+    gap:0 clamp(32px,4.5vw,80px);max-width:1440px}
+  .sk-cria-topo{grid-area:topo;margin-bottom:clamp(14px,3vh,32px)}
+  .sk-cria-topo h2{font-size:18px;letter-spacing:.08em;color:var(--vd-texto2)}
+  .sk-cria-folha>.sk-cria-aviso{grid-area:aviso;margin-bottom:14px}
+  .sk-cria-vidro{grid-area:vidro}
+  .sk-cria-rodape{grid-area:rodape;padding:14px 0 0 18px}
+  .sk-cria-passos[hidden]~:is(.sk-cria-vidro,.sk-cria-rodape){grid-column:1/-1}
+  /* da moldura fica só a rachadura do desgaste */
+  .sk-cria-vidro>.sk-hud :is(.hd-fd,.hd-g1,.hd-g2,.hd-g3,.hd-morto){display:none}
+  .sk-cria-vidro::after{content:none}
+  .sk-cria-x,.sk-cria-rodape .sk-cria-bt:not(.pri),.sk-sorte-bt{--linha:transparent;--miolo:transparent}
+  .sk-cria-rodape .sk-cria-bt:not(.pri){padding-left:0;color:var(--vd-texto2)}
+  .sk-cria-rodape .sk-cria-bt:not(.pri):hover{--linha:transparent;--miolo:transparent;color:#fff}
+
+  .sk-cria-passos:not([hidden]){grid-area:passos;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-dim) transparent}
+  .sk-cria-passos li{flex:0 0 auto}
+  .sk-cria-passos button{--forma:polygon(0 0,100% 4px,100% 100%,0 calc(100% - 4px));align-items:center;gap:12px;min-height:46px;padding:4px 8px 4px 18px;font-size:18px}
+  .sk-cria-passos button::before{inset:4px auto 4px 0;width:4px;height:auto}
+  .sk-cria-passos button b{min-width:1.1ch;font-size:15px}
+  .sk-cria-passos .on button{font-size:21px}
+  .sk-cria-passo-mais button{justify-content:flex-start}
+  .sk-cria-passo-mais button b{font-size:20px}
+
+  /* folga em cima pro acento do título (PERÍCIAS) não cair na borda que some */
+  .sk-cria-corpo{margin:-12px 0 0;padding:16px 24px 32px 18px}
+  .sk-cria-corpo h3{font-size:clamp(34px,3vw,46px);line-height:1.15}
+  .sk-cria-txt{font-size:17px;max-width:84ch}
+  .sk-cria-grupo{margin-top:34px}
+  .sk-cria-corpo h4,.sk-cria-rtopo>b{font-size:21px}
+  /* o Sortear encosta no título, em vez de ir pra outra ponta da tela */
+  .sk-cria-gtopo{justify-content:flex-start;gap:8px}
+  .sk-cria-gtopo>:first-child,.sk-cria-rtopo>b{flex:0 1 auto}
+  .sk-sorte-bt{color:var(--hud)}
+  .sk-cria-linha>.sk-sorte-bt:not(.mini){margin-left:-16px;padding:6px 16px}
+
+  /* opções */
+  .sk-cria-opcs,.sk-cria-opcs.com-resumo{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:4px 14px;margin-bottom:0;align-items:start;grid-auto-flow:row dense}
+  .sk-cria-opcs.sk-cria-linhas{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .sk-cria-opc{--linha:transparent;--miolo:transparent;min-height:44px;padding:10px 14px;font-size:17px;
+    background:linear-gradient(var(--hud-dim),var(--hud-dim)) 0 50%/2px 16px no-repeat}
+  .sk-cria-opc:hover{--linha:transparent;--miolo:color-mix(in srgb,var(--red) 18%,transparent)}
+  .sk-cria-opc.on{--linha:var(--hud);--miolo:linear-gradient(315deg,transparent 9px,var(--hud) 9.5px 17px,transparent 17.5px),var(--hud-marca)}
+  .sk-cria-novo{width:44px;padding:0;text-align:center;background:none}
+  .sk-cria-opcs:not(.sk-cria-linhas) .sk-cria-opc-sobre{display:none}
+  .sk-cria-sobre-pc{display:block;grid-column:1/-1;order:1;margin:10px 0 0;max-width:84ch;font-size:17px;line-height:1.5;color:var(--vd-texto2)}
+  .sk-cria-mais{order:2}
+  .sk-cria-mais:not(.editar){margin-top:4px;padding:0;border:0;background:none}
+  /* o lápis do mestre só aparece na opção em que o mouse (ou o foco) está */
+  .sk-cria-opcw:not(:hover,:focus-within,.editando) .sk-cria-opcmais{opacity:0}
+
+  /* campos: nome de um lado, linha pra escrever do outro */
+  .sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard.vazio{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,560px);align-items:center;gap:4px 28px;margin:0 0 6px}
+  .sk-cria-corpo>.sk-cria-campo>span{margin:0;font:700 19px/1.2 var(--font-titulo)}
+  .sk-cria-rcard:not(.vazio){margin:28px 0 30px}
+  .sk-cria-rcard.vazio .sk-cria-rtopo>b{font-size:19px}
+  .sk-cria-rcard.vazio small{display:none} /* o aviso do livro já está no topo do passo */
+  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in{max-width:none;margin:0;padding:6px 2px;font-size:17px;background:none;border-width:0 0 1px}
+  :is(.sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard)>.sk-cria-in:focus{box-shadow:0 1px 0 var(--hud)}
+
+  /* pontos em colunas, sem linha entre um e outro */
+  .sk-cria-grupo:has(>.sk-cria-per){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px clamp(24px,3.5vw,60px)}
+  .sk-cria-grupo:has(>.sk-cria-per)>:not(.sk-cria-per){grid-column:1/-1}
+  .sk-cria-per{padding:3px 0 3px 12px;border-bottom:0}
+  .sk-cria-pn{font-size:16px}
+  .sk-cria-pn i.x2{padding:0;border:0;background:none;color:var(--acc2);font-size:13px}
+  .sk-cria-per .sk-cria-st{--linha:transparent;--miolo:transparent}
+  .sk-cria-per .sk-cria-st:hover:not(:disabled){--miolo:color-mix(in srgb,var(--red) 30%,transparent)}
+  .sk-cria-base:empty{display:none}
+  .sk-cria-per:has(.sk-cria-base:empty){grid-template-columns:minmax(0,1fr) auto}
+
+  /* recados e resumo: texto solto */
+  .sk-cria-avisos,.sk-cria-val,.sk-cria-sem{background:none;border-width:0 0 0 3px}
+  .sk-cria-val{margin:14px 0 18px;padding:2px 14px}
+  .sk-cria-avisos{padding:2px 14px 2px 34px;margin-bottom:26px;font-size:16px}
+  .sk-cria-semlivro{max-width:none;padding:0;border:0;font-size:16px}
+  .sk-cria-resumo{grid-template-columns:minmax(180px,auto) minmax(0,1fr);gap:0 32px;font-size:16px}
+  .sk-cria-resumo dt,.sk-cria-resumo dd{padding:9px 0;border:0}
+  .sk-cria-resumo dd{max-width:90ch}
+  .sk-cria-refs{margin-top:34px;padding:0;border:0}
+  .sk-cria-refs-bts{gap:4px 26px}
+  .sk-cria-ref{--linha:transparent;--miolo:transparent;padding:6px 0;color:var(--vd-texto2)}
+  .sk-cria-ref:hover,.sk-cria-ref.on{--linha:transparent;--miolo:transparent;color:#fff;text-decoration:underline;text-decoration-color:var(--hud);text-underline-offset:5px}
+}

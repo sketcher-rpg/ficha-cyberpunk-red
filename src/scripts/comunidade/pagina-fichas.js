@@ -17,6 +17,7 @@
   const tentaFx = (fn) => { try { return fn(); } catch (e) { avisoFx(e.message); return null; } };
   const nomeFx = (x) => B().nomeDaFicha(x.dados) || 'Sem nome';
   const quandoFx = (x) => { const d = new Date(x.salvoEm); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+  const seloFx = (x) => { const onde = ondePadraoFx(x); return onde ? h('em', { class: 'cm-fx-padrao', text: `Padrão em ${onde}` }) : null; };
   const papelFx = (x) => [x.sistema !== SISTEMA.id ? SISTEMAS[x.sistema].nome : '', [x.dados.PAPEL, x.dados.NIVEL].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   // a mais nova primeiro
   const novasPrimeiroFx = (l) => l.slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
@@ -59,7 +60,9 @@
     const quais = xs.slice(0, 6).map((x) => `${nomeFx(x)} (${quandoFx(x)})`), resto = xs.length - quais.length;
     const msg = xs.length === 1 ? `Apagar a ficha guardada “${nomeFx(xs[0])}”? A ficha das suas sessões não muda.`
       : `Apagar ${xs.length} fichas guardadas? ${resto ? quais.join(', ') + ` e mais ${resto}` : quais.slice(0, -1).join(', ') + ' e ' + quais[quais.length - 1]}. A ficha das suas sessões não muda.`;
-    if (!(await confirmar(msg, xs.length === 1 ? 'Apagar' : `Apagar ${xs.length}`, 'Cancelar'))) return;
+    // a ficha padrão de alguma sessão: o mestre volta a cair na sala lá
+    const pad = xs.map((x) => ondePadraoFx(x)).filter(Boolean);
+    if (!(await confirmar(pad.length ? `${msg} ${xs.length === 1 ? `Ela é a sua ficha padrão em ${pad[0]}` : 'Tem ficha padrão entre elas'}: como mestre, você volta a cair na sala.` : msg, xs.length === 1 ? 'Apagar' : `Apagar ${xs.length}`, 'Cancelar'))) return;
     if (!tentaFx(() => { fxApagar(...xs.map((x) => x.id)); return true; })) return;
     xs.forEach((x) => FX.marc.delete(x.id));
     refazerFx(xs.length === 1 ? `${nomeFx(xs[0])} saiu da lista.` : `${xs.length} fichas saíram da lista.`);
@@ -69,6 +72,60 @@
     try { n = await usarNasSessoes(x); } catch (e) { avisoFx(e.message); return; }
     if (n) { FX.marc.clear(); refazerFx(`${n} agora é sua ficha nas sessões.`); }
   }
+
+  // ----- ficha padrão: em quais sessões em que a pessoa é mestre ela abre sozinha (fichas-guardadas.js) -----
+  const sessoesMestreFx = (sis) => S.lob.minhas.filter((s) => !s.encerrada && sistemaDe(s) === sis);
+  const temSessoesFx = () => !!S.me && S.carregou.has('lob:minhas');
+  const eFx = (ns) => (ns.length < 2 ? ns.join('') : ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1]);
+  // as sessões em que ela é a padrão agora
+  const padraoEmFx = (x, l = fichasGuardadas()) => sessoesMestreFx(x.sistema).filter((s) => (fxPadraoNa(l, s.id, x.sistema) || {}).id === x.id);
+  // "Mesa Um", "2 sessões", "todas as sessões" ou nada; sem as sessões carregadas, vale o que está anotado na ficha
+  function ondePadraoFx(x, l) {
+    const n = (x.padraoEm || []).length;
+    if (!x.padrao && !n) return '';
+    if (!temSessoesFx()) return x.padrao ? 'todas as sessões' : n === 1 ? '1 sessão' : `${n} sessões`;
+    const em = padraoEmFx(x, l);
+    if (x.padrao && em.length === sessoesMestreFx(x.sistema).length) return 'todas as sessões';
+    return em.length === 1 ? em[0].nome : em.length ? `${em.length} sessões` : '';
+  }
+  // janela com as sessões: tocar numa marca ou desmarca ela (muda de cor, como as fichas marcadas)
+  function escolherPadraoFx(x) {
+    const area = h('div', { class: 'cm-fxp' }), sel = new Set();
+    let antes = '';
+    const chave = () => [...sel].sort().join();
+    const salvarB = btn('Salvar', () => {
+      const vistas = sessoesMestreFx(x.sistema), sids = vistas.filter((s) => sel.has(s.id));
+      m.fechar();
+      if (!tentaFx(() => { fxEscolherPadrao(x.id, sids.map((s) => s.id), vistas.map((s) => s.id)); return true; })) return;
+      refazerFx(sids.length ? `${nomeFx(x)} agora abre sozinha em ${eFx(sids.map((s) => s.nome))} quando você entra como mestre.`
+        : `${nomeFx(x)} não abre mais sozinha em nenhuma sessão.`);
+    }, 'cm-pri', true);
+    const m = modal('Ficha padrão', area, [btn('Cancelar', () => m.fechar()), salvarB], 'cm-modal-padrao');
+    function pintar() {
+      if (!area.isConnected) return;
+      const recado = (t) => rc(area, h('div', { class: 'cm-txt', text: t }));
+      if (!temSessoesFx()) { recado(S.semConta || (S.db && !S.me) ? 'Entre na sua conta pra escolher as sessões em que você é mestre.' : 'Carregando suas sessões…'); setTimeout(pintar, 400); return; }
+      const sess = sessoesMestreFx(x.sistema), l = fichasGuardadas();
+      if (!sess.length) { recado(`Você ainda não é mestre de nenhuma sessão de ${SISTEMAS[x.sistema].nome}. Crie uma em Mestre e volte aqui.`); return; }
+      padraoEmFx(x, l).forEach((s) => sel.add(s.id));
+      antes = x.padrao ? '*' : chave(); // da primeira versão: salvar sem mexer já troca "todas" pelas sessões de agora
+      salvarB.disabled = chave() === antes;
+      rc(area, h('div', { class: 'cm-txt' }, 'Escolha em quais sessões ', h('b', { text: nomeFx(x) }), ' abre sozinha quando você entra como mestre.'),
+        h('div', { class: 'cm-fxp-lista', role: 'group', 'aria-label': 'Sessões em que você é mestre' }, sess.map((s) => {
+          const d = fxPadraoNa(l, s.id, x.sistema);
+          const b = h('button', { type: 'button', class: 'cm-fxp-op' + (sel.has(s.id) ? ' on' : ''), 'aria-pressed': String(sel.has(s.id)), onclick: () => {
+            if (!sel.delete(s.id)) sel.add(s.id);
+            b.classList.toggle('on', sel.has(s.id)); b.setAttribute('aria-pressed', String(sel.has(s.id)));
+            salvarB.disabled = chave() === antes;
+          } }, h('b', { text: s.nome }), h('small', { text: !d ? 'Hoje abre na sala' : d.id === x.id ? 'Hoje abre com esta ficha' : `Hoje abre com ${nomeFx(d)}` }));
+          return b;
+        })));
+      area.querySelector('.cm-fxp-op').focus({ preventScroll: true });
+    }
+    pintar();
+  }
+  // o leitor de livros; o voltar do aparelho e "Abrir fichas", na conta, trazem de volta pra cá
+  const livrosFx = () => com(btn('Livros', () => showPage(PAGINA_LIVROS), 'cm-fx-livros'), icone('livro'));
 
   // ----- marcar -----
   function marcarFx(id) {
@@ -141,10 +198,12 @@
   }
   function abrirMenuFx(x, capa, bt) {
     fecharMenuFx(); FX.menu = x.id;
-    const item = (t, fn, cls = '') => h('button', { type: 'button', class: cls, text: t, onclick: () => { fecharMenuFx(true); fn(); } });
+    const onde = ondePadraoFx(x);
+    const item = (t, fn, cls = '', sub = '') => h('button', { type: 'button', class: cls, onclick: () => { fecharMenuFx(true); fn(); } }, t, sub ? h('small', { text: sub }) : null);
     const m = h('div', { class: 'cm-fx-menu', role: 'group', 'aria-label': `Ações de ${nomeFx(x)}` },
       h('p', null, h('b', { text: nomeFx(x) }), ' ' + quandoFx(x)),
       capa ? null : [item('Abrir', () => abrirGuardada(x.id)), item('Usar nas sessões', () => usarFx(x))],
+      item(onde ? 'Mudar padrão' : 'Tornar padrão', () => escolherPadraoFx(x), '', onde ? `Abre em ${onde}` : 'Escolha em quais sessões'),
       item('Baixar', () => baixarFx([x])),
       prepararDrive(item('Salvar no Drive', () => driveFx([x]))),
       item(FX.marc.has(x.id) ? 'Desmarcar' : 'Marcar', () => marcarFx(x.id)),
@@ -186,17 +245,17 @@
     };
     const entrar = h('button', { type: 'button', class: 'cm-fx-volta', onclick: () => irFichas(false) }, icone('voltar'), h('span', { text: papelVisto() ? 'Sessões' : 'Entrar' }));
     const capa = !ult
-      ? h('section', { class: 'cm-fx-capa cm-fx-vazia' }, h('div', { class: 'cm-fx-topo' }, entrar),
+      ? h('section', { class: 'cm-fx-capa cm-fx-vazia' }, h('div', { class: 'cm-fx-topo' }, entrar, livrosFx()),
         h('div', { class: 'cm-fx-tit' }, h('h2', { class: 'cm-fx-t2', text: 'Sua primeira ficha' }), h('p', { text: 'Começa em branco, sem sessão nenhuma' }),
           h('div', { class: 'cm-fx-acoes' }, btn('＋ Criar ficha', nova, 'cm-pri'))))
       : h('section', { class: 'cm-fx-capa cm-fx-ficha' + (FX.marc.has(ult.id) ? ' cm-fx-on' : ''), 'data-fx': ult.id, onclick: (e) => { if (FX.marc.size && !e.target.closest('button, .cm-fx-menu')) marcarFx(ult.id); } },
         fotoFx(ult), h('div', { class: 'cm-fx-veu' }),
-        h('div', { class: 'cm-fx-topo' }, entrar, btn('＋ Criar ficha', nova)),
-        h('div', { class: 'cm-fx-tit' }, h('small', { text: `Última que você mexeu, ${quandoFx(ult)}` }), h('h2', { class: 'cm-fx-t' + tamanhoFx(nomeFx(ult)), text: nomeFx(ult) }), h('p', { text: papelFx(ult) }),
+        h('div', { class: 'cm-fx-topo' }, entrar, h('div', { class: 'cm-fx-topo-d' }, livrosFx(), btn('＋ Criar ficha', nova))),
+        h('div', { class: 'cm-fx-tit' }, seloFx(ult), h('small', { text: `Última que você mexeu, ${quandoFx(ult)}` }), h('h2', { class: 'cm-fx-t' + tamanhoFx(nomeFx(ult)), text: nomeFx(ult) }), h('p', { text: papelFx(ult) }),
           h('div', { class: 'cm-fx-acoes' }, btn('Abrir ficha', () => abrirGuardada(ult.id), 'cm-pri'), btn('Usar nas sessões', () => usarFx(ult)), pontosFx(ult, true))));
     const cartao = (x) => h('article', { class: 'cm-fx-card cm-fx-ficha' + (FX.marc.has(x.id) ? ' cm-fx-on' : ''), 'data-fx': x.id },
       h('button', { type: 'button', class: 'cm-fx-abre', 'aria-pressed': FX.marc.size ? String(FX.marc.has(x.id)) : null, onclick: () => { if (FX.marc.size) marcarFx(x.id); else abrirGuardada(x.id); } },
-        fotoFx(x), h('span', { class: 'cm-fx-txt' }, h('b', { text: nomeFx(x) }), papelFx(x) ? h('small', { text: papelFx(x) }) : null, h('small', { text: quandoFx(x) }))),
+        fotoFx(x), h('span', { class: 'cm-fx-txt' }, h('b', { text: nomeFx(x) }), seloFx(x), papelFx(x) ? h('small', { text: papelFx(x) }) : null, h('small', { text: quandoFx(x) }))),
       pontosFx(x));
 
     // de onde trazer: a ficha das sessões (a deste aparelho e a de cada sessão como player), um arquivo e o Drive

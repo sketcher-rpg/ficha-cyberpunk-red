@@ -51,8 +51,10 @@
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = vidro.clientWidth, H = vidro.clientHeight;
     const svg = vidro.querySelector('.sk-hud');
     const [cr, cg, cb] = corDe(svg || vidro);
-    const cor = (a) => `rgba(${cr},${cg},${cb},${a})`, clara = (a) => `rgba(${(cr + 255) >> 1},${(cg + 255) >> 1},${(cb + 255) >> 1},${a})`;
-    const CIANO = (a) => `rgba(77,225,255,${a})`;
+    const cor = (a) => `rgba(${cr},${cg},${cb},${a})`, dia = !document.documentElement.classList.contains('cpr-escuro');
+    // no modo claro o túnel é o mesmo, com tinta escura no lugar da luz
+    const p = dia ? [65, 63, 84] : [255, 255, 255], clara = (a) => `rgba(${(cr + p[0]) >> 1},${(cg + p[1]) >> 1},${(cb + p[2]) >> 1},${a})`;
+    const CIANO = (a) => (dia ? `rgba(0,99,127,${a})` : `rgba(77,225,255,${a})`), BRANCO = (a) => `rgba(${p},${a})`, FUNDO = (a) => (dia ? `rgba(203,204,214,${a})` : `rgba(0,0,0,${a})`);
     const fonte = getComputedStyle(vidro).getPropertyValue('--font-titulo').trim() || 'sans-serif';
 
     // o passo que sai, por cima, indo embora; o que chega, por baixo, aparecendo
@@ -188,7 +190,7 @@
       // estática
       if (dentro(t, 0.15, 0.35) || dentro(t, 0.7, 0.8)) {
         const n = (pouco ? 70 : 170) * k;
-        for (let i = 0; i < n; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.35)' : cor(0.35); x.fillRect(R(0, W), R(0, H), R(1, 3), 1); }
+        for (let i = 0; i < n; i++) { x.fillStyle = Math.random() < 0.5 ? BRANCO('.35') : cor(0.35); x.fillRect(R(0, W), R(0, H), R(1, 3), 1); }
       }
       // pixels mortos
       for (let i = 0; i < 6 * k; i++) { x.fillStyle = Math.random() < 0.3 ? CIANO(0.9) : cor(0.9); x.fillRect(R(0, W), R(0, H), R(4, 10), R(4, 10)); }
@@ -199,7 +201,7 @@
         x.fillRect(ax, ay, 262, 22);
         x.fillStyle = 'rgba(0,0,0,.25)';
         for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(ax + 232 + i * 8, ay + 22); x.lineTo(ax + 240 + i * 8, ay); x.lineTo(ax + 244 + i * 8, ay); x.lineTo(ax + 236 + i * 8, ay + 22); x.fill(); }
-        x.fillStyle = '#07070b';
+        x.fillStyle = dia ? '#fff' : '#07070b';
         x.font = '700 12px monospace';
         x.textBaseline = 'middle';
         if (alerta.complete && alerta.naturalWidth) x.drawImage(alerta, ax + 5, ay + 2, 18, 18);
@@ -221,7 +223,7 @@
         if (f.v > f.max) { faiscas.splice(i, 1); continue; }
         const px = f.x, py = f.y;
         f.vy += 600 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
-        x.strokeStyle = Math.random() < 0.3 ? 'rgba(255,255,255,.95)' : clara(1);
+        x.strokeStyle = Math.random() < 0.3 ? BRANCO('.95') : clara(1);
         x.lineWidth = 1.5;
         x.beginPath(); x.moveTo(px, py); x.lineTo(f.x, f.y); x.stroke();
       }
@@ -232,10 +234,10 @@
       const t = (agora - ini) / DUR;
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.clearRect(0, 0, W, H);
-      // escurece o meio enquanto atravessa
+      // escurece (no claro, apaga) o meio enquanto atravessa
       if (t < 0.7) {
         const g = x.createRadialGradient(centro[0], centro[1], 0, centro[0], centro[1], Math.max(W, H) * 0.6);
-        g.addColorStop(0, `rgba(0,0,0,${0.55 * Math.min(1, t * 6) * (1 - Math.max(0, (t - 0.55) / 0.15))})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        g.addColorStop(0, FUNDO(0.55 * Math.min(1, t * 6) * (1 - Math.max(0, (t - 0.55) / 0.15)))); g.addColorStop(1, FUNDO(0));
         x.fillStyle = g; x.fillRect(0, 0, W, H);
       }
       if (t < 1) for (let i = 0; i < ANEIS; i++) anel(i, t);

@@ -34,7 +34,6 @@
     [/faca|l[aâ]mina|espada|katana|machado|taco|cassetete|bast[aã]o|chave|porrete|martelo|garra|melee|knife|sword|blade|baton|rippers|wolvers|scratchers|branca/i, 'NVL 40 LUTA'],
     [/soco|punho|briga|brawl|fist/i, 'NVL 37 LUTA'],
   ];
-  const CABECA = /cabe|capacete|elmo|head|helm/i;
   const CYBER = ['EQUIPAMENTO NEURAL', 'CIBERÁUDIO', 'CIBERÓPTICO DIREITO', 'CIBERÓPTICO ESQUERDO', 'CIBERBRAÇO DIREITO', 'CIBERBRAÇO ESQUERDO', 'CIBERPERNA DIREITA', 'CIBERPERNA ESQUERDA', 'CYBERWARE INTERNO', 'CYBERWARE EXTERNO', 'BORGWARE', 'CIBERMODA'];
   const lista = (d, campo, ate) => Array.from({ length: ate }, (_, i) => String(d[`${campo} ${i + 1}`] || '').trim()).filter(Boolean);
 
@@ -50,8 +49,8 @@
         const campo = (ARMAS.find(([re]) => re.test(nome)) || [])[1], p = campo && PERICIAS.find(([c]) => c === campo);
         return { nome, dano: String(d[`DANO ${i}`] || '').trim(), bonus: p && atr(d, p[2]) ? atr(d, p[2]) + (nivel(campo) || 0) : null };
       }).filter(Boolean);
-      const arm = [1, 2, 3, 4].map((i) => ({ nome: String(d[`ARMADURA ${i}`] || ''), pb: n(d[`PB ${i}`]) })).filter((a) => a.pb != null);
-      const cab = arm.find((a) => CABECA.test(a.nome)), corpo = arm.find((a) => !CABECA.test(a.nome));
+      const arm = [1, 2, 3, 4].map((i) => ({ pb: n(d[`PB ${i}`]), cabeca: localDaArmadura(d, i).cabeca })).filter((a) => a.pb != null);
+      const cab = arm.find((a) => a.cabeca), corpo = arm.find((a) => !a.cabeca);
       const pv = n(d['PONTOS DE VIDA']), max = n(d['PONTOS DE VIDA 1']);
       return {
         pv, max, ferido: n(d['GRAVEMENTE FERIDO']) != null ? n(d['GRAVEMENTE FERIDO']) : max != null ? Math.ceil(max / 2) : null,

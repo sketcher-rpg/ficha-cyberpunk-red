@@ -77,6 +77,7 @@ const escolhaRpg = (() => {
   function montar() {
     if (tela) return;
     palco = el('div', { class: 'ini-palco' },
+      ['lema', 'sist', 'conta', 'pe', 'bora'].map((f) => el('div', { class: `ini-folha ${f}`, 'aria-hidden': 'true' })), // os papéis, embaixo do desenho
       el('h1', { class: 'ini-sr', id: 'sk-rpg-tit', text: 'Sketcher, seu hub de RPG' }),
       el('p', { class: 'ini-sr', text: 'Organize sua campanha, reúna seu grupo e jogue sem limites.' }),
       el('button', { type: 'button', class: 'ini-engrenagem', 'aria-label': 'Configurações', title: 'Configurações', 'aria-expanded': 'false', 'aria-controls': 'ini-config', onclick: () => alternarConfig() }),

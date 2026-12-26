@@ -9,7 +9,7 @@
   clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 :where(.cm-pop) .cm-sino-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--faixa);color:#fff;padding:6px 8px 6px 12px;font-weight:700;font-size:13px;letter-spacing:1.2px;text-transform:uppercase}
 :where(.cm-pop) .cm-sino-hd .cm-btn{background:var(--cartao);color:var(--ink);min-height:28px}
-:where(.cm-pop) .cm-sino-lista{overflow-y:auto;display:flex;flex-direction:column}
+:where(.cm-pop) .cm-sino-lista{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
 :where(.cm-pop) .cm-sino-lista>.cm-linha+.cm-linha{border-top:1px solid var(--red)}
 :where(.cm-pop) .cm-sino-lista .cm-linha{grid-template-columns:86px minmax(0,1fr) auto;padding:8px 10px;gap:8px}
 :where(.cm-pop) .cm-sino-lista .cm-linha-txt{font-size:14px}

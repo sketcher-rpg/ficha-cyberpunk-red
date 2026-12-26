@@ -125,7 +125,7 @@ async def no_pc(b):
     # teclado: Marcar no ⋮, Enter nas outras, e as ações do menu
     await pg.focus('[data-fx=g3] .cm-fx-pts'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(150)
     itens = await pg.evaluate("[...document.querySelectorAll('.cm-fx-menu button')].map(b=>b.textContent)")
-    checar(itens == ['Abrir', 'Usar nas sessões', 'Baixar', 'Salvar no Drive', 'Marcar', 'Apagar'], f'menu da ficha: {itens}')
+    checar(itens == ['Abrir', 'Usar nas sessões', 'Tornar padrãoEscolha em quais sessões', 'Baixar', 'Salvar no Drive', 'Marcar', 'Apagar'], f'menu da ficha: {itens}')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
     checar(await pg.locator('.cm-fx-menu').count() == 0 and await pg.evaluate("document.activeElement.className") == 'cm-fx-pts', 'Esc fecha o menu e o foco volta pro ⋮')
     await pg.keyboard.press('Enter'); await pg.focus('.cm-fx-menu button:text-is("Marcar")'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200)

@@ -42,7 +42,7 @@
     if (!S.sess || !S.mestre || (!nova && !registroDe(tipo, id))) return;
     sairGuardada(false);
     sairRemota(false);
-    R.tipo = tipo; R.id = id; R.base = null;
+    R.tipo = tipo; R.id = id; R.base = R.horas = null;
     R.ref = refFicha(tipo, id);
     window.__fichaRemota = {
       salvou: (d) => { R.pend = limparDados(d); clearTimeout(R.t); R.t = setTimeout(enviarRemota, 600); },
@@ -51,10 +51,12 @@
     document.body.classList.add('cm-remota');
     R.unsub = R.ref.onSnapshot((s) => {
       if (!s.exists) { if (R.base === null && nova) return; toast('Ficha', 'Essa ficha não existe mais.'); sairRemota(true); return; }
-      const d = s.data() || {}, remoto = d.dados || {};
+      const d = s.data() || {}, remoto = d.dados || {}, antes = R.horas || {}, horas = (tipo === 'player' && carimbosDe(d)) || null;
+      R.horas = horas;
       if (R.base === null) { window.__fichaAplicar(remoto); R.base = assinatura(remoto); return; }
       if (d.por === S.me) { R.base = assinatura(remoto); return; }
-      const mud = difere(R.base, remoto); R.base = assinatura(remoto);
+      // o que mudei aqui e o player ainda não tinha visto quando gravou: fica (o aparelho dele junta e manda de volta)
+      const mud = difere(R.base, remoto).filter((k) => !horas || (horas[k] || 0) >= (antes[k] || 0)); R.base = assinatura(remoto);
       const ks = naoDigitando(mud); if (ks.length) window.__fichaAplicar(remoto, ks); // o player mexeu ao mesmo tempo
     }, () => { toast('Ficha', 'Não deu pra abrir essa ficha.'); sairRemota(true); });
     fechar();
@@ -66,15 +68,25 @@
   function enviarRemota() {
     const d = R.pend; R.pend = null;
     if (!d || !R.ref) return;
-    R.base = assinatura(d);
-    const reg = { dados: d, ts: agora(), por: S.me, nome: d.NOME || '' };
+    const player = R.tipo === 'player';
+    const reg = player ? fichaDoMestre(d, { dados: R.base, ts: 0, carimbos: { ts: 0, c: R.horas } }) : { dados: d, ts: agora(), por: S.me, nome: d.NOME || '' };
+    R.base = assinatura(d); if (player) R.horas = (reg.carimbos || {}).c || null;
     if (R.tipo !== 'player') { reg.tipo = R.tipo; const f = fichaM(R.id); if (f && f.lado) reg.lado = f.lado; if (f && f.demo) reg.demo = true; }
     R.ref.set(reg).catch(falhou);
   }
-  async function novaFicha(tipo) {
+  async function novaFicha(tipo, dados = {}) {
     let ref = null;
-    const ok = await salvar(async () => { ref = await col('fichasMestre').add({ tipo, dados: {}, ts: agora(), por: S.me, nome: '' }); });
-    if (ok && ref && ref.id) abrirFicha(tipo, ref.id, true);
+    const ok = await salvar(async () => { ref = await col('fichasMestre').add({ tipo, dados, ts: agora(), por: S.me, nome: dados.NOME || '' }); });
+    if (!ok || !ref || !ref.id) return false;
+    abrirFicha(tipo, ref.id, true);
+    return true;
+  }
+  // a Criação rápida do mestre sai sempre numa ficha nova, sem mexer na que está aberta: na sessão, uma de NPC; fora
+  // dela, uma guardada na página Fichas. Um NPC ou monstro ainda em branco já é a ficha nova: preenche ele
+  async function fichaDaCriacao(dados) {
+    if (R.id && R.tipo !== 'player' && fxVazia(collect())) { window.__fichaAplicar(dados); save(); return true; }
+    if (S.sess && S.mestre) return novaFicha('npc', dados);
+    try { abrirGuardada(fxAdicionar(SISTEMA.id, dados).id); return true; } catch { return false; }
   }
   async function apagarFicha(tipo, id) {
     if (!(await confirmar(`Apagar a ficha “${tituloFicha(tipo, id)}”? Isso não tem volta.`, 'Apagar'))) return;
@@ -85,20 +97,21 @@
     if (!R.id) return;
     clearTimeout(R.t); if (R.pend) enviarRemota();
     if (R.unsub) R.unsub();
-    Object.assign(R, { tipo: null, id: null, ref: null, unsub: null, base: null, pend: null });
+    Object.assign(R, { tipo: null, id: null, ref: null, unsub: null, base: null, horas: null, pend: null });
     window.__fichaRemota = null;
     document.body.classList.remove('cm-remota');
     if (restaurar !== false && window.__fichaVoltarLocal) window.__fichaVoltarLocal();
     pintarRemota(); estadoFicha();
     if (restaurar !== false) avisarVendo();
     pintarMarca();
+    if (restaurar !== false) setTimeout(porPadrao, 0); // quem fechou pra ir pra outra tela já foi: a padrão só entra se a ficha continuar à vista
     focoLimpar();
     if (ajudaEnviada && S.sess) { ajudaEnviada = null; vivoGravar({ ajuda: null }).catch(() => {}); }
   }
-  // o mestre não tem ficha própria: no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
+  // o mestre não tem ficha própria (a não ser a padrão, fichas-guardadas.js): no lugar das páginas da ficha ele escolhe ali mesmo a ficha de um
   // jogador ou, numa parte separada, de um NPC/monstro
   function estadoFicha() {
-    const sem = S.lob.papel === 'mestre' && !R.id;
+    const sem = S.lob.papel === 'mestre' && !R.id && !FXG.id;
     document.body.classList.toggle('cm-semficha', sem);
     // os campos ficam fora de alcance
     document.querySelectorAll('.sheet.sk-ficha > :not(.cm-semficha-box)').forEach((l) => { l.inert = sem; });

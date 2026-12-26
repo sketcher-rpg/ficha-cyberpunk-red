@@ -34,11 +34,13 @@ function setupLivros() {
   } catch { marks = []; }
 
   const persist = () => {
-    try { localStorage.setItem(LIVROS_KEY, JSON.stringify(marks)); scheduleSave(); }
-    catch { status.textContent = 'Marcações grandes demais pro armazenamento'; }
+    try { localStorage.setItem(LIVROS_KEY, JSON.stringify(marks)); scheduleSave(); avisoCheio('as marcações dos livros', null); }
+    catch (e) { status.textContent = 'Marcações grandes demais pro armazenamento'; avisoCheio('as marcações dos livros', e, persist); }
   };
 
   let scrollMode = false;
+  let lvz = 1; // o zoom da página do livro
+  try { lvz = Math.min(4, Math.max(1, parseFloat(localStorage.getItem('cpr-lv-zoom')) || 1)); } catch { /* ok */ }
   const view = $('#lv-view');
 
   function syncPageUi() {
@@ -48,27 +50,178 @@ function setupLivros() {
   }
 
   // ---- texto selecionável: uma camada invisível por página, alinhada à imagem ----
-  const roTexto = new ResizeObserver((es) => es.forEach((e) => posTexto(e.target)));
+  // Se o tamanho muda, ela é posta de novo em cima da imagem antes de a tela ser desenhada. A pilha também conta: com o zoom do
+  // navegador ou o painel abrindo numa tela larga, a página só anda pro lado, sem mudar de tamanho; e uma página de outro
+  // formato, ao chegar, empurra as de baixo.
+  const roTexto = new ResizeObserver((es) => es.forEach(({ target: t }) => { if (t === pilha) folhas.forEach(posTexto); else posTexto(t); }));
   function posTexto(im) {
     const d = im._txt;
     if (!d || !d._pw) return;
     d.style.top = `${im.offsetTop}px`;
     d.style.left = `${im.offsetLeft}px`;
     d.style.setProperty('--total-scale-factor', im.offsetWidth / d._pw);
+    if (d._marcas) d._marcas.style.cssText = `top:${im.offsetTop}px;left:${im.offsetLeft}px;width:${im.offsetWidth}px;height:${im.offsetHeight}px`;
   }
   function poeTexto(im) {
     if (im._txt || !window.__livroTexto) return;
     const d = el('div', 'textLayer');
     im._txt = d;
-    im.after(d);
     window.__livroTexto(im.dataset.book, +im.dataset.pg, d).then((pw) => {
       if (im._txt !== d) return; // a página ficou longe e soltou o texto
-      d._pw = pw; posTexto(im); roTexto.observe(im);
+      d._pw = pw; im.after(d); posTexto(im); roTexto.observe(im); marcarBusca(d, im);
     }).catch(() => { d.remove(); if (im._txt === d) im._txt = null; });
   }
   // marca "selecionando" enquanto arrasta (evita a seleção pular pro fim da página)
   view.addEventListener('pointerdown', (e) => { const d = e.target.closest('.textLayer'); if (d) d.classList.add('selecting'); });
   document.addEventListener('pointerup', () => view.querySelectorAll('.textLayer.selecting').forEach((d) => d.classList.remove('selecting')));
+
+  // ---- as palavras pesquisadas ficam marcadas na página, na cor secundária, como num leitor de PDF ----
+  // Acha a palavra no texto da página do mesmo jeito que a busca (sem ligar pra acento e maiúscula) e pega o lugar de cada
+  // letra no próprio PDF (__livroLetras). As marcas ficam em % da página, então acompanham o zoom, a rolagem e o giro
+  // sozinhas. Página que é só imagem não tem texto pra marcar.
+  let buscadas = [], exigidas = []; // buscadas: o que é marcado (a frase inteira, ou cada palavra); exigidas: o que a página precisa ter pra contar
+  const SEM_LETRA = /[\s\u0000-\u001f\u00ad\u200b-\u200d\ufeff]/; // espaços e sinais invisíveis: não contam pra casar o texto com o desenho
+  function desmarcarBusca(d) { if (d._marcas) d._marcas.remove(); d._marcas = null; }
+  // as palavras buscadas num texto já sem acento, na ordem: [[começo, fim]]. Serve pra página aberta (marcas) e pro livro todo (setas)
+  function ocorrencias(t) {
+    const o = [];
+    for (const b of new Set(buscadas)) {
+      for (let k = t.indexOf(b); k >= 0; k = t.indexOf(b, k + b.length)) {
+        // palavrinha de 1 ou 2 letras ("de") só marca inteira, senão a página toda ficaria marcada
+        if (b.length < 3 && (/[\p{L}\p{N}]/u.test(t[k - 1] || '') || /[\p{L}\p{N}]/u.test(t[k + b.length] || ''))) continue;
+        o.push([k, k + b.length]);
+      }
+    }
+    return o.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  }
+  // cada pedaço de texto da página, sem os espaços, com o que foi achado nele e o canto dele, em fração da página:
+  // { txt, achados: [[começo, fim, ordem na página]], x, y }. A procura é no texto corrido da página, igual ao da busca, então uma
+  // frase que passa de um pedaço pro outro (texto justificado, quebra de linha) é achada, e vira um achado em cada pedaço.
+  function acharBuscadas(d) {
+    const pedacos = [], nos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+    let corrido = ''; const deOnde = []; // deOnde[i]: o pedaço e a posição da letra i do texto corrido
+    const espaco = () => { if (corrido && !corrido.endsWith(' ')) { corrido += ' '; deOnde.push(null); } };
+    while (nos.nextNode()) {
+      const { left, top } = nos.currentNode.parentElement.style;
+      const o = { txt: '', achados: [], x: parseFloat(left) / 100, y: parseFloat(top) / 100 };
+      for (const c of norm(nos.currentNode.data).split('')) {
+        if (/\s/.test(c)) { espaco(); continue; }
+        corrido += c; deOnde.push([o, o.txt.length]);
+        if (!SEM_LETRA.test(c)) o.txt += c;
+      }
+      espaco(); pedacos.push(o);
+    }
+    ocorrencias(corrido).forEach(([a, b], n) => {
+      for (const q of deOnde.slice(a, b)) {
+        if (!q) continue;
+        const [o, k] = q, ult = o.achados.at(-1);
+        if (ult && ult[2] === n) ult[1] = k + 1; else o.achados.push([k, k + 1, n]);
+      }
+    });
+    return pedacos.filter((o) => o.achados.length);
+  }
+  // as letras desenhadas na página, seguidas e sem espaço. letra[i]: de onde saiu a letra i do desenho
+  function emLinha(pg) {
+    let desenho = ''; const letra = [];
+    pg.letras.forEach((x, i) => {
+      for (const c of norm(x).split('')) if (!SEM_LETRA.test(c)) { desenho += c; letra.push(i * 6); }
+    });
+    return { pg, desenho, letra };
+  }
+  async function marcarBusca(d, im) {
+    desmarcarBusca(d);
+    if (!buscadas.length || !d._pw) return;
+    const vez = buscadas, pedacos = acharBuscadas(d);
+    if (!pedacos.length) return;
+    let pg, desenho, letra;
+    try { ({ pg, desenho, letra } = await (d._letras ||= window.__livroLetras(im.dataset.book, +im.dataset.pg).then(emLinha))); } catch { d._letras = null; return; }
+    if (vez !== buscadas || im._txt !== d) return; // mudou a busca, ou a página ficou longe
+    const lugar = (i) => { const o = pg.onde; return { ini: [o[i], o[i + 1]], fim: [o[i + 2], o[i + 3]], alto: [o[i + 4], o[i + 5]] }; };
+    const caixa = el('div', 'lv-marcas'); caixa.setAttribute('aria-hidden', 'true');
+    const poe = (de, ate, n) => { // da altura do acento até o rabo do "g"; texto girado gira a marca junto
+      const [x, y] = de.ini, dx = ate.fim[0] - x, dy = ate.fim[1] - y, larg = Math.hypot(dx, dy) || 1, m = el('i'); m.dataset.n = n;
+      const alto = (dx * de.alto[1] - dy * de.alto[0]) / larg; // só a altura em cima da linha: letra inclinada não empurra a marca pro lado
+      m.style.cssText = `left:${((x - (dy / larg) * alto * 0.88) / pg.w) * 100}%;top:${((y + (dx / larg) * alto * 0.88) / pg.h) * 100}%;width:${(larg / pg.w) * 100}%;`
+        + `height:${((Math.abs(alto) * 1.12) / pg.h) * 100}%;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+      caixa.append(m);
+    };
+    // o mesmo texto pode estar em vários lugares da página (célula de tabela): vale o desenho que está no canto deste pedaço
+    for (const { txt, achados, x, y } of pedacos) {
+      let onde = -1, menor = Infinity;
+      for (let k = desenho.indexOf(txt); k >= 0; k = desenho.indexOf(txt, k + 1)) {
+        const { ini, alto } = lugar(letra[k]), d2 = Math.hypot(ini[0] + alto[0] * 0.8 - x * pg.w, ini[1] + alto[1] * 0.8 - y * pg.h) / Math.hypot(...alto);
+        if (d2 < menor) { menor = d2; onde = k; }
+      }
+      if (menor > 4) continue; // longe demais (em alturas de letra): não é este
+      for (const [a, b, n] of achados) {
+        let de = lugar(letra[onde + a]), ult = de;
+        for (const l of letra.slice(onde + a + 1, onde + b).map(lugar)) {
+          if (Math.hypot(l.ini[0] - ult.fim[0], l.ini[1] - ult.fim[1]) > Math.hypot(...l.alto)) { poe(de, ult, n); de = l; } // quebrou de linha
+          ult = l;
+        }
+        poe(de, ult, n);
+      }
+    }
+    d._marcas = caixa; d.after(caixa); posTexto(im);
+    if (atual && +im.dataset.pg === atual.p) mostrarAtual();
+  }
+  // ---- as setas de anterior e próxima pulam de palavra em palavra achada (a barrinha #lvachados, em cima do livro) ----
+  // Elas andam pelas páginas da lista da busca, neste livro. A primeira vez, e depois que a pessoa rola pra outro lugar, partem
+  // da página que está na tela.
+  let achadas = [], totalAchadas = 0, atual = null, levou = false; // achadas: [{ p, de, n }] (de: quantas vieram antes); atual: { p, n }; levou: foi a seta que pôs a tela aqui
+  const barraAchados = $('#lvachados');
+  function pintarAchados() {
+    barraAchados.hidden = !totalAchadas;
+    const pos = atual ? achadas.find((a) => a.p === atual.p).de + atual.n + 1 : 0;
+    $('#lva-n').textContent = pos ? `${pos} de ${totalAchadas}` : `${totalAchadas} ${totalAchadas > 1 ? 'achadas' : 'achada'}`;
+  }
+  function esquecerAchados() { achadas = []; totalAchadas = 0; atual = null; pintarAchados(); }
+  async function contarAchados() {
+    const vez = buscadas, exige = exigidas, livro = curBook;
+    if (!vez.length || !temLivro()) { esquecerAchados(); return; }
+    const pages = await loadIdx(livro), prontos = preparo(pages), lista = [];
+    let de = 0, fatia = performance.now();
+    for (let i = 0; i < pages.length; i++) {
+      if (performance.now() - fatia > 10) { await new Promise((ok) => setTimeout(ok)); fatia = performance.now(); }
+      if (vez !== buscadas || livro !== curBook) return;
+      const t = (prontos[i] ??= norm(pages[i])), n = exige.every((b) => t.includes(b)) ? ocorrencias(t).length : 0;
+      if (n) { lista.push({ p: i + 1, de, n }); de += n; }
+    }
+    if (vez !== buscadas || livro !== curBook) return;
+    achadas = lista; totalAchadas = de; atual = null; pintarAchados();
+  }
+  // a palavra da vez ganha destaque e vem pra tela. Se a página ainda não chegou, isto roda de novo quando as marcas dela entram
+  function mostrarAtual() {
+    view.querySelectorAll('.lv-marcas .atual').forEach((m) => m.classList.remove('atual'));
+    view.querySelectorAll('.lv-marcas b').forEach((m) => m.remove());
+    const im = folhas[atual.p - 1], ms = im && im._txt && im._txt._marcas ? [...im._txt._marcas.querySelectorAll(`[data-n="${atual.n}"]`)] : [];
+    ms.forEach((m) => { m.classList.add('atual'); const b = el('b'); b.style.cssText = m.style.cssText; m.after(b); }); // b: a moldura, que não mistura com a página
+    if (!levou || !im) return;
+    if (!ms.length) { ponto = { p: atual.p, f: 0.5, y: 0.5, x: meioX() }; porNoPonto(); return; }
+    const m = ms[0].style, a = parseFloat(m.left) / 100, b = a + parseFloat(m.width) / 100, w = im.offsetWidth;
+    const de = im.offsetLeft + a * w - view.scrollLeft, ate = im.offsetLeft + b * w - view.scrollLeft; // com zoom, a palavra pode estar fora pro lado
+    ponto = { p: atual.p, f: (parseFloat(m.top) + parseFloat(m.height) / 2) / 100, y: 0.4,
+      x: de >= 12 && ate <= view.clientWidth - 12 ? meioX() : (im.offsetLeft + (a + b) / 2 * w) / (view.scrollWidth || 1) };
+    porNoPonto();
+  }
+  function pularAchado(d) {
+    if (!totalAchadas) return;
+    const k = atual && levou ? achadas.findIndex((a) => a.p === atual.p) : -1;
+    if (k >= 0) {
+      const n = atual.n + d;
+      if (n >= 0 && n < achadas[k].n) atual = { p: atual.p, n };
+      else { const a = achadas[(k + d + achadas.length) % achadas.length]; atual = { p: a.p, n: d > 0 ? 0 : a.n - 1 }; } // depois da última, volta pra primeira
+    } else if (d > 0) atual = { p: (achadas.find((a) => a.p >= curPage) || achadas[0]).p, n: 0 };
+    else { const a = achadas.findLast((x) => x.p <= curPage) || achadas.at(-1); atual = { p: a.p, n: a.n - 1 }; }
+    idas++; levou = true;
+    mostrarAtual(); pintarAchados(); lvbPg();
+  }
+  let idas = 0; // cada ida pra um lugar cancela o que a anterior ainda ia fazer (irPara)
+  $('#lva-ant').addEventListener('click', () => pularAchado(-1));
+  $('#lva-prox').addEventListener('click', () => pularAchado(1));
+  $('#lva-x').addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); });
+
+  function buscar(termos, exige = termos) { buscadas = termos; exigidas = exige; esquecerAchados(); view.querySelectorAll('.lv-stack img').forEach((im) => { if (im._txt) marcarBusca(im._txt, im); }); }
 
   let folhas = [], pilha = null; // as páginas da rolagem, na ordem (folhas[0] é a página 1), e a caixa delas
   function buildStack() {
@@ -88,9 +241,9 @@ function setupLivros() {
     const perto = new Set(), falhas = new WeakMap(), liberada = new WeakMap(); // liberada: quando pode tentar de novo
     function soltar(im) {
       if (im.dataset.want && !im.getAttribute('src') && window.__livroCancelar) window.__livroCancelar(im.dataset.book, +im.dataset.pg);
-      delete im.dataset.want;
+      delete im.dataset.want; soltarNitida(im);
       if (im.getAttribute('src')) { im.removeAttribute('src'); im.classList.remove('ok'); }
-      if (im._txt) { roTexto.unobserve(im); im._txt.remove(); im._txt = null; }
+      if (im._txt) { roTexto.unobserve(im); desmarcarBusca(im._txt); im._txt.remove(); im._txt = null; }
     }
     // falhou: tenta de novo daqui a pouco, esperando mais a cada falha seguida (até 8 s), sem desistir enquanto estiver
     // perto da tela. Livro que não está no aparelho ou página fora do livro não adiantam tentar.
@@ -132,17 +285,19 @@ function setupLivros() {
     for (let i = 1; i <= LIVROS[curBook].paginas; i++) {
       const im = el('img');
       im.dataset.book = curBook;
+      im.decoding = 'async'; // abrir a imagem da página não segura a rolagem
       obs.observe(im);
       im.alt = `${LIVROS[curBook].nome} — página ${i}`;
       im.dataset.pg = i;
       im.style.aspectRatio = `${w} / ${h}`;
       // até carregar, a página aparece como um quadro "carregando"
-      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); liberada.delete(im); im.classList.add('ok'); poeTexto(im); });
-      im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); falhou(im); });
+      im.addEventListener('load', () => { if (!im.getAttribute('src')) return; falhas.delete(im); liberada.delete(im); im.classList.add('ok'); poeTexto(im); if (lvz > 1) agendarNitidez(); });
+      im.addEventListener('error', () => { if (!im.getAttribute('src')) return; im.removeAttribute('src'); im.classList.remove('ok'); soltarNitida(im); falhou(im); });
       frag.append(im); folhas.push(im);
     }
     stack.append(frag);
     view.append(stack);
+    roTexto.observe(stack);
   }
 
   // ---- o ponto de leitura: sobrevive a girar o celular e a mudar o tamanho da janela ----
@@ -170,6 +325,7 @@ function setupLivros() {
     return { p: i + 1, f: Math.min(1, Math.max(0, (mid - im.offsetTop) / (im.offsetHeight || 1))), y: 0.5, x: meioX() };
   }
   function porNoPonto() {
+    largarZoom();
     const im = ponto && folhas[ponto.p - 1];
     if (!im || !view.clientHeight) return; // escondido: volta quando aparecer
     medida = tamanho();
@@ -180,6 +336,7 @@ function setupLivros() {
   }
   function scrollToPage(p) {
     if (!folhas[p - 1]) return;
+    levou = false;
     ponto = { p, f: 0, y: 0, x: meioX() };
     porNoPonto();
   }
@@ -191,12 +348,114 @@ function setupLivros() {
   // um gesto da pessoa: a rolagem volta a ser dela
   for (const g of ['pointerdown', 'touchmove', 'wheel', 'keydown']) addEventListener(g, () => { mudouEm = 0; }, { capture: true, passive: true });
 
+  // ---- zoom: Ctrl + rodinha, dois dedos e os botões ----
+  // O lugar do livro que está embaixo do cursor (ou entre os dedos; nos botões, no meio da tela) não sai de lá. Durante o gesto
+  // só a pilha é esticada (transform), com texto e marcas junto, sem refazer o tamanho das páginas a cada passo; quando ele
+  // acaba, o zoom vira o tamanho de verdade (--lvz), com a rolagem no mesmo lugar.
+  const ZOOMS = [1, 1.1, 1.25, 1.4, 1.6, 1.8, 2, 2.25, 2.5, 2.75, 3, 3.5, 4], ZMAX = 4;
+  let gesto = null, largou = -1e4, fimRodinha = 0;
+  function pegarZoom(x, y) { // x, y: o ponto, contado do canto da área de leitura
+    const alto = y + rolado(), im = folhas.findLast((f) => f.offsetTop <= alto) || folhas[0];
+    gesto = { pilha, im, x, y, z0: lvz, z: lvz, sy: pilha.offsetTop, alt: pilha.offsetHeight, ix: im.offsetLeft, iy: im.offsetTop, w: im.offsetWidth, h: im.offsetHeight,
+      fx: (x + view.scrollLeft - im.offsetLeft) / im.offsetWidth, fy: (alto - im.offsetTop) / im.offsetHeight };
+    pilha.style.transformOrigin = '0 0'; pilha.style.willChange = 'transform';
+  }
+  function esticarZoom(z, x = gesto.x, y = gesto.y) {
+    const g = gesto, k = (z = Math.min(ZMAX, Math.max(1, z))) / g.z0, w = g.w * k, vw = view.clientWidth;
+    Object.assign(g, { z, x, y });
+    // onde a página e o começo da pilha ficam na tela, sem passar das beiradas do livro
+    const l = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, x - g.fx * w));
+    const t = Math.min(g.sy, Math.max(view.clientHeight - g.alt * k, y - (g.iy + g.fy * g.h) * k));
+    if (w <= vw) view.scrollLeft = 0;
+    for (let i = 0; i < 3; i++) { // encolher a pilha pode encurtar a rolagem: aí refaz a conta
+      const { scrollLeft: a, scrollTop: b } = view;
+      g.pilha.style.transform = `translate(${l + a - g.ix * k}px,${t + b - g.sy}px) scale(${k})`;
+      if (view.scrollLeft === a && view.scrollTop === b) break;
+    }
+  }
+  function largarZoom() {
+    const g = gesto;
+    if (!g) return;
+    clearTimeout(fimRodinha); gesto = null; largou = performance.now();
+    for (const q of ['transform', 'transformOrigin', 'willChange']) g.pilha.style[q] = '';
+    if (!g.im.isConnected) return; // trocou de livro no meio
+    lvz = Math.round(g.z * 1000) / 1000;
+    aplicarZoom();
+    view.scrollTop = pilha.offsetTop + g.im.offsetTop + g.fy * g.im.offsetHeight - g.y;
+    view.scrollLeft = g.im.offsetLeft + g.fx * g.im.offsetWidth - g.x;
+    medida = tamanho(); posto = { t: rolado(), l: view.scrollLeft }; mudouEm = 0;
+    ponto = medirPonto(); curPage = ponto.p; $('#lv-page').value = curPage;
+    lvbPg(); agendarNitidez();
+  }
+  const daZoom = () => lendo && scrollMode && folhas.length > 0;
+  view.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) { largarZoom(); return; }
+    if (!daZoom()) return;
+    e.preventDefault(); // só em cima do livro: fora dele, Ctrl + rodinha continua sendo o zoom do navegador
+    const r = view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (gesto && Math.hypot(gesto.x - x, gesto.y - y) > 2) largarZoom(); // o cursor mudou de lugar
+    if (!gesto) pegarZoom(x, y);
+    const d = e.deltaY * (e.deltaMode ? 33 : 1);
+    esticarZoom(gesto.z * Math.exp(-Math.max(-12, Math.min(12, d)) / 100)); // a rodinha anda uns 12% por passo; o touchpad, aos pouquinhos
+    clearTimeout(fimRodinha); fimRodinha = setTimeout(largarZoom, 180);
+  }, { passive: false });
+  // dois dedos: o ouvinte que segura a tela só existe enquanto eles estão nela, pra rolagem com um dedo seguir solta
+  let pinca = 0;
+  const dedos = (e) => {
+    const [a, b] = e.touches, r = view.getBoundingClientRect();
+    return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top };
+  };
+  const pincar = (e) => {
+    if (e.touches.length !== 2 || !gesto) return;
+    if (e.cancelable) e.preventDefault();
+    const q = dedos(e); esticarZoom(gesto.z0 * q.d / pinca, q.x, q.y);
+  };
+  const soltarPinca = () => { if (!pinca) return; pinca = 0; view.removeEventListener('touchmove', pincar); largarZoom(); };
+  view.addEventListener('touchstart', (e) => {
+    soltarPinca();
+    if (e.touches.length !== 2 || !daZoom()) return;
+    largarZoom();
+    const q = dedos(e); pinca = q.d; pegarZoom(q.x, q.y);
+    view.addEventListener('touchmove', pincar, { passive: false });
+  }, { passive: true });
+  for (const f of ['touchend', 'touchcancel']) view.addEventListener(f, soltarPinca);
+
+  // Com zoom, a página que está na tela é desenhada de novo no tamanho em que aparece, só depois que o zoom e a rolagem param.
+  // Fora da tela ela volta pra imagem normal: imagem grande demais enche a memória do celular.
+  const NORMAL = 1600, MAIOR = 3200; // largura das páginas (publico/livros_local.js) e o máximo com zoom
+  let nitidaEm = 0;
+  function soltarNitida(im) { if (im._nitida) URL.revokeObjectURL(im._nitida.url); im._nitida = null; im._querNitida = 0; }
+  function agendarNitidez() { clearTimeout(nitidaEm); if (lendo && window.__livroNitida) nitidaEm = setTimeout(nitidez, 300); }
+  function nitidez() {
+    if (gesto || !lendo) return;
+    const r = view.getBoundingClientRect();
+    for (const im of folhas) {
+      if (!im.classList.contains('ok')) continue;
+      const q = im.getBoundingClientRect();
+      if (lvz === 1 || q.bottom < r.top || q.top > r.bottom) {
+        const u = im._nitida && livroPageUrl(im.dataset.book, +im.dataset.pg);
+        if (u) { im.src = u; soltarNitida(im); }
+        continue;
+      }
+      const larg = Math.min(MAIOR, Math.ceil(q.width * devicePixelRatio / 200) * 200);
+      if (larg < Math.max(NORMAL, im._querNitida || 0, im._nitida ? im._nitida.larg : 0) * 1.12) continue; // já está boa, ou já foi pedida
+      im._querNitida = larg;
+      window.__livroNitida(im.dataset.book, +im.dataset.pg, larg).then(async (url) => {
+        const pre = new Image(); pre.src = url;
+        await pre.decode().catch(() => {}); // a troca não pisca
+        if (im._querNitida !== larg || !im.getAttribute('src')) { URL.revokeObjectURL(url); return; } // saiu da tela, ou já quer outra
+        soltarNitida(im); im._nitida = { url, larg }; im.src = url;
+      }).catch(() => { /* fica a normal */ });
+    }
+  }
+
   // mostrar=false: só troca o livro (a lista mudou sozinha), sem ir pra página dos Livros
   function openBook(book, page, mostrar = true) {
     if (!LIVROS[book]) book = temLivro() ? curBook : Object.keys(LIVROS)[0];
     if (!book) { syncPageUi(); if (window.__livroAviso) window.__livroAviso(null); return; } // estante vazia: fica onde está
     const trocou = book !== curBook;
     curBook = book;
+    if (trocou && buscadas.length) contarAchados();
     curPage = Math.min(Math.max(1, page | 0 || 1), LIVROS[curBook].paginas);
     syncPageUi();
     if (scrollMode) {
@@ -218,10 +477,11 @@ function setupLivros() {
 
   // rolagem contínua: acompanha qual página está no meio da tela
   view.addEventListener('scroll', () => {
-    if (!scrollMode || !folhas.length || !view.clientHeight || foiOLeitor()) return;
+    if (lvz > 1) agendarNitidez();
+    if (gesto || !scrollMode || !folhas.length || !view.clientHeight || foiOLeitor()) return;
     if (ponto && tamanho() !== medida) return; // o tamanho acabou de mudar: quem põe no lugar é o observador, logo em seguida
     if (mudouEm && performance.now() - mudouEm < ASSENTAR) { porNoPonto(); return; }
-    posto = null; medida = tamanho();
+    posto = null; medida = tamanho(); levou = false;
     ponto = medirPonto();
     if (ponto.p !== curPage) { curPage = ponto.p; $('#lv-page').value = curPage; }
   });
@@ -243,20 +503,21 @@ function setupLivros() {
   });
 
   // ---------- modo leitura: tela cheia, rolagem contínua, letra ajustável ----------
-  const ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-  let lvz = 1;
-  try { lvz = parseFloat(localStorage.getItem('cpr-lv-zoom')) || 1; } catch { /* ok */ }
   const casaView = { pai: view.parentNode, depois: view.nextSibling };
   let lendo = false;
   const lvbPg = () => {
     const inp = $('#lvb-pg');
+    if (!view.classList.contains('lv-semlivro')) $('#lvb-titulo b').textContent = temLivro() ? LIVROS[curBook].nome : 'Livros'; // sem o livro no aparelho, quem escreve é o aviso (__livroAviso)
+    pintarRegua();
     if (!temLivro()) { inp.value = ''; $('#lvb-tot').textContent = ''; return; }
     if (document.activeElement !== inp) inp.value = curPage;
     inp.max = LIVROS[curBook].paginas;
     $('#lvb-tot').textContent = `/ ${LIVROS[curBook].paginas}`;
   };
   const drawer = $('#lvdrawer');
-  const moverDrawer = [$('#lv-book'), $('#lv-addrow'), $('#lv-mesa'), $('#lv-save'), document.querySelector('.p6 .lv-side')];
+  // no celular o painel cobre a tela inteira; da largura de um tablet pra cima, é uma coluna do lado do livro
+  const telaCheia = () => innerWidth < 700;
+  const moverDrawer = [document.querySelector('.p6 .lv-side')];
   const casas = moverDrawer.map((n) => ({ n, pai: n.parentNode, depois: n.nextSibling }));
   // abrir/fechar o painel muda a largura da página: mantém a página que estava sendo lida.
   // O painel monta e desmonta em cubos (livros/cubos.js); saindo da leitura, fecha sem efeito.
@@ -264,6 +525,7 @@ function setupLivros() {
     const p = curPage;
     drawer.classList.toggle('aberta', on);
     document.body.classList.toggle('gaveta', on);
+    if (on) { document.body.classList.remove('lv-limpa'); if (!$('#lv-pane-estante').classList.contains('hide')) verEstante(); }
     if (animar) cubosGaveta(drawer, !on); else pararCubos(drawer);
     if (lendo) irPara(p);
   };
@@ -271,7 +533,7 @@ function setupLivros() {
   // a gaveta estica: puxa a borda da esquerda (fica guardado no aparelho; dois toques volta ao normal)
   {
     const GW_KEY = 'cpr-lv-gaveta';
-    const limite = (w) => Math.round(Math.max(180, Math.min(w, innerWidth * 0.9)));
+    const limite = (w) => Math.round(Math.max(280, Math.min(w, innerWidth * 0.9)));
     const aplicarGw = (w) => { if (w) document.documentElement.style.setProperty('--gw', `${limite(w)}px`); else document.documentElement.style.removeProperty('--gw'); };
     try { aplicarGw(+localStorage.getItem(GW_KEY) || 0); } catch { /* ok */ }
     const pega = el('div', 'lv-gw-pega');
@@ -306,8 +568,9 @@ function setupLivros() {
     const p = curPage;
     if (!scrollMode) $('#lv-mode').click(); // no modo leitura a rolagem é contínua
     $('#lvreader').append(view);               // sai da ficha (que pode estar escalada) e cobre a tela
-    for (const c of casas) drawer.append(c.n);
-    $('#lvbar').classList.remove('oculta');
+    for (const c of casas) drawer.insertBefore(c.n, $('#lvd-volta'));
+    for (const b of document.querySelectorAll('.lvbar')) b.classList.remove('oculta');
+    document.body.classList.remove('lv-limpa');
     view.classList.add('reading');
     document.body.classList.add('reading');
     aplicarZoom();
@@ -318,8 +581,9 @@ function setupLivros() {
   // espera o layout novo antes de rolar (senão a página lida pelo meio da tela fica errada)
   function irPara(p) {
     curPage = p;
-    requestAnimationFrame(() => requestAnimationFrame(() => { scrollToPage(p); curPage = p; lvbPg(); }));
-    setTimeout(() => { scrollToPage(p); curPage = p; lvbPg(); }, 250);
+    const vez = ++idas, ir = () => { if (vez !== idas) return; scrollToPage(p); curPage = p; lvbPg(); };
+    requestAnimationFrame(() => requestAnimationFrame(ir));
+    setTimeout(ir, 250);
   }
   function sairLeitura() {
     if (!lendo) return;
@@ -333,19 +597,18 @@ function setupLivros() {
     irPara(p);
   }
   function mudarZoom(d) {
-    const p = curPage;
-    const i = ZOOMS.indexOf(lvz);
-    lvz = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, (i < 0 ? 0 : i) + d))];
-    aplicarZoom();
-    irPara(p);
-    requestAnimationFrame(() => { view.scrollLeft = 0; });
+    largarZoom();
+    const z = d > 0 ? ZOOMS.find((v) => v > lvz + 0.02) : ZOOMS.findLast((v) => v < lvz - 0.02);
+    if (!z) return;
+    if (!daZoom()) { lvz = z; aplicarZoom(); return; }
+    pegarZoom(view.clientWidth / 2, view.clientHeight / 2); esticarZoom(z); largarZoom();
   }
   const noCelular = () => document.body.classList.contains('mob') || document.body.classList.contains('land')
     || window.innerWidth <= MOB_MAX
     || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
   // abrir um livro vindo da busca, das páginas salvas ou do selo de um campo: no celular já abre em tela cheia
   const abrirLeitura = (b, p) => {
-    if (lendo) { openBook(b, p); irPara(p); return; }
+    if (lendo) { if (telaCheia()) fecharDrawer(); openBook(b, p); irPara(p); return; }
     openBook(b, p);
     if (noCelular()) entrarLeitura();
   };
@@ -357,12 +620,20 @@ function setupLivros() {
   $('#lvb-next').addEventListener('click', () => passo(1));
   $('#lvb-pg').addEventListener('change', () => { const v = parseInt($('#lvb-pg').value, 10); if (v) { $('#lvb-pg').blur(); passo(v - curPage); } });
   $('#lvb-pg').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lvb-pg').blur(); });
-  $('#lvb-menu').addEventListener('click', () => setDrawer(!drawer.classList.contains('aberta')));
-  // Adicionar PDF fica na barra de cima da leitura, pra todo mundo (o PDF fica só no aparelho)
-  $('#lvb-add').addEventListener('click', () => { if (window.__livroEscolher) window.__livroEscolher(); });
+  const gavetaAberta = () => drawer.classList.contains('aberta');
+  $('#lvb-menu').addEventListener('click', () => setDrawer(!gavetaAberta()));
+  for (const s of ['#lvd-x', '#lvd-volta']) $(s).addEventListener('click', () => fecharDrawer());
+  window.__livroLer = (b) => abrirLeitura(b, b === curBook ? curPage : 1); // a estante (publico/livros_local.js) abre o livro
+  window.__livroAtual = () => curBook;
+  // a lupa da barra de cima abre o painel na busca, já com o cursor no campo (e fecha, se a busca já está aberta)
+  $('#lvb-busca').addEventListener('click', () => {
+    if (gavetaAberta() && !$('#lv-pane-search').classList.contains('hide')) { fecharDrawer(); return; }
+    if (!gavetaAberta()) setDrawer(true);
+    switchPane('search');
+  });
   $('#lv-book').addEventListener('change', () => { if (lendo) irPara(1); });
   // tocar na página esconde/mostra a barra (mais espaço pra ler)
-  view.addEventListener('click', () => { if (!lendo || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
+  view.addEventListener('click', () => { if (!lendo || performance.now() - largou < 350 || view.classList.contains('lv-semlivro') || drawer.classList.contains('aberta')) return; const s = getSelection(); if (s && !s.isCollapsed && view.contains(s.anchorNode)) return; alternarBarraLeitura(); }); // some e volta em cubos (livros/barra-cubos.js)
   // a aba Livros agora é sempre o modo leitura (celular e PC); sair da aba sai da leitura
   addEventListener('sk:trocando-pagina', (e) => { if (e.detail.pagina !== 5) sairLeitura(); });
   addEventListener('sk:pagina', (e) => { if (e.detail.pagina === 5) entrarLeitura(); });
@@ -387,6 +658,8 @@ function setupLivros() {
   $('#lv-save').addEventListener('click', () => {
     if (!temLivro()) return;
     const p = Math.max(1, parseInt($('#lv-page').value, 10) || curPage);
+    const ja = salvaEm(p);
+    if (ja) { openModal(ja.id); return; } // a página já está salva: abre pra editar, em vez de salvar outra igual
     const m = { id: `m${Date.now()}`, book: curBook, page: p, title: `${LIVROS[curBook].nome} — pág. ${p}`, note: '', link: null, linkLabel: null };
     marks.push(m);
     persist();
@@ -432,59 +705,96 @@ function setupLivros() {
       for (const k in FOLD) if (FOLD[k].includes(ch)) return `[${FOLD[k]}]`;
       return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }).join('');
-    return new RegExp(pat);
+    return new RegExp(pat, 'i');
   }
 
+  const verEstante = () => { if (window.__livroEstante) window.__livroEstante(true); }; // true: agora com as capas
   function switchPane(which) {
-    const search = which === 'search';
-    $('#lv-tab-saved').classList.toggle('active', !search);
-    $('#lv-tab-search').classList.toggle('active', search);
-    $('#lv-pane-saved').classList.toggle('hide', search);
-    $('#lv-pane-search').classList.toggle('hide', !search);
-    if (search) $('#lv-q').focus();
+    for (const k of ['saved', 'search', 'estante']) {
+      $(`#lv-tab-${k}`).classList.toggle('active', k === which);
+      $(`#lv-pane-${k}`).classList.toggle('hide', k !== which);
+    }
+    if (which === 'search') $('#lv-q').focus();
+    if (which === 'estante') verEstante();
   }
+  $('#lv-tab-estante').addEventListener('click', () => switchPane('estante'));
   $('#lv-tab-saved').addEventListener('click', () => switchPane('saved'));
   $('#lv-tab-search').addEventListener('click', () => switchPane('search'));
 
+  // Procura enquanto a pessoa digita, um instante depois da última letra. Cada busca nova (ou o campo limpo) cancela a
+  // anterior, então um resultado atrasado nunca entra por cima; e ela trabalha em fatias, pra digitação não travar.
+  let vezBusca = 0, digitando = 0, avisoBusca = 0;
+  const semAcento = new WeakMap(); // o texto das páginas de cada livro já preparado pra comparar
+  function preparo(pages) { if (!semAcento.has(pages)) semAcento.set(pages, []); return semAcento.get(pages); }
+  function pararBusca() { clearTimeout(digitando); clearTimeout(avisoBusca); return ++vezBusca; }
   async function runSearch() {
+    const vez = pararBusca();
     const raw = $('#lv-q').value.trim();
     const box = $('#lv-results');
-    box.innerHTML = '';
     const terms = norm(raw).split(/\s+/).filter(Boolean);
-    if (!terms.length) { box.append(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
+    // Mais de uma palavra: vale a frase inteira, com a última palavra podendo estar pela metade. Só se ela não existe em lugar
+    // nenhum é que valem as páginas com todas as palavras soltas. As marcas e as setas seguem a mesma regra da lista.
+    const frase = terms.length > 1 ? terms.join(' ') : '';
+    if (!frase) buscar(terms);
+    if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
     const books = $('#lv-qall').checked ? Object.keys(LIVROS) : (temLivro() ? [curBook] : []);
-    box.append(el('div', 'lv-empty', 'Buscando…'));
-    let total = 0;
-    const frag = document.createDocumentFragment();
+    avisoBusca = setTimeout(() => box.replaceChildren(el('div', 'lv-empty', 'Buscando…')), 250); // só quando demora: senão a lista piscaria a cada letra
+    let fatia = performance.now();
+    const inteiras = [], soltas = []; // [livro, páginas, número]
     for (const b of books) {
       const pages = await loadIdx(b);
+      if (vez !== vezBusca) return;
+      const prontos = preparo(pages);
       for (let i = 0; i < pages.length; i++) {
-        const t = norm(pages[i]);
-        if (!terms.every(term => t.includes(term))) continue;
-        total++;
-        if (frag.childNodes.length >= 60) continue;
-        const m = pages[i].match(termRegex(terms[0]));
-        const at = m ? m.index : 0, len = m ? m[0].length : terms[0].length;
-        const a = Math.max(0, at - 60), z = Math.min(pages[i].length, at + len + 100);
-        const item = el('button', 'bres'); item.type = 'button';
-        item.append(el('div', 'bp', `${LIVROS[b].nome} — pág. ${i + 1}`));
-        const snip = el('div', 'bs');
-        if (a > 0) snip.append('…');
-        snip.append(document.createTextNode(pages[i].slice(a, at)));
-        snip.append(el('b', '', pages[i].slice(at, at + len)));
-        snip.append(document.createTextNode(pages[i].slice(at + len, z)));
-        if (z < pages[i].length) snip.append('…');
-        item.append(snip);
-        item.addEventListener('click', () => abrirLeitura(b, i + 1));
-        frag.append(item);
+        if (performance.now() - fatia > 10) {
+          await new Promise((ok) => setTimeout(ok));
+          if (vez !== vezBusca) return;
+          fatia = performance.now();
+        }
+        const t = (prontos[i] ??= norm(pages[i]));
+        if (frase && t.includes(frase)) inteiras.push([b, pages, i]);
+        else if (!inteiras.length && terms.every((x) => t.includes(x))) soltas.push([b, pages, i]);
       }
     }
+    const semFrase = frase && !inteiras.length, achou = inteiras.length ? inteiras : soltas, total = achou.length;
+    if (semFrase) { const longas = terms.filter((x) => x.length > 2); buscar(longas.length ? longas : terms, terms); } else if (frase) buscar([frase]);
+    const frag = document.createDocumentFragment(), procura = termRegex(buscadas[0]);
+    for (const [b, pages, i] of achou.slice(0, 60)) {
+      const m = pages[i].match(procura);
+      const at = m ? m.index : 0, len = m ? m[0].length : buscadas[0].length;
+      const a = Math.max(0, at - 60), z = Math.min(pages[i].length, at + len + 100);
+      const item = el('button', 'bres'); item.type = 'button';
+      item.append(el('span', 'bp', String(i + 1)));
+      const txt = el('div', 'bs-col'), snip = el('div', 'bs');
+      if (books.length > 1) { const bl = el('div', 'bl'); bl.textContent = LIVROS[b].nome; txt.append(bl); }
+      if (a > 0) snip.append('…');
+      snip.append(document.createTextNode(pages[i].slice(a, at)));
+      const achado = el('b'); achado.textContent = pages[i].slice(at, at + len); snip.append(achado); // texto do PDF: nunca vira HTML
+      snip.append(document.createTextNode(pages[i].slice(at + len, z)));
+      if (z < pages[i].length) snip.append('…');
+      txt.append(snip); item.append(txt);
+      item.setAttribute('aria-label', `Página ${i + 1}, ${LIVROS[b].nome}`);
+      item.addEventListener('click', () => abrirLeitura(b, i + 1));
+      frag.append(item);
+    }
+    clearTimeout(avisoBusca);
+    contarAchados();
     box.innerHTML = '';
-    if (!total) { box.append(el('div', 'lv-empty', `Nada encontrado pra “${raw}”.`)); return; }
+    if (!total) { const nada = el('div', 'lv-empty'); nada.textContent = `Nada encontrado pra “${raw}”.`; box.append(nada); return; }
+    const conta = el('div', 'lv-conta'), limpa = el('button', 'lv-limpar', 'Limpar'); limpa.type = 'button';
+    const quantas = el('span'); quantas.textContent = semFrase ? `“${raw}” não aparece inteiro. ${total} página${total > 1 ? 's têm' : ' tem'} todas as palavras` : `${total} página${total > 1 ? 's' : ''} com “${raw}”`;
+    limpa.addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); $('#lv-q').focus(); });
+    conta.append(quantas, limpa); box.append(conta);
     box.append(frag);
     if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados não mostrados — refina a busca pra achar mais rápido.`));
     status.textContent = `Busca: ${total} resultado${total > 1 ? 's' : ''} pra “${raw}”`;
   }
+  function limparBusca() { pararBusca(); buscar([]); $('#lv-results').replaceChildren(); }
+  $('#lv-q').addEventListener('input', () => {
+    if ($('#lv-q').value.trim().length < 2) { limparBusca(); return; } // apagou, ou só uma letra (acharia o livro todo; com Enter ela vale)
+    pararBusca(); digitando = setTimeout(runSearch, 200);
+  });
+  $('#lv-qall').addEventListener('change', () => { if ($('#lv-q').value.trim()) runSearch(); });
   $('#lv-qgo').addEventListener('click', runSearch);
   $('#lv-q').addEventListener('keydown', (e) => {
     e.stopPropagation();
@@ -634,13 +944,20 @@ function setupLivros() {
       const item = el('div', 'bmark');
       item.dataset.id = m.id;
       const g = m.grupo && grupo(m.grupo);
-      if (g) { item.dataset.g = g.nome; item.style.borderLeftWidth = '6px'; item.style.borderLeftColor = corDe(g.h); }
-      const bt = el('div', 'bt'); bt.textContent = m.title || '(sem título)'; item.append(bt);
-      const bi = el('div', 'bi'); bi.textContent = `${LIVROS[m.book] ? LIVROS[m.book].nome : m.book} · página ${m.page}`; item.append(bi);
-      if (m.note) { const bn = el('div', 'bn'); bn.textContent = m.note; item.append(bn); }
-      const btns = el('div', 'bbtns');
-      const abrir = el('button', '', 'Abrir'); abrir.type = 'button';
-      abrir.addEventListener('click', () => abrirLeitura(m.book, m.page));
+      if (g) item.dataset.g = g.nome;
+      // tocar na linha abre a página; é um div (e não um botão) porque a linha inteira também arrasta
+      const linha = el('div', 'bm-linha'); linha.tabIndex = 0; linha.setAttribute('role', 'button');
+      const num = el('span', 'bm-n'); num.textContent = String(m.page); linha.append(num);
+      const bt = el('div', 'bt'); bt.textContent = !m.title || m.title === `${LIVROS[m.book] ? LIVROS[m.book].nome : m.book} — pág. ${m.page}` ? `Página ${m.page}` : m.title; linha.append(bt); // o nome do livro já vem embaixo
+      const bi = el('div', 'bi'); bi.textContent = m.note || (LIVROS[m.book] ? LIVROS[m.book].nome : m.book); linha.append(bi);
+      linha.setAttribute('aria-label', `Abrir a página ${m.page}, ${bt.textContent}`);
+      const abrir = () => { if (item.dataset.arrastou) { delete item.dataset.arrastou; return; } abrirLeitura(m.book, m.page); };
+      linha.addEventListener('click', abrir);
+      linha.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
+      // Editar e Excluir ficam atrás dos três pontinhos
+      const btns = el('div', 'bbtns'); btns.hidden = true;
+      const pts = el('button', 'bm-pts'); pts.type = 'button'; pts.title = 'Editar ou excluir'; pts.setAttribute('aria-label', pts.title); pts.setAttribute('aria-expanded', 'false');
+      pts.addEventListener('click', () => { btns.hidden = !btns.hidden; pts.setAttribute('aria-expanded', String(!btns.hidden)); });
       const vinc = el('button', 'bm-link', '<i class="ic ic-vincular" aria-hidden="true"></i>'); vinc.type = 'button';
       vinc.title = m.link ? `Vinculado a “${m.linkLabel || m.link}” — toque pra trocar o campo` : 'Vincular a um campo da ficha';
       vinc.setAttribute('aria-label', vinc.title);
@@ -648,17 +965,16 @@ function setupLivros() {
       vinc.addEventListener('click', () => startLinkMode(m.id));
       const editar = el('button', '', 'Editar'); editar.type = 'button';
       editar.addEventListener('click', () => openModal(m.id));
-      const del = el('button', 'danger bm-del', '<i class="ic ic-remover" aria-hidden="true"></i>'); del.type = 'button'; del.title = 'Excluir marcação'; del.setAttribute('aria-label', 'Excluir marcação');
+      const del = el('button', 'danger', 'Excluir'); del.type = 'button';
       del.addEventListener('click', async () => {
         if (!(await confirmar(`Excluir a marcação “${m.title}”?`))) return;
         marks = marks.filter(x => x.id !== m.id);
         persist();
         renderMarks();
       });
-      btns.append(abrir, editar);
-      item.append(del, vinc);
+      btns.append(editar, del);
+      item.append(linha, vinc, pts, btns);
       arrastavel(m, item);
-      item.append(btns);
       return item;
   }
   function linhaGrupo(nome, n) {
@@ -670,8 +986,10 @@ function setupLivros() {
     const nm = el('span', 'lv-grupo-nome'); nm.textContent = nome || 'Outros';
     if (g) nm.style.color = corDe(g.h);
     const ct = el('span', 'lv-grupo-n'); ct.textContent = String(n);
-    cab.append(el('span', 'lv-grupo-seta', aberto ? '▾' : '▸'), nm, ct);
-    cab.addEventListener('click', () => { if (cab.dataset.arrastou || cab.dataset.segurou) { delete cab.dataset.arrastou; delete cab.dataset.segurou; return; } if (abertos.has(nome)) abertos.delete(nome); else abertos.add(nome); renderMarks(); });
+    cab.style.setProperty('--g', g ? corDe(g.h) : 'var(--tx3)');
+    cab.append(el('span', 'lv-grupo-seta'), nm, ct);
+    if (g) cab.append(el('span', 'lv-grupo-pts')); // o mesmo menu de segurar (ou do botão direito), à vista
+    cab.addEventListener('click', (e) => { if (g && !cab.dataset.arrastou && !cab.dataset.segurou && e.target.closest('.lv-grupo-pts')) { menuDe = menuDe === g.nome ? null : g.nome; renderMarks(); return; } if (cab.dataset.arrastou || cab.dataset.segurou) { delete cab.dataset.arrastou; delete cab.dataset.segurou; return; } if (abertos.has(nome)) abertos.delete(nome); else abertos.add(nome); renderMarks(); });
     if (g) {
       const abrirMenu = () => { cab.dataset.segurou = '1'; menuDe = menuDe === g.nome ? null : g.nome; renderMarks(); };
       cab.addEventListener('contextmenu', (e) => { e.preventDefault(); if (e.pointerType !== 'touch' && e.pointerType !== 'pen') abrirMenu(); }); // no toque, o menu é segurar sem mexer
@@ -688,11 +1006,37 @@ function setupLivros() {
     }
     return cab;
   }
+  // no PC a barra da leitura cabe no meio da barra de cima; em janela estreita, ou com botões bem grandes, fica embaixo
+  function umaBarra() {
+    const zb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zb')) || 1.25;
+    document.documentElement.classList.toggle('lv-uma', innerHeight >= 500 && innerWidth >= Math.max(700, 800 * zb)); // celular deitado tem menos de 500 de altura
+  }
+  addEventListener('resize', umaBarra); addEventListener('sk-botoes', umaBarra); umaBarra();
+  // ---- a régua da leitura: onde você está no livro e onde estão as páginas salvas, na cor do grupo ----
+  const salvaEm = (p) => marks.find((m) => m.book === curBook && m.page === p);
+  function pintarRegua() {
+    const r = $('#lvregua'), n = temLivro() ? LIVROS[curBook].paginas : 0;
+    r.style.setProperty('--p', n ? `${(curPage / n) * 100}%` : '0');
+    r.replaceChildren(...marks.filter((m) => n && m.book === curBook).map((m) => {
+      const i = el('i'), g = m.grupo && grupo(m.grupo);
+      if (g) i.style.background = corDe(g.h);
+      i.style.left = `${((m.page - 0.5) / n) * 100}%`;
+      return i;
+    }));
+    const ja = !!salvaEm(curPage);
+    for (const [s, txt] of [['#lv-save', ja ? `Editar a página ${curPage}, já salva` : `Salvar página ${curPage}`], ['#lvb-salvar', ja ? 'Salva' : 'Salvar']]) {
+      const b = $(s); b.classList.toggle('active', !ja); b.disabled = !temLivro(); b.querySelector('span').textContent = txt;
+    }
+    $('#lvb-salvar').setAttribute('aria-label', ja ? `Editar a página ${curPage}, já salva` : `Salvar a página ${curPage}`);
+    $('#lvd-volta span').textContent = view.classList.contains('lv-semlivro') || !temLivro() ? 'Voltar' : `Voltar pra página ${curPage}`;
+  }
+  $('#lvb-salvar').addEventListener('click', () => $('#lv-save').click());
+
   function renderMarks() {
+    pintarRegua();
     const list = $('#lv-marks');
     list.innerHTML = '';
-    const mais = el('button', 'lv-grupo-mais'); mais.type = 'button'; mais.textContent = '+';
-    mais.setAttribute('aria-label', 'Criar grupo'); mais.title = 'Criar grupo';
+    const mais = el('button', 'lv-grupo-mais'); mais.type = 'button'; mais.textContent = 'Novo grupo';
     mais.addEventListener('click', () => { criando = true; renderMarks(); });
     const fimDaLista = () => list.append(criando ? criador((n) => { criando = false; abertos.add(n); renderMarks(); }, () => { criando = false; renderMarks(); }) : mais);
     if (!marks.length && !grupos.length) {

@@ -66,7 +66,7 @@ async def main():
             checar(await pg.evaluate(TOM) == tom and await pg.evaluate(LIGADO) == nome and await pg.evaluate(COR, '--paper') == papel[tom], f'{nome}: continua depois de recarregar')
         checar(len(set(papel.values())) == 3, f'os três tons são diferentes: {papel}')
         await pg.click('.cm-conta-painel .cm-switch'); await pg.wait_for_timeout(300)
-        checar(await pg.locator('.cm-tons').count() == 0 and await pg.evaluate(COR, '--paper') == 'rgb(255, 255, 255)', 'no claro a escolha some e o tom não vale')
+        checar(await pg.locator('.cm-tons').count() == 0 and await pg.evaluate(COR, '--paper') == 'rgb(228, 229, 236)', 'no claro a escolha some e o tom não vale')
         await pg.click('.cm-conta-painel .cm-switch'); await pg.wait_for_timeout(300)
         checar(await pg.evaluate(LIGADO) == 'Vinho', 'ligou o escuro de novo: volta no tom que estava')
         await pg.click('.cm-tons [data-tom="grafite"]'); await pg.wait_for_timeout(200)
