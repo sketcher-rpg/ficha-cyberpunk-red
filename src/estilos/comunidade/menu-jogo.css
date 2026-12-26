@@ -18,7 +18,9 @@ button:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar){zoom:1;margin:0;border
 @media (prefers-reduced-motion:reduce){.cm-in-seta{transition:none}}
 :is(.cm-in-nome,.cm-ms-capa .cm-sessao-nome){text-wrap:balance}
 .cm-in-capa .cm-in-seta .ic,:is(.cm-in-op,.cm-ss-op):is(:hover,:focus-visible) .cm-in-seta .ic{filter:invert(1)} /* na placa, a seta clara */
-#comu .sk-tira:is(:hover,:focus-visible,:focus-within):not(:disabled){color:#fff}
+#comu .sk-tira{background:linear-gradient(90deg,var(--acc2) 0 6px,var(--placa) 6px,var(--placa-fim)) left/0 100% no-repeat;transition:background-size .2s cubic-bezier(.2,.7,.2,1)}
+#comu .sk-tira:is(:hover,:focus-visible,:focus-within):not(:disabled){background-size:100% 100%;color:#fff}
+@media (prefers-reduced-motion:reduce){#comu .sk-tira{transition:none}}
 
 /* faixa de grupo: ponta cortada e a linha até a borda */
 :is(.cm-lado-sessoes h3,.cm-ms .cm-ms-faixa){position:relative;display:flex;align-items:center;gap:14px;margin:0;border-bottom:3px solid var(--red);font:700 17px/37px var(--font-titulo);letter-spacing:.02em;color:#fff}
