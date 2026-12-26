@@ -146,6 +146,7 @@ button.cm-ss-op{border-bottom:1px solid var(--linha)}
 .cm-ms-pend{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
 .cm-ms :is(.sk-placa,.sk-tira:is(:hover,:focus-within)) .cm-ms-pend{color:inherit}
 .cm-ms .cm-ms-pend .cm-n{margin:0}
+#comu .cm-ms :is(.sk-placa,.sk-tira:is(:hover,:focus-within)) .cm-sub :not(.cm-n,.cm-tag){color:inherit}
 .cm-ms-codigo{display:flex;flex-direction:column;gap:3px}
 .cm-ms-codigo small{font-size:14.5px;color:inherit;opacity:.8}
 .cm-ms .cm-codigo span{border:0;padding:0;background:none;color:inherit;font:700 24px/1.1 var(--font-titulo);letter-spacing:.08em;white-space:nowrap}
