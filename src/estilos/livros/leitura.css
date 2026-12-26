@@ -166,6 +166,12 @@ html.cpr-escuro #lvreader .bbtns .danger,html.cpr-escuro #lvreader .lv-livro-aco
 #lvreader .lv-livro-nome{justify-self:start;padding:0;background:none;border:0;color:var(--ink);font:700 14px/1.25 var(--font-titulo,var(--font));text-align:left}
 .lvdrawer .lv-livro small{font-size:14px;color:var(--tx2)}
 #lvreader .lvdrawer .lv-livro-add{flex:none;margin-top:14px}
+/* quanto os livros do mestre ocupam no servidor: a barra enche como uma prateleira */
+.lvdrawer .lv-espaco{flex:none;padding:10px 0 12px;border-bottom:1px solid var(--risco)}
+.lvdrawer .lv-espaco b{font:700 14px/1.25 var(--font-titulo,var(--font));color:var(--ink)}
+.lvdrawer .lv-espaco small{font-size:14px;color:var(--tx2)}
+.lv-espaco-barra{height:10px;margin:7px 0 6px;border-bottom:3px solid var(--ink);background:linear-gradient(var(--red) 0 0) 0 0/var(--usado) 100% no-repeat color-mix(in srgb,var(--ink) 14%,transparent)}
+.lvdrawer .lv-espaco.quase small{color:var(--ink);font-weight:700}
 
 /* ---- janela de salvar/editar página: no meio da tela, por cima do leitor ---- */
 .bkmodal{z-index:200}
