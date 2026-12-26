@@ -24,13 +24,11 @@
 :root{--font-cartaz:"Sketcher Cartaz","Arial Narrow",var(--font);--placa:color-mix(in srgb,var(--red) 62%,#0a0910);--placa-fim:color-mix(in srgb,var(--placa) 42%,#0a0910);
   --placa-vidro:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),linear-gradient(100deg,var(--placa) 8%,var(--placa-fim) 92%);
   --hachura:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 9%,transparent) 0 1px,transparent 1px 7px);
-  --placa-corte:polygon(0 14px,calc(38% + 0px) 14px,calc(38% + 14px) 0px,calc(100% - 26.0px) 0px,calc(100% - 0px) 26px,calc(100% - 0px) calc(50% - 40px),calc(100% - 7px) calc(50% - 33px),calc(100% - 7px) calc(50% + 33px),calc(100% - 0px) calc(50% + 40px),calc(100% - 0px) calc(100% - 46px),calc(100% - 46.0px) calc(100% - 0px),58% calc(100% - 0px),calc(58% - 6px) calc(100% - 6px),calc(58% - 96px) calc(100% - 6px),calc(58% - 102px) calc(100% - 0px),0 calc(100% - 0px));
-  --placa-corte2:polygon(0 17px,calc(38% + 1.5px) 17px,calc(38% + 15.5px) 3px,calc(100% - 27.5px) 3px,calc(100% - 3px) 27.5px,calc(100% - 3px) calc(50% - 40px),calc(100% - 10px) calc(50% - 33px),calc(100% - 10px) calc(50% + 33px),calc(100% - 3px) calc(50% + 40px),calc(100% - 3px) calc(100% - 47.5px),calc(100% - 47.5px) calc(100% - 3px),58% calc(100% - 3px),calc(58% - 6px) calc(100% - 9px),calc(58% - 96px) calc(100% - 9px),calc(58% - 102px) calc(100% - 3px),0 calc(100% - 3px));
+  --placa-corte:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%);--placa-corte2:polygon(0 2px,calc(100% - 20.8px) 2px,calc(100% - 2px) 20.8px,calc(100% - 2px) calc(100% - 20.8px),calc(100% - 20.8px) calc(100% - 2px),0 calc(100% - 2px));
   --placa-lado:polygon(0 0,calc(100% - 64px) 0,calc(100% - 50px) 0,calc(100% - 34px) 0,calc(100% - 174px) 100%,calc(100% - 190px) 100%,calc(100% - 50px) 0,calc(100% - 22px) 0,calc(100% - 14px) 0,calc(100% - 154px) 100%,calc(100% - 162px) 100%,calc(100% - 22px) 0,calc(100% - 64px) 0,calc(100% - 204px) 100%,0 100%);
   --placa-lado2:polygon(0 0,calc(100% - 68px) 0,calc(100% - 208px) 100%,0 100%)}
 @supports (color:oklch(from red l c h)){:root{--placa:oklch(from var(--red) min(l,.46) c h)}}
 .sk-placa{position:relative;isolation:isolate;color:#fff}
 .sk-placa::before,.sk-placa::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
 .sk-placa::before{background:linear-gradient(90deg,var(--placa),var(--red-tx) 55%,var(--acc2));clip-path:var(--placa-corte)}
-.sk-placa::after{background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 2px,transparent 2px 5px,rgba(255,255,255,.5) 5px 9px,transparent 9px 11px,rgba(255,255,255,.5) 11px 12px,transparent 12px 17px) right 48px top 16px/170px 8px no-repeat,var(--placa-vidro);clip-path:var(--placa-corte2)}
-@media (max-width:640px){.sk-placa::after{background:var(--placa-vidro)}}
+.sk-placa::after{background:var(--placa-vidro);clip-path:var(--placa-corte2)}

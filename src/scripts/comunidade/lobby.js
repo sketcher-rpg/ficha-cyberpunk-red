@@ -105,6 +105,8 @@
     resolverNomes();
   }
   function trocarPapel(p) { S.lob.fichas = S.lob.entrada = false; sairRemota(true); sairGuardada(true); if (p) liberarFicha(); if (p === 'mestre' && S.lob.acessoMestre === undefined) conferirAcessoMestre(); if (S.aberto && !S.db && !S.erro && p) { /* ainda conectando: monta de novo quando chegar */ } S.lob.papel = p; S.lob.ger = null; S.lob.busca = null; try { p ? localStorage.setItem(PAPEL_KEY, p) : localStorage.removeItem(PAPEL_KEY); } catch { /* ok */ } dispatchEvent(new Event('cm-papel')); estadoFicha(); pintarTopo(); montar(); corpo.scrollTop = 0; mudou(); }
+  // quantas letras tem o nome: o CSS calcula o tamanho pra caber numa linha
+  const letras = (n) => `--n:${Math.max(6, n.length)}`;
   function telaEscolha() {
     // a entrada é o menu do jogo: em cima, na placa, a última sessão (toca e volta pra ela); embaixo Mestre, Player e
     // Fichas em letra grande, que acendem quando o mouse ou o teclado chega nelas; no PC, as sessões do lado
@@ -115,10 +117,10 @@
     let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
     const cont = S.me && u && u.sid && u.me === S.me && (u.papel === 'player' || S.lob.acessoMestre === true)
       ? h('button', { type: 'button', class: 'cm-in-capa cm-continuar sk-placa', onclick: () => entrarComo(u.papel, u.gm, u.sid, u.sistema ? { nome: u.nome, sistema: u.sistema } : null) },
-        h('small', { text: 'Continuar' }), h('b', { class: 'cm-in-nome cm-fx-t' + tamanhoFx(u.nome || 'Última sessão'), text: u.nome || 'Última sessão' }),
-        h('span', { class: 'cm-in-meta', text: ['Você é ' + (u.papel === 'mestre' ? 'o mestre' : 'player'), u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? SISTEMAS[u.sistema].nome : '', u.ts ? 'entrou ' + quando(u.ts) : ''].filter(Boolean).join(', ') }),
+        h('span', { class: 'cm-in-meta' }, h('small', { text: 'Continuar' }), h('span', { text: ['Você é ' + (u.papel === 'mestre' ? 'o mestre' : 'player'), u.sistema && u.sistema !== SISTEMA.id && SISTEMAS[u.sistema] ? SISTEMAS[u.sistema].nome : '', u.ts ? 'entrou ' + quando(u.ts) : ''].filter(Boolean).join(', ') })),
+        h('b', { class: 'cm-in-nome', style: letras(u.nome || 'Última sessão'), text: u.nome || 'Última sessão' }),
         h('span', { class: 'cm-in-seta', 'aria-hidden': 'true' }, icone('proximo')))
-      : h('div', { class: 'cm-in-capa cm-in-vazia sk-placa' }, h('h2', { class: 'cm-in-nome cm-fx-t3', text: 'Escolha seu lugar na mesa' }), h('span', { class: 'cm-in-meta', text: 'O mestre cria a sessão e passa o código. O player entra com ele.' }));
+      : h('div', { class: 'cm-in-capa cm-in-vazia sk-placa' }, h('h2', { class: 'cm-in-nome', style: letras('Escolha seu lugar na mesa'), text: 'Escolha seu lugar na mesa' }), h('span', { class: 'cm-in-meta', text: 'O mestre cria a sessão e passa o código. O player entra com ele.' }));
     const rostos = novasPrimeiroFx(fxLer() || fxDoAparelho());
     return h('div', { class: 'cm-entrada' },
       h('div', { class: 'cm-esc-topo' },
@@ -164,9 +166,8 @@
       let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
       const abertas = ss.filter((s) => !s.encerrada), fim = ss.filter((s) => s.encerrada);
       const capa = u && u.me === S.me && u.papel === 'mestre' ? abertas.find((s) => s.id === u.sid) : null;
-      if (capa) out.push(cartaoSessaoMestre(capa, true, u.ts));
-      const resto = abertas.filter((s) => s !== capa);
-      if (resto.length) out.push(h('h3', { class: 'cm-ms-faixa', text: capa ? 'Outras sessões' : 'Abertas' }), h('div', { class: 'cm-ms-lista' }, resto.map((s) => cartaoSessaoMestre(s))));
+      // a última que abriu vem primeiro; todas são blocos do mesmo desenho, que se encaixam (menu-jogo.css)
+      if (abertas.length) out.push(h('div', { class: 'cm-ms-lista' }, capa ? cartaoSessaoMestre(capa, true, u.ts) : null, abertas.filter((s) => s !== capa).map((s) => cartaoSessaoMestre(s))));
       if (fim.length) out.push(h('h3', { class: 'cm-ms-faixa cm-ms-fim', text: 'Encerradas' }), h('div', { class: 'cm-ms-lista' }, fim.map((s) => cartaoSessaoMestre(s))));
     }
     return h('div', { class: 'cm-ms' }, out);
@@ -178,10 +179,10 @@
     const venc = s.codigoExpira && s.codigoExpira < agora();
     // um losango por lugar na mesa: cheio é player que já entrou
     const lugares = h('span', { class: 'cm-ms-lugares', 'aria-hidden': 'true' }, Array.from({ length: Math.max(s.limite || 0, ocup) }, (_, i) => h('i', { class: i < ocup ? 'on' : '' })));
-    return h('div', { class: 'cm-sessao ' + (capa ? 'cm-ms-capa sk-placa' : 'sk-tira') + (s.encerrada ? ' cm-off' : '') },
+    return h('div', { class: 'cm-sessao sk-placa' + (capa ? ' cm-ms-capa' : '') + (s.encerrada ? ' cm-off' : '') },
       h('div', { class: 'cm-sessao-info' },
         capa ? h('small', { text: 'Última que você abriu' + (ts ? ', ' + quando(ts) : '') }) : null,
-        h('b', { class: 'cm-sessao-nome' + (capa ? ' cm-fx-t' + tamanhoFx(s.nome || '') : ''), text: s.nome }),
+        h('b', { class: 'cm-sessao-nome', style: letras(s.nome || ''), text: s.nome }),
         h('span', { class: 'cm-sub' }, tagSistema(s), s.encerrada ? null : [lugares, `${ocup}/${s.limite} jogadores`], pend ? h('span', { class: 'cm-ms-pend' }, h('span', { class: 'cm-n', text: pend }), ` pedido${pend === 1 ? '' : 's'}`) : null)),
       !s.encerrada ? h('span', { class: 'cm-ms-codigo' }, h('small', { text: venc ? 'código vencido' : 'código' }), h('span', { class: 'cm-codigo' + (venc ? ' venc' : '') }, h('span', { text: codigoDe(s) || '…' }))) : null,
       h('div', { class: 'cm-row' }, !s.encerrada ? btn('Abrir sala', () => entrarSala(s.gm, s.id, s), 'cm-pri') : null, btn('Gerenciar', () => { S.lob.ger = s.id; atualizarLobby(); corpo.scrollTop = 0; })));
@@ -284,7 +285,7 @@
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir.click(); });
     const out = [h('div', { class: 'cm-h' }, h('h2', { text: 'Suas sessões' }),
       h('div', { class: 'cm-ms-entrar' }, h('small', { text: 'Código do mestre' }), inp, ir, b && b.msg ? h('div', { class: b.erro ? 'cm-err' : 'cm-sub', role: 'status', text: b.msg }) : null))];
-    if (b && b.sess) out.push(cartaoEncontrada(b));
+    if (b && b.sess) out.push(h('div', { class: 'cm-ms-lista' }, cartaoEncontrada(b)));
     if (!S.carregou.has('lob:meus')) out.push(h('div', { class: 'cm-vazio', text: 'Carregando…' }));
     else {
       const minhas = Object.entries(S.lob.meusPedidos).filter(([, it]) => it && !it.cancelado).map(([sid, it]) => {
@@ -292,11 +293,10 @@
         return { sid, it, ss, st: ss === undefined ? 'carregando' : acesso(ss, S.lob.meuMembro[sid], it) };
       });
       let u = null; try { u = JSON.parse(localStorage.getItem(ULTIMA_KEY) || 'null'); } catch { /* ok */ }
-      // a última em que entrou, na placa; com uma sessão recém-encontrada, a placa é dela
+      // a última em que entrou vem primeiro; com uma sessão recém-encontrada, o destaque é dela
       const capa = !(b && b.sess) && u && u.me === S.me && u.papel !== 'mestre' ? minhas.find((m) => m.sid === u.sid && m.st === 'ok') : null;
-      if (capa) out.push(cartaoSessaoPlayer(capa, u.ts));
       const viva = (m) => ['ok', 'pendente', 'carregando'].includes(m.st), resto = minhas.filter((m) => m !== capa && viva(m)), fim = minhas.filter((m) => !viva(m));
-      if (resto.length) out.push(h('h3', { class: 'cm-ms-faixa', text: capa ? 'Outras sessões' : 'Abertas' }), h('div', { class: 'cm-ms-lista' }, resto.map((m) => cartaoSessaoPlayer(m))));
+      if (capa || resto.length) out.push(h('div', { class: 'cm-ms-lista' }, capa ? cartaoSessaoPlayer(capa, u.ts) : null, resto.map((m) => cartaoSessaoPlayer(m))));
       if (fim.length) out.push(h('h3', { class: 'cm-ms-faixa cm-ms-fim', text: 'Sem acesso' }), h('div', { class: 'cm-ms-lista' }, fim.map((m) => cartaoSessaoPlayer(m))));
       if (!minhas.length && !(b && b.sess)) out.push(h('div', { class: 'cm-vazio', text: 'Nenhuma sessão ainda. Coloque o código que o mestre passou e peça pra entrar.' }));
     }
@@ -304,10 +304,10 @@
   }
   function cartaoSessaoPlayer({ sid, it, ss, st }, ts) {
     const nm = (ss && ss.nome) || it.nome || 'Sessão', capa = ts !== undefined;
-    return h('div', { class: 'cm-sessao ' + (capa ? 'cm-ms-capa sk-placa' : 'sk-tira') + (['ok', 'pendente', 'carregando'].includes(st) ? '' : ' cm-off') },
+    return h('div', { class: 'cm-sessao sk-placa' + (capa ? ' cm-ms-capa' : '') + (['ok', 'pendente', 'carregando'].includes(st) ? '' : ' cm-off') },
       h('div', { class: 'cm-sessao-info' },
         capa ? h('small', { text: 'Última em que você entrou' + (ts ? ', ' + quando(ts) : '') }) : null,
-        h('b', { class: 'cm-sessao-nome' + (capa ? ' cm-fx-t' + tamanhoFx(nm) : ''), text: nm }),
+        h('b', { class: 'cm-sessao-nome', style: letras(nm), text: nm }),
         h('span', { class: 'cm-sub' }, tagSistema(ss), h('span', null, 'Mestre ', spanNome(it.gm)), st === 'ok' ? null : h('span', { class: st === 'pendente' ? 'cm-ms-pend' : '', text: st === 'carregando' ? '…' : ESTADO_TXT[st] }))),
       h('div', { class: 'cm-row' }, st === 'ok' ? btn('Entrar na sala', () => entrarSala(it.gm, sid, ss), 'cm-pri') : null,
         btn(st === 'pendente' ? 'Cancelar pedido' : 'Tirar', () => cancelarPedido(sid))));
@@ -347,7 +347,7 @@
       : btn(s.aprovacao === 'automatica' ? 'Confirmar entrada' : 'Solicitar entrada', () => pedirEntrada(s, b.codigo), 'cm-pri');
     return h('div', { class: 'cm-sessao cm-ms-capa cm-entra sk-placa' },
       h('div', { class: 'cm-sessao-info' }, h('small', { text: 'Sessão encontrada' }),
-        h('b', { class: 'cm-sessao-nome cm-fx-t' + tamanhoFx(s.nome || ''), text: s.nome }),
+        h('b', { class: 'cm-sessao-nome', style: letras(s.nome || ''), text: s.nome }),
         h('span', { class: 'cm-sub' }, tagSistema(s), h('span', null, 'Mestre ', spanNome(s.gm)), h('span', { text: `${b.ocup}/${s.limite} jogadores` }), h('span', { text: s.aprovacao === 'automatica' ? 'Entrada direta' : 'O mestre aprova' })),
         s.descricao ? h('div', { class: 'cm-txt', text: s.descricao }) : null,
         deOutroSistema(s) ? h('div', { class: 'cm-aviso', text: `Essa sessão é de ${SISTEMAS[sistemaDe(s)].nome}. Ao entrar, o Sketcher abre o ${SISTEMAS[sistemaDe(s)].nome} (a sua ficha de ${SISTEMA.nome} continua guardada).` }) : null),
