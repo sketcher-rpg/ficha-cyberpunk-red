@@ -167,6 +167,9 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
 - **Memória do navegador cheia** (`scripts/nucleo/aviso-cheio.js`): quem grava ficha, anotações, quadro ou marcações chama
   `avisoCheio(oque, erro, repetir)` quando falha e `avisoCheio(oque, null)` quando salva; a faixa fica embaixo da barra até tudo
   voltar a caber, com o botão que baixa a cópia do que está na tela.
+- **Ficha no celular em pé** (`nucleo/nitidez.js`): abre no tamanho de leitura, com uma coluna do desenho na largura da tela, e a
+  rolagem de lado para no começo de cada coluna (`colunas` do sistema, em `nucleo/sistemas.js`). "Página inteira" vale até a
+  pessoa ampliar de novo; deitado abre na página inteira.
 - **Ficha do player em dois aparelhos** (`scripts/comunidade/fichas-players.js`): cada aparelho guarda a `base`, a última ficha
   que ele e o servidor tinham igual, e junta o que mudou de cada lado. Ficha vazia nunca vai por cima de uma preenchida; se
   as duas estão preenchidas e não dá pra juntar, vale a do servidor (a que o mestre vê) e a do aparelho vai pra página Fichas.
@@ -174,6 +177,10 @@ Herança do jeito que o site cresceu — a refatoração vai trocando isso por m
   navegador, `cpr-com-ficha-horas-<rpg>`): quando duas gravações se cruzam, em cada campo vale a mais nova, e quem percebe que
   falta algo no servidor manda de novo. O mestre grava com `fichaDoMestre()`. Quem gravar uma ficha de player sem os carimbos
   (página antiga) cai na conta de antes, pela `base`. Só vai pelo servidor da sala: as regras do Firestore não aceitam o campo.
+- **A mesma ficha em duas abas** (`scripts/nucleo/persistencia.js`): a ficha guardada é uma só pro navegador. Cada aba lembra como
+  ela estava da última vez que olhou; antes de salvar, e no evento `storage`, põe na tela os campos que outra aba mudou e ela não.
+  No mesmo campo vale a última. Se as duas salvam no mesmo instante e uma não viu a outra, quem nota que perdeu algo recém-salvo
+  salva de novo. Anotações, quadro e livros têm chaves próprias e ainda não fazem isso.
 - **Página Fichas** (`scripts/comunidade/pagina-fichas.js` + `estilos/comunidade/fichas.css`; os dados ficam em `fichas-guardadas.js`):
   a última ficha mexida é a capa, as outras vêm embaixo. Segurar uma ficha (450 ms, dedo ou mouse) marca ela, que fica na cor do
   site; com alguma marcada, um toque marca as outras e a barra de ações entra no lugar do título. Pelo teclado: Marcar no menu ⋮,
@@ -445,7 +452,8 @@ de arquivos (`servidor/src/arquivos.js`;
 no site, `scripts/comunidade/arquivos.js`): imagem nova tem id `i_<sha>`, a antiga (id do Firestore) vem por ele. O site conecta por WebSocket (`scripts/comunidade/sala-ao-vivo.js`) com o token do login; o servidor
 confere no Firestore se a pessoa está na mesa. `dados.js` escolhe pra onde cada coleção vai (`col()`, `dok()`,
 `naSessao()`, `vivoGravar()`). `salaUrl` vazio no `firebase-config.js` = tudo no Firestore, nos caminhos de antes,
-que com o servidor ligado só são lidos uma vez, pra levar pra lá.
+que com o servidor ligado só são lidos uma vez, pra levar pra lá. Nesses caminhos as regras do banco só deixam ler e
+apagar (ninguém grava mais); nos testes, `site_antigo()` (`tests/sala_teste.py`) monta uma mesa de antes.
 
 ## Testes
 

@@ -9,8 +9,14 @@
 .zmc-dica{color:#bbb;font:600 12px var(--font);padding-right:4px}
 body.zm-ampliada .stage{overflow-x:auto;-webkit-overflow-scrolling:touch}
 body.zm-ampliada .scaler{margin-left:0;margin-right:0}
+body.zm-ampliada .scaler:not(.fl){max-width:none}
 /* a ficha ampliada rolou de lado: Anotações e Quadro, que têm a largura da tela, vão junto (nucleo/sequencia.js) */
 @media screen{body.zm-ampliada .scaler.fl{left:var(--lado,0)}}
+/* no tamanho de leitura (em pé), rolar de lado para no começo de uma coluna da ficha (nucleo/nitidez.js) */
+.zm-col{display:none;position:absolute;top:0;width:1px;height:1px;pointer-events:none;scroll-snap-align:none start;scroll-margin-left:8px}
+@media screen{body.zm-colunas .stage{scroll-snap-type:x proximity}body.zm-colunas .zm-col{display:block}}
+/* o fim da página rola pra cima dos botões de zoom */
+body.mob.zm-ctl .stage:not(.rolar){padding-bottom:76px}
 body.zm-toca .sheet.pdfpage .pdflayer{pointer-events:none}
 body.zm-toca .sheet.pdfpage{cursor:zoom-in}
 body.land .zmc{bottom:8px;right:8px;padding:3px}

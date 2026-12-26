@@ -1,0 +1,49 @@
+name: Regras e servidor
+
+# Em todo rascunho (PR): os testes das regras do Firestore no emulador, e o mesmo caminho que a Cloudflare faz pra
+# publicar o servidor da sala, só que sem publicar (--dry-run).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regras-e-servidor-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  regras:
+    name: Regras do Firestore
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run teste
+
+  servidor:
+    name: Servidor da sala (sem publicar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: servidor
+    steps:
+      - uses: actions/checkout@v4
+      # a mesma versão do Node que a Cloudflare usa hoje
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx --yes wrangler deploy --dry-run

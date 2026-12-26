@@ -141,8 +141,9 @@ Passos:
         (zero leitura do Firestore ao entrar, fora sessão, membros, conversas com NPCs e perfis).
   - [x] 5b. Limpeza: o site do mestre apaga do Firestore, uma vez por sessão, as cópias do que já está no servidor
         (chat, quadro, fichas, alertas, ataques, fichas e estado do mestre, livros). Aprovado pelo Matheus em 8/12.
-  - [ ] 5c. Regras do Firestore recusando escrita no que mudou de lugar (deixa de valer o plano B de esvaziar o
-        `salaUrl`; publicar quando o servidor estiver firme). Apagar do Firestore o conteúdo do mestre (precisa de OK).
+  - [ ] 5c. Regras do Firestore recusando escrita no que mudou de lugar: escritas e testadas em 25/12 (só ler e apagar
+        nos lugares antigos); falta o Matheus colar no console, depois de o site com a cidade de exemplo pelo servidor
+        estar no ar. Apagar do Firestore o conteúdo do mestre (precisa de OK).
   - [x] 5d. App Check: no ar em 21/12/2026 com o reCAPTCHA Enterprise (o clássico foi descontinuado) e obrigatório no
         Firestore desde 22/12.
 - [ ] Depois do lançamento: exigir os testes do GitHub pra juntar na `main` (decisão do Matheus em 21/12/2026).
