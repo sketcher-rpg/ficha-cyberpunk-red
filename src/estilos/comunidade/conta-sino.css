@@ -99,7 +99,7 @@ body.land .toolbar .cm-sino .ic{width:22px;height:22px}
 #comu .cm-wrap:has(>.cm-volta){padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 #comu:has(.cm-volta) .cm-fx-status{bottom:84px}
 @media (min-width:641px){body:has(.cm-volta) .cm-toasts{bottom:76px}}
-@media (max-width:640px){.cm-volta-txt b{font-size:17px}#comu .cm-volta .cm-btn{padding:0 12px}}
+@media (max-width:640px){.cm-volta-txt b{font-size:17px}#comu .cm-volta .cm-btn{padding:0 10px;font-size:12.5px;letter-spacing:.03em}}
 /* meu perfil: a foto escolhida (ou a do Google) e os botões ao lado */
 .cm-perfil-foto{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .cm-perfil-foto .cm-npc-big{width:96px;height:96px;flex:0 0 96px;font-size:34px}
