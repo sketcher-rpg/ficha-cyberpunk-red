@@ -181,7 +181,8 @@ function setupBoard() {
     try {
       localStorage.setItem(BOARD_KEY, JSON.stringify(antigas && !rendered ? { cur: 0, pages: antigas } : dado));
       scheduleSave(); // atualiza o status "salvo às…"
-    } catch { status.textContent = 'Quadro grande demais pro armazenamento do navegador'; }
+      avisoCheio('o quadro', null);
+    } catch (e) { status.textContent = 'Quadro grande demais pro armazenamento do navegador'; avisoCheio('o quadro', e, persist); }
   }
   function saveBoard() { snapshot(); persist(); }
 

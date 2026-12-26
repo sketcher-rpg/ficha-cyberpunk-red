@@ -76,9 +76,11 @@ function save() {
     marcarVista(texto);
     const h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     status.textContent = `Salvo automaticamente às ${h}`;
+    avisoCheio('a ficha', null);
     if (window.__fichaSalvouLocal) window.__fichaSalvouLocal();
   } catch (e) {
     status.textContent = 'Não consegui salvar (armazenamento cheio?)';
+    avisoCheio('a ficha', e);
   }
 }
 function scheduleSave() {

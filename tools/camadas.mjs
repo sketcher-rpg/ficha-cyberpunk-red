@@ -29,7 +29,7 @@ export const CAMADA = {
   'estilos/nucleo/fonte.css': B, 'estilos/nucleo/base.css': B, 'estilos/nucleo/icones.css': B, 'estilos/nucleo/fonte-titulos.css': B,
   'estilos/nucleo/barra.css': N, 'estilos/nucleo/menu.css': N, 'estilos/nucleo/palco.css': N, 'estilos/nucleo/escolha.css': N,
   'estilos/nucleo/termos.css': N, 'estilos/nucleo/retrato.css': N, 'estilos/nucleo/pecas.css': N, 'estilos/nucleo/impressao.css': N,
-  'estilos/nucleo/aviso-versao.css': N, 'estilos/nucleo/confirmar.css': N,
+  'estilos/nucleo/aviso-versao.css': N, 'estilos/nucleo/aviso-cheio.css': N, 'estilos/nucleo/confirmar.css': N,
   'estilos/nucleo/escolha-rpg.css': A, 'estilos/nucleo/neon.css': A, 'estilos/nucleo/destaque.css': A, 'estilos/nucleo/seta.css': A,
   'estilos/nucleo/menu-principal.css': A, 'estilos/nucleo/menu-scouter.css': A, 'estilos/nucleo/glitch.css': A,
   'estilos/nucleo/dobra.css': A, 'estilos/nucleo/botoes.css': A, 'estilos/comunidade/sala-cyber.css': A,

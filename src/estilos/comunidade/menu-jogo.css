@@ -71,7 +71,10 @@ button.cm-in-capa{color:var(--papel-tinta);width:calc(100% + 2 * var(--lado))}
 .cm-ss-op .cm-in-seta{font-size:22px}
 .cm-lado-sessoes .cm-sf-vazio{margin-left:18px;padding:0;background:none;font-size:17px;line-height:1.45;color:var(--tx2)}
 
+.cm-lado-sessoes>:is(.cm-login-bts,.cm-row){margin-top:18px}
+
 @media (min-width:641px){
+  .cm-esc-topo .sk-esc-logo{flex-direction:row;justify-content:center;gap:.35em;font-size:min(calc((100cqi - 120px) / 16.4),38px)}
   .cm-in-op{grid-template-columns:clamp(210px,19vw,330px) minmax(0,1fr) auto auto;gap:0 20px;min-height:104px;padding-right:44px}
   .cm-in-tit{font-size:clamp(40px,3.1vw,56px)}
   .cm-in-sub{grid-row:1;grid-column:2;font-size:18px}
@@ -84,7 +87,7 @@ button.cm-in-capa{color:var(--papel-tinta);width:calc(100% + 2 * var(--lado))}
   #comu:has(.cm-entrada) .cm-top{display:none} /* a conta já está no alto da direita */
   .cm-entrada{flex:1;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"topo conta" "capa lado" "ops lado";column-gap:clamp(36px,5vw,104px)}
   .cm-esc-topo{grid-area:topo;display:flex;align-items:center;gap:14px;padding:30px 0 30px}
-  .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:.3em;text-align:left;font-size:min(calc((100cqi - 64px) / 16.4),38px)}
+  .cm-esc-topo .sk-esc-logo{justify-content:flex-start;font-size:min(calc((100cqi - 64px) / 16.4),38px)}
   button.cm-esc-trocar{position:static;margin-left:-12px}
   .cm-esc-conta{grid-area:conta;display:flex;align-items:center;justify-content:flex-end}
   .cm-conta.cm-conta-entrada{background:var(--barra);height:48px;padding:0 12px 0 6px;max-width:none}
@@ -126,6 +129,7 @@ button.cm-in-capa{color:var(--papel-tinta);width:calc(100% + 2 * var(--lado))}
 .cm-ms .cm-codigo.venc span{opacity:.62}
 .cm-ms .cm-row{gap:10px;flex-wrap:nowrap}
 .cm-ms .cm-btn{font-family:var(--font-titulo)}
+.cm-ms .cm-h .cm-pri .ic{filter:invert(1)}
 .cm-ms .cm-row .cm-btn{flex:1 1 auto;min-height:44px}
 .cm-ms>.cm-caixa{overflow:clip}
 .cm-ms .cm-sessao.cm-off{opacity:1;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-block:10px}
