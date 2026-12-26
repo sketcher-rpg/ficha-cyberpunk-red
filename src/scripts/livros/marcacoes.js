@@ -34,8 +34,8 @@ function setupLivros() {
   } catch { marks = []; }
 
   const persist = () => {
-    try { localStorage.setItem(LIVROS_KEY, JSON.stringify(marks)); scheduleSave(); }
-    catch { status.textContent = 'Marcações grandes demais pro armazenamento'; }
+    try { localStorage.setItem(LIVROS_KEY, JSON.stringify(marks)); scheduleSave(); avisoCheio('as marcações dos livros', null); }
+    catch (e) { status.textContent = 'Marcações grandes demais pro armazenamento'; avisoCheio('as marcações dos livros', e, persist); }
   };
 
   let scrollMode = false;
