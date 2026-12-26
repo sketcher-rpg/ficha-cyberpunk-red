@@ -467,7 +467,8 @@ try {
         topo.push(e);
       }
     }
-    box.replaceChildren(...topo, ...(linhas.length ? linhas : [no('div', 'lv-empty', 'Nenhum livro ainda. Adicione um PDF seu ou entre na sessão do mestre.')]), add);
+    const vazia = () => { const v = no('div', 'lv-empty'); v.append(no('b', '', 'Estante vazia'), 'Adicione um PDF seu ou entre na sessão do mestre.'); return v; };
+    box.replaceChildren(...topo, ...(linhas.length ? linhas : [vazia()]), add);
   }
   window.__livroEstante = estante;
   if (window.__cmLivrosLista) dispatchEvent(new Event('livros-mesa'));

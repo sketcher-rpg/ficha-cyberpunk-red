@@ -736,7 +736,7 @@ function setupLivros() {
     // nenhum é que valem as páginas com todas as palavras soltas. As marcas e as setas seguem a mesma regra da lista.
     const frase = terms.length > 1 ? terms.join(' ') : '';
     if (!frase) buscar(terms);
-    if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digita uma palavra ou termo pra buscar.')); return; }
+    if (!terms.length) { box.replaceChildren(el('div', 'lv-empty', 'Digite uma palavra pra buscar.')); return; }
     const books = $('#lv-qall').checked ? Object.keys(LIVROS) : (temLivro() ? [curBook] : []);
     avisoBusca = setTimeout(() => box.replaceChildren(el('div', 'lv-empty', 'Buscando…')), 250); // só quando demora: senão a lista piscaria a cada letra
     let fatia = performance.now();
@@ -786,7 +786,7 @@ function setupLivros() {
     limpa.addEventListener('click', () => { $('#lv-q').value = ''; limparBusca(); $('#lv-q').focus(); });
     conta.append(quantas, limpa); box.append(conta);
     box.append(frag);
-    if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados não mostrados — refina a busca pra achar mais rápido.`));
+    if (total > 60) box.append(el('div', 'lv-empty', `Mais ${total - 60} resultados. Escreva mais uma palavra pra chegar mais perto.`));
     status.textContent = `Busca: ${total} resultado${total > 1 ? 's' : ''} pra “${raw}”`;
   }
   function limparBusca() { pararBusca(); buscar([]); $('#lv-results').replaceChildren(); }
@@ -868,7 +868,7 @@ function setupLivros() {
       g.nome = novo; menuDe = null; guardarGrupos(); persist(); renderMarks();
     });
     const cor = el('div', 'lv-gmenu-cor'); const rc = el('span', ''); rc.textContent = 'Cor';
-    cor.append(rc, barraCor(g.h, (h) => { g.h = Math.round(h); guardarGrupos(); const n = document.querySelector(`.lv-grupo[data-g="${CSS.escape(g.nome)}"] .lv-grupo-nome`); if (n) n.style.color = corDe(h); for (const c of document.querySelectorAll(`.bmark[data-g="${CSS.escape(g.nome)}"]`)) c.style.borderLeftColor = corDe(h); }));
+    cor.append(rc, barraCor(g.h, (h) => { g.h = Math.round(h); guardarGrupos(); const n = document.querySelector(`.lv-grupo[data-g="${CSS.escape(g.nome)}"] .lv-grupo-nome`); if (n) { n.style.color = corDe(h); n.parentNode.style.setProperty('--g', corDe(h)); } for (const c of document.querySelectorAll(`.bmark[data-g="${CSS.escape(g.nome)}"]`)) c.style.setProperty('--g', corDe(h)); }));
     const apa = el('button', 'lv-gmenu-apagar'); apa.type = 'button'; apa.textContent = 'Apagar grupo';
     apa.addEventListener('click', async () => {
       if (!(await confirmar(`Apagar o grupo “${g.nome}”? As páginas dele vão pra “Outros”.`))) return;
@@ -945,6 +945,7 @@ function setupLivros() {
       item.dataset.id = m.id;
       const g = m.grupo && grupo(m.grupo);
       if (g) item.dataset.g = g.nome;
+      if (grupos.length) item.style.setProperty('--g', g ? corDe(g.h) : 'var(--tx3)'); // a beirada continua a da tira do grupo
       // tocar na linha abre a página; é um div (e não um botão) porque a linha inteira também arrasta
       const linha = el('div', 'bm-linha'); linha.tabIndex = 0; linha.setAttribute('role', 'button');
       const num = el('span', 'bm-n'); num.textContent = String(m.page); linha.append(num);
@@ -1040,7 +1041,7 @@ function setupLivros() {
     mais.addEventListener('click', () => { criando = true; renderMarks(); });
     const fimDaLista = () => list.append(criando ? criador((n) => { criando = false; abertos.add(n); renderMarks(); }, () => { criando = false; renderMarks(); }) : mais);
     if (!marks.length && !grupos.length) {
-      list.append(el('div', 'lv-empty', 'Nenhuma página salva ainda. Vai pra página importante e toca em ★ Salvar página.'));
+      list.append(el('div', 'lv-empty', '<b>Nenhuma página salva</b>Vá até uma página importante e toque em Salvar página. Ela fica guardada aqui.'));
       fimDaLista();
       renderBadges();
       return;
@@ -1153,7 +1154,7 @@ function setupLivros() {
     const opc = (nome, cor) => {
       const b = el('button', 'bk-g'); b.type = 'button';
       b.textContent = nome || 'Outros';
-      if (cor) b.style.color = cor;
+      if (cor) b.style.setProperty('--g', cor);
       b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', grupoEscolhido === nome ? 'true' : 'false');
       b.addEventListener('click', () => { grupoEscolhido = nome; pintarGrupos(); });
       box.append(b);

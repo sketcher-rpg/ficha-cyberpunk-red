@@ -135,16 +135,6 @@
   html:not(.cpr-escuro) .lv-prat{border-bottom-color:var(--faixa2)}
   html:not(.cpr-escuro) .lv-prat>i{border-color:color-mix(in srgb,var(--red) 35%,#a3a1b8);background:linear-gradient(color-mix(in srgb,var(--red) 40%,#c3c4d3) 0 0) 0 var(--f)/100% var(--e) no-repeat,color-mix(in srgb,var(--red) 7%,#dcdde6)}
   html:not(.cpr-escuro) .bkmodal{background:rgba(45,42,66,.5)}
-  html:not(.cpr-escuro) .bkmodal .bkbox{background:var(--janela);border-color:var(--linha);color:var(--ink)}
-  html:not(.cpr-escuro) .bkmodal :is(label,.bk-grupo-topo,.bklinkinfo,.bk-g){color:var(--tx2)}
-  html:not(.cpr-escuro) .bkmodal .bk-g[style*="color"]{filter:brightness(.6)}
-  html:not(.cpr-escuro) .bkmodal .bk-g-mais{color:var(--ink);opacity:.8}
-  html:not(.cpr-escuro) .bkmodal :is(input[type=number],select,textarea,.bk-busca-txt){background:var(--campo);border-color:transparent transparent var(--c-fio);color:var(--ink)}
-  html:not(.cpr-escuro) .bkmodal :is(input[type=number],select,textarea,.bk-busca-txt):focus{border-bottom-color:var(--red)}
-  html:not(.cpr-escuro) .bkmodal :is(.bk-x,.bkbtns button:not(.bk-salvar)){background:var(--c-botao);border-color:transparent;color:var(--ink)}
-  html:not(.cpr-escuro) .bkmodal .bkbtns .bk-lixo.bk-lixo{color:var(--c-perigo)}
-  html:not(.cpr-escuro) .bkmodal .bk-regua{border-color:var(--linha);background:repeating-linear-gradient(90deg,var(--linha) 0 1px,transparent 1px 8px)}
-  html:not(.cpr-escuro) .bkmodal .bk-trilho{background:var(--risco)}
 
   /* quadro da sala: as peças em volta, sempre; o desenho, só quando o mestre deixou o fundo padrão (.cm-qdia, historia.js) */
   html:not(.cpr-escuro) .cm-qcena{--q-doca:#f1f1f5}
