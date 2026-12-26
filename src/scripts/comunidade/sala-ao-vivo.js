@@ -74,7 +74,7 @@
       mandar(obj) { try { this.ws.send(JSON.stringify(obj)); return true; } catch { return false; } }
       // o login vai junto com o pedido de conexão, na lista de "protocolos" (o navegador não deixa pôr cabeçalho): sem
       // ele o servidor nem abre a sala. Se a conexão nem abre, a tentativa seguinte vai sem ele (semLogin): é o que o
-      // servidor de antes de 25/12/2026 entende, enquanto o site novo já subiu e o servidor novo ainda não
+      // servidor de antes de 26/12/2026 entende, enquanto o site novo já subiu e o servidor novo ainda não
       async conectar() {
         if (this.parado || this.abrindo || !ativo()) return;
         this.abrindo = true;
