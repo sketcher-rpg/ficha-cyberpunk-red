@@ -1,0 +1,150 @@
+/* =================================================================
+   MENU DE JOGO: a entrada (Mestre, Player, Fichas) e Suas sessões do mestre. A página Fichas segue a mesma ideia (fichas.css).
+   Regra das três telas: o que a pessoa usou por último abre a tela, grande, no papel do Sketcher (.sk-papel, nucleo/pecas.css);
+   o resto vem embaixo em letra e espaço, sem caixa em volta, e ganha uma tira do mesmo papel quando o mouse ou o teclado chega
+   nele (.sk-tira). A folha vai de ponta a ponta: --lado é a margem da tela, e o papel encosta na borda esquerda.
+   ================================================================= */
+.cm-body:has(:is(.cm-entrada,.cm-ms)){padding:0;display:flex;flex-direction:column;overflow-x:clip}
+.cm-body:has(:is(.cm-entrada,.cm-ms))>.cm-folha{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:none;margin:0}
+.cm-folha>.cm-wrap:has(:is(.cm-entrada,.cm-ms)){--lado:clamp(18px,3.4vw,64px);flex:1 0 auto;padding:0 var(--lado) calc(28px + env(safe-area-inset-bottom,0px))}
+.cm-wrap:has(:is(.cm-entrada,.cm-ms))>.cm-rodape{display:none}
+.cm-wrap:has(:is(.cm-entrada,.cm-ms))>.cm-volta{margin:14px 0 0}
+button:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar){zoom:1;margin:0;border:0;border-radius:0;background:none;color:var(--ink);font-family:var(--font);text-align:left;cursor:pointer}
+:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar):focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
+.cm-in-seta{display:flex;font-size:26px;line-height:1;transition:transform .2s}
+:is(.cm-in-op,.cm-in-capa,.cm-ss-op):is(:hover,:focus-visible) .cm-in-seta{transform:translateX(6px)}
+.cm-in-capa .cm-in-seta .ic,:is(.cm-in-op,.cm-ss-op):is(:hover,:focus-visible) .cm-in-seta .ic{filter:invert(1)} /* no papel, a seta clara */
+
+#comu .sk-tira:is(:hover,:focus-visible,:focus-within):not(:disabled){color:var(--papel-tinta)}
+
+/* botões em cima do papel: o principal cheio na cor da letra, os outros só no contorno */
+.sk-papel .cm-btn,.sk-tira:is(:hover,:focus-within) .cm-btn{background:transparent;border-color:color-mix(in srgb,var(--papel-tinta) 60%,transparent);color:inherit}
+.sk-papel .cm-btn:hover,.sk-tira:is(:hover,:focus-within) .cm-btn:hover{border-color:var(--papel-tinta);background:color-mix(in srgb,var(--papel-tinta) 14%,transparent)}
+.sk-papel .cm-btn.cm-pri,.sk-papel .cm-btn.cm-pri:hover,.sk-tira:is(:hover,:focus-within) .cm-btn.cm-pri,.sk-tira:is(:hover,:focus-within) .cm-btn.cm-pri:hover{background:var(--papel-tinta);border-color:var(--papel-tinta);color:var(--red)}
+
+/* ---------- entrada ---------- */
+.cm-entrada{display:flex;flex-direction:column;min-width:0}
+.cm-esc-topo{position:relative;container-type:inline-size;padding:14px 0 18px}
+.cm-esc-topo .sk-esc-logo{display:flex;flex-direction:column;align-items:center;gap:0;margin:0;text-align:center;white-space:nowrap;
+  font:800 min(8.6cqi,44px)/1.05 var(--font-titulo);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.cm-esc-topo .sk-esc-logo>*{font:inherit;letter-spacing:inherit;color:inherit}
+.cm-esc-topo .sk-esc-logo b{color:var(--red-tx)}
+button.cm-esc-trocar{position:absolute;left:-10px;top:10px;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center}
+.cm-esc-trocar-txt{display:none}
+.cm-esc-trocar-ic{display:block;font-size:26px;line-height:1}
+.cm-esc-conta,.cm-esc-lado{display:none}
+
+/* a última sessão, na folha rasgada */
+.cm-entrada .cm-in-capa{position:relative;display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0;margin:0 calc(-1 * var(--lado));padding:44px 76px 46px var(--lado)}
+button.cm-in-capa{color:var(--papel-tinta);width:calc(100% + 2 * var(--lado))}
+.cm-in-capa small{font:700 19px/1.2 var(--font-titulo)}
+.cm-entrada .cm-in-nome{margin:-.08em 0;font:800 min(84px,17vw)/.95 var(--font-titulo);letter-spacing:0;text-transform:uppercase;color:inherit;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:.08em 0}
+.cm-entrada .cm-in-nome.cm-fx-t2{font-size:min(62px,12.4vw)}
+.cm-entrada .cm-in-nome.cm-fx-t3{font-size:min(46px,9.4vw);line-height:1.02}
+.cm-in-meta{font-size:17px;line-height:1.35}
+.cm-in-capa>.cm-in-seta{position:absolute;right:30px;top:50%;margin-top:-17px;font-size:34px}
+
+/* Mestre, Player e Fichas */
+.cm-in-ops{display:flex;flex-direction:column;margin:18px calc(-1 * var(--lado)) 0}
+.cm-in-op{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 14px;min-height:96px;padding:12px 26px 12px var(--lado);clip-path:none}
+.cm-in-op.sk-escolha::after{display:none}
+.cm-in-tit{grid-row:1;font:800 38px/1.05 var(--font-titulo);letter-spacing:.02em;text-transform:uppercase}
+.cm-in-sub{grid-row:2;grid-column:1;font-size:16px;line-height:1.35;color:var(--tx2)}
+.cm-in-sub em{font:700 14px/1 var(--font-titulo);font-style:normal;color:var(--red-tx);margin-left:10px;white-space:nowrap}
+.cm-in-op:is(:hover,:focus-visible) :is(.cm-in-sub,em){color:inherit}
+.cm-in-op>.cm-in-seta{grid-column:3;grid-row:1/3}
+.cm-in-rostos{grid-column:2;grid-row:1/3;display:flex}
+.cm-in-rostos .cm-fx-foto{width:46px;height:56px;margin-left:-10px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.cm-in-rostos .cm-fx-foto:nth-child(n+4){display:none}
+
+/* as sessões do lado (só no PC largo) */
+.cm-lado-sessoes{display:flex;flex-direction:column}
+.cm-lado-sessoes h3{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;font:800 24px/1.1 var(--font-titulo);color:var(--ink)}
+.cm-lado-sessoes h3 i{font-style:normal;color:var(--red-tx)}
+.cm-lado-sessoes .cm-esc-lista{margin-left:-18px}
+.cm-ss-op{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 16px;width:100%;min-height:62px;padding:10px 22px 10px 18px}
+.cm-ss-op b{font:700 21px/1.2 var(--font-titulo);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-ss-op>span:not(.cm-in-seta){font-size:15.5px;color:var(--tx2)}
+.cm-ss-op:is(:hover,:focus-visible)>span{color:inherit}
+.cm-ss-op .cm-in-seta{font-size:22px}
+.cm-lado-sessoes .cm-sf-vazio{margin-left:18px;padding:0;background:none;font-size:17px;line-height:1.45;color:var(--tx2)}
+
+@media (min-width:641px){
+  .cm-in-op{grid-template-columns:clamp(210px,19vw,330px) minmax(0,1fr) auto auto;gap:0 20px;min-height:104px;padding-right:44px}
+  .cm-in-tit{font-size:clamp(40px,3.1vw,56px)}
+  .cm-in-sub{grid-row:1;grid-column:2;font-size:18px}
+  .cm-in-rostos{grid-column:3;grid-row:1}
+  .cm-in-op>.cm-in-seta{grid-column:4;grid-row:1}
+  .cm-in-rostos .cm-fx-foto{width:58px;height:68px}
+  .cm-in-rostos .cm-fx-foto:nth-child(n+4){display:block}
+}
+@media (min-width:1000px){
+  #comu:has(.cm-entrada) .cm-top{display:none} /* a conta já está no alto da direita */
+  .cm-entrada{flex:1;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"topo conta" "capa lado" "ops lado";column-gap:clamp(36px,5vw,104px)}
+  .cm-esc-topo{grid-area:topo;display:flex;align-items:center;gap:14px;padding:30px 0 30px}
+  .cm-esc-topo .sk-esc-logo{flex-direction:row;align-items:baseline;gap:.3em;text-align:left;font-size:min(calc((100cqi - 64px) / 16.4),38px)}
+  button.cm-esc-trocar{position:static;margin-left:-12px}
+  .cm-esc-conta{grid-area:conta;display:flex;align-items:center;justify-content:flex-end}
+  .cm-conta.cm-conta-entrada{background:var(--barra);height:48px;padding:0 12px 0 6px;max-width:none}
+  .cm-entrada .cm-in-capa{grid-area:capa;margin-right:0;min-height:clamp(230px,32vh,340px);padding:46px 110px 50px var(--lado)}
+  button.cm-in-capa{width:auto}
+  .cm-entrada .cm-in-nome{font-size:min(132px,7.4vw)}
+  .cm-entrada .cm-in-nome.cm-fx-t2{font-size:min(92px,5.1vw)}
+  .cm-entrada .cm-in-nome.cm-fx-t3{font-size:min(64px,3.6vw)}
+  .cm-in-capa small{font-size:21px}
+  .cm-in-meta{font-size:19px}
+  .cm-in-capa>.cm-in-seta{right:52px;font-size:46px;margin-top:-23px}
+  .cm-in-ops{grid-area:ops;margin-right:0;margin-top:22px}
+  .cm-esc-lado{grid-area:lado;display:block;min-width:0;padding-top:22px}
+}
+
+/* ---------- Suas sessões (mestre) ---------- */
+.cm-ms{display:flex;flex-direction:column;gap:18px;padding-top:26px;min-width:0}
+.cm-ms .cm-h{gap:14px}
+#comu .cm-ms .cm-h h2{flex:1 1 auto;font:800 clamp(34px,4.4vw,64px)/1 var(--font-titulo);letter-spacing:0;text-transform:none;color:var(--ink)}
+.cm-ms .cm-h h2::before,.cm-ms .cm-h h2::after{display:none}
+.cm-ms-lista{display:flex;flex-direction:column;margin:0 calc(-1 * var(--lado))}
+.cm-ms .cm-sessao{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px var(--lado);background:none;color:var(--ink)}
+.cm-ms .cm-sessao.sk-papel,.cm-ms .sk-tira:is(:hover,:focus-within){color:var(--papel-tinta)}
+.cm-ms .cm-sessao-info{gap:7px}
+.cm-ms .cm-sessao-nome{font:700 25px/1.12 var(--font-titulo);letter-spacing:.01em;text-transform:none;overflow-wrap:anywhere}
+.cm-ms .cm-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:16px;color:var(--tx2)}
+.cm-ms :is(.sk-papel,.sk-tira:is(:hover,:focus-within)) .cm-sub{color:inherit}
+.cm-ms-lugares{display:inline-flex;flex-wrap:wrap;gap:7px;padding:0 3px}
+.cm-ms-lugares i{width:10px;height:10px;box-sizing:border-box;border:2px solid currentColor;transform:rotate(45deg);opacity:.6}
+.cm-ms-lugares i.on{background:currentColor;opacity:1}
+.cm-ms-pend{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
+.cm-ms :is(.sk-papel,.sk-tira:is(:hover,:focus-within)) .cm-ms-pend{color:inherit}
+.cm-ms .cm-ms-pend .cm-n{margin:0}
+.cm-ms-codigo{display:flex;flex-direction:column;gap:3px}
+.cm-ms-codigo small{font-size:14.5px;color:inherit;opacity:.8}
+.cm-ms .cm-codigo span{border:0;padding:0;background:none;color:inherit;font:700 24px/1.1 var(--font-titulo);letter-spacing:.08em;white-space:nowrap}
+.cm-ms .cm-codigo.venc span{opacity:.62}
+.cm-ms .cm-row{gap:10px;flex-wrap:nowrap}
+.cm-ms .cm-row .cm-btn{flex:1 1 auto;min-height:44px}
+.cm-ms .cm-sessao.cm-off{opacity:1}
+.cm-ms .cm-off .cm-sessao-nome{font-size:20px;color:var(--tx2)}
+.cm-ms .cm-off:is(:hover,:focus-within) .cm-sessao-nome{color:inherit}
+.cm-ms .cm-ms-fim{margin:16px 0 0;font:800 24px/1.1 var(--font-titulo);color:var(--ink)}
+/* a última aberta, na folha */
+.cm-ms .cm-ms-capa{margin:0 calc(-1 * var(--lado));padding:42px var(--lado) 46px}
+.cm-ms-capa small{font-size:17px}
+.cm-ms .cm-ms-capa .cm-sessao-nome{text-transform:uppercase;font-size:min(76px,15vw);font-weight:800;line-height:.98}
+.cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t2{font-size:min(60px,12vw)}
+.cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t3{font-size:min(44px,9vw)}
+.cm-ms .cm-ms-capa .cm-codigo span{font-size:34px}
+
+@media (min-width:900px){
+  .cm-ms{padding-top:36px;gap:24px}
+  .cm-ms .cm-sessao{grid-template-columns:minmax(0,1fr) 230px 290px;align-items:center;gap:28px;min-height:92px;padding-block:14px;padding-right:calc(var(--lado) + 8px)}
+  .cm-ms .cm-row{justify-content:flex-start}
+  .cm-ms .cm-row .cm-btn{flex:0 0 auto}
+  .cm-ms .cm-off{min-height:68px;grid-template-columns:minmax(0,1fr) 290px}
+  .cm-ms .cm-ms-capa{grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;padding:50px calc(var(--lado) + 40px) 56px var(--lado);min-height:300px;margin-right:0}
+  .cm-ms .cm-ms-capa .cm-sessao-info{grid-row:1/3}
+  .cm-ms .cm-ms-capa .cm-sessao-nome{font-size:min(120px,7.4vw)}
+  .cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t2{font-size:min(88px,5.4vw)}
+  .cm-ms .cm-ms-capa .cm-sessao-nome.cm-fx-t3{font-size:min(62px,3.9vw)}
+  .cm-ms .cm-ms-capa .cm-codigo span{font-size:46px}
+  .cm-ms .cm-ms-capa .cm-btn{min-height:54px;padding:0 24px;font-size:16px}
+}
