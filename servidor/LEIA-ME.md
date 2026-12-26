@@ -10,6 +10,13 @@ conexão aberta recebe tudo sem custo por leitura.
 ## Como funciona
 
 - **Worker** (`src/index.js`): recebe a conexão em `wss://<endereço>/sala/<id da sessão>` e manda pra sala certa.
+- **A porta** (`podeAbrir` em `src/index.js`): antes de acordar a sala, o Worker confere a origem (tem que ser o site),
+  o limite de conexões por minuto (60 por endereço de internet, 20 por conta: `[[ratelimits]]` no `wrangler.toml`) e o
+  token do login, que vem em `Sec-WebSocket-Protocol: sketcher, login.<token>`. Recusou: 403, 429 ou 401, e nenhum
+  Durable Object é usado. A página aberta antes dessa mudança conecta sem o token: ela entra até `ENTRADA_ANTIGA_ATE`
+  (cada conexão conta 3 no limite do endereço). Depois da data dá pra apagar essa exceção e o `semLogin` do site.
+  Pedido recusado ainda conta nos 100 mil por dia do Worker: barrar antes dele só com um domínio próprio na Cloudflare
+  (regra de limite do WAF, que não vale em `workers.dev`) ou no plano pago, que não tem esse teto.
 - **Durable Object `Sala`**: uma por sessão, com um banco SQLite próprio. Ela guarda as últimas 2000 mensagens
   (envia as 100 mais novas pra quem entra) e o quadro inteiro: até 1000 coisas, mais o fundo escolhido pelo
   mestre. O quadro vai pra quem entra em pedaços de até 400 KB. Também guarda os documentos da mesa (tabela

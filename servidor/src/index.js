@@ -1,7 +1,7 @@
 // Sketcher — servidor da sala ao vivo (Cloudflare Worker + Durable Objects, plano grátis).
 //
-// Uma sala (Durable Object `Sala`) por sessão, com o banco SQLite dela. O site conecta por WebSocket em /sala/<sessão>,
-// manda { t:'oi', token } com o token do login do Firebase e o servidor confere: token válido (token.js) e pessoa
+// Uma sala (Durable Object `Sala`) por sessão, com o banco SQLite dela. O site conecta por WebSocket em /sala/<sessão>
+// já com o login (podeAbrir: sem ele o Worker recusa e a sala nem acorda), manda { t:'oi', token } com o token do login do Firebase e o servidor confere: token válido (token.js) e pessoa
 // liberada na mesa (firestore.js, a mesma conta das regras do Firestore). Daí em diante a sala troca mensagens com
 // todo mundo que está nela (sala.js). Sala sem ninguém dorme (hibernação) e não gasta.
 // Os arquivos (PDFs dos livros da mesa e imagens) ficam em 16 Durable Objects `Arquivos`, pelo começo do id
@@ -58,6 +58,38 @@ const arquivosDe = (env, id) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('arquiv
 const contasDe = (env, uid) => env.ARQUIVOS.get(env.ARQUIVOS.idFromName('contas-' + uid[0]));
 const PARTES = '0123456789abcdef';
 
+// ---------- a porta da sala: quem não fez login não chega a acordar o Durable Object ----------
+// O navegador não deixa pôr cabeçalho numa conexão WebSocket: o token vem na lista de "protocolos" dela
+// (Sec-WebSocket-Protocol: sketcher, login.<token>), e a sala responde que escolheu "sketcher".
+const PROTOCOLO = 'sketcher';
+const protocolosDe = (req) => (req.headers.get('Sec-WebSocket-Protocol') || '').split(',').map((x) => x.trim());
+// o endereço de internet de quem pediu; em IPv6 cada casa tem uma faixa /64 inteira, então conta a faixa
+function enderecoDe(req) {
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (!ip.includes(':')) return ip;
+  const [a, b] = ip.toLowerCase().split('::'), ini = a ? a.split(':') : [], fim = b ? b.split(':') : [];
+  const g = b === undefined ? ini : [...ini, ...Array(Math.max(0, 8 - ini.length - fim.length)).fill('0'), ...fim];
+  return g.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+// os limites por minuto (wrangler.toml, [[ratelimits]]); sem eles (testes) ou se falharem, deixa passar
+async function cabeNoLimite(limite, key, delta = 1) {
+  if (!limite || !key) return true;
+  try { return (await limite.limit({ key, delta })).success; } catch (e) { console.warn('limite', e && e.message); return true; }
+}
+// null = pode abrir; senão, a resposta com a recusa
+async function podeAbrir(req, env) {
+  const nao = (status, texto) => new Response(texto, { status });
+  if (!origens(env).includes(req.headers.get('Origin'))) return nao(403, 'Origem não permitida.'); // o navegador sempre diz a origem
+  const p = protocolosDe(req).find((x) => x.startsWith('login.')), token = p && p.slice(6);
+  // página aberta antes desta versão conecta sem o login e só o manda no "oi": vale até ENTRADA_ANTIGA_ATE, e cada
+  // conexão assim pesa 3 no limite do endereço. Passou da data, precisa recarregar o site
+  if (!(await cabeNoLimite(env.LIMITE_ENDERECO, enderecoDe(req), token ? 1 : 3))) return nao(429, 'Muitas conexões. Espere um pouco.');
+  if (!token) return Date.now() < Date.parse(env.ENTRADA_ANTIGA_ATE || '') ? null : nao(401, 'Entre na conta.');
+  let uid;
+  try { uid = await verificarToken(token, env.PROJETO); } catch { return nao(401, 'Entre na conta.'); }
+  return (await cabeNoLimite(env.LIMITE_CONTA, uid)) ? null : nao(429, 'Muitas conexões. Espere um pouco.');
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -67,7 +99,7 @@ export default {
     const m = /^\/sala\/([^/]+)(\/apagar-meus|\/apagar-sala)?$/.exec(url.pathname);
     if (m && sidOk(m[1]) && !m[2]) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Só WebSocket.', { status: 426 });
-      return salaDe(env, m[1]).fetch(req);
+      return (await podeAbrir(req, env)) || salaDe(env, m[1]).fetch(req);
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     // daqui pra baixo, tudo com o token do login
@@ -238,7 +270,9 @@ export class Sala extends DurableObject {
     this.ctx.acceptWebSocket(servidor);
     servidor.serializeAttachment({ sid, uid: null, mestre: false, conf: 0, desde: Date.now() });
     await this.marcarFaxina();
-    return new Response(null, { status: 101, webSocket: cliente });
+    // o navegador derruba a conexão se pediu um protocolo e o servidor não diz qual escolheu
+    const headers = protocolosDe(req).includes(PROTOCOLO) ? { 'Sec-WebSocket-Protocol': PROTOCOLO } : {};
+    return new Response(null, { status: 101, webSocket: cliente, headers });
   }
 
   // fecha quem não se identificou a tempo e quem passou de CONEXAO_VELHA sem renovar; conta o resto
