@@ -373,7 +373,7 @@
    Canto: uma regra só pra toda peça, fechada nos quatro lados e com o corte (--c) embaixo à direita, o do site. O miolo
    corta um pouco menos que a linha, pra ela ter a mesma grossura na diagonal. --lado é a margem da tela. */
 @media (min-width:1000px){
-  .sk-cria{--lado:clamp(24px,3.4vw,64px);--hud-borda:color-mix(in srgb,var(--hud) 42%,#0b0a0e);--hud-tira:linear-gradient(90deg,color-mix(in srgb,var(--hud) 17%,#0b0a0e),color-mix(in srgb,var(--hud) 8%,#0b0a0e));
+  .sk-cria{--lado:clamp(24px,3.4vw,64px);--hud-borda:color-mix(in srgb,var(--hud) 34%,#0b0a0e);--hud-tira:linear-gradient(90deg,color-mix(in srgb,var(--hud) 17%,#0b0a0e),color-mix(in srgb,var(--hud) 8%,#0b0a0e));
     padding:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 3px 4px),
       radial-gradient(560px 440px at var(--fx,50%) var(--fy,-60%),color-mix(in srgb,var(--hud) 9%,transparent),transparent 70%),
       radial-gradient(120% 75% at 50% 100%,color-mix(in srgb,var(--hud) 26%,#08070b),#08070b 78%)}
@@ -401,6 +401,7 @@
   .sk-cria-rodape{grid-area:rodape;padding:14px 0 clamp(18px,3.4vh,36px)}
   .sk-cria-rodape .sk-cria-bt{min-height:58px;padding:6px 30px;font-size:18px}
   .sk-cria-rodape .pri{min-width:290px;font-size:21px}
+  .sk-cria .sk-cria-rodape .sk-cria-bt.pri:not(:focus-visible){--linha:var(--acc2)}
   .sk-cria-rodape .sk-cria-bt.pri{--linha:var(--acc2);--miolo:var(--acc2);color:var(--acc2-ink)}
   .sk-cria-rodape .sk-cria-bt.pri:is(:hover,:focus-visible):not(:disabled){--linha:#fff;--miolo:color-mix(in srgb,var(--acc2) 82%,#fff)}
 
@@ -468,6 +469,9 @@
   .sk-cria-mais-ficha{font-size:16px}
   /* o lápis do mestre só aparece na opção em que o mouse (ou o foco) está */
   .sk-cria-opcw:not(:hover,:focus-within,.editando) .sk-cria-opcmais{opacity:0}
+  .com-resumo .sk-cria-opcmais{top:3px;right:3px;transform:none}
+  .com-resumo .sk-cria-mini{width:22px;height:22px}
+  .com-resumo .sk-cria-mini .ic{width:14px;height:14px}
 
   /* campos: nome de um lado, faixa pra escrever do outro */
   .sk-cria-corpo>.sk-cria-campo,.sk-cria-rcard.vazio{display:grid;grid-template-columns:clamp(230px,22vw,350px) minmax(0,1fr);align-items:center;gap:4px 20px;margin:0 0 8px}
@@ -514,6 +518,7 @@
   .sk-cria-ref{padding:9px 16px;font-size:17px}
   .sk-cria-ref b{font-size:14px}
 }
-@media (min-width:1480px){.sk-cria-opcs.com-resumo{--cols:5}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo){--cols:6}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo) .sk-cria-opc.sk-cria-opc{font-size:clamp(28px,1.8vw,38px)}}
+@media (min-width:1480px){.sk-cria-opcs.com-resumo{--cols:5}}
+@media (min-width:1720px){.sk-cria-opcs.com-resumo:has(>.sk-cria-novo){--cols:6}.sk-cria-opcs.com-resumo:has(>.sk-cria-novo) .sk-cria-opc.sk-cria-opc{font-size:clamp(28px,1.8vw,38px)}}
 /* no PC a cor acesa tem mais tinta, pra cor escura do site (o roxo) não sumir no fundo */
 @supports (color:oklch(from red l c h)){@media (min-width:1000px){.sk-cria{--hud:oklch(from var(--red) max(l,.68) min(c*1.45,.24) h)}}}
