@@ -29,8 +29,8 @@ button:is(.cm-in-op,.cm-in-capa,.cm-ss-op,.cm-esc-trocar){zoom:1;margin:0;border
 /* botões na placa: só no contorno; o principal enche na cor de destaque no bloco da vez (o da última sessão ou o que está com o mouse) */
 .sk-placa .cm-btn{background:rgba(8,8,11,.35);border-color:rgba(255,255,255,.55);color:#fff}
 .sk-placa .cm-btn:hover{border-color:#fff;background:rgba(8,8,11,.7)}
-.sk-placa .cm-btn.cm-pri{background:rgba(255,255,255,.16);border-color:#fff;color:#fff}
-.sk-placa:is(.cm-ms-capa,:hover,:focus-within) .cm-btn.cm-pri,.sk-placa .cm-btn.cm-pri:hover{background:var(--acc2);border-color:var(--acc2);color:var(--acc2-ink)}
+#comu .sk-placa .cm-btn.cm-pri{background:rgba(255,255,255,.2);border-color:#fff;color:#fff}
+#comu .sk-placa:is(.cm-ms-capa,:hover,:focus-within) .cm-btn.cm-pri,#comu .sk-placa .cm-btn.cm-pri:hover{background:var(--acc2);border-color:var(--acc2);color:var(--acc2-ink)}
 
 /* ---------- entrada ---------- */
 .cm-entrada{display:flex;flex-direction:column;min-width:0}
