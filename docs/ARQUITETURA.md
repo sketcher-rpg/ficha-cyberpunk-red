@@ -88,6 +88,10 @@ Diretivas que o build entende (em `src/pagina.html` e nos arquivos incluídos):
 - `__CPR_BUILD__` — vira a impressão digital da versão; o site compara com a do servidor e avisa
   quando sai versão nova.
 
+- `__CSP__` — a proteção contra código malicioso (`tools/csp.mjs`): a lista do que pode rodar na página e com quem ela
+  conversa. O navegador barra o resto. **Serviço novo de fora (script, conexão, janela, imagem) entra lá**; os `<script>`
+  de dentro da página entram sozinhos, e `onclick="…"` no HTML não roda. Os testes falham se ela barrar algo do site.
+
 O build também confere a sintaxe de todo `<script>` montado e avisa sobre arquivos de `src/` que ninguém inclui.
 
 ## Como as partes conversam (estado atual)

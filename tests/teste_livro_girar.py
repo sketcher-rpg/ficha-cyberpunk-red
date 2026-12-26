@@ -84,7 +84,7 @@ async def girar(pg, tela, nome, espera=1000):
     a = await pg.evaluate('__ponto()')
     await pg.evaluate(f'__vigiar({espera - 200})')
     await pg.set_viewport_size(tela); await pg.wait_for_timeout(espera)
-    await pg.wait_for_function('window.__vistas')
+    await esperar(pg, 'window.__vistas')
     d, vistas, num = await pg.evaluate('__ponto()'), await pg.evaluate('window.__vistas'), await pg.evaluate(PAG)
     igual = d['p'] == a['p'] and abs(d['f'] - a['f']) < 0.02 and abs(d['x'] - a['x']) < 0.02
     checar(igual and num == [str(a['p'])] * 2, f"{nome}: página {a['p']} a {a['f']:.2f} (lado {a['x']:.2f}) → {d['p']} a {d['f']:.2f} (lado {d['x']:.2f}), número {num}")
